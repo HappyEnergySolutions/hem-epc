@@ -16,18 +16,18 @@ Generation to diverter,kWh,0,0,0
 Generation to grid (export),kWh,0,0,0.27876141895436785
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,1.3877787807814457e-17,0,20.818700394439972
-Net import,kWh,1.3877787807814457e-17,0,20.539938975485605
+Grid to consumption (import),kWh,1.3877787807814457e-17,0,20.818700394439965
+Net import,kWh,1.3877787807814457e-17,0,20.539938975485597
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
 total,0.29166493579689695,0,0.29166493579689695
 IES,0.03375,0,0.03375
-mechvent1,0.010999999999999996,0,0.010999999999999996
-cooking,0.12225000000000001,0,0.12225000000000001
-lighting,0.008700000000000003,0,0.008700000000000003
-immersion,0.11337210189124998,0,0.11337210189124998
+mechvent1,0.011,0,0.011
+cooking,0.12225,0,0.12225
+lighting,0.008700000000000001,0,0.008700000000000001
+immersion,0.11337210189125,0,0.11337210189125
 main,0.0025928339056469603,0,0.0025928339056469603
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)

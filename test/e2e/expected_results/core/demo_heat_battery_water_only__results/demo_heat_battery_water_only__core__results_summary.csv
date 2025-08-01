@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.14823769076418591
+Space heat demand,kWh/m2,0.14823769076418594
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
@@ -23,8 +23,8 @@ Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0,DIV/0
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains elec1,mains gas
 total,0.23279920126665274,0,0.014880658560309378,0,0.2179185427063434
-mechvent1,0.0036666666666666675,0,0.0036666666666666675,0,0
-Boiler_auxiliary: boiler,0.0037138142343941293,0,0.0037138142343941293,0,0
+mechvent1,0.0036666666666666666,0,0.0036666666666666666,0,0
+Boiler_auxiliary: boiler,0.0037138142343941284,0,0.0037138142343941284,0,0
 hb1,0.007500177659248585,0,0.007500177659248585,0,0
 hb1_water_heating,0,0,0,0,0
 IES,0,0,0,0,0

@@ -6,11 +6,6 @@ Extracted from input.py for better code organization.
 from enum import StrEnum, IntEnum
 
 
-class ApplianceReference(StrEnum):
-    DEFAULT = "Default"
-    NOT_INSTALLED = "Not Installed"
-
-
 class BatteryLocation(StrEnum):
     INSIDE = "inside"
     OUTSIDE = "outside"

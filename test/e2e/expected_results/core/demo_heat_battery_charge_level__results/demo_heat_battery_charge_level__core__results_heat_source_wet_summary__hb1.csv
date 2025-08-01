@@ -1,50 +1,50 @@
 Overall
-energy_output_required,kWh,34.712775034620776
-time_running,secs,12794.704128805002
+energy_output_required,kWh,34.75325992448234
+time_running,secs,12863.472419620863
 energy_left_in_pipe,kWh,0
-energy_delivered_HB,kWh,30.26121524543577
+energy_delivered_HB,kWh,30.28682213020333
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,30.26121524543577
-energy_delivered_low_temp,kWh,0.04662523153622483
+energy_delivered_total,kWh,30.28682213020333
+energy_delivered_low_temp,kWh,0.04619623396176337
 energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,28.283333948381923
+energy_delivered_H4,kWh,30.28682213020333
 
 auxiliary
-energy_aux,kWh,0.7121254074959603
+energy_aux,kWh,0.7128054494829171
 battery_losses,kWh,2.4000000000000004
-total_charge,kWh,32.70784047697196
-end_of_timestep_charge,kWh,32.70784047697196
+total_charge,kWh,32.733018364165076
+end_of_timestep_charge,kWh,32.733018364165076
 
 hb1_water_heating
-energy_output_required,kWh,4.5371630460022105
-time_running,secs,3470.449613167211
+energy_output_required,kWh,4.577013391586649
+time_running,secs,3542.2799552268793
 energy_left_in_pipe,kWh,0
-energy_delivered_HB,kWh,4.537163043311977
+energy_delivered_HB,kWh,4.577013390861038
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,4.537163043311977
+energy_delivered_total,kWh,4.577013390861038
 energy_delivered_low_temp,kWh,0
 energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,2.5592817462581285
+energy_delivered_H4,kWh,4.577013390861038
 
 hb1_space_heating: zone 1 radiators
-energy_output_required,kWh,14.253177908971935
-time_running,secs,4258.37484422801
+energy_output_required,kWh,14.255904043235324
+time_running,secs,4247.002761150351
 energy_left_in_pipe,kWh,0
-energy_delivered_HB,kWh,13.04344678890856
+energy_delivered_HB,kWh,13.0304741668738
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,13.04344678890856
-energy_delivered_low_temp,kWh,0.007769896166842508
+energy_delivered_total,kWh,13.0304741668738
+energy_delivered_low_temp,kWh,0.0073466875199030175
 energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,13.04344678890856
+energy_delivered_H4,kWh,13.0304741668738
 
 hb1_space_heating: zone 2 radiators
-energy_output_required,kWh,15.922434079646633
-time_running,secs,5065.879671409781
+energy_output_required,kWh,15.920342489660372
+time_running,secs,5074.189703243632
 energy_left_in_pipe,kWh,0
-energy_delivered_HB,kWh,12.680605413215236
+energy_delivered_HB,kWh,12.679334572468491
 energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,12.680605413215236
-energy_delivered_low_temp,kWh,0.03885533536938232
+energy_delivered_total,kWh,12.679334572468491
+energy_delivered_low_temp,kWh,0.038849546441860346
 energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,12.680605413215236
+energy_delivered_H4,kWh,12.679334572468491
 

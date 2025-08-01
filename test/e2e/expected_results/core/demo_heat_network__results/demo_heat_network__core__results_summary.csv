@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),1.8366666666666667,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas,heat network
-Consumption,kWh,4.612343504225745,0,2.9933333333333336,0,18.081848821491526
+Consumption,kWh,4.612343504225744,0,2.9933333333333336,0,18.081848821491526
 Generation,kWh,0,0,0,0,0
 Generation to consumption (immediate excl. diverter),kWh,0,0,0,0,0
 Generation to storage,kWh,0,0,0,0,0
@@ -16,16 +16,16 @@ Generation to diverter,kWh,0,0,0,0,0
 Generation to grid (export),kWh,0,0,0,0,0
 Storage to consumption,kWh,0,0,0,0,0
 Grid to storage,kWh,0,0,0,0,0
-Grid to consumption (import),kWh,4.612343504225745,0,2.993333333333333,0,18.081848821491526
-Net import,kWh,4.612343504225745,0,2.993333333333333,0,18.081848821491526
+Grid to consumption (import),kWh,4.612343504225744,0,2.993333333333333,0,18.081848821491526
+Net import,kWh,4.612343504225744,0,2.993333333333333,0,18.081848821491526
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas,heat network
 total,0.26343977693531073,0,0.03741666666666667,0,0.22602311026864408
 IES,0.03375,0,0.03375,0,0
-mechvent1,0.0036666666666666675,0,0.0036666666666666675,0,0
-HeatNetwork_auxiliary: HeatNetwork,0.014667070508532073,0,0,0,0.014667070508532073
+mechvent1,0.0036666666666666666,0,0.0036666666666666666,0,0
+HeatNetwork_auxiliary: HeatNetwork,0.014667070508532071,0,0,0,0.014667070508532071
 HeatNetwork_building_level_distribution_losses: HeatNetwork,0.0062,0,0,0,0.0062
 HeatNetwork_water_heating,0.03703268025875922,0,0,0,0.03703268025875922
 HeatNetwork_space_heating: main,0.16812335950135276,0,0,0,0.16812335950135276

@@ -7,6 +7,7 @@ This module contains unit tests for the heat_pump module
 # Standard library imports
 import unittest
 from unittest.mock import patch, MagicMock, ANY
+from copy import deepcopy
 
 # Local imports
 from hem_core.heating_systems.heat_pump import \
@@ -208,7 +209,7 @@ class Test_BufferTank(unittest.TestCase):
         self.assertAlmostEqual(results['buffer_emitter_circ_flow_rate'], 15)
         self.assertAlmostEqual(results['flow_temp_increase_due_to_buffer'], 0)
         self.assertAlmostEqual(results['pump_power_at_flow_rate'], 0)
-        self.assertAlmostEqual(results['heat_loss_buffer_kWh'], -0.0034909555869828933)
+        self.assertAlmostEqual(results['heat_loss_buffer_kWh'], -0.0019354000314273378)
         
     def test_calc_buffer_tank_over_emitter_flow(self):
         """ Test calc_buffer_tank throws when over the emitter flow """
@@ -589,6 +590,8 @@ class TestHeatPumpTestData(unittest.TestCase):
     def setUp(self):
         """ Create HeatPumpTestData object to be tested """
         self.hp_testdata = HeatPumpTestData(data_unsorted)
+        self.dsgn_flow_temp_op_cond = 45.0
+        self.dsgn_flow_temp_op_cond_K = self.dsgn_flow_temp_op_cond + 273.15
 
     def test_init(self):
         """ Test that internal data structures have been populated correctly.
@@ -856,17 +859,17 @@ class TestHeatPumpTestData(unittest.TestCase):
         """ Test that correct load ratio at operating conditions is returned """
         i = -1
         for flow_temp, temp_source, carnot_cop_op_cond, result in [
-            [35.0, 283.15, 12.326, 1.50508728516368],
-            [40.0, 293.15, 15.6575, 2.38250354792371],
-            [45.0, 278.15, 7.95375, 1.21688682087694],
-            [50.0, 288.15, 9.23285714285714, 1.58193632324929],
-            [55.0, 273.15, 5.96636363636364, 1.0],
+            [35.0, 283.15, 12.326, 2.579601322115558],
+            [40.0, 293.15, 15.6575, 3.464991021429274],
+            [45.0, 278.15, 7.95375, 1.4337736417538745],
+            [50.0, 288.15, 9.23285714285714, 1.765821306168971],
+            [55.0, 273.15, 5.96636363636364, 0.9282465711109492],
             ]:
             i += 1
             flow_temp = Celcius2Kelvin(flow_temp)
             with self.subTest(i=i):
                 self.assertAlmostEqual(
-                    self.hp_testdata.lr_op_cond(flow_temp, temp_source, carnot_cop_op_cond),
+                    self.hp_testdata._HeatPumpTestData__lr_op_cond(flow_temp, temp_source, carnot_cop_op_cond, self.dsgn_flow_temp_op_cond_K),
                     result, 
                     msg="incorrect load ratio at operating conditions returned"
                     )
@@ -874,34 +877,33 @@ class TestHeatPumpTestData(unittest.TestCase):
     def test_lr_eff_either_side_of_op_cond(self):
         """ Test that correct test results either side of operating conditions are returned """
         results_lr_below = [
-            1.1634388356892613, 1.1225791267684564, 1.0817194178476517, 1.0408597089268468, 1.0000000000060418,
-            1.3186802349509577, 1.318488581797243, 1.3182969286435282, 1.3181052754898135, 1.3179136223360988,
-            1.3186802349509577, 1.3884670203205978, 1.4582538056902377, 1.5280405910598778, 1.5978273764295179
+            1.1634388356892613, 1.0000000000060418,
+            1.3186802349509577, 1.3179136223360988,
+            1.3186802349509577, 1.5978273764295179
             ]
         results_lr_above = [
-            1.3186802349509577, 1.318488581797243, 1.3182969286435282, 1.3181052754898135, 1.3179136223360988,
-            1.513621351820552, 1.5346728579727933, 1.555724364125035, 1.5767758702772765, 1.5978273764295179,
-            1.513621351820552, 1.6337266963236425, 1.7538320408267332, 1.8739373853298238, 1.9940427298329144
+            1.3186802349509577, 1.3179136223360988,
+            1.513621351820552, 1.5978273764295179,
+            1.513621351820552, 1.9940427298329144
             ]
         results_eff_below = [
-            0.48490846115784275, 0.49162229619850667, 0.49833613123917064, 0.5050499662798346, 0.5117638013204985,
-            0.4587706146926537, 0.4640208453602804, 0.4692710760279071, 0.4745213066955337, 0.4797715373631604,
-            0.4587706146926537, 0.4576150789234204, 0.45645954315418713, 0.45530400738495386, 0.4541484716157206
+            0.48490846115784275, 0.5117638013204985,
+            0.4587706146926537, 0.4797715373631604,
+            0.4587706146926537, 0.4541484716157206
             ]
         results_eff_above = [
-            0.4587706146926537, 0.4640208453602804, 0.4692710760279071, 0.4745213066955337, 0.4797715373631604,
-            0.43614336193841496, 0.44064463935774134, 0.4451459167770678, 0.4496471941963942, 0.4541484716157206,
-            0.43614336193841496, 0.43349050017721547, 0.430837638416016, 0.4281847766548166, 0.4255319148936171
+            0.4587706146926537, 0.4797715373631604,
+            0.43614336193841496, 0.4541484716157206,
+            0.43614336193841496, 0.4255319148936171
             ]
 
         i = -1
         for exergy_lr_op_cond in [1.2, 1.4, 1.6]:
-            for flow_temp in [35, 40, 45, 50, 55]:
+            for flow_temp in [35, 55]:
                 i += 1
-                flow_temp = Celcius2Kelvin(flow_temp)
                 with self.subTest(i=i):
                     lr_below, lr_above, eff_below, eff_above = \
-                        self.hp_testdata.lr_eff_either_side_of_op_cond(
+                        self.hp_testdata._HeatPumpTestData__lr_eff_either_side_of_op_cond(
                             flow_temp,
                             exergy_lr_op_cond,
                             )
@@ -927,21 +929,23 @@ class TestHeatPumpTestData(unittest.TestCase):
                         )
 
         # first load ratio in the test data cannot be greater than the load ratio at operating conditions
-        with self.assertRaises(ValueError):
-            self.hp_testdata = HeatPumpTestData(data_unsorted)
-            self.hp_testdata.lr_eff_either_side_of_op_cond(
-                308,
+        self.hp_testdata = HeatPumpTestData(data_unsorted)
+        self.assertAlmostEqual(
+            self.hp_testdata._HeatPumpTestData__lr_eff_either_side_of_op_cond(
+                55.0,
                 0.9,
+                ),
+            (1.0, 1.0000000000030207, 0.5117638013224666, 0.5117638013214826),
             )
 
     def test_cop_op_cond_if_not_air_source(self):
         """ Test that correct CoP at operating conditions (not air source) is returned """
         results = [
-            6.5629213163133,
-            8.09149749487405,
+            6.717150897917277,
+            8.121968575142535,
             4.60977003063163,
-            5.92554693808559,
-            3.76414827675397,
+            5.748091483057522,
+            3.579953030724001,
             ]
 
         i = -1
@@ -960,6 +964,7 @@ class TestHeatPumpTestData(unittest.TestCase):
                         temp_ext,
                         temp_source,
                         temp_output,
+                        self.dsgn_flow_temp_op_cond_K,
                         ),
                     results[i],
                     msg="incorrect CoP at operating conditions (not air source) returned",
@@ -968,11 +973,11 @@ class TestHeatPumpTestData(unittest.TestCase):
     def test_capacity_op_cond_var_flow_or_source_temp(self):
         """ Test that correct capacity at operating conditions is returned """
         results = [
-            9.26595980986965,
-            8.18090909090909,
+            10.390871958470573,
+            8.241818181818182,
             8.95014809894768,
-            10.0098208201822,
-            8.84090909090909,
+            9.495814072084585,
+            8.830454545454547,
             ]
 
         i = -1
@@ -990,6 +995,7 @@ class TestHeatPumpTestData(unittest.TestCase):
                         temp_output,
                         temp_source,
                         mod_ctrl,
+                        self.dsgn_flow_temp_op_cond_K,
                         ),
                     results[i],
                     msg="incorrect capacity at operating conditions returned",
@@ -998,11 +1004,11 @@ class TestHeatPumpTestData(unittest.TestCase):
     def test_temp_spread_correction(self):
         """ Test that correct temperature spread correction factor is returned """
         results = [
-            1.1219512195122,
-            1.08394607843137,
+            1.0872913992297817,
+            1.0698529411764706,
             1.05822498586772,
-            1.03966445733223,
-            1.02564102564103,
+            1.0499171499585749,
+            1.043684710351377,
             ]
         temp_source = 275.15
         temp_diff_evaporator = - 15.0
@@ -1018,6 +1024,7 @@ class TestHeatPumpTestData(unittest.TestCase):
                         temp_diff_evaporator,
                         temp_diff_condenser,
                         temp_spread_emitter,
+                        self.dsgn_flow_temp_op_cond_K,
                         ),
                     results[i],
                     msg="incorrect temperature spread correction factor returned",
@@ -1065,7 +1072,7 @@ class TestHeatPumpServiceWater(unittest.TestCase):
         self.heat_pump._HeatPump__energy_output_max.return_value = 5
         
         self.assertEqual(self.heatPumpServiceWater.energy_output_max(50, 40), 5)
-        self.heat_pump._HeatPump__energy_output_max.assert_called_once_with(323.15, 313.15, None, HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR)
+        self.heat_pump._HeatPump__energy_output_max.assert_called_once_with(323.15, 313.15, 323.15, None, HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR)
         
     def test_energy_output_max_no_temp_return(self):
         """ Test that energy_output_max returns 0 with no temp_return """
@@ -1081,7 +1088,7 @@ class TestHeatPumpServiceWater(unittest.TestCase):
         self.assertEqual(self.heatPumpServiceWater.demand_energy(5, 50, 40), 5)
         
         self.heat_pump._HeatPump__demand_energy.assert_called_once_with(
-            'new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 5, 323.15, 313.15, 303.15, 1560, True, temp_used_for_scaling=283.15, hybrid_boiler_service=None)
+            'new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 5, 323.15, 313.15, 303.15, 323.15, 1560, True, temp_used_for_scaling=283.15, hybrid_boiler_service=None)
         
     def test_demand_energy_no_temp_return(self):
         """ Test that demand_energy returns the correct values from the heat pump service with no temp_return """
@@ -1091,7 +1098,7 @@ class TestHeatPumpServiceWater(unittest.TestCase):
         self.assertEqual(self.heatPumpServiceWater.demand_energy(5, 50, None), 2)
         
         self.heat_pump._HeatPump__demand_energy.assert_called_once_with(
-            'new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.0, 323.15, None, 303.15, 1560, True, temp_used_for_scaling=283.15, hybrid_boiler_service=None)
+            'new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.0, 323.15, None, 303.15, 323.15, 1560, True, temp_used_for_scaling=283.15, hybrid_boiler_service=None)
         
     def test_demand_energy_no_temp_flow(self):
         """ Test that demand_energy throws when temp_flow is None """
@@ -1108,6 +1115,8 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         self.heat_pump = MagicMock()
         self.service_name = "new_service"
         self.control = SetpointTimeControl([20, None], self.simtime, 0, 1)
+        self.dsgn_flow_temp_op_cond = 55.0
+        self.dsgn_flow_temp_op_cond_K = 55.0 + 273.15
         
         self.heatPumpServiceSpace = HeatPumpServiceSpace(
             heat_pump=self.heat_pump,
@@ -1115,6 +1124,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
             emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
             temp_limit_upper=50,
             temp_diff_emit_dsgn=MagicMock(),
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond,
             control=self.control,
             volume_heated=100,
             )
@@ -1133,10 +1143,10 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         """ Test that energy_output_max returns the correct values from the heat pump service """
         self.heat_pump._HeatPump__energy_output_max.return_value = 10
         
-        self.assertEqual(self.heatPumpServiceSpace.energy_output_max(50, 40), 10)
+        self.assertEqual(self.heatPumpServiceSpace.energy_output_max(50, 40, 0.1), 10)
         
         self.heat_pump._HeatPump__energy_output_max.assert_called_with(
-            323.15, 40, None, HeatingServiceType.SPACE, temp_spread_correction=ANY, time_start=0.0, emitters_data_for_buffer_tank=None, service_name='new_service')
+            323.15, 40, self.dsgn_flow_temp_op_cond_K, None, HeatingServiceType.SPACE, temp_spread_correction=ANY, time_start=0.1, emitters_data_for_buffer_tank=None, service_name='new_service')
     
     def test_energy_output_max_off(self):
         """ Test that energy_output_max returns 0 if the service if off """
@@ -1147,6 +1157,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
             emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
             temp_limit_upper=50,
             temp_diff_emit_dsgn=MagicMock(),
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond,
             control=self.control,
             volume_heated=100,
             )
@@ -1158,10 +1169,10 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.heat_pump._HeatPump__demand_energy.return_value = 10
         
-        self.assertEqual(self.heatPumpServiceSpace.demand_energy(100, 50, 40), 10)
+        self.assertEqual(self.heatPumpServiceSpace.demand_energy(100, 50, 40, 0.2), 10)
         
         self.heat_pump._HeatPump__demand_energy.assert_called_with(
-            'new_service', HeatingServiceType.SPACE, 100, 323.15, 313.15, 323.15, 1370, True, temp_spread_correction=ANY, time_start=0.0,
+            'new_service', HeatingServiceType.SPACE, 100, 323.15, 313.15, 323.15, self.dsgn_flow_temp_op_cond_K, 1370, True, temp_spread_correction=ANY, time_start=0.2,
             hybrid_boiler_service=None, emitters_data_for_buffer_tank=None, update_heat_source_state=True)
         
     def test_demand_energy_off(self):
@@ -1175,6 +1186,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
             emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
             temp_limit_upper=50,
             temp_diff_emit_dsgn=MagicMock(),
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond,
             control=self.control,
             volume_heated=100,
             )
@@ -1191,7 +1203,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         self.assertEqual(self.heatPumpServiceSpace.running_time_throughput_factor(5, 10, 50, 40), 10)
         
         self.heat_pump._HeatPump__running_time_throughput_factor.assert_called_with(
-            5, 'new_service', HeatingServiceType.SPACE, 10, 323.15, 313.15, 323.15, 1370, True, 100, temp_spread_correction=ANY,time_start=0.0)
+            5, 'new_service', HeatingServiceType.SPACE, 10, 323.15, 313.15, 323.15, 328.15, 1370, True, 100, temp_spread_correction=ANY,time_start=0.0)
         
     def test_running_time_throughput_factor_off(self):
         """ Test that running_time_throughput_factor passes 0 energy demand if the service is off """
@@ -1204,6 +1216,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
             emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
             temp_limit_upper=50,
             temp_diff_emit_dsgn=MagicMock(),
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond,
             control=self.control,
             volume_heated=100,
             )
@@ -1217,20 +1230,20 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         self.heat_pump._HeatPump__source_type = SourceType.EXHAUST_AIR_MIXED
         self.heatPumpServiceSpace._HeatPumpService__hp._HeatPump__test_data.temp_spread_correction.return_value = 10
         
-        self.assertEqual(self.heatPumpServiceSpace.temp_spread_correction(40, 50), 10)
+        self.assertEqual(self.heatPumpServiceSpace.temp_spread_correction(40, 50, self.dsgn_flow_temp_op_cond_K,), 10)
         
         self.heatPumpServiceSpace._HeatPumpService__hp._HeatPump__test_data.temp_spread_correction.assert_called_with(
-            50, 40, 15.0, 5.0, ANY)
+            50, 40, 15.0, 5.0, ANY, self.dsgn_flow_temp_op_cond_K,)
         
     def test_temp_spread_correction_water(self):
         """ Test that temp_spread_correction returns the correct values with a water source """
         self.heat_pump._HeatPump__source_type = SourceType.WATER_GROUND
         self.heatPumpServiceSpace._HeatPumpService__hp._HeatPump__test_data.temp_spread_correction.return_value = 10
         
-        self.assertEqual(self.heatPumpServiceSpace.temp_spread_correction(40, 50), 10)
+        self.assertEqual(self.heatPumpServiceSpace.temp_spread_correction(40, 50, self.dsgn_flow_temp_op_cond_K), 10)
         
         self.heatPumpServiceSpace._HeatPumpService__hp._HeatPump__test_data.temp_spread_correction.assert_called_with(
-            50, 40, 10.0, 5.0, ANY)
+            50, 40, 10.0, 5.0, ANY, self.dsgn_flow_temp_op_cond_K,)
         
     def test_temp_spread_correction_invalid(self):
         """ Test that temp_spread_correction raises on an invalid source """
@@ -1238,14 +1251,14 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         
         with self.assertRaises(ValueError):
             with patch('hem_core.heating_systems.heat_pump.SourceType.source_fluid_is_air', return_value=False):
-                self.heatPumpServiceSpace.temp_spread_correction(40, 50)
+                self.heatPumpServiceSpace.temp_spread_correction(40, 50, self.dsgn_flow_temp_op_cond_K,)
 
 
 class TestHeatPumpServiceSpaceWarmAir(unittest.TestCase):
     """ Unit tests for HeatPumpServiceSpaceWarmAir """
     
     def setUp(self):
-        self.heatPumpServiceSpaceWarmAir = HeatPumpServiceSpaceWarmAir(MagicMock(), "new_service", 10, MagicMock(), 10, 0.7, 12)
+        self.heatPumpServiceSpaceWarmAir = HeatPumpServiceSpaceWarmAir(MagicMock(), "new_service", 10, 25.0, MagicMock(), 10, 0.7, 12)
         
     def test_energy_output_min(self):
         """ Test that energy_output_min returns 0 """
@@ -1723,6 +1736,9 @@ class TestHeatPump(unittest.TestCase):
                              'electricity_full_load': 0.0388, 
                              'electricity_standby': 0.0244}
 
+        self.dsgn_flow_temp_op_cond = 55.0
+        self.dsgn_flow_temp_op_cond_K = self.dsgn_flow_temp_op_cond + 273.15
+
     def test_init_no_backup_ctrl_type(self):
         """ Test that power_max_backup is 0 if there is HeatPumpBackupControlType is None """
         
@@ -1979,6 +1995,7 @@ class TestHeatPump(unittest.TestCase):
                                                     HeatPumpEmitterType.RADIATORS_UFH,
                                                     self.temp_limit_upper,
                                                     self.temp_diff_emit_dsgn,
+                                                    self.dsgn_flow_temp_op_cond,
                                                     self.control,
                                                     self.volume_heated
                                                     )
@@ -2005,6 +2022,7 @@ class TestHeatPump(unittest.TestCase):
                                                     HeatPumpEmitterType.RADIATORS_UFH,
                                                     self.temp_limit_upper,
                                                     self.temp_diff_emit_dsgn,
+                                                    self.dsgn_flow_temp_op_cond,
                                                     self.control,
                                                     self.volume_heated
                                                     )
@@ -2031,6 +2049,7 @@ class TestHeatPump(unittest.TestCase):
                                                     HeatPumpEmitterType.RADIATORS_UFH,
                                                     self.temp_limit_upper,
                                                     self.temp_diff_emit_dsgn,
+                                                    self.dsgn_flow_temp_op_cond,
                                                     self.control,
                                                     self.volume_heated
                                                     )        
@@ -2220,8 +2239,10 @@ class TestHeatPump(unittest.TestCase):
     
     def test_thermal_capacity_op_cond(self):
         # Check with source_type OutsideAir
-        self.assertAlmostEqual(self.heat_pump._HeatPump__thermal_capacity_op_cond(290.0,260.0),
-                                8.607029286155587)
+        self.assertAlmostEqual(
+            self.heat_pump._HeatPump__thermal_capacity_op_cond(290.0, 260.0, self.dsgn_flow_temp_op_cond_K),
+            10.69686174950112,
+            )
     
         # Check with ExhaustAirMixed
         self.energy_supply_conn_name_auxiliary = 'HeatPump_auxiliary: exhaust_source_capacity'
@@ -2235,7 +2256,7 @@ class TestHeatPump(unittest.TestCase):
                                  self.number_of_zones,
                                  throughput_exhaust_air = throughput_exhaust_air,
                                  project = project)
-        self.assertAlmostEqual(self.heat_pump_exhaust._HeatPump__thermal_capacity_op_cond(300.0,270.0),
+        self.assertAlmostEqual(self.heat_pump_exhaust._HeatPump__thermal_capacity_op_cond(300.0, 270.0, self.dsgn_flow_temp_op_cond_K),
                                 8.70672362099314)
     
     
@@ -2346,8 +2367,9 @@ class TestHeatPump(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(self.heat_pump._HeatPump__energy_output_max(temp_output,
                                                                            temp_return_feed,
+                                                                           self.dsgn_flow_temp_op_cond_K,
                                                                            hybrid_boiler_service),
-                [9.015028019161107,9.26483004027644][t_idx])
+                [11.203924743692589, 11.51438002341549][t_idx])
     
     
     
@@ -2368,6 +2390,7 @@ class TestHeatPump(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(self.heat_pump_exhaust._HeatPump__energy_output_max(temp_output,
                                                                             temp_return_feed,
+                                                                            self.dsgn_flow_temp_op_cond_K,
                                                                             hybrid_boiler_service),
                     [10.191526455038767, 10.358981076999134][t_idx])
     
@@ -2380,6 +2403,7 @@ class TestHeatPump(unittest.TestCase):
                     self.heat_pump_exhaust._HeatPump__energy_output_max(
                         temp_output,
                         temp_return_feed,
+                        self.dsgn_flow_temp_op_cond_K,
                         None,
                         ),
                     [3.0, 3.0][t_idx],
@@ -2413,10 +2437,11 @@ class TestHeatPump(unittest.TestCase):
             with self.subTest(i=t_idx):
                 energy, emitters_data_for_buffer_tank = self.heat_pump._HeatPump__energy_output_max(temp_output,
                     temp_return_feed,
+                    emitters_data_for_buffer_tank['design_flow_temp'],
                     hybrid_boiler_service,
                     emitters_data_for_buffer_tank=emitters_data_for_buffer_tank,
                     service_name='boiler_service_space')
-                self.assertAlmostEqual(energy, [8.22273409338514, 8.45325513772415][t_idx])
+                self.assertAlmostEqual(energy, [8.2191174037396, 8.449538231375868][t_idx])
                 
                 self.assertEqual(emitters_data_for_buffer_tank['results']['flow_temp_increase_due_to_buffer'], 8.185825328614797)
                 self.assertEqual(emitters_data_for_buffer_tank['results']['pump_power_at_flow_rate'], 10)
@@ -2437,7 +2462,7 @@ class TestHeatPump(unittest.TestCase):
         cost_schedule_hybrid_hp = {
             'cost_schedule_start_day': 0, 
             'cost_schedule_time_series_step': 1,
-            'cost_schedule_hp': {'main': [16, 20, 24, {'value': 16, 'repeat': 5}]}, 
+            'cost_schedule_hp': {'main': [16, 18, 24, {'value': 16, 'repeat': 5}]}, 
             'cost_schedule_boiler': {'main': [{'value': 4, 'repeat': 8}]}
         }
         
@@ -2450,9 +2475,10 @@ class TestHeatPump(unittest.TestCase):
             with self.subTest(i=t_idx):
                 energy = self.heat_pump._HeatPump__energy_output_max(temp_output,
                     temp_return_feed,
+                    self.dsgn_flow_temp_op_cond_K,
                     hybrid_boiler_service,
                     service_name='boiler_service_space')
-                self.assertAlmostEqual(energy, [9.015028019161107, 9.26483004027644][t_idx])
+                self.assertAlmostEqual(energy, [11.203924743692589, 11.51438002341549][t_idx])
 
     def test_energy_output_max_cost_schedule_hybrid_hp_not_cost_effective(self):
         """ Test that energy_output_max returns the correct values with a cost_schedule_hybrid_hp and not cost effective """
@@ -2482,6 +2508,7 @@ class TestHeatPump(unittest.TestCase):
             with self.subTest(i=t_idx):
                 energy = self.heat_pump._HeatPump__energy_output_max(temp_output,
                     temp_return_feed,
+                    self.dsgn_flow_temp_op_cond_K,
                     hybrid_boiler_service,
                     service_name='boiler_service_space')
                 self.assertAlmostEqual(energy, [24.0, 24.0][t_idx])
@@ -2512,6 +2539,7 @@ class TestHeatPump(unittest.TestCase):
             with self.subTest(i=t_idx):
                 energy = self.heat_pump._HeatPump__energy_output_max(temp_output,
                     temp_return_feed,
+                    self.dsgn_flow_temp_op_cond_K,
                     hybrid_boiler_service,
                     service_name='boiler_service_space')
                 self.assertAlmostEqual(energy, [24.0, 24.0][t_idx])
@@ -2527,8 +2555,10 @@ class TestHeatPump(unittest.TestCase):
         cop_op_cond = self.heat_pump._HeatPump__cop_op_cond(service_type,
                                                               temp_output, # Kelvin
                                                               temp_source, # Kelvin
-                                                              temp_spread_correction)
-        self.assertAlmostEqual(cop_op_cond, 3.5280895101045804)
+                                                              temp_spread_correction,
+                                                              self.dsgn_flow_temp_op_cond_K, # Kelvin
+                                                              )
+        self.assertAlmostEqual(cop_op_cond, 3.4835975137798934)
     
         # Check with sink type 'AIR'
         self.energy_supply_conn_name_auxiliary = 'auxillary_cop_eff'
@@ -2543,8 +2573,10 @@ class TestHeatPump(unittest.TestCase):
         cop_op_cond= self.heat_pump_sink_air._HeatPump__cop_op_cond(service_type,
                                                               temp_output, # Kelvin
                                                               temp_source, # Kelvin
-                                                              temp_spread_correction)
-        self.assertAlmostEqual(cop_op_cond, 3.6209597192830136)
+                                                              temp_spread_correction,
+                                                              self.dsgn_flow_temp_op_cond_K, # Kelvin
+                                                              )
+        self.assertAlmostEqual(cop_op_cond, 4.384741326956177)
     
     def test_cop_op_cond_lr_equal(self):
         """ Test results for cop_op_cond if lr_below equals lr_above """
@@ -2560,8 +2592,10 @@ class TestHeatPump(unittest.TestCase):
         cop_op_cond = self.heat_pump._HeatPump__cop_op_cond(service_type,
                                                               temp_output, # Kelvin
                                                               temp_source, # Kelvin
-                                                              temp_spread_correction)
-        self.assertAlmostEqual(cop_op_cond, 3.2428941860947256)
+                                                              temp_spread_correction,
+                                                              self.dsgn_flow_temp_op_cond_K, # Kelvin
+                                                              )
+        self.assertAlmostEqual(cop_op_cond, 3.2295002426006794)
     
     def test_energy_output_limited(self):
         ''' Check energy output limited by upper temperature'''
@@ -2621,6 +2655,7 @@ class TestHeatPump(unittest.TestCase):
                                                 temp_output = 330.0, # Kelvin
                                                 temp_return_feed =330.0, # Kelvin
                                                 temp_limit_upper= 340.0, # Kelvin
+                                                dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                 time_constant_for_service = 1560,
                                                 service_on = True,
                                                 temp_spread_correction=1.0,
@@ -3044,6 +3079,7 @@ class TestHeatPump(unittest.TestCase):
                                                           temp_output = 320.0, # Kelvin
                                                           temp_return_feed =310.0, # Kelvin
                                                           temp_limit_upper= 340.0, # Kelvin
+                                                          dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                           time_constant_for_service = 1560,
                                                           service_on = True, # bool - is service allowed to run?
                                                           temp_spread_correction=1.0,
@@ -3054,23 +3090,23 @@ class TestHeatPump(unittest.TestCase):
                                                           ),
                  [{'service_name': 'service_boilerspace', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
                   'service_on': True,'energy_output_required': 1.0, 'temp_output': 320.0,
-                  'temp_source': 273.15,'cop_op_cond': 3.421525960735136,
-                  'thermal_capacity_op_cond': 8.496784419801095,'time_running_full_load': 0.11769158196712368,
+                  'temp_source': 273.15,'cop_op_cond': 3.39519472564502,
+                  'thermal_capacity_op_cond': 9.231749514150996,'time_running_full_load': 0.10832182984028522,
                   'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0, 'time_constant_for_service': 1560,
                   'use_backup_heater_only': False,
                   'energy_delivered_HP': 1.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0,
                   'energy_delivered_total': 1.0,
-                  'energy_heating_circ_pump': 0.001765373729506855, 'energy_source_circ_pump': 0.0011769158196712369,
+                  'energy_heating_circ_pump': 0.0016248274476042782, 'energy_source_circ_pump': 0.0010832182984028523,
                   'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                  {'service_name': 'service_boilerspace', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
                   'service_on': True, 'energy_output_required': 1.0, 'temp_output': 320.0,
-                  'temp_source': 275.65, 'cop_op_cond': 3.566917590730002,
-                  'thermal_capacity_op_cond': 8.732226164023768, 'time_running_full_load': 0.11451833486859722,
+                  'temp_source': 275.65, 'cop_op_cond': 3.5153226325240556,
+                  'thermal_capacity_op_cond': 9.487556781989081, 'time_running_full_load': 0.10540121371377431,
                   'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0, 'time_constant_for_service': 1560,
                   'use_backup_heater_only': False,
                   'energy_delivered_HP': 1.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0,
                   'energy_delivered_total': 1.0,
-                  'energy_heating_circ_pump': 0.0017177750230289582, 'energy_source_circ_pump': 0.0011451833486859722,
+                  'energy_heating_circ_pump': 0.0015810182057066145, 'energy_source_circ_pump': 0.0010540121371377432,
                   'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0}][t_idx]
                  )                                                                               
     
@@ -3085,6 +3121,7 @@ class TestHeatPump(unittest.TestCase):
                                                           temp_output = 330.0, # Kelvin
                                                           temp_return_feed =330.0, # Kelvin
                                                           temp_limit_upper= 340.0, # Kelvin
+                                                          dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                           time_constant_for_service = 1560,
                                                           service_on = True, # bool - is service allowed to run?
                                                           temp_spread_correction=1.0,
@@ -3095,7 +3132,7 @@ class TestHeatPump(unittest.TestCase):
                                                           ),
                     [{'service_name': 'service_no_boiler', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,'service_on': True,
                       'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15,
-                      'cop_op_cond': 2.9706605881515196, 'thermal_capacity_op_cond': 8.417674488123662,
+                      'cop_op_cond': 3.1824426759289044, 'thermal_capacity_op_cond': 8.417674488123662,
                       'time_running_full_load': 0.11879765621857688,
                       'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                       'time_constant_for_service': 1560, 'use_backup_heater_only': False,
@@ -3106,7 +3143,7 @@ class TestHeatPump(unittest.TestCase):
                       'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                       {'service_name': 'service_no_boiler', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 'service_on': True,
                        'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 
-                       'cop_op_cond': 3.107305509409639, 'thermal_capacity_op_cond': 8.650924134797519,
+                       'cop_op_cond': 3.197134104416267, 'thermal_capacity_op_cond': 8.650924134797519,
                        'time_running_full_load': 0.11559458670751663,
                        'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                        'time_constant_for_service': 1560, 'use_backup_heater_only': False,
@@ -3197,6 +3234,7 @@ class TestHeatPump(unittest.TestCase):
                                                         temp_output = 330.0, # Kelvin
                                                         temp_return_feed =330.0, # Kelvin
                                                         temp_limit_upper= 340.0, # Kelvin
+                                                        dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                         time_constant_for_service = 1560,
                                                         service_on = True, 
                                                         temp_spread_correction=1.0,
@@ -3207,7 +3245,7 @@ class TestHeatPump(unittest.TestCase):
                                                         ),
                          [{'service_name': 'service_backup_modctrl', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 'service_on': True,
                            'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15, 
-                           'cop_op_cond': 2.955763623095467, 'thermal_capacity_op_cond': 8.857000000000003, 
+                           'cop_op_cond': 3.9929681311183423, 'thermal_capacity_op_cond': 8.857000000000003, 
                            'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                            'time_running_full_load': 0.11290504685559441, 'time_constant_for_service': 1560,
                            'use_backup_heater_only': False,
@@ -3216,7 +3254,7 @@ class TestHeatPump(unittest.TestCase):
                            'energy_heating_circ_pump': 0.0016935757028339162, 'energy_source_circ_pump': 0.0011290504685559442, 
                            'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                            {'service_name': 'service_backup_modctrl', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 'service_on': True,
-                            'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.091723311370327, 
+                            'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 4.089173762601537, 
                             'thermal_capacity_op_cond': 8.807000000000002, 'time_running_full_load': 0.1135460429204042,
                             'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                             'time_constant_for_service': 1560, 'use_backup_heater_only': False, 'energy_delivered_HP': 1.0, 
@@ -3237,6 +3275,7 @@ class TestHeatPump(unittest.TestCase):
                                                           temp_output = 330.0, # Kelvin
                                                           temp_return_feed =330.0, # Kelvin
                                                           temp_limit_upper= 340.0, # Kelvin
+                                                          dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                           time_constant_for_service = 1560,
                                                           service_on = False, # bool - is service allowed to run?
                                                           temp_spread_correction=1.0,
@@ -3246,7 +3285,7 @@ class TestHeatPump(unittest.TestCase):
                                                           additional_time_unavailable=0.0,
                                                           ),
                              [{'service_name': 'service_erengy_output_required', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 'service_on': False,
-                               'energy_output_required': 50.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
+                               'energy_output_required': 50.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 3.1824426759289044,
                                'thermal_capacity_op_cond': 8.417674488123662, 'time_running_full_load': 0.0,
                                'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False,
@@ -3254,7 +3293,7 @@ class TestHeatPump(unittest.TestCase):
                                'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
                                'energy_source_circ_pump': 0.0, 'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                               {'service_name': 'service_erengy_output_required', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 'service_on': False,
-                               'energy_output_required': 50.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
+                               'energy_output_required': 50.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.197134104416267,
                                'thermal_capacity_op_cond': 8.650924134797519, 'time_running_full_load': 0.0,
                                'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False, 'energy_delivered_HP': 0.0, 'energy_input_backup': 0.0, 'energy_delivered_backup': 0.0, 
@@ -3297,6 +3336,7 @@ class TestHeatPump(unittest.TestCase):
                                                         temp_output = 330.0, # Kelvin
                                                         temp_return_feed =330.0, # Kelvin
                                                         temp_limit_upper= 340.0, # Kelvin
+                                                        dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                         time_constant_for_service = 1560,
                                                         service_on = False, # bool - is service allowed to run?
                                                         temp_spread_correction=1.0,
@@ -3306,7 +3346,7 @@ class TestHeatPump(unittest.TestCase):
                                                         additional_time_unavailable=0.0,
                                                         ),
                             [{'service_name': 'service_boilerspace_service_off', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 'service_on': False,
-                               'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
+                               'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 3.1824426759289044,
                                'thermal_capacity_op_cond': 8.417674488123662, 'time_running_full_load': 0.0,
                                'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False,
@@ -3314,7 +3354,7 @@ class TestHeatPump(unittest.TestCase):
                                'energy_delivered_total': 0.0, 'energy_heating_circ_pump': 0.0, 
                                'energy_source_circ_pump': 0.0, 'energy_output_required_boiler': 0.0, 'energy_heating_warm_air_fan': 0},
                              {'service_name': 'service_boilerspace_service_off', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 'service_on': False,
-                               'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
+                               'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 'cop_op_cond': 3.197134104416267,
                                'thermal_capacity_op_cond': 8.650924134797519, 'time_running_full_load': 0.0,
                                'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                                'time_constant_for_service': 1560, 'use_backup_heater_only': False,
@@ -3399,6 +3439,7 @@ class TestHeatPump(unittest.TestCase):
                                                           temp_output = 330.0, # Kelvin
                                                           temp_return_feed =330.0, # Kelvin
                                                           temp_limit_upper= 340.0, # Kelvin
+                                                          dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                           time_constant_for_service = 1560,
                                                           service_on = True, 
                                                           temp_spread_correction=1.0,
@@ -3409,7 +3450,7 @@ class TestHeatPump(unittest.TestCase):
                                                           ),
                                          [{'service_name': 'service_backup_substitute', 'service_type': HeatingServiceType.SPACE, 'service_on': True,
                                            'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 273.15, 
-                                           'cop_op_cond': 2.955763623095467, 'thermal_capacity_op_cond': 6.773123981338176, 
+                                           'cop_op_cond': 3.9929681311183423, 'thermal_capacity_op_cond': 6.773123981338176, 
                                            'time_running_full_load': 0.1476423586450323,
                                            'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                                            'time_constant_for_service': 1560, 'use_backup_heater_only': False, 
@@ -3420,7 +3461,7 @@ class TestHeatPump(unittest.TestCase):
                                            'energy_heating_warm_air_fan': 0},
                                            {'service_name': 'service_backup_substitute', 'service_type': HeatingServiceType.SPACE, 'service_on': True, 
                                             'energy_output_required': 1.0, 'temp_output': 330.0, 'temp_source': 275.65, 
-                                            'cop_op_cond': 3.091723311370327, 'thermal_capacity_op_cond': 6.9608039370972525, 
+                                            'cop_op_cond': 4.089173762601537, 'thermal_capacity_op_cond': 6.9608039370972525, 
                                             'time_running_full_load': 0.1436615668300253,
                                             'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                                             'time_constant_for_service': 1560, 'use_backup_heater_only': False, 
@@ -3466,6 +3507,7 @@ class TestHeatPump(unittest.TestCase):
             temp_output = 320.0,
             temp_return_feed = 310.0,
             temp_limit_upper = 340.0,
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K,
             time_constant_for_service = 1560,
             service_on = True,
             temp_spread_correction=1.0,
@@ -3483,18 +3525,18 @@ class TestHeatPump(unittest.TestCase):
             'time_constant_for_service': 1560,
             'temp_output': 320.0,
             'temp_source': 273.15,
-            'cop_op_cond': 3.421525960735136,
-            'thermal_capacity_op_cond': 8.496784419801095,
+            'cop_op_cond': 3.39519472564502,
+            'thermal_capacity_op_cond': 9.231749514150996,
             'time_available_for_capacity_calc': 1.0,
             'time_available_for_load_ratio_calc': 1.0,
-            'time_running_full_load': 0.11769158196712368,
+            'time_running_full_load': 0.10832182984028522,
             'use_backup_heater_only': False,
             'energy_delivered_HP': 1.0,
             'energy_input_backup': 0.0,
             'energy_delivered_backup': 0.0,
             'energy_delivered_total': 1.0,
-            'energy_heating_circ_pump': 0.001765373729506855,
-            'energy_source_circ_pump': 0.0011769158196712369,
+            'energy_heating_circ_pump': 0.0016248274476042782,
+            'energy_source_circ_pump': 0.0010832182984028523,
             'energy_output_required_boiler': 0.0,
             'energy_heating_warm_air_fan': 0
             })
@@ -3507,6 +3549,7 @@ class TestHeatPump(unittest.TestCase):
             temp_output = None,
             temp_return_feed = 310.0,
             temp_limit_upper = 340.0,
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K,
             time_constant_for_service = 1560,
             service_on = False,
             temp_spread_correction=1.0,
@@ -3550,6 +3593,7 @@ class TestHeatPump(unittest.TestCase):
                 temp_output = 300,
                 temp_return_feed = 310.0,
                 temp_limit_upper = 340.0,
+                dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K,
                 time_constant_for_service = 1560,
                 service_on = False,
                 temp_spread_correction=1.0,
@@ -3592,6 +3636,7 @@ class TestHeatPump(unittest.TestCase):
                 temp_output = 330,
                 temp_return_feed = 310.0,
                 temp_limit_upper = 340.0,
+                dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K,
                 time_constant_for_service = 1560,
                 service_on = True,
                 temp_spread_correction=1.0,
@@ -3611,6 +3656,7 @@ class TestHeatPump(unittest.TestCase):
             temp_output = 320.0,
             temp_return_feed = 310.0,
             temp_limit_upper = 340.0,
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K,
             time_constant_for_service = 1560,
             service_on = True,
             temp_spread_correction=1.0,
@@ -3628,18 +3674,18 @@ class TestHeatPump(unittest.TestCase):
             'time_constant_for_service': 1560,
             'temp_output': 320.0,
             'temp_source': 273.15,
-            'cop_op_cond': 3.421525960735136,
-            'thermal_capacity_op_cond': 8.496784419801095,
+            'cop_op_cond': 3.39519472564502,
+            'thermal_capacity_op_cond': 9.231749514150996,
             'time_available_for_capacity_calc': 1.0,
             'time_available_for_load_ratio_calc': 1.0,
-            'time_running_full_load': 0.11769158196712368,
+            'time_running_full_load': 0.10832182984028522,
             'use_backup_heater_only': False,
             'energy_delivered_HP': 1.0,
             'energy_input_backup': 0.0,
             'energy_delivered_backup': 0.0,
             'energy_delivered_total': 1.0,
             'energy_heating_circ_pump': 0,
-            'energy_source_circ_pump': 0.0011769158196712369,
+            'energy_source_circ_pump': 0.0010832182984028523,
             'energy_output_required_boiler': 0.0,
             'energy_heating_warm_air_fan': 0.0
         })
@@ -3657,6 +3703,7 @@ class TestHeatPump(unittest.TestCase):
             temp_output = 320.0,
             temp_return_feed = 310.0,
             temp_limit_upper = 340.0,
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K,
             time_constant_for_service = 1560,
             service_on = True,
             temp_spread_correction=1.0,
@@ -3677,7 +3724,7 @@ class TestHeatPump(unittest.TestCase):
             'time_constant_for_service': 1560,
             'temp_output': 330.0,
             'temp_source': 273.15,
-            'cop_op_cond': 2.9706605881515196,
+            'cop_op_cond': 3.1824426759289044,
             'thermal_capacity_op_cond': 8.417674488123662,
             'time_available_for_capacity_calc': 1.0,
             'time_available_for_load_ratio_calc': 1.0,
@@ -3701,6 +3748,7 @@ class TestHeatPump(unittest.TestCase):
             temp_output = 320.0,
             temp_return_feed = 310.0,
             temp_limit_upper = 340.0,
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K,
             time_constant_for_service = 1560,
             service_on = False,
             temp_spread_correction=1.0,
@@ -3721,7 +3769,7 @@ class TestHeatPump(unittest.TestCase):
             'time_constant_for_service': 1560,
             'temp_output': 330.0,
             'temp_source': 273.15,
-            'cop_op_cond': 2.9706605881515196,
+            'cop_op_cond': 3.1824426759289044,
             'thermal_capacity_op_cond': 8.417674488123662,
             'time_available_for_capacity_calc': 1.0,
             'time_available_for_load_ratio_calc': 1.0,
@@ -3745,6 +3793,7 @@ class TestHeatPump(unittest.TestCase):
             temp_output = 100.0,
             temp_return_feed = 310.0,
             temp_limit_upper = 340.0,
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K,
             time_constant_for_service = 1560,
             service_on = True,
             temp_spread_correction=1.0,
@@ -3766,17 +3815,17 @@ class TestHeatPump(unittest.TestCase):
             'temp_output': 110.0,
             'temp_source': 273.15,
             'cop_op_cond': 1.0,
-            'thermal_capacity_op_cond': 182.87434749613078,
+            'thermal_capacity_op_cond': 227.27721117933888,
             'time_available_for_capacity_calc': 1.0,
             'time_available_for_load_ratio_calc': 1.0,
-            'time_running_full_load': 0.19685647819337637,
+            'time_running_full_load': 0.1583968749581025,
             'use_backup_heater_only': False,
             'energy_delivered_HP': 36.0,
             'energy_input_backup': 0.0,
             'energy_delivered_backup': 0.0,
             'energy_delivered_total': 1.0,
             'energy_heating_circ_pump': 0,
-            'energy_source_circ_pump': 0.0019685647819337637,
+            'energy_source_circ_pump': 0.0015839687495810251,
             'energy_output_required_boiler': 0.0,
             'energy_heating_warm_air_fan': 0.0
         })
@@ -3818,6 +3867,7 @@ class TestHeatPump(unittest.TestCase):
                                                          temp_output = 330.0, # Kelvin
                                                          temp_return_feed =330.0, # Kelvin
                                                          temp_limit_upper= 340.0, # Kelvin
+                                                         dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                          time_constant_for_service = 1560,
                                                          service_on = True,
                                                          temp_spread_correction=1.0,
@@ -3828,7 +3878,7 @@ class TestHeatPump(unittest.TestCase):
         self.assertEqual(self.heat_pump_with_boiler._HeatPump__service_results,
                                  [{'service_name': 'service_boiler_demand_energy', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
                                    'service_on': True, 'energy_output_required': 1.0, 'temp_output': 330.0, 
-                                   'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
+                                   'temp_source': 273.15, 'cop_op_cond': 3.1824426759289044,
                                    'thermal_capacity_op_cond': 8.417674488123662, 'time_running_full_load': 0.11879765621857688,
                                    'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                                    'time_constant_for_service': 1560,
@@ -3840,7 +3890,7 @@ class TestHeatPump(unittest.TestCase):
                                    'energy_heating_warm_air_fan': 0, 'energy_output_delivered_boiler': 0.0},
                                  {'service_name': 'service_boiler_demand_energy', 'service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
                                   'service_on': True, 'energy_output_required': 1.0, 'temp_output': 330.0, 
-                                  'temp_source': 275.65, 'cop_op_cond': 3.107305509409639,
+                                  'temp_source': 275.65, 'cop_op_cond': 3.197134104416267,
                                   'thermal_capacity_op_cond': 8.650924134797519, 'time_running_full_load': 0.11559458670751663,
                                   'time_available_for_capacity_calc': 0.8812023437814231, 'time_available_for_load_ratio_calc': 0.8812023437814231,
                                   'time_constant_for_service': 1560,
@@ -3890,6 +3940,7 @@ class TestHeatPump(unittest.TestCase):
                 temp_output = 330.0, # Kelvin
                 temp_return_feed = 330.0, # Kelvin
                 temp_limit_upper = 340.0, # Kelvin
+                dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                 time_constant_for_service = 1560,
                 service_on = True,
                 temp_spread_correction=1.0,
@@ -3906,6 +3957,7 @@ class TestHeatPump(unittest.TestCase):
             temp_output = 330.0, # Kelvin
             temp_return_feed = 330.0, # Kelvin
             temp_limit_upper = 340.0, # Kelvin
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
             time_constant_for_service = 1560,
             service_on = True,
             temp_spread_correction=1.0,
@@ -3951,6 +4003,7 @@ class TestHeatPump(unittest.TestCase):
                                                         temp_output = 330.0, # Kelvin
                                                         temp_return_feed =330.0, # Kelvin
                                                         temp_limit_upper= 340.0, # Kelvin
+                                                        dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                         time_constant_for_service = 1350,
                                                         service_on = True, 
                                                         volume_heated_by_service = 100.0,
@@ -4184,6 +4237,7 @@ class TestHeatPump(unittest.TestCase):
                                                           temp_output = 330.0, # Kelvin
                                                           temp_return_feed =330.0, # Kelvin
                                                           temp_limit_upper= 340.0, # Kelvin
+                                                          dsgn_flow_temp_op_cond = self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                           time_constant_for_service = 1560,
                                                           service_on = True, 
                                                           temp_spread_correction=1.0,
@@ -4226,6 +4280,7 @@ class TestHeatPump(unittest.TestCase):
                                                 temp_output = 330.0, # Kelvin
                                                 temp_return_feed =330.0, # Kelvin
                                                 temp_limit_upper= 340.0, # Kelvin
+                                                dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                 time_constant_for_service = 1560,
                                                 service_on = True,
                                                 temp_spread_correction=1.0,
@@ -4236,7 +4291,7 @@ class TestHeatPump(unittest.TestCase):
         self.assertAlmostEqual(self.heat_pump._HeatPump__total_time_running_current_timestep_full_load, 0.5939882810928845)
         self.assertEqual(self.heat_pump._HeatPump__service_results,
                          [{'service_name': 'servicetimestep_demand_energy','service_type': HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 'service_on': True,
-                          'energy_output_required': 5.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 2.9706605881515196,
+                          'energy_output_required': 5.0, 'temp_output': 330.0, 'temp_source': 273.15, 'cop_op_cond': 3.1824426759289044,
                           'thermal_capacity_op_cond': 8.417674488123662, 'time_running_full_load': 0.5939882810928845,
                           'time_available_for_capacity_calc': 1.0, 'time_available_for_load_ratio_calc': 1.0,
                           'time_constant_for_service': 1560, 'use_backup_heater_only': False,
@@ -4282,6 +4337,7 @@ class TestHeatPump(unittest.TestCase):
                                                     temp_output = 330.0, # Kelvin
                                                     temp_return_feed =330.0, # Kelvin
                                                     temp_limit_upper= 340.0, # Kelvin
+                                                    dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                     time_constant_for_service = 1560,
                                                     service_on = True,
                                                     temp_spread_correction=1.0,
@@ -4305,7 +4361,7 @@ class TestHeatPump(unittest.TestCase):
                 ('temp_output', 'K'): [330.0, 330.0],
                 ('temp_source', 'K'): [273.15, 275.65],
                 ('thermal_capacity_op_cond', 'kW'): [8.417674488123662, 8.650924134797519],
-                ('cop_op_cond', None): [2.9706605881515196, 3.107305509409639],
+                ('cop_op_cond', None): [3.1824426759289044, 3.197134104416267],
                 ('time_running_full_load', 'hours'): [0.5939882810928845, 0.5779729335375832],
                 ('time_running_part_load', 'hours'): [0.5939882810928845, 0.5779729335375832],
                 ('load_ratio', None): [1.0, 1.0],
@@ -4313,14 +4369,14 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_delivered_HP', 'kWh'): [5.0, 5.0],
                 ('energy_delivered_backup', 'kWh'): [0.0, 0.0],
                 ('energy_delivered_total', 'kWh'): [5.0, 5.0],
-                ('energy_input_HP', 'kWh'): [1.6831273218968539, 1.6091111687791386],
+                ('energy_input_HP', 'kWh'): [1.5711202083288365, 1.5639006174603056],
                 ('energy_input_backup', 'kWh'): [0.0, 0.0],
                 ('energy_heating_circ_pump', 'kWh'): [0.008909824216393266, 0.008669594003063746],
                 ('energy_source_circ_pump', 'kWh'): [0.005939882810928845, 0.005779729335375832],
                 ('energy_heating_warm_air_fan', 'kWh'): [0, 0],
-                ('energy_input_total', 'kWh'): [1.697977028924176, 1.6235604921175781],
+                ('energy_input_total', 'kWh'): [1.5859699153561586, 1.5783499407987451],
                 ('energy_output_delivered_boiler', 'kWh'): [0.0, 0.0],
-                ('energy_delivered_H4', 'kWh'): [100]
+                ('energy_delivered_H5', 'kWh'): [100]
             }
         }
         
@@ -4332,18 +4388,19 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_delivered_HP', 'kWh'): 10.0,
                 ('energy_delivered_backup', 'kWh'): 0.0,
                 ('energy_delivered_total', 'kWh'): 10.0,
-                ('energy_input_HP', 'kWh'): 3.2922384906759925,
+                ('energy_input_HP', 'kWh'): 3.135020825789142,
                 ('energy_input_backup', 'kWh'): 0.0,
                 ('energy_heating_circ_pump', 'kWh'): 0.017579418219457014,
                 ('energy_source_circ_pump', 'kWh'): 0.011719612146304677,
                 ('energy_heating_warm_air_fan', 'kWh'): 0.0,
-                ('energy_input_total', 'kWh'): 3.321537521041754,
+                ('energy_input_total', 'kWh'): 3.1643198561549037,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 100.0,
-                ('CoP (H1)', None): 3.0260307586181496,
-                ('CoP (H2)', None): 3.0153371948829695,
-                ('CoP (H3)', None): 3.0153371948829695,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 29.9943781283115
+                ('energy_delivered_H5', 'kWh'): 100.0,
+                ('CoP (H1)', None): 3.1771838471558898,
+                ('CoP (H2)', None): 3.1653973753129576,
+                ('CoP (H3)', None): 3.1653973753129576,
+                ('CoP (H4)', None): 3.1478807272334057,
+                ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 31.478807272334056
             },
             'auxiliary': {
                 ('energy_standby', 'kWh'): 0.012420581780542984,
@@ -4357,18 +4414,19 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_delivered_HP', 'kWh'): 10.0,
                 ('energy_delivered_backup', 'kWh'): 0.0,
                 ('energy_delivered_total', 'kWh'): 10.0,
-                ('energy_input_HP', 'kWh'): 3.2922384906759925,
+                ('energy_input_HP', 'kWh'): 3.135020825789142,
                 ('energy_input_backup', 'kWh'): 0.0,
                 ('energy_heating_circ_pump', 'kWh'): 0.017579418219457014,
                 ('energy_source_circ_pump', 'kWh'): 0.011719612146304677,
                 ('energy_heating_warm_air_fan', 'kWh'): 0,
-                ('energy_input_total', 'kWh'): 3.321537521041754,
+                ('energy_input_total', 'kWh'): 3.1643198561549037,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 100,
-                ('CoP (H1)', None): 3.0374470222376595,
-                ('CoP (H2)', None): 3.0266727630286323,
-                ('CoP (H3)', None): 3.0266727630286323,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 30.106539325991534
+                ('energy_delivered_H5', 'kWh'): 100,
+                ('CoP (H1)', None): 3.1897714738411085,
+                ('CoP (H2)', None): 3.1778915983807448,
+                ('CoP (H3)', None): 3.1778915983807448,
+                ('CoP (H4)', None): 3.160236782178972,
+                ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 31.602367821789723
             }
         }
         
@@ -4414,6 +4472,7 @@ class TestHeatPump(unittest.TestCase):
                                                     temp_output = 330.0, # Kelvin
                                                     temp_return_feed =330.0, # Kelvin
                                                     temp_limit_upper= 340.0, # Kelvin
+                                                    dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond_K, # Kelvin
                                                     time_constant_for_service = 1560,
                                                     service_on = True,
                                                     temp_spread_correction=1.0,
@@ -4437,7 +4496,7 @@ class TestHeatPump(unittest.TestCase):
                 ('temp_output', 'K'): [330.0, 330.0],
                 ('temp_source', 'K'): [273.15, 275.65],
                 ('thermal_capacity_op_cond', 'kW'): [8.417674488123662, 8.650924134797519],
-                ('cop_op_cond', None): [2.9706605881515196, 3.107305509409639],
+                ('cop_op_cond', None): [3.1824426759289044, 3.197134104416267],
                 ('time_running_full_load', 'hours'): [0.5939882810928845, 0.5779729335375832],
                 ('time_running_part_load', 'hours'): [1.0, 1.0],
                 ('load_ratio', None): [0.5939882810928845, 0.5779729335375832],
@@ -4445,14 +4504,14 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_delivered_HP', 'kWh'): [5.0, 5.000000000000001],
                 ('energy_delivered_backup', 'kWh'): [0.0, 0.0],
                 ('energy_delivered_total', 'kWh'): [5.0, 5.000000000000001],
-                ('energy_input_HP', 'kWh'): [1.6831273218968539, 1.6091111687791386],
+                ('energy_input_HP', 'kWh'): [1.5711202083288365, 1.5639006174603056],
                 ('energy_input_backup', 'kWh'): [0.0, 0.0],
                 ('energy_heating_circ_pump', 'kWh'): [0.008909824216393266, 0.008669594003063746],
                 ('energy_source_circ_pump', 'kWh'): [0.005939882810928845, 0.005779729335375832],
                 ('energy_heating_warm_air_fan', 'kWh'): [0, 0],
-                ('energy_input_total', 'kWh'): [1.697977028924176, 1.6235604921175781],
+                ('energy_input_total', 'kWh'): [1.5859699153561586, 1.5783499407987451],
                 ('energy_output_delivered_boiler', 'kWh'): [0.0, 0.0],
-                ('energy_delivered_H4', 'kWh'): [5.0, 5.000000000000001]
+                ('energy_delivered_H5', 'kWh'): [5.0, 5.000000000000001]
             }
         }
         
@@ -4464,18 +4523,19 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_delivered_HP', 'kWh'): 10.0,
                 ('energy_delivered_backup', 'kWh'): 0.0,
                 ('energy_delivered_total', 'kWh'): 10.0,
-                ('energy_input_HP', 'kWh'): 3.2922384906759925,
+                ('energy_input_HP', 'kWh'): 3.135020825789142,
                 ('energy_input_backup', 'kWh'): 0.0,
                 ('energy_heating_circ_pump', 'kWh'): 0.017579418219457014,
                 ('energy_source_circ_pump', 'kWh'): 0.011719612146304677,
                 ('energy_heating_warm_air_fan', 'kWh'): 0.0,
-                ('energy_input_total', 'kWh'): 3.321537521041754,
+                ('energy_input_total', 'kWh'): 3.1643198561549037,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 10.0,
-                ('CoP (H1)', None): 3.0374470222376595,
-                ('CoP (H2)', None): 3.0266727630286323,
-                ('CoP (H3)', None): 3.0266727630286323,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 3.0106539325991535,
+                ('energy_delivered_H5', 'kWh'): 10.0,
+                ('CoP (H1)', None): 3.1897714738411085,
+                ('CoP (H2)', None): 3.1778915983807448,
+                ('CoP (H3)', None): 3.1778915983807448,
+                ('CoP (H4)', None): 3.160236782178972,
+                ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 3.160236782178972,
             },
             'auxiliary': {
                 ('energy_standby', 'kWh'): 0.0,
@@ -4489,18 +4549,19 @@ class TestHeatPump(unittest.TestCase):
                 ('energy_delivered_HP', 'kWh'): 10.0,
                 ('energy_delivered_backup', 'kWh'): 0.0,
                 ('energy_delivered_total', 'kWh'): 10.0,
-                ('energy_input_HP', 'kWh'): 3.2922384906759925,
+                ('energy_input_HP', 'kWh'): 3.135020825789142,
                 ('energy_input_backup', 'kWh'): 0.0,
                 ('energy_heating_circ_pump', 'kWh'): 0.017579418219457014,
                 ('energy_source_circ_pump', 'kWh'): 0.011719612146304677,
                 ('energy_heating_warm_air_fan', 'kWh'): 0,
-                ('energy_input_total', 'kWh'): 3.321537521041754,
+                ('energy_input_total', 'kWh'): 3.1643198561549037,
                 ('energy_output_delivered_boiler', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 10.0,
-                ('CoP (H1)', None): 3.0374470222376595,
-                ('CoP (H2)', None): 3.0266727630286323,
-                ('CoP (H3)', None): 3.0266727630286323,
-                ('CoP (H4)', 'Note: For water heating services, only valid when HP is only heat source'): 3.0106539325991535,
+                ('energy_delivered_H5', 'kWh'): 10.0,
+                ('CoP (H1)', None): 3.1897714738411085,
+                ('CoP (H2)', None): 3.1778915983807448,
+                ('CoP (H3)', None): 3.1778915983807448,
+                ('CoP (H4)', None): 3.160236782178972,
+                ('CoP (H5)', 'Note: For water heating services, only valid when HP is only heat source'): 3.160236782178972,
             }
         }
         
@@ -4542,7 +4603,7 @@ class TestHeatPump(unittest.TestCase):
             ('energy_source_circ_pump', 'kWh'): 0.0,
             ('energy_delivered_backup', 'kWh'): 0.0,
             ('energy_input_backup', 'kWh'): 0.0,
-            ('energy_delivered_H4', 'kWh'): 0.0,
+            ('energy_delivered_H5', 'kWh'): 0.0,
             ('energy_heating_circ_pump', 'kWh'): 0.0,
             ('energy_heating_warm_air_fan', 'kWh'): 0.0
         }
@@ -4553,6 +4614,133 @@ class TestHeatPump(unittest.TestCase):
         self.assertEqual(results_totals[('CoP (H2)', None)], 0)
         self.assertEqual(results_totals[('CoP (H3)', None)], 0)
         self.assertEqual(results_totals[('CoP (H4)', None)], 0)
+        self.assertEqual(results_totals[('CoP (H5)', None)], 0)
+
+    def test_backup_only_operation(self):
+        """ Check that correct running time is calculated when in backup-only operation """
+        temp_limit_upper = 65.0
+        control = SetpointTimeControl([20, 20], self.simtime, 0, 1)
+        self.extcond = ExternalConditions(
+            self.simtime,
+            [-10.0, 2.5],
+            self.windspeed,
+            self.wind_direction,
+            self.diffuse_horizontal_radiation,
+            self.direct_beam_radiation,
+            self.solar_reflectivity_of_ground,
+            self.latitude,
+            self.longitude,
+            self.timezone,
+            self.start_day,
+            self.end_day,
+            self.time_series_step,
+            self.january_first,
+            self.daylight_savings,
+            self.leap_day_included,
+            self.direct_beam_conversion_needed,
+            self.shading_segments
+        )
+
+        heat_dict = deepcopy(self.heat_dict)
+        heat_dict['backup_ctrl_type'] = "Substitute"
+        heat_pump = HeatPump(
+            heat_dict,
+            self.energysupply,
+            "hp_aux",
+            self.simtime,
+            self.extcond,
+            self.number_of_zones,
+            throughput_exhaust_air = 101,
+            )
+        hp_service_space1 = heat_pump.create_service_space_heating(
+            service_name="hp_space_heating_1",
+            emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
+            temp_limit_upper=temp_limit_upper,
+            temp_diff_emit_dsgn=5.0,
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond,
+            control=control,
+            volume_heated=120.0,
+            )
+        hp_service_space2 = heat_pump.create_service_space_heating(
+            service_name="hp_space_heating_2",
+            emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
+            temp_limit_upper=temp_limit_upper,
+            temp_diff_emit_dsgn=5.0,
+            dsgn_flow_temp_op_cond=self.dsgn_flow_temp_op_cond,
+            control=control,
+            volume_heated=120.0,
+            )
+
+        hp_service_space1.demand_energy(
+            energy_demand=2.0,
+            temp_flow=35.0,
+            temp_return=30.0,
+            time_start=0.0,
+            )
+        hp_service_space2.demand_energy(
+            energy_demand=2.0,
+            temp_flow=35.0,
+            temp_return=30.0,
+            time_start=0.25,
+            )
+        self.maxDiff=None
+        self.assertEqual(
+            heat_pump._HeatPump__service_results,
+            [
+                {
+                    'service_name': 'hp_space_heating_1',
+                    'service_type': HeatingServiceType.SPACE,
+                    'service_on': True,
+                    'energy_output_required': 2.0,
+                    'time_constant_for_service': 1370,
+                    'temp_output': 308.15,
+                    'temp_source': 263.15,
+                    'cop_op_cond': 3.3171919477244307,
+                    'thermal_capacity_op_cond': 9.243872347406562,
+                    'time_running_full_load': 0.6666666666666666,
+                    'time_available_for_capacity_calc': 1.0,
+                    'time_available_for_load_ratio_calc': 1.0,
+                    'use_backup_heater_only': True,
+                    'energy_delivered_HP': 0.0,
+                    'energy_input_backup': 2.0,
+                    'energy_delivered_backup': 2.0,
+                    'energy_delivered_total': 2.0,
+                    'energy_heating_circ_pump': 0.009999999999999998,
+                    'energy_source_circ_pump': 0.0,
+                    'energy_output_required_boiler': 0.0,
+                    'energy_heating_warm_air_fan': 0,
+                    'energy_output_delivered_boiler': 0.0,
+                },
+                {
+                    'service_name': 'hp_space_heating_2',
+                    'service_type': HeatingServiceType.SPACE,
+                    'service_on': True,
+                    'energy_output_required': 2.0,
+                    'time_constant_for_service': 1370,
+                    'temp_output': 308.15,
+                    'temp_source': 263.15,
+                    'cop_op_cond': 3.3171919477244307,
+                    'thermal_capacity_op_cond': 9.243872347406562,
+                    'time_running_full_load': 0.25,
+                    'time_available_for_capacity_calc': 0.25,
+                    'time_available_for_load_ratio_calc': 0.33333333333333337,
+                    'use_backup_heater_only': True,
+                    'energy_delivered_HP': 0.0,
+                    'energy_input_backup': 0.75,
+                    'energy_delivered_backup': 0.75,
+                    'energy_delivered_total': 0.75,
+                    'energy_heating_circ_pump': 0.00375,
+                    'energy_source_circ_pump': 0.0,
+                    'energy_output_required_boiler': 0.0,
+                    'energy_heating_warm_air_fan': 0,
+                    'energy_output_delivered_boiler': 0.0,
+                },
+            ],
+            ""
+            )
+        heat_pump.timestep_end()
+
+
 
 class TestHeatPump_HWOnly(unittest.TestCase):
     def setUp(self):
