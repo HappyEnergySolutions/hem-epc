@@ -10,7 +10,6 @@ that is shared between Electric Storage Heaters and Dry Core Heat Batteries.
 from enum import Enum
 from scipy.integrate import solve_ivp
 import numpy as np
-from copy import deepcopy
 from scipy.interpolate import interp1d
 from abc import ABC, abstractmethod
 import math
