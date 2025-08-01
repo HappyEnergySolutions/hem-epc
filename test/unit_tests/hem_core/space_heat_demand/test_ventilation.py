@@ -221,9 +221,6 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(get_facade_direction(False, 180, 70, 0), "Leeward")
         self.assertEqual(get_facade_direction(False, 270, 70, 0), "Neither")
 
-        with self.assertRaises(ValueError):
-            get_facade_direction("invalid", 0, 45, 0)
-
     def test_get_C_p_path(self):
         self.assertAlmostEqual(get_C_p_path(True, "Open", 10, 0, orientation=0, pitch=70), 0.50)
         self.assertAlmostEqual(get_C_p_path(True, "Normal", 10, 0, orientation=0, pitch=70), 0.25)
@@ -241,9 +238,6 @@ class TestFunctions(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             get_C_p_path(True, "Normal", 10, 0)
-
-        with self.assertRaises(ValueError):
-            get_C_p_path(None, "Normal", 10, 0, orientation=10, pitch=9, facade_direction="Roof")
 
     def test_create_infiltration_ventilation(self):
         """Test that create_infiltration_ventilation creates an InfiltrationVentilation object"""

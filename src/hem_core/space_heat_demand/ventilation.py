@@ -318,7 +318,7 @@ def orientation_difference(orientation1, orientation2):
     return op_rel_orientation
 
 
-def get_facade_direction(f_cross, orientation, pitch, wind_direction):
+def get_facade_direction(f_cross: bool, orientation, pitch, wind_direction):
     """Gets direction of the facade from pitch and orientation
 
     Arguments:
@@ -327,7 +327,7 @@ def get_facade_direction(f_cross, orientation, pitch, wind_direction):
     pitch -- pitch of the facade (degrees)
     wind_direction -- direction the wind is blowing (degrees)
     """
-    if f_cross == True:
+    if f_cross:
         if pitch < 10:
             facade_direction = "Roof10"
         elif pitch <= 30:
@@ -342,7 +342,7 @@ def get_facade_direction(f_cross, orientation, pitch, wind_direction):
                 facade_direction = "Neither"
             else:
                 facade_direction = "Leeward"
-    elif f_cross == False:
+    else:
         if pitch < 60:
             facade_direction = "Roof"
         else:
@@ -353,13 +353,11 @@ def get_facade_direction(f_cross, orientation, pitch, wind_direction):
                 facade_direction = "Neither"
             else:
                 facade_direction = "Leeward"
-    else:
-        raise ValueError("f_cross should be set to True or False")
     return facade_direction
 
 
 def get_C_p_path(
-    f_cross,
+    f_cross: bool,
     shield_class,
     z,
     wind_direction,
@@ -378,14 +376,14 @@ def get_C_p_path(
     pitch -- pitch of the facade (degrees)
     facade_direction -- direction of the facade (from get_facade_direction or manual entry)
     """
-    if facade_direction == None:
+    if facade_direction is None:
         if orientation is None or pitch is None:
             raise ValueError(
                 "You have not entered a pitch or orientation for an opaque building element."
             )
         else:
             facade_direction = get_facade_direction(f_cross, orientation, pitch, wind_direction)
-    if f_cross == True:
+    if f_cross:
         if z < 15:
             if shield_class == "Open":
                 C_p = {
@@ -452,10 +450,8 @@ def get_C_p_path(
                     "Roof10_30": -0.60,
                     "Roof30": -0.20,
                 }
-    elif f_cross == False:
-        C_p = {"Windward": 0.05, "Leeward": -0.05, "Neither": 0.0, "Roof": 0}
     else:
-        raise ValueError("f_cross should be set to True or False")
+        C_p = {"Windward": 0.05, "Leeward": -0.05, "Neither": 0.0, "Roof": 0}
     return C_p[facade_direction]
 
 
@@ -526,7 +522,7 @@ class Window:
         # Assume windows are shut if the control object is empty
         if self.__on_off_ctrl_obj is None:
             R_w_arg = 0
-        if self.__on_off_ctrl_obj is not None and self.__on_off_ctrl_obj.is_on() == False:
+        if self.__on_off_ctrl_obj is not None and not self.__on_off_ctrl_obj.is_on():
             R_w_arg = 0
         return R_w_arg * self.__A_w_max  # self.__A_w
 
@@ -539,7 +535,7 @@ class Window:
         # Assume windows are shut if the control object is empty
         if self.__on_off_ctrl_obj is None:
             R_w_arg = 0
-        if self.__on_off_ctrl_obj is not None and self.__on_off_ctrl_obj.is_on() == False:
+        if self.__on_off_ctrl_obj is not None and not self.__on_off_ctrl_obj.is_on():
             R_w_arg = 0
         A_w = self.calculate_window_opening_free_area(R_w_arg)
         return 3600 * self.__C_D_w * A_w * (2 / p_a_ref) ** self.__n_w
@@ -562,7 +558,7 @@ class Window:
         # Assume windows are shut if the control object is empty
         if self.__on_off_ctrl_obj is None:
             R_w_arg = 0
-        if self.__on_off_ctrl_obj is not None and self.__on_off_ctrl_obj.is_on() == False:
+        if self.__on_off_ctrl_obj is not None and not self.__on_off_ctrl_obj.is_on():
             R_w_arg = 0
 
         # Wind pressure coefficient for the window
@@ -1315,7 +1311,7 @@ class MechanicalVentilation:
             try:
                 flow_change_coefficient = FLOW_CHANGE_COEFFICIENTS[self.__vent_type]
             except KeyError:
-                raise ValueError("Unrecognised ventilation system type")
+                raise ValueError("Unrecognised ventilation system type") from None
 
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req
@@ -2158,7 +2154,7 @@ def create_infiltration_ventilation(
     pitches = []
     areas = []
     for zone in zones_dict.values():
-        for building_element_name, building_element in zone["BuildingElement"].items():
+        for _building_element_name, building_element in zone["BuildingElement"].items():
             if building_element["type"] == "BuildingElementOpaque":
                 if (
                     BuildingElement.pitch_class(building_element["pitch"])
@@ -2179,7 +2175,7 @@ def create_infiltration_ventilation(
     surface_area_facades_list = []
     surface_area_roof_list = []
     for zone in zones_dict.values():
-        for building_element_name, building_element in zone["BuildingElement"].items():
+        for _building_element_name, building_element in zone["BuildingElement"].items():
             # If wall
             if (
                 BuildingElement.pitch_class(building_element["pitch"])
@@ -2203,7 +2199,7 @@ def create_infiltration_ventilation(
 
     # Loop trough zones to sum up volume to avoid infiltration redundant input.
     total_volume = 0
-    for zones, zone_data in zones_dict.items():
+    for _zones, zone_data in zones_dict.items():
         total_volume += zone_data["volume"]
 
     vents_dict = {}
