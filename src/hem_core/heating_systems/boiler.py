@@ -801,7 +801,7 @@ class Boiler:
         # Overwrite flue fan electricity if boiler modulates
         # TODO does cycling below part load decrease elec consumption
         space_heat_services_processed = False
-        for service_no, service_data in enumerate(self.__service_results):
+        for _service_no, service_data in enumerate(self.__service_results):
             # Aggregate space heating services
             # TODO This is only necessary because the model cannot handle an
             #      emitter circuit that serves more than one zone. If/when this
