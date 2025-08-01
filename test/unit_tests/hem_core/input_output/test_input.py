@@ -551,6 +551,72 @@ class TestInput:
     @staticmethod
     def _create_ventilation_config(vent_type: str) -> dict[str, Any]:
         """Helper method to create ventilation configuration."""
+        # MVHR systems use a different structure
+        if vent_type == "MVHR":
+            return {
+                "sup_air_flw_ctrl": "ODA",
+                "sup_air_temp_ctrl": "NO_CTRL",
+                "vent_type": vent_type,
+                "SFP": 1.5,
+                "EnergySupply": "mains elec",
+                "design_outdoor_air_flow_rate": 0.5,
+                "position_intake": {
+                    "orientation360": 180,
+                    "pitch": 90,
+                    "mid_height_air_flow_path": 3.0,
+                },
+                "position_exhaust": {
+                    "orientation360": 0,
+                    "pitch": 90,
+                    "mid_height_air_flow_path": 2.0,
+                },
+                "mvhr_eff": 0.80,
+                "mvhr_location": "outside",
+                "ductwork": [
+                    {
+                        "cross_section_shape": "circular",
+                        "internal_diameter_mm": 200,
+                        "external_diameter_mm": 300,
+                        "length": 10.0,
+                        "insulation_thermal_conductivity": 0.023,
+                        "insulation_thickness_mm": 100,
+                        "reflective": False,
+                        "duct_type": "supply",
+                    },
+                    {
+                        "cross_section_shape": "circular",
+                        "internal_diameter_mm": 200,
+                        "external_diameter_mm": 300,
+                        "length": 10.0,
+                        "insulation_thermal_conductivity": 0.023,
+                        "insulation_thickness_mm": 100,
+                        "reflective": False,
+                        "duct_type": "extract",
+                    },
+                    {
+                        "cross_section_shape": "circular",
+                        "internal_diameter_mm": 200,
+                        "external_diameter_mm": 300,
+                        "length": 10.0,
+                        "insulation_thermal_conductivity": 0.023,
+                        "insulation_thickness_mm": 100,
+                        "reflective": False,
+                        "duct_type": "intake",
+                    },
+                    {
+                        "cross_section_shape": "circular",
+                        "internal_diameter_mm": 200,
+                        "external_diameter_mm": 300,
+                        "length": 10.0,
+                        "insulation_thermal_conductivity": 0.023,
+                        "insulation_thickness_mm": 100,
+                        "reflective": False,
+                        "duct_type": "exhaust",
+                    },
+                ],
+            }
+
+        # Non-MVHR systems use a single position fields
         return {
             "sup_air_flw_ctrl": "ODA",
             "sup_air_temp_ctrl": "NO_CTRL",
@@ -559,6 +625,9 @@ class TestInput:
             "SFP": 1.5,
             "EnergySupply": "mains elec",
             "design_outdoor_air_flow_rate": 0.5,
+            "orientation360": 180,
+            "pitch": 90,
+            "mid_height_air_flow_path": 2,
         }
 
     def _create_control_config(self):
@@ -2608,6 +2677,16 @@ class TestMechanicalVentilation:
             sup_air_flw_ctrl="ODA",
             sup_air_temp_ctrl="NO_CTRL",
             vent_type=MechVentType.MVHR,
+            position_intake={
+                "orientation360": 180,
+                "pitch": 90,
+                "mid_height_air_flow_path": 3.0,
+            },
+            position_exhaust={
+                "orientation360": 0,
+                "pitch": 90,
+                "mid_height_air_flow_path": 2.0,
+            },
         )
 
     @pytest.mark.parametrize(

@@ -283,6 +283,77 @@ class MechVentType(StrEnum):
     MVHR = "MVHR"
     POSITIVE_INPUT_VENTILATION = "Positive input ventilation"
 
+    def is_balanced(self) -> bool:
+        """
+        Check if this ventilation type is a balanced system (both supply and extract).
+
+        Returns:
+            True if balanced system, False otherwise
+        """
+        return self == MechVentType.MVHR
+
+    def is_extract_only(self) -> bool:
+        """
+        Check if this ventilation type is an extract-only system.
+
+        Returns:
+            True if extract-only system, False otherwise
+        """
+        return self in (
+            MechVentType.INTERMITTENT_MEV,
+            MechVentType.CENTRALISED_CONTINUOUS_MEV,
+            MechVentType.DECENTRALISED_CONTINUOUS_MEV,
+        )
+
+    def is_supply_only(self) -> bool:
+        """
+        Check if this ventilation type is a supply-only system.
+
+        Returns:
+            True if supply-only system, False otherwise
+        """
+        return self == MechVentType.POSITIVE_INPUT_VENTILATION
+
+    def has_supply(self) -> bool:
+        """
+        Check if this ventilation type includes supply air.
+
+        Returns:
+            True if system has supply component, False otherwise
+        """
+        return self.is_balanced() or self.is_supply_only()
+
+    def has_extract(self) -> bool:
+        """
+        Check if this ventilation type includes extract air.
+
+        Returns:
+            True if system has extract component, False otherwise
+        """
+        return self.is_balanced() or self.is_extract_only()
+
+    def is_continuous(self) -> bool:
+        """
+        Check if this ventilation type operates continuously.
+
+        Returns:
+            True if continuous operation, False otherwise
+        """
+        return self in (
+            MechVentType.CENTRALISED_CONTINUOUS_MEV,
+            MechVentType.DECENTRALISED_CONTINUOUS_MEV,
+            MechVentType.MVHR,
+        )
+
+    def is_intermittent(self) -> bool:
+        """
+        Check if this ventilation type operates intermittently.
+
+        Returns:
+            True if intermittent operation, False otherwise
+        """
+        return self == MechVentType.INTERMITTENT_MEV
+
 
 class VentilationShieldClass(StrEnum):
     OPEN = "Open"
