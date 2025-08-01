@@ -21,7 +21,11 @@ class ColdWaterSource:
         self.__start_day = start_day
         self.__time_series_step = time_series_step
 
-    def temperature(self, volume_needed = 0.0):
-        """ Return the cold water temperature for the current timestep """
+    def get_temp_cold_water(self, volume_needed):
+        """ Return the cold water temperature and volume for the current timestep """
         # volume_needed -- added for compatibility with other pre-heated sources such as storage tanks
-        return self.__cold_water_temps[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
+        temperature = self.__cold_water_temps[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
+        return [(temperature, volume_needed)]
+
+    def draw_off_water(self, volume_needed):
+        return self.get_temp_cold_water(volume_needed)

@@ -119,22 +119,25 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     def test_get_temp_hot_water(self):
         """ Test that get_temp_hot_water returns the correct value based on the cold_feed temperature """
         self.mock_heat_battery._HeatBattery__get_temp_hot_water.return_value = 50
-        self.mock_cold_feed.temperature.return_value = 25
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(25, 20.0)]
         
-        self.assertEqual(self.heat_battery_service.get_temp_hot_water(), 50)
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(20.0), [(50, 20.0)])
         
         self.assertEqual(self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][0], 25)
         self.assertEqual(self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][1], 20)
         
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(0.0), [(None, 0.0)])
+        
     def test_demand_hot_water(self):
         """ Test that demand_hot_water returns the correct value and has the correct energy_demand """
         usage_events = [
-            {'temperature': 30, 'warm_volume': 100},
-            {'temperature': 20, 'warm_volume': 90},
-            {'temperature': 40, 'warm_volume': 80}
+            {'temperature': 30, 'warm_volume': 100, 'hot_volume': 30.0},
+            {'temperature': 20, 'warm_volume': 90, 'hot_volume': 30.0},
+            {'temperature': 40, 'warm_volume': 80, 'hot_volume': 30.0},
+            {'temperature': 40, 'warm_volume': 0.0, 'hot_volume': 0.0},
         ]
         
-        self.mock_cold_feed.temperature.return_value = 10
+        self.mock_cold_feed.draw_off_water.return_value = [(10, 30.0)]
         self.mock_heat_battery._HeatBattery__demand_energy.return_value = 100
         
         result = self.heat_battery_service.demand_hot_water(usage_events)
@@ -146,6 +149,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     def test_demand_hot_water_off(self):
         """ Test that demand_hot_water uses an energy_demand of 0 if the control if off """
         self.controlmin = SetpointTimeControl([None], self.simtime, 0, 1)
+        self.mock_cold_feed.draw_off_water.return_value = [(10, 30.0)]
 
         self.heat_battery_service = HeatBatteryServiceWaterRegular(
             heat_battery=self.mock_heat_battery,
@@ -158,9 +162,9 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
             )
         
         usage_events = [
-            {'temperature': 30, 'warm_volume': 100},
-            {'temperature': 20, 'warm_volume': 90},
-            {'temperature': 40, 'warm_volume': 80}
+            {'temperature': 30, 'warm_volume': 100, 'hot_volume': 30.0},
+            {'temperature': 20, 'warm_volume': 90, 'hot_volume': 30.0},
+            {'temperature': 40, 'warm_volume': 80, 'hot_volume': 30.0}
         ]
         
         self.heat_battery_service.demand_hot_water(usage_events)

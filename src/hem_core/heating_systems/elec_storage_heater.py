@@ -13,6 +13,7 @@ import numpy as np
 from copy import deepcopy
 from scipy.interpolate import interp1d
 from abc import ABC, abstractmethod
+import math
 
 # Local imports
 import hem_core.units as units
@@ -760,31 +761,43 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
     def get_cold_water_source(self):
         return self._cold_feed
     
-    def get_temp_hot_water(self):
-        volume = 20 # Nominal volumen to calculate water temperature from battery
-        inlet_temp = self._cold_feed.temperature()
-        return self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(
-                            inlet_temp,
-                            volume)
+    def get_temp_hot_water(self, volume_req):
+        if math.isclose(volume_req, 0.0, abs_tol=1e-10):
+            return [(None, volume_req)]
+        list_temp_vol = self._cold_feed.get_temp_cold_water(volume_req)
+        inlet_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+
+        temp_hot_water = self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(
+            inlet_temp,
+            volume_req,
+            )
+        return [(temp_hot_water, volume_req)]
     
     def demand_hot_water(self, usage_events):
         """Process hot water demand through dry core heat battery."""
         energy_demand = 0.0
         temp_hot_water = 0.0
         vol_hot_water = 0.0
+        list_temp_vol_events = []
         
         if usage_events is not None:
-            filtered_events = {k: v for k, v in usage_events.items() if isinstance(v, dict)}
-            for key, event in filtered_events.items():
-                warm_temp = event['warm_temp']
-                warm_vol = event['warm_vol']
+            for event in usage_events:
+                warm_temp = event['temperature']
+                warm_vol = event['warm_volume']
+                
+                if math.isclose(warm_vol, 0.0, abs_tol=1e-10):
+                    continue
                 
                 if warm_temp > temp_hot_water:
                     temp_hot_water = warm_temp
                 
+                list_temp_vol = self._cold_feed.draw_off_water(event['hot_volume'])
+                cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+                list_temp_vol_events.append((cold_temp, event['hot_volume']))
+                
                 energy_content = WATER.volumetric_energy_content_kWh_per_litre(
                     warm_temp,
-                    self._cold_feed.temperature()
+                    cold_temp,
                 )
                 energy_demand += warm_vol * energy_content
                 vol_hot_water += warm_vol
@@ -792,12 +805,17 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
         service_on = self.is_on()
         if not service_on:
             energy_demand = 0.0
+            
+        if math.isclose(sum(v for _, v in list_temp_vol_events), 0.0, abs_tol=1e-10):
+            # TODO Replace arbitrary volume with something more meaningful
+            list_temp_vol_events = self._cold_feed.get_temp_cold_water(1.0)
+        cold_temp_average = sum(t * v for t, v in list_temp_vol_events) / sum(v for _, v in list_temp_vol_events)
         
         return self._heat_battery._HeatBatteryDryCore__demand_energy(
             self._service_name,
             HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
-            self._cold_feed.temperature(),
+            cold_temp_average,
             temp_hot_water,
             service_on,
             update_heat_source_state=True,

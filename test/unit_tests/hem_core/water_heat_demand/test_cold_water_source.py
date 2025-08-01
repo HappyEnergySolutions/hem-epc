@@ -25,7 +25,12 @@ class TestColdWaterSource(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(
-                    self.coldwater.temperature(),
-                    self.watertemp[t_idx],
+                    self.coldwater.draw_off_water(10.0),
+                    [(self.watertemp[t_idx], 10.0)],
+                    "incorrect water temp returned",
+                    )
+                self.assertEqual(
+                    self.coldwater.get_temp_cold_water(10.0),
+                    [(self.watertemp[t_idx], 10.0)],
                     "incorrect water temp returned",
                     )

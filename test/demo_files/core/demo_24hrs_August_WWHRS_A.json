@@ -138,11 +138,11 @@
     },
     "WWHRS": {
         "Example_Inst_WWHRS": {
-            "type": "WWHRS_InstantaneousSystemA",
+            "type": "WWHRS_Instantaneous",
             "ColdWaterSource": "mains water",
             "flow_rates": [5,7,9,11,13],
-            "efficiencies": [44.8,39.1,34.8,31.4,28.6],
-            "utilisation_factor": 0.7
+            "system_a_efficiencies": [44.8,39.1,34.8,31.4,28.6],
+            "system_a_utilisation_factor": 0.7
         }
     },
     "HotWaterDemand": {
@@ -151,7 +151,8 @@
                 "type": "MixerShower",
                 "flowrate": 8.0,
                 "ColdWaterSource": "mains water",
-                "WWHRS": "Example_Inst_WWHRS"
+                "WWHRS": "Example_Inst_WWHRS",
+                "WWHRS_configuration": "A"
             },
             "IES": {
                 "type": "InstantElecShower",

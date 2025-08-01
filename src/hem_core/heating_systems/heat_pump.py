@@ -1037,7 +1037,6 @@ class HeatPumpServiceWater(HeatPumpService):
         if not service_on or temp_return is None:
             energy_demand = 0.0
 
-        temp_cold_water = Celcius2Kelvin(self.__cold_feed.temperature())
         if temp_return is None and energy_demand != 0.0:
             raise ValueError("temp_return is None and energy_demand is not 0.0") # PRAGMA: nocover
         temp_return_K = Celcius2Kelvin(temp_return, True)
@@ -1046,6 +1045,10 @@ class HeatPumpServiceWater(HeatPumpService):
             raise ValueError("temp_flow is None and energy_demand is not 0.0")
         temp_flow_K = Celcius2Kelvin(temp_flow, True)
         dsgn_flow_temp_op_cond = temp_flow_K
+
+        # TODO Arbitrary volume used here for reference cold water temperature
+        list_temp_vol = self.__cold_feed.get_temp_cold_water(1.0)
+        temp_cold_water = Celcius2Kelvin(sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol))
 
         return self._HeatPumpService__hp._HeatPump__demand_energy(
             self._HeatPumpService__service_name,

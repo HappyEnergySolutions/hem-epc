@@ -75,13 +75,16 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             }
         self.simtime = SimulationTime(0, 2, 1)
         self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
-        self.volume_demanded = [{'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0},
-                                 '43.0': {'warm_temp': 43.0, 'warm_vol': 100.0}, 
-                                 '40.0': {'warm_temp': 40.0, 'warm_vol': 0.0}, 
-                                 'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 110.59194954841298}},
-                                {'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0},
-                                 'temp_hot_water': {'warm_temp': 55.0, 'warm_vol': 32.60190808710678}}]
-                                 
+        self.usage_events_all_timesteps = [
+            [
+                {"hot_volume": 34.93868988826640},
+                {"hot_volume": 75.65325966014560},
+                {"hot_volume": 0.0},
+            ],
+            [
+                {"hot_volume": 32.60190808710678},
+            ]
+        ]
         self.temp_return_feed = [51.05, 60.00]
 
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
@@ -219,21 +222,20 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.boiler_service_water.demand_hot_water(self.volume_demanded[t_idx]),
+                    self.boiler_service_water.demand_hot_water(self.usage_events_all_timesteps[t_idx]),
                     [7.624602058956146, 2.267017951167212][t_idx],
                     msg="incorrect energy_output_provided"
                     )
 
     def test_demand_hot_water_with_no_hot_water(self):
-        self.volume_demanded = {'41.0': {'warm_temp': 41.0, 'warm_vol': 48.0}}
-        
-        self.assertEqual(self.boiler_service_water.demand_hot_water(self.volume_demanded), 0.03815583333333333)
+        usage_events = []
+        self.assertEqual(self.boiler_service_water.demand_hot_water(usage_events), 0.03815583333333333)
 
     def test_get_cold_water_source(self):
         self.assertEqual(self.boiler_service_water.get_cold_water_source(), self.coldfeed)
         
     def test_get_temp_hot_water(self):
-        self.assertAlmostEqual(self.boiler_service_water.get_temp_hot_water(), 60)
+        self.assertAlmostEqual(self.boiler_service_water.get_temp_hot_water(10.0), [(60, 10.0)])
     
     def test_internal_gains(self):
         self.boiler_service_water._BoilerServiceWaterCombi__combi_loss = 10

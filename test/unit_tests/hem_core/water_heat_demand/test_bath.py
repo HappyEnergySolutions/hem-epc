@@ -12,6 +12,8 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.bath import Bath
 
+func_temp_hot_water_fixed = lambda f: 52.0
+
 class TestBath(unittest.TestCase):
     """ Unit tests for Bath class """
 
@@ -53,12 +55,12 @@ class TestBath(unittest.TestCase):
     def test_hot_water_demand(self):
         """ Test that Bath object returns correct hot water demand """
         self.assertEqual(
-            self.bath.hot_water_demand(40.0, 52.0, 75.0),
+            self.bath.hot_water_demand(40.0, func_temp_hot_water_fixed, 75.0),
             (57.0, 75.0),
             "incorrect hot water demand returned"
          )
         self.assertEqual(
-            self.bath.hot_water_demand(40.0, 52.0, 200.0),
+            self.bath.hot_water_demand(40.0, func_temp_hot_water_fixed, 200.0),
             (76.0, 100.0),
             "incorrect hot water demand returned for bath fill volume > bath tub volume"
          )

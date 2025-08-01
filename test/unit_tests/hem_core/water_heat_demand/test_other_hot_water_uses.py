@@ -12,6 +12,8 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
 
+func_temp_hot_water_fixed = lambda f: 52.0
+
 class TestOtherHotWater(unittest.TestCase):
     """ Unit tests for OtherHotWater class """
 
@@ -45,7 +47,7 @@ class TestOtherHotWater(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.otherhotwater.hot_water_demand(40.0, 52.0, 4.0)[0],
+                    self.otherhotwater.hot_water_demand(40.0, func_temp_hot_water_fixed, 4.0)[0],
                     [15.2, 15.102, 15.0][t_idx],
                     3,
                     "incorrect hot water demand returned"

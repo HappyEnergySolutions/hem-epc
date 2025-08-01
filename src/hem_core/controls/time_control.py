@@ -60,7 +60,7 @@ class ChargeControl:
                  full_charge_temp_diff=None,
                  extcond=None,
                  external_sensor=None,
-                 charge_calc_time: int = 21,
+                 charge_calc_time: float = 21,
                  ):
         """ Construct a ChargeControl object
 
