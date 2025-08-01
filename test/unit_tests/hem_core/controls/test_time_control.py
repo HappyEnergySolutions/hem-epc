@@ -445,6 +445,18 @@ class Test_ChargeControl(unittest.TestCase):
                                                  None, None,
                                                  self.external_conditions2,
                                                  self.external_sensor)
+        self.charge_control3 = ChargeControl(logic_type=ControlLogicType.MANUAL,
+                                             schedule=self.schedule,
+                                             simulation_time=self.simtime2,
+                                             start_day=0,
+                                             time_series_step=1,
+                                             charge_level=[1.0, 0.8],
+                                             temp_charge_cut=None,
+                                             temp_charge_cut_delta=None,
+                                             min_target_charge_factor=None,
+                                             full_charge_temp_diff=None,
+                                             extcond=self.external_conditions2,
+                                             external_sensor=self.external_sensor)
     
     def test_init(self):
         """ Test that energy_to_store is created for heat battery logic types """
@@ -482,6 +494,7 @@ class Test_ChargeControl(unittest.TestCase):
 
     def test_init_missing_parameters(self):
         """ Test that init raises for missing parameters """
+        # When temp_charge_cut is None
         for logic_type in [ControlLogicType.AUTOMATIC, ControlLogicType.CELECT, ControlLogicType.HHRSH, "invalid"]:
             with self.subTest(logic_type=logic_type):
                 with self.assertRaises(ValueError):
@@ -498,6 +511,24 @@ class Test_ChargeControl(unittest.TestCase):
                         None,
                         self.external_conditions1,
                         self.external_sensor)
+
+        # When external_conditions is None
+        for logic_type in [ControlLogicType.HHRSH, ControlLogicType.HEAT_BATTERY]:
+            with self.subTest(logic_type=logic_type):
+                with self.assertRaises(ValueError):
+                    ChargeControl(
+                        logic_type=logic_type,
+                        schedule=self.schedule,
+                        simulation_time=self.simtime1,
+                        start_day=0,
+                        time_series_step=1,
+                        charge_level=[1.0, 0.8],
+                        temp_charge_cut=15.5,
+                        temp_charge_cut_delta=None,
+                        min_target_charge_factor=None,
+                        full_charge_temp_diff=None,
+                        extcond=None,
+                        external_sensor=self.external_sensor)
 
     def test_is_on(self):
         """ Test that ChargeControl object returns correct schedule"""
@@ -676,7 +707,8 @@ class Test_ChargeControl(unittest.TestCase):
             unit_test will be deprecated.  '''
     
         self.assertAlmostEqual(self.charge_control1.temp_charge_cut_corr(),15.5)
-        
+        self.assertAlmostEqual(self.charge_control3.temp_charge_cut_corr(), None)
+
     def test_temp_charge_cut_corr_temp_charge_cut_delta(self):
         """ Test that temp_charge_cut_delta returns the correct values with a temp_charge_cut_delta """
         self.charge_control1._ChargeControl__temp_charge_cut_delta = [i for i in range(24)]

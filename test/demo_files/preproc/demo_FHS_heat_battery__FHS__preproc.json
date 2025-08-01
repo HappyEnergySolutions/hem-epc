@@ -231799,6 +231799,7 @@
     "GroundFloorArea": 50,
     "HeatSourceWet": {
         "hb1": {
+            "battery_type": "pcm",
             "A": 19.744,
             "B": -105.5,
             "ControlCharge": "hb_charge_control",

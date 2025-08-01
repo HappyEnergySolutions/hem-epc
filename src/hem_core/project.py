@@ -35,7 +35,7 @@ from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, Source
 from hem_core.heating_systems.storage_tank import \
     ImmersionHeater, SolarThermalSystem, StorageTank, PVDiverter, SmartHotWaterTank
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
-from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
+from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
 from hem_core.heating_systems.heat_battery import HeatBattery, HeatBatteryServiceWaterRegular
 from hem_core.heating_systems.heat_network import HeatNetwork
@@ -1170,19 +1170,35 @@ class Project:
                 energy_supply = self.__energy_supplies[data['EnergySupply']]
                 # TODO Need to handle error if EnergySupply name is invalid.
                 charge_control: ChargeControl = self.__controls[data['ControlCharge']]
-                heat_source = HeatBattery(
-                    heat_battery_dict=data,
-                    charge_control=charge_control,
-                    energy_supply=energy_supply,
-                    energy_supply_conn=energy_supply.connection(name),
-                    simulation_time=self.__simtime,
-                    ext_cond=self.__external_conditions,
-                    n_zones=8,
-                    hb_time_step=20,
-                    minimum_time_required_to_run=0, # Set to 0 for consistency with other heating systems that do not required a minimum time to run.
-                    initial_inlet_temp=10,
-                    estimated_outlet_temp=53,
-                    output_detailed_results=self.__detailed_output_heating_cooling,
+                
+                # Check battery type and create appropriate instance
+                battery_type = data.get('battery_type', 'pcm')  # Default to PCM for backward compatibility
+                
+                if battery_type == 'dry_core':
+                    heat_source = HeatBatteryDryCore(
+                        heat_battery_dict=data,
+                        charge_control=charge_control,
+                        energy_supply=energy_supply,
+                        energy_supply_conn=energy_supply.connection(name),
+                        simulation_time=self.__simtime,
+                        ext_cond=self.__external_conditions,
+                        n_units=data.get('number_of_units', 1),
+                        output_detailed_results=self.__detailed_output_heating_cooling,
+                    )
+                else:  # PCM or unspecified - use existing HeatBattery
+                    heat_source = HeatBattery(
+                        heat_battery_dict=data,
+                        charge_control=charge_control,
+                        energy_supply=energy_supply,
+                        energy_supply_conn=energy_supply.connection(name),
+                        simulation_time=self.__simtime,
+                        ext_cond=self.__external_conditions,
+                        n_zones=8,
+                        hb_time_step=20,
+                        minimum_time_required_to_run = 0,
+                        initial_inlet_temp = 10,
+                        estimated_outlet_temp = 53,
+                        output_detailed_results=self.__detailed_output_heating_cooling,
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
@@ -1565,8 +1581,8 @@ class Project:
                     simulation_time=self.__simtime,
                     control=ctrl,
                     charge_control=charge_control,
-                    ESH_min_output=data['ESH_min_output'],
-                    ESH_max_output=data['ESH_max_output'],
+                    dry_core_min_output=data['dry_core_min_output'],
+                    dry_core_max_output=data['dry_core_max_output'],
                     ext_cond=self.__external_conditions,
                     output_detailed_results=self.__detailed_output_heating_cooling,
                 )
@@ -1616,6 +1632,11 @@ class Project:
                         ctrl,
                         )
                 elif isinstance(heat_source, HeatBattery):
+                    heat_source_service = heat_source.create_service_space_heating(
+                        energy_supply_conn_name,
+                        ctrl,
+                        )
+                elif isinstance(heat_source, HeatBatteryDryCore):
                     heat_source_service = heat_source.create_service_space_heating(
                         energy_supply_conn_name,
                         ctrl,
