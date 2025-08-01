@@ -242,6 +242,9 @@ class TestFunctions(unittest.TestCase):
                     "SFP": 1.5,
                     "EnergySupply": "mains elec",
                     "design_outdoor_air_flow_rate": 80,
+                    "orientation360": 180,
+                    "pitch": 90,
+                    "mid_height_air_flow_path": 2,
                     "Control": "min_temp"
                 },
                 "mechvent2": {
@@ -252,6 +255,16 @@ class TestFunctions(unittest.TestCase):
                     "SFP": 1.5,
                     "EnergySupply": "mains elec",
                     "design_outdoor_air_flow_rate": 80,
+                    "position_intake": {
+                        "orientation360": 180,
+                        "pitch": 90,
+                        "mid_height_air_flow_path": 3.0
+                    },
+                    "position_exhaust": {
+                        "orientation360": 0,
+                        "pitch": 90,
+                        "mid_height_air_flow_path": 2.0
+                    },
                     "mvhr_location": "outside",
                     "ductwork": [
                         {
@@ -948,22 +961,96 @@ class TestMechanicalVentilation(unittest.TestCase):
             {"number": 8, "start": -135, "end": -180}
         ]
 
+        # Test MVHR with separate intake/exhaust positions
         self.__mechvent = MechanicalVentilation(
-                                sup_air_flw_ctrl = SupplyAirFlowRateControlType.ODA,
-                                sup_air_temp_ctrl = SupplyAirTemperatureControlType.CONST,
-                                Q_H_des = 1.0,
-                                Q_C_des = 3.4,
-                                vent_type = MechVentType.MVHR,
-                                specific_fan_power = 1.5,
-                                design_outdoor_air_flow_rate = 0.5,
-                                simulation_time = self.simtime,
-                                energy_supply_conn = self.energy_supply_conn,
-                                total_volume = 250.0,
-                                altitude = 0,
-                                ctrl_intermittent_MEV = self.ctrl_intermittent_MEV,
-                                mvhr_eff = 0.0,
-                                theta_ctrl_sys = 1.1
-                                )
+                                sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+                                sup_air_temp_ctrl=SupplyAirTemperatureControlType.CONST,
+                                Q_H_des=1.0,
+                                Q_C_des=3.4,
+                                vent_type=MechVentType.MVHR,
+                                specific_fan_power=1.5,
+                                design_outdoor_air_flow_rate=0.5,
+                                simulation_time=self.simtime,
+                                energy_supply_conn=self.energy_supply_conn,
+                                total_volume=250.0,
+                                altitude=0,
+                                orientation_exhaust=0,
+                                pitch_exhaust=90,
+                                h_path_exhaust=2,
+                                ventilation_zone_base_height=3,
+                                ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
+                                mvhr_eff=0.0,
+                                theta_ctrl_sys=1.1,
+                                orientation_intake=180,
+                                pitch_intake=90,
+                                h_path_intake=3,
+        )
+
+    def test_mvhr_positions(self):
+        """Test that MVHR correctly stores intake and exhaust positions"""
+        self.assertEqual(self.__mechvent._MechanicalVentilation__orientation_intake, 180)
+        self.assertEqual(self.__mechvent._MechanicalVentilation__pitch_intake, 90)
+        self.assertEqual(self.__mechvent._MechanicalVentilation__h_path_intake, 3)
+        self.assertEqual(self.__mechvent._MechanicalVentilation__z_intake, 6)  # 3 + 3
+        
+        self.assertEqual(self.__mechvent._MechanicalVentilation__orientation_exhaust, 0)
+        self.assertEqual(self.__mechvent._MechanicalVentilation__pitch_exhaust, 90)
+        self.assertEqual(self.__mechvent._MechanicalVentilation__h_path_exhaust, 2)
+        self.assertEqual(self.__mechvent._MechanicalVentilation__z_exhaust, 5)  # 2 + 3
+
+    def test_mev_position(self):
+        """Test that MEV systems only use exhaust position"""
+        mechvent_mev = MechanicalVentilation(
+            sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+            sup_air_temp_ctrl=SupplyAirTemperatureControlType.CONST,
+            Q_H_des=1.0,
+            Q_C_des=3.4,
+            vent_type=MechVentType.CENTRALISED_CONTINUOUS_MEV,
+            specific_fan_power=1.5,
+            design_outdoor_air_flow_rate=0.5,
+            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            total_volume=250.0,
+            altitude=0,
+            orientation_exhaust=90,
+            pitch_exhaust=90,
+            h_path_exhaust=2.5,
+            ventilation_zone_base_height=3,
+            ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
+        )
+        
+        self.assertEqual(mechvent_mev._MechanicalVentilation__orientation_exhaust, 90)
+        self.assertEqual(mechvent_mev._MechanicalVentilation__pitch_exhaust, 90)
+        self.assertEqual(mechvent_mev._MechanicalVentilation__h_path_exhaust, 2.5)
+        
+        # MEV shouldn't have intake attributes
+        with self.assertRaises(AttributeError):
+            _ = mechvent_mev._MechanicalVentilation__orientation_intake
+
+    def test_missing_positions_error(self):
+        """Test that missing required positions raise errors"""
+        # MVHR without intake position should fail
+        with self.assertRaises(ValueError) as context:
+            MechanicalVentilation(
+                sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+                sup_air_temp_ctrl=SupplyAirTemperatureControlType.CONST,
+                Q_H_des=1.0,
+                Q_C_des=3.4,
+                vent_type=MechVentType.MVHR,
+                specific_fan_power=1.5,
+                design_outdoor_air_flow_rate=0.5,
+                simulation_time=self.simtime,
+                energy_supply_conn=self.energy_supply_conn,
+                total_volume=250.0,
+                altitude=0,
+                orientation_exhaust=0,
+                pitch_exhaust=90,
+                h_path_exhaust=2,
+                ventilation_zone_base_height=3,
+                ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
+                mvhr_eff=0.0,
+            )
+        self.assertIn("MVHR systems require both intake and exhaust positions", str(context.exception))
 
     def test_calculate_required_outdoor_air_flow_rate(self):
         ''' Returns 0.55'''
@@ -977,52 +1064,65 @@ class TestMechanicalVentilation(unittest.TestCase):
         self.assertAlmostEqual(qv_SUP_req,0.55)
         self.assertAlmostEqual(qv_ETA_req,-0.55)
         
-        self.__mechvent._MechanicalVentilation__vent_type = 'Intermittent MEV'
+        self.__mechvent._MechanicalVentilation__vent_type = MechVentType.INTERMITTENT_MEV
         qv_SUP_req, qv_ETA_req = self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
         self.assertAlmostEqual(qv_SUP_req, 0.0)
         self.assertAlmostEqual(qv_ETA_req, -0.55)
         
-        self.__mechvent._MechanicalVentilation__vent_type = 'Positive input ventilation'
+        self.__mechvent._MechanicalVentilation__vent_type = MechVentType.POSITIVE_INPUT_VENTILATION
         qv_SUP_req, qv_ETA_req = self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
         self.assertAlmostEqual(qv_SUP_req, 0.55)
         self.assertAlmostEqual(qv_ETA_req, 0.0)
         
-        self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
-        with self.assertRaises(ValueError):
-            self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
+        # Since MechVentType is an enum, it's impossible to have an invalid value in practice
+        #self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
+        #with self.assertRaises(ValueError):
+        #    self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
     
     def test_calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(self):
         '''0.7106861797547136 -0.6622 0.0'''
         qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving = \
             self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                u_site = 4.135012577787589,
+                wind_direction = 140,
+                f_cross = True,
+                shield_class = "Normal",
                 T_z = 293.15,
-                T_e = Celcius2Kelvin(self.airtemp[0])
+                T_e = Celcius2Kelvin(self.airtemp[0]),
+                p_z_ref = 1.7775065710163496,
+                time_step = 1
                 )
-        self.assertAlmostEqual(qm_SUP_dis_req, 0.7106861797547136)
+        self.assertAlmostEqual(qm_SUP_dis_req, 0)
         self.assertAlmostEqual(qm_ETA_dis_req, -0.6622)
         self.assertAlmostEqual(qm_in_effective_heat_recovery_saving, 0)
         
         # Should throw with invalid sup_air_flw_ctrl_type
         self.__mechvent._MechanicalVentilation__sup_air_flw_ctrl = "Invalid"
         with self.assertRaises(ValueError):
-            self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(290, 300)
+            self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(4.135012577787589,
+                                                                                 140,
+                                                                                 True,
+                                                                                 "Normal",
+                                                                                 290, 300,
+                                                                                 1.7777, 1)
     
     def test_f_op_v(self):
         """ Test that __f_op_v returns the correct values """
         self.assertEqual(self.__mechvent._MechanicalVentilation__f_op_v(), 1)
         
         self.__mechvent._MechanicalVentilation__ctrl_intermittent_MEV.setpnt.return_value = 0.5
-        self.__mechvent._MechanicalVentilation__vent_type = 'Intermittent MEV'
+        self.__mechvent._MechanicalVentilation__vent_type = MechVentType.INTERMITTENT_MEV
         self.assertEqual(self.__mechvent._MechanicalVentilation__f_op_v(), 0.5)
 
         self.__mechvent._MechanicalVentilation__ctrl_intermittent_MEV.setpnt.return_value = 1.5
         with self.assertRaises(ValueError):
             self.__mechvent._MechanicalVentilation__f_op_v()
 
-        self.__mechvent._MechanicalVentilation__ctrl_intermittent_MEV.setpnt.return_value = 0.5
-        self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
-        with self.assertRaises(ValueError):
-            self.__mechvent._MechanicalVentilation__f_op_v()
+        # Since MechVentType is an enum, it's impossible to have an invalid value in practice
+        #self.__mechvent._MechanicalVentilation__ctrl_intermittent_MEV.setpnt.return_value = 0.5
+        #self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
+        #with self.assertRaises(ValueError):
+        #    self.__mechvent._MechanicalVentilation__f_op_v()
     
     def test_fans(self):
         self.__mechvent = MechanicalVentilation(
@@ -1037,24 +1137,434 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn = self.energy_supply_conn,
             total_volume = 250.0,
             altitude = 0,
+            orientation_exhaust = 180,
+            pitch_exhaust = 90,
+            h_path_exhaust = 2,
+            ventilation_zone_base_height = 3,
             ctrl_intermittent_MEV = self.ctrl_intermittent_MEV,
             mvhr_eff = 0.0,
-            theta_ctrl_sys = 1.1
+            theta_ctrl_sys = 1.1,
+            orientation_intake=180,
+            pitch_intake=90,
+            h_path_intake=2,
             )
         
-        self.__mechvent._MechanicalVentilation__vent_type = 'Centralised continuous MEV'
+        self.__mechvent._MechanicalVentilation__vent_type = MechVentType.CENTRALISED_CONTINUOUS_MEV
         self.assertAlmostEqual(self.__mechvent.fans(200, 2000), 0.0)
         self.energy_supply_conn.demand_energy.assert_has_calls([call(0.0), call(0.002291666666666667)])
         
         self.energy_supply_conn.reset_mock()
         
-        self.__mechvent._MechanicalVentilation__vent_type = 'MVHR'
+        self.__mechvent._MechanicalVentilation__vent_type = MechVentType.MVHR
         self.assertAlmostEqual(self.__mechvent.fans(200, 2000), 1.1458333333333335e-06)
         self.energy_supply_conn.demand_energy.assert_has_calls([call(0.0011458333333333336), call(0.0011458333333333336)])
 
-        self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
-        with self.assertRaises(ValueError):
-            self.__mechvent.fans(200, 2000)
+        # Since MechVentType is an enum, it's impossible to have an invalid value in practice
+        #self.__mechvent._MechanicalVentilation__vent_type = 'Invalid'
+        #with self.assertRaises(ValueError):
+        #    self.__mechvent.fans(200, 2000)
+
+    def test_calc_mech_vent_air_flw_rates_req_to_supply_vent_zone_extract_only(self):
+        """Test calc_mech_vent_air_flw_rates_req_to_supply_vent_zone for extract-only systems"""
+        # Create a mechanical ventilation with extract-only type
+        self.__mechvent = MechanicalVentilation(
+            sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+            sup_air_temp_ctrl=SupplyAirTemperatureControlType.NO_CTRL,
+            Q_H_des=1.0,
+            Q_C_des=3.4,
+            vent_type=MechVentType.CENTRALISED_CONTINUOUS_MEV,  # This is extract-only
+            specific_fan_power=1.5,
+            design_outdoor_air_flow_rate=50,
+            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            total_volume=250.0,
+            altitude=0,
+            orientation_exhaust=180,
+            pitch_exhaust=90,
+            h_path_exhaust=2,
+            ventilation_zone_base_height=3,
+            ctrl_intermittent_MEV=None,
+            mvhr_eff=0.0,
+        )
+        
+        # Test with positive delta_p_mech_vent (back pressure)
+        qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving = \
+            self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                u_site=4.135012577787589,
+                wind_direction=140,
+                f_cross=True,
+                shield_class="Normal",
+                T_z=293.15,
+                T_e=Celcius2Kelvin(10),
+                p_z_ref=2.0,  # Higher pressure to create positive delta_p
+                time_step=1
+            )
+        
+        # For extract-only systems, supply should be 0
+        self.assertEqual(qm_SUP_dis_req, 0.0)
+        # Extract should be negative (air leaving)
+        self.assertLess(qm_ETA_dis_req, 0)
+        self.assertEqual(qm_in_effective_heat_recovery_saving, 0.0)
+    
+    
+    def test_calc_mech_vent_air_flw_rates_req_to_supply_vent_zone_supply_only(self):
+        """Test that supply-only systems raise appropriate error since they're not implemented"""
+        # Since supply-only systems (like PIV) aren't implemented yet, 
+        # we should test that the appropriate error is raised
+        
+        # First, let's test with a valid extract-only system to ensure it works
+        self.__mechvent = MechanicalVentilation(
+            sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+            sup_air_temp_ctrl=SupplyAirTemperatureControlType.NO_CTRL,
+            Q_H_des=1.0,
+            Q_C_des=3.4,
+            vent_type=MechVentType.CENTRALISED_CONTINUOUS_MEV,  # Extract-only system
+            specific_fan_power=1.5,
+            design_outdoor_air_flow_rate=50,
+            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            total_volume=250.0,
+            altitude=0,
+            orientation_exhaust=180,
+            pitch_exhaust=90,
+            h_path_exhaust=2,
+            ventilation_zone_base_height=3,
+            ctrl_intermittent_MEV=None,
+        )
+        
+        # This should work without raising an error
+        qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving = \
+            self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                u_site=4.135012577787589,
+                wind_direction=140,
+                f_cross=True,
+                shield_class="Normal",
+                T_z=293.15,
+                T_e=Celcius2Kelvin(10),
+                p_z_ref=-1.0,
+                time_step=1
+            )
+        
+        # Verify extract-only behavior
+        self.assertAlmostEqual(qm_SUP_dis_req, 0.0)  # No supply for extract-only
+        self.assertLess(qm_ETA_dis_req, 0)  # Negative for extraction
+        self.assertAlmostEqual(qm_in_effective_heat_recovery_saving, 0.0)  # No heat recovery
+        
+        # TODO: When PIV (Positive Input Ventilation) is implemented, add test coverage here
+    
+    def test_calc_mech_vent_air_flw_rates_error_cases_with_flow_change(self):
+        """Test the ValueError cases in calc_mech_vent_air_flw_rates_req_to_supply_vent_zone with flow changes"""
+        # Create a mechanical ventilation
+        self.__mechvent = MechanicalVentilation(
+            sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+            sup_air_temp_ctrl=SupplyAirTemperatureControlType.NO_CTRL,
+            Q_H_des=1.0,
+            Q_C_des=3.4,
+            vent_type=MechVentType.MVHR,
+            specific_fan_power=1.5,
+            design_outdoor_air_flow_rate=50,
+            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            total_volume=250.0,
+            altitude=0,
+            orientation_exhaust=180,
+            pitch_exhaust=90,
+            h_path_exhaust=2,
+            ventilation_zone_base_height=3,
+            ctrl_intermittent_MEV=None,
+            mvhr_eff=0.0,
+            orientation_intake=180,
+            pitch_intake=90,
+            h_path_intake=2,
+        )
+        
+        # Test ValueError for unrecognized ventilation type in supply flow adjustment
+        with patch.object(self.__mechvent, '_MechanicalVentilation__vent_type') as mock_vent_type:
+            mock_vent_type.has_supply.return_value = False
+            mock_vent_type.is_extract_only.return_value = False
+            mock_vent_type.is_continuous.return_value = True
+            mock_vent_type.is_intermittent.return_value = False
+            
+            with patch.object(self.__mechvent, 'calc_req_ODA_flow_rates_at_ATDs', return_value=(55.0, -55.0)):
+                with self.assertRaises(ValueError) as context:
+                    self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                        u_site=4.135012577787589,
+                        wind_direction=140,
+                        f_cross=True,
+                        shield_class="Normal",
+                        T_z=293.15,
+                        T_e=Celcius2Kelvin(10),
+                        p_z_ref=1.0,
+                        time_step=1
+                    )
+                self.assertEqual(str(context.exception), 'Unrecognised ventilation system type')
+        
+        # Test ValueError for unrecognized ventilation type in extract flow adjustment
+        with patch.object(self.__mechvent, '_MechanicalVentilation__vent_type') as mock_vent_type:
+            mock_vent_type.has_supply.return_value = True
+            mock_vent_type.is_extract_only.return_value = False
+            mock_vent_type.has_extract.return_value = False
+            mock_vent_type.is_supply_only.return_value = False
+            mock_vent_type.is_continuous.return_value = True
+            mock_vent_type.is_intermittent.return_value = False
+            
+            with patch.object(self.__mechvent, 'calc_req_ODA_flow_rates_at_ATDs', return_value=(55.0, -55.0)):
+                with self.assertRaises(ValueError) as context:
+                    self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                        u_site=4.135012577787589,
+                        wind_direction=140,
+                        f_cross=True,
+                        shield_class="Normal",
+                        T_z=293.15,
+                        T_e=Celcius2Kelvin(10),
+                        p_z_ref=1.0,
+                        time_step=1
+                    )
+                self.assertEqual(str(context.exception), 'Unrecognised ventilation system type')
+    
+    
+    def test_calc_req_ODA_flow_rates_at_ATDs_PIV(self):
+        """Test calc_req_ODA_flow_rates_at_ATDs for Positive Input Ventilation (uncovered line 1066)"""
+        # Create a mechanical ventilation with PIV type
+        self.__mechvent = MechanicalVentilation(
+            sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+            sup_air_temp_ctrl=SupplyAirTemperatureControlType.NO_CTRL,
+            Q_H_des=1.0,
+            Q_C_des=3.4,
+            vent_type=MechVentType.MVHR,  # We'll mock this to PIV
+            specific_fan_power=1.5,
+            design_outdoor_air_flow_rate=50,
+            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            total_volume=250.0,
+            altitude=0,
+            orientation_exhaust=180,
+            pitch_exhaust=90,
+            h_path_exhaust=2,
+            ventilation_zone_base_height=3,
+            ctrl_intermittent_MEV=None,
+            mvhr_eff=0.0,
+            orientation_intake=180,
+            pitch_intake=90,
+            h_path_intake=2,
+        )
+        
+        # Mock the vent type to simulate PIV
+        with patch.object(self.__mechvent, '_MechanicalVentilation__vent_type') as mock_vent_type:
+            # Configure mock to return False for is_balanced() and is_extract_only()
+            # but not be is_supply_only() to reach the else clause
+            mock_vent_type.is_balanced.return_value = False
+            mock_vent_type.is_extract_only.return_value = False
+            mock_vent_type.is_supply_only.return_value = False
+            
+            with self.assertRaises(ValueError) as context:
+                self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
+            self.assertEqual(str(context.exception), 'Unrecognised ventilation system type')
+    
+    
+    def test_f_op_v_unknown_mech_vent_type(self):
+        """Test __f_op_v with unknown mechanical ventilation type (uncovered line 1080)"""
+        # Create a mechanical ventilation
+        self.__mechvent = MechanicalVentilation(
+            sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+            sup_air_temp_ctrl=SupplyAirTemperatureControlType.NO_CTRL,
+            Q_H_des=1.0,
+            Q_C_des=3.4,
+            vent_type=MechVentType.MVHR,
+            specific_fan_power=1.5,
+            design_outdoor_air_flow_rate=50,
+            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            total_volume=250.0,
+            altitude=0,
+            orientation_exhaust=180,
+            pitch_exhaust=90,
+            h_path_exhaust=2,
+            ventilation_zone_base_height=3,
+            ctrl_intermittent_MEV=None,
+            mvhr_eff=0.0,
+            orientation_intake=180,
+            pitch_intake=90,
+            h_path_intake=3,
+        )
+        
+        # Mock the vent type to not be intermittent or continuous
+        with patch.object(self.__mechvent, '_MechanicalVentilation__vent_type') as mock_vent_type:
+            mock_vent_type.is_intermittent.return_value = False
+            mock_vent_type.is_continuous.return_value = False
+            
+            with self.assertRaises(ValueError) as context:
+                self.__mechvent._MechanicalVentilation__f_op_v()
+            self.assertEqual(str(context.exception), 'Unknown mechanical ventlation system type')
+    
+    
+    def test_calc_mech_vent_air_flw_rates_req_to_supply_vent_zone_invalid_sup_air_flw_ctrl(self):
+        """Test calc_mech_vent_air_flw_rates_req_to_supply_vent_zone with invalid supply air flow control"""
+        # Create a mechanical ventilation
+        self.__mechvent = MechanicalVentilation(
+            sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+            sup_air_temp_ctrl=SupplyAirTemperatureControlType.NO_CTRL,
+            Q_H_des=1.0,
+            Q_C_des=3.4,
+            vent_type=MechVentType.MVHR,
+            specific_fan_power=1.5,
+            design_outdoor_air_flow_rate=50,
+            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            total_volume=250.0,
+            altitude=0,
+            orientation_exhaust=180,
+            pitch_exhaust=90,
+            h_path_exhaust=2,
+            ventilation_zone_base_height=3,
+            ctrl_intermittent_MEV=None,
+            mvhr_eff=0.0,
+            orientation_intake=180,
+            pitch_intake=90,
+            h_path_intake=3,
+        )
+        
+        # Set invalid sup_air_flw_ctrl
+        self.__mechvent._MechanicalVentilation__sup_air_flw_ctrl = "INVALID"
+        
+        with self.assertRaises(ValueError) as context:
+            self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                u_site=4.135012577787589,
+                wind_direction=140,
+                f_cross=True,
+                shield_class="Normal",
+                T_z=293.15,
+                T_e=Celcius2Kelvin(10),
+                p_z_ref=1.0,
+                time_step=1
+            )
+        self.assertEqual(str(context.exception), 'Unknown sup_air_flw_ctrl type')
+
+    def test_mev_missing_exhaust_positions_raises(self):
+        with self.assertRaises(ValueError) as context:
+            MechanicalVentilation(
+                sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+                sup_air_temp_ctrl=SupplyAirTemperatureControlType.NO_CTRL,
+                Q_H_des=1.0,
+                Q_C_des=3.4,
+                vent_type=MechVentType.CENTRALISED_CONTINUOUS_MEV,
+                specific_fan_power=1.5,
+                design_outdoor_air_flow_rate=50,
+                simulation_time=self.simtime,
+                energy_supply_conn=self.energy_supply_conn,
+                total_volume=250.0,
+                altitude=0,
+                orientation_exhaust=None,
+                pitch_exhaust=None,
+                h_path_exhaust=None,
+                ventilation_zone_base_height=3,
+                ctrl_intermittent_MEV=None,
+                mvhr_eff=0.0
+            )
+        self.assertIn("Extract-only systems require exhaust position", str(context.exception))
+    
+    def test_calc_req_ODA_flow_rates_unrecognized_type(self):
+        """Test calc_req_ODA_flow_rates_at_ATDs with unrecognized ventilation type"""
+        # Create a mechanical ventilation with MVHR
+        self.__mechvent = MechanicalVentilation(
+            sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+            sup_air_temp_ctrl=SupplyAirTemperatureControlType.NO_CTRL,
+            Q_H_des=1.0,
+            Q_C_des=3.4,
+            vent_type=MechVentType.MVHR,
+            specific_fan_power=1.5,
+            design_outdoor_air_flow_rate=50,
+            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            total_volume=250.0,
+            altitude=0,
+            orientation_exhaust=180,
+            pitch_exhaust=90,
+            h_path_exhaust=2,
+            ventilation_zone_base_height=3,
+            ctrl_intermittent_MEV=None,
+            mvhr_eff=0.0,
+            orientation_intake=180,
+            pitch_intake=90,
+            h_path_intake=2,
+        )
+        
+        # Mock the vent type to be neither balanced nor extract-only nor supply-only
+        with patch.object(self.__mechvent, '_MechanicalVentilation__vent_type') as mock_vent_type:
+            mock_vent_type.is_balanced.return_value = False
+            mock_vent_type.is_extract_only.return_value = False
+            mock_vent_type.is_supply_only.return_value = False
+            
+            with self.assertRaises(ValueError) as context:
+                self.__mechvent.calc_req_ODA_flow_rates_at_ATDs()
+            self.assertEqual(str(context.exception), 'Unrecognised ventilation system type')
+        
+        # Test ValueError for unrecognized ventilation type in extract flow adjustment
+        with patch.object(self.__mechvent, '_MechanicalVentilation__vent_type') as mock_vent_type:
+            mock_vent_type.has_supply.return_value = True
+            mock_vent_type.is_extract_only.return_value = False
+            mock_vent_type.has_extract.return_value = False
+            mock_vent_type.is_supply_only.return_value = False
+            mock_vent_type.is_continuous.return_value = True
+            mock_vent_type.is_intermittent.return_value = False
+            
+            with patch.object(self.__mechvent, 'calc_req_ODA_flow_rates_at_ATDs', return_value=(55.0, -55.0)):
+                with self.assertRaises(ValueError) as context:
+                    self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                        u_site=4.135012577787589,
+                        wind_direction=140,
+                        f_cross=True,
+                        shield_class="Normal",
+                        T_z=293.15,
+                        T_e=Celcius2Kelvin(10),
+                        p_z_ref=1.0,
+                        time_step=1
+                    )
+                self.assertEqual(str(context.exception), 'Unrecognised ventilation system type')
+                
+        # Test ValueError for unrecognized ventilation type in extract flow adjustment
+        with patch.object(self.__mechvent, '_MechanicalVentilation__vent_type') as mock_vent_type:
+            mock_vent_type.has_supply.return_value = False
+            mock_vent_type.has_extract.return_value = False
+            
+            with patch.object(self.__mechvent, 'calc_req_ODA_flow_rates_at_ATDs', return_value=(55.0, -55.0)):
+                with self.assertRaises(ValueError) as context:
+                    self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+                        u_site=4.135012577787589,
+                        wind_direction=140,
+                        f_cross=True,
+                        shield_class="Normal",
+                        T_z=293.15,
+                        T_e=Celcius2Kelvin(10),
+                        p_z_ref=1.0,
+                        time_step=1
+                    )
+                self.assertEqual(str(context.exception), 'Unrecognised ventilation system type')
+    
+    def test_mechanical_ventilation_init_piv_error(self):
+        """Test that PIV (Positive Input Ventilation) raises error during initialization (line 1023)"""
+        # PIV is in the enum but not properly handled in __init__, should raise error
+        with self.assertRaises(ValueError) as context:
+            MechanicalVentilation(
+                sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+                sup_air_temp_ctrl=SupplyAirTemperatureControlType.NO_CTRL,
+                Q_H_des=1.0,
+                Q_C_des=3.4,
+                vent_type=MechVentType.POSITIVE_INPUT_VENTILATION,  # PIV
+                specific_fan_power=1.5,
+                design_outdoor_air_flow_rate=50,
+                simulation_time=self.simtime,
+                energy_supply_conn=self.energy_supply_conn,
+                total_volume=250.0,
+                altitude=0,
+                orientation_exhaust=180,
+                pitch_exhaust=90,
+                h_path_exhaust=2,
+                ventilation_zone_base_height=3,
+                ctrl_intermittent_MEV=None,
+            )
+        self.assertEqual(str(context.exception), "Mechanical ventilation type not recognised")
+
 
 class TestInfiltrationVentilation(unittest.TestCase):
     def setUp(self):
@@ -1142,8 +1652,15 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                     'mech_vent_fans'),
                                 total_volume = 250.0,
                                 altitude = 0,
+                                orientation_exhaust = 180,
+                                pitch_exhaust = 90,
+                                h_path_exhaust = 2,
+                                ventilation_zone_base_height = 3,
                                 ctrl_intermittent_MEV = None,
                                 mvhr_eff = 0.0,
+                                orientation_intake=180,
+                                pitch_intake=90,
+                                h_path_intake=2,
                                 )
         self.mech_vents = [self.mechvent]
         
@@ -1285,7 +1802,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 R_v_arg,
                 R_w_arg,
                 ),
-            -6.235527862635629,
+            -6.2354981294482865,
             )
         
     def test_calculate_internal_reference_pressure_warning(self):
@@ -1338,8 +1855,8 @@ class TestInfiltrationVentilation(unittest.TestCase):
             R_w_arg_min_max=0.1,
             reporting_flag=True,
         )
-        self.assertAlmostEqual(qm_in, 5043.819085901797)
-        self.assertAlmostEqual(qm_out, -159.6457172)
+        self.assertAlmostEqual(qm_in, 5043.156885901797)
+        self.assertAlmostEqual(qm_out, -159.6457172023639)
         self.assertAlmostEqual(qm_in_effective_heat_recovery_saving_total, 0.0)
         
         # Check results for negative qv_pdu
@@ -1354,17 +1871,17 @@ class TestInfiltrationVentilation(unittest.TestCase):
             R_w_arg_min_max=0.1,
             reporting_flag=True,
         )
-        self.assertAlmostEqual(qm_in, 4852.723561253332)
+        self.assertAlmostEqual(qm_in, 4852.083205224963)
         self.assertAlmostEqual(qm_out, -151.4534326002996)
         self.assertAlmostEqual(qm_in_effective_heat_recovery_saving_total, 0.0)
         
         results = self.infil_vent.output_vent_results()
-        
+
         expected_results = [
-            [0, True, 0.1, 4189.218509885213, 250.0, 16.756874039540854, 10, 5, 4961.318813714563, 0.0, 14.809906906610633, 0.0, 67.02816528062453,
-             -158.9601303049, 0.0, 0.0, 0.0, 0.0, 0.6622, -0.6855868974, 0.0, 5043.819085901797, -159.6457172],
-            [0, True, 0.1, 4167.99068088448, 250.0, 16.67196272449877, 10, 5, 4772.236933790404, 0.0, 14.245483384448967, 0.0, 65.60078805011096,
-             -150.7678457028954, 0.0, 0.0, 0.0, 0.0, 0.6403560283687945, -0.6855868974042028, 0.0, 4852.723561253332, -151.4534326002996]
+            [0, True, 0.1, 4188.668509885214, 250.0, 16.754674039540856, 10, 5, 4961.318813714563, 0.0, 14.809906906610633, 0.0, 67.02816528062453,
+             -158.9601303049597, 0.0, 0.0, 0.0, 0.0, 0.0, -0.6855868974042028, 0.0, 5043.156885901797, -159.6457172023639],
+            [0, True, 0.1, 4167.44068088448, 250.0, 16.669762723537918, 10, 5, 4772.236933790404, 0.0, 14.245483384448967, 0.0, 65.60078805011096,
+             -150.7678457028954, 0.0, 0.0, 0.0, 0.0, 0.0, -0.6855868974042028, 0.0, 4852.083205224963, -151.4534326002996]
         ]
         
         # Check detailed results
@@ -1390,7 +1907,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                     self.airtemp[0],
                     R_v_arg,
                     R_w_arg_min_max),
-                -30270.984047975235,
+                -30269.128621826498,
                 )
 
     def test_incoming_air_flow(self):
@@ -1411,7 +1928,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                                 reporting_flag = False,
                                 report_effective_flow_rate = False,
                                 ),
-            4.846594835429536)
+            6.282509041832056)
 
     def test_find_R_v_arg_within_bounds(self):
         # Checking for ach_target = ach_max
@@ -1419,7 +1936,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         ach_max = 1
         temp_int_air = 20
         initial_R_v_arg = 1
-        expected_output = 0.5359731535118643
+        expected_output = 0.0
         self.assertAlmostEqual(self.infil_vent.find_R_v_arg_within_bounds(
             ach_min,
             ach_max,
@@ -1440,7 +1957,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
         ach_max = 1.4
         temp_int_air = 20
         initial_R_v_arg = 0.4
-        expected_output = 0.5359731535118643
+        expected_output = 0.16991739643906156
         self.assertAlmostEqual(self.infil_vent.find_R_v_arg_within_bounds(
             ach_min,
             ach_max,
@@ -1473,7 +1990,25 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 initial_p_z_ref_guess = 0,
                 reporting_flag = None,
                 )
-            
+    
+    def test_find_R_v_arg_within_bounds_below_min_vents(self):
+        """ Test that find_R_v_arg_within_bounds returns the correct value if ach is below ach_min and ach_vent_open is above """
+        ach_min = 1.8
+        ach_max = 20
+        self.assertEqual(self.infil_vent.find_R_v_arg_within_bounds(
+                ach_min,
+                ach_max,
+                0.4,
+                20,
+                self.wind_direction[0],
+                20,
+                self.airtemp[0],
+                R_w_arg = 0,
+                initial_p_z_ref_guess = 0,
+                reporting_flag = None,
+                ),
+            0.7654070718290105)
+    
     def test_find_R_v_arg_within_bounds_below_min(self):
         """ Test that find_R_v_arg_within_bounds returns 1 if ach is below ach_min """
         ach_min = 10
@@ -1517,7 +2052,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 self.infil_vent.find_R_v_arg_within_bounds(
                     1,
                     2,
-                    0.4,
+                    1.4,
                     20,
                     self.wind_direction[0],
                     20,

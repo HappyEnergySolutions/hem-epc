@@ -2651,8 +2651,7 @@
 			"schedule": {
 				"main": [{"value": "day", "repeat": 7}],
 				"day": [{"value": true, "repeat": 4}, {"value": false, "repeat": 7}, {"value": true, "repeat": 6}, {"value": true, "repeat": 7}]
-			},
-			"charge_calc_time": 18
+			}
 		},
 		"zone 1 radiators__space heat timer__converted_from_OnOffTimeControl": {
 			"type": "SetpointTimeControl",
@@ -5634,6 +5633,9 @@
 				"EnergySupply": "mains elec",
 				"SFP": 1.5,
 				"design_outdoor_air_flow_rate": 0.5,
+				"orientation360": 180,
+				"pitch": 90,
+				"mid_height_air_flow_path": 2,
 				"sup_air_flw_ctrl": "ODA",
 				"sup_air_temp_ctrl": "NO_CTRL",
 				"vent_type": "Intermittent MEV"

@@ -2039,6 +2039,19 @@ class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
     ]
 
 
+class MechanicalVentilationPosition(StrictBaseModel):
+    """Position data for mechanical ventilation intake/exhaust points"""
+
+    orientation360: Orientation360
+    pitch: PitchAngle
+    mid_height_air_flow_path: Annotated[
+        float,
+        Field(
+            description="Mid height of air flow path relative to ventilation zone (unit: m)", gt=0
+        ),
+    ]
+
+
 class MechanicalVentilation(StrictBaseModel):
     control: Annotated[ControlReference | None, Field(alias="Control")] = None
     energy_supply: EnergySupplyReference
@@ -2068,6 +2081,30 @@ class MechanicalVentilation(StrictBaseModel):
     ]
     vent_type: Annotated[MechVentType, Field(description="Ventilation system type")]
 
+    # Position fields for MVHR systems (with both intake and exhaust)
+    position_intake: Annotated[
+        MechanicalVentilationPosition | None, Field(description="Position data for MVHR intake")
+    ] = None
+    position_exhaust: Annotated[
+        MechanicalVentilationPosition | None,
+        Field(description="Position data for MVHR exhaust or MEV extract"),
+    ] = None
+
+    # Single position fields for non-MVHR systems
+    mid_height_air_flow_path: Annotated[
+        float | None,
+        Field(
+            description="Mid height of air flow path relative to ventilation zone (unit: m). Used for non-MVHR systems.",
+            gt=0,
+        ),
+    ] = None
+    orientation360: Annotated[
+        Orientation360 | None, Field(description="Orientation for non-MVHR systems")
+    ] = None
+    pitch: Annotated[PitchAngle | None, Field(description="Pitch angle for non-MVHR systems")] = (
+        None
+    )
+
     @model_validator(mode="after")
     def validate_supply_air_temp_ctrl(self) -> Self:
         """Validate that only implemented supply air temperature control types are used."""
@@ -2077,6 +2114,59 @@ class MechanicalVentilation(StrictBaseModel):
                 f"implemented. Only '{SupplyAirTemperatureControlType.NO_CTRL}' is supported. "
                 f"Other values would be silently overwritten by the ventilation engine."
             )
+        return self
+
+    @model_validator(mode="after")
+    def validate_position_fields(self) -> Self:
+        """Validate that appropriate position fields are provided based on ventilation type."""
+        if self.vent_type == MechVentType.MVHR:
+            # MVHR requires both intake and exhaust positions
+            if self.position_intake is None or self.position_exhaust is None:
+                raise ValueError(
+                    "MVHR ventilation systems require both 'position_intake' and 'position_exhaust' fields"
+                )
+            # MVHR should not use legacy single position fields
+            if any(
+                v is not None
+                for v in [self.orientation360, self.pitch, self.mid_height_air_flow_path]
+            ):
+                raise ValueError(
+                    "MVHR ventilation systems should use 'position_intake' and 'position_exhaust' fields, "
+                    "not the legacy single position fields (orientation360, pitch, mid_height_air_flow_path)"
+                )
+        elif (
+            self.vent_type.is_extract_only()
+            or self.vent_type == MechVentType.POSITIVE_INPUT_VENTILATION
+        ):
+            # Extract-only and supply-only systems can use either format
+            # Check if using new format
+            if self.position_exhaust is not None:
+                # Using new format - ensure legacy fields are not used
+                if any(
+                    v is not None
+                    for v in [self.orientation360, self.pitch, self.mid_height_air_flow_path]
+                ):
+                    raise ValueError(
+                        f"{self.vent_type} systems should use either 'position_exhaust' OR the legacy fields, not both"
+                    )
+                # Ensure position_intake is not used for extract-only systems
+                if self.position_intake is not None:
+                    raise ValueError(
+                        f"{self.vent_type} systems should not have 'position_intake' field"
+                    )
+            else:
+                # Using legacy format - ensure all required fields are present
+                if any(
+                    v is None
+                    for v in [self.orientation360, self.pitch, self.mid_height_air_flow_path]
+                ):
+                    raise ValueError(
+                        f"{self.vent_type} systems require either 'position_exhaust' field OR all legacy position fields "
+                        "(orientation360, pitch, mid_height_air_flow_path)"
+                    )
+        else:
+            raise ValueError(f"Unknown ventilation type: {self.vent_type}")
+
         return self
 
 

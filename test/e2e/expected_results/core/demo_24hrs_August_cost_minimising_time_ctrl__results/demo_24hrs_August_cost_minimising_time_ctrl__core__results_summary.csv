@@ -1,35 +1,35 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.002838805149131976
-Space cool demand,kWh/m2,-0.07932574113751659
+Space heat demand,kWh/m2,0.0025928339056469603
+Space cool demand,kWh/m2,-0.08196822796846018
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),3.90836314544803,6,AUG,1,7.0
+Peak half-hour consumption (electricity),3.918028778614469,6,AUG,1,7.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,0,0,21.44409485272389
+Consumption,kWh,1.3877787807814457e-17,0,21.47357969893706
 Generation,kWh,0,0,2.793255888266158
-Generation to consumption (immediate excl. diverter),kWh,0,0,2.529454430336862
+Generation to consumption (immediate excl. diverter),kWh,0,0,2.530982738151851
 Generation to storage,kWh,0,0,0
 Generation to diverter,kWh,0,0,0
-Generation to grid (export),kWh,0,0,0.26380145792929577
+Generation to grid (export),kWh,0,0,0.2622731501143066
 Storage to consumption,kWh,0,0,0
 Grid to storage,kWh,0,0,0
-Grid to consumption (import),kWh,0,0,18.914640422387027
-Net import,kWh,0,0,18.65083896445773
+Grid to consumption (import),kWh,1.3877787807814457e-17,0,18.94259696078521
+Net import,kWh,1.3877787807814457e-17,0,18.680323810670902
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.2680511856590486,0,0.2680511856590486
+total,0.2684197462367132,0,0.2684197462367132
 IES,0.03375,0,0.03375
 mechvent1,0.011,0,0.011
 cooking,0.12225,0,0.12225
 lighting,0.008700000000000001,0,0.008700000000000001
 immersion,0.07106453373375,0,0.07106453373375
-main,0.002838805149131976,0,0.002838805149131976
-cooling system 1,0.018447846776166645,0,0.018447846776166645
+main,0.0025928339056469603,0,0.0025928339056469603
+cooling system 1,0.01906237859731632,0,0.01906237859731632
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,0.7358343966029807,4.183338263987688,80.0

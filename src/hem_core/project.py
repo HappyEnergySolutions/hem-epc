@@ -12,6 +12,7 @@ from math import ceil
 from collections import OrderedDict
 from copy import deepcopy
 import importlib.metadata
+import math
 
 # Third-party imports
 import numpy as np
@@ -59,7 +60,6 @@ from hem_core.units import Kelvin2Celcius
 from hem_core.material_properties import WATER
 from hem_core.input_output.input import Input as InputRestrictive
 from hem_core.input_output.input_allowing_future_homes_standard_input import Input as InputPermissive
-
 from hem_core.input_output.output import Output, OutputCore, OutputMetadata, OutputSummary, OutputStatic, OutputCOP, OutputSummaryPeakElectricityConsumption, OutputZoneData, OutputHeatingCoolingSystem, OutputSummaryEnergySupply, OutputHotWaterSystems
 
 # Constants

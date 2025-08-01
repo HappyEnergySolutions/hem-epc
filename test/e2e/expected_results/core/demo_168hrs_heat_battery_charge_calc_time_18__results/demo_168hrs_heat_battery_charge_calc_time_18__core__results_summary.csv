@@ -1,28 +1,28 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,1.9634005024901215
+Space heat demand,kWh/m2,1.964481928999038
 Space cool demand,kWh/m2,0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),7.639813816903906,310,JAN,7,12.0
+Peak half-hour consumption (electricity),7.6398138169039065,310,JAN,7,12.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
-Consumption,kWh,370.82947300249145,0,616.4743878420572,2.793601304551427
+Consumption,kWh,371.13740262793885,0,616.6153562132704,2.793601304551427
 Generation,kWh,0,0,31.252439311655554,0
-Generation to consumption (immediate excl. diverter),kWh,0,0,25.714368650689536,0
-Generation to storage,kWh,0,0,5.53758413637653,0
+Generation to consumption (immediate excl. diverter),kWh,0,0,25.667476960699304,0
+Generation to storage,kWh,0,0,5.584962350956249,0
 Generation to diverter,kWh,0,0,0,0
-Generation to grid (export),kWh,0,0,0.0004865245894879625,0
-Storage to consumption,kWh,0,0,4.430067309101224,0
+Generation to grid (export),kWh,0,0,3.122502256758253e-17,0
+Storage to consumption,kWh,0,0,4.467969880764999,0
 Grid to storage,kWh,0,0,0,0
-Grid to consumption (import),kWh,370.8294730024914,0,586.3299518822664,2.793601304551427
-Net import,kWh,370.8294730024914,0,586.3294653576769,2.793601304551427
+Grid to consumption (import),kWh,371.13740262793885,0,586.479909371806,2.793601304551427
+Net import,kWh,371.13740262793885,0,586.479909371806,2.793601304551427
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.7999999999999999,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
-total,1.5178136988887467,0,1.5109666368677874,0.00684706202095938
+total,1.5181592096025045,0,1.511312147581545,0.00684706202095938
 mechvent1,4.5264268023048597e-07,0,4.5264268023048597e-07,0
 Microwave,0.0012023604321038375,0,0.0012023604321038375,0
 Kettle,0.0021792095674525902,0,0.0021792095674525902,0
@@ -34,7 +34,7 @@ Clothes_drying,0.0111557632271595,0,0.0111557632271595,0
 Clothes_washing,0.006659758099514046,0,0.006659758099514046,0
 Dishwasher,0.005039218694418388,0,0.005039218694418388,0
 lighting,0.025669415418391565,0,0.025669415418391565,0
-hb1,1.2105132141829968,0,1.2105132141829968,0
+hb1,1.2108587248967546,0,1.2108587248967546,0
 immersion,0.17225993933848038,0,0.17225993933848038,0
 hb1_space_heating: main 1,0,0,0,0
 hb1_space_heating: main 2,0,0,0,0

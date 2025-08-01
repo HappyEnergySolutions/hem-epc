@@ -6118,6 +6118,76 @@
           "$ref": "#/$defs/MechVentType",
           "description": "Ventilation system type"
         },
+        "position_intake": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MechanicalVentilationPosition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Position data for MVHR intake"
+        },
+        "position_exhaust": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MechanicalVentilationPosition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Position data for MVHR exhaust or MEV extract"
+        },
+        "mid_height_air_flow_path": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mid height of air flow path relative to ventilation zone (unit: m). Used for non-MVHR systems.",
+          "title": "Mid Height Air Flow Path"
+        },
+        "orientation360": {
+          "anyOf": [
+            {
+              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+              "maximum": 360,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Orientation for non-MVHR systems",
+          "title": "Orientation360"
+        },
+        "pitch": {
+          "anyOf": [
+            {
+              "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+              "maximum": 180,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pitch angle for non-MVHR systems",
+          "title": "Pitch"
+        },
         "measured_air_flow_rate": {
           "anyOf": [
             {
@@ -6152,6 +6222,39 @@
         "vent_type"
       ],
       "title": "MechanicalVentilationFHS",
+      "type": "object"
+    },
+    "MechanicalVentilationPosition": {
+      "additionalProperties": false,
+      "description": "Position data for mechanical ventilation intake/exhaust points",
+      "properties": {
+        "orientation360": {
+          "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
+          "maximum": 360,
+          "minimum": 0,
+          "title": "Orientation360",
+          "type": "number"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
+          "maximum": 180,
+          "minimum": 0,
+          "title": "Pitch",
+          "type": "number"
+        },
+        "mid_height_air_flow_path": {
+          "description": "Mid height of air flow path relative to ventilation zone (unit: m)",
+          "exclusiveMinimum": 0,
+          "title": "Mid Height Air Flow Path",
+          "type": "number"
+        }
+      },
+      "required": [
+        "orientation360",
+        "pitch",
+        "mid_height_air_flow_path"
+      ],
+      "title": "MechanicalVentilationPosition",
       "type": "object"
     },
     "Microwave": {
