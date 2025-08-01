@@ -6,12 +6,11 @@ The calculations are based on Method 1 of BS EN 16798-7.
 """
 
 # Standard library imports
-import sys
 import warnings
 
 # Third-party imports
 import numpy as np
-from scipy.optimize import fsolve, root_scalar, minimize_scalar
+from scipy.optimize import root_scalar, minimize_scalar
 
 # Local imports
 from hem_core.units import (
@@ -1661,7 +1660,7 @@ class InfiltrationVentilation:
                     continue
                 # For other ValueError exceptions, re-raise
                 raise
-            except RuntimeWarning as e:
+            except RuntimeWarning:
                 continue
             except Exception as e:
                 raise RuntimeError("Mass balance solver failed: " + str(e)) from e
