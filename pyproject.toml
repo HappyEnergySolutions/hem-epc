@@ -122,7 +122,6 @@ exclude = [
     "./src/hem_core/hem.py",
     "./src/hem_core/input_output/read_CIBSE_weather_file.py",
     "./src/hem_core/input_output/read_weather_file.py",
-    "./src/hem_core/controls/time_control.py",
     "./src/hem_core/cooling_systems/air_conditioning.py",
     "./src/hem_core/energy_supply/elec_battery.py",
     "./src/hem_core/energy_supply/energy_supply.py",
