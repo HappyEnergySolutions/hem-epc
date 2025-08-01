@@ -171,7 +171,6 @@ exclude = [
     "./test/unit_tests/hem_core/cooling_systems/test_air_conditioning.py",
     "./test/unit_tests/hem_core/energy_supply/test_elec_battery.py",
     "./test/unit_tests/hem_core/energy_supply/test_energy_supply.py",
-    "./test/unit_tests/hem_core/energy_supply/test_pv.py",
     "./test/unit_tests/hem_core/energy_supply/test_tariff_data.py",
     "./test/unit_tests/hem_core/heating_systems/test_boiler.py",
     "./test/unit_tests/hem_core/heating_systems/test_buffer_tank.py",
