@@ -99,8 +99,6 @@ line_coverage_min = 87  # Overall line coverage.
 "src/hem_core/heating_systems/heat_battery.py" = { file_line_coverage_min = 99 }
 "src/hem_core/heating_systems/storage_tank.py" = { file_line_coverage_min = 85 }
 "src/hem_core/input_output/input.py" = { file_line_coverage_min = 96 }
-"src/hem_core/input_output/read_CIBSE_weather_file.py" = { file_line_coverage_min = 0 }
-"src/hem_core/input_output/read_weather_file.py" = { file_line_coverage_min = 0 }
 "src/hem_core/pipework.py" = { file_line_coverage_min = 98 }
 "src/hem_core/schedule.py" = { file_line_coverage_min = 92 }
 "src/hem_core/space_heat_demand/building_element.py" = { file_line_coverage_min = 99 }
@@ -120,8 +118,6 @@ exclude = [
     # As we fix linting issues, delete each file from this list until we have no more ignores.
     "setup.py",
     "./src/hem_core/hem.py",
-    "./src/hem_core/input_output/read_CIBSE_weather_file.py",
-    "./src/hem_core/input_output/read_weather_file.py",
     "./src/hem_core/controls/time_control.py",
     "./src/hem_core/cooling_systems/air_conditioning.py",
     "./src/hem_core/energy_supply/elec_battery.py",
@@ -261,7 +257,6 @@ exclude = [
   "./src/hem_core/heating_systems/storage_tank.py",
   "./src/hem_core/heating_systems/wwhrs.py",
   "./src/hem_core/input_output/input_allowing_future_homes_standard_input.py",
-  "./src/hem_core/input_output/read_CIBSE_weather_file.py",
   "./src/hem_core/input_output/read_weather_file.py",
   "./src/hem_core/space_heat_demand/building_element.py",
   "./src/hem_core/space_heat_demand/internal_gains.py",
@@ -282,7 +277,6 @@ exclude = [
   "./src/hem_core/schedule.py",
   "./src/hem_core/schema_utils.py",
   "./src/hem_core/simulation_time.py",
-  "./src/hem_core/tools/read_CIBSE_weather_file.py",
   "./src/hem_core/tools/read_weather_file.py",
   "./src/hem_core/units.py",
   "./test/batch_running_tool/post_processing/QA_output_format.py",

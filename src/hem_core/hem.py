@@ -27,7 +27,7 @@ import hem_core.units as units
 from hem_core.project import Project
 from hem_core.input_output.read_weather_file import (
     epw_weather_data_to_dict,
-    CIBSE_weather_data_to_dict,
+    cibse_weather_data_to_dict,
 )
 from hem_core.input_output.input import Input as InputRestrictive, StorageTank as InputStorageTank
 from hem_core.input_output.input_allowing_future_homes_standard_input import (
@@ -1016,7 +1016,7 @@ def load_weather_data_from_file(epw_filename=None, cibse_weather_filename=None):
     if epw_filename is not None:
         return epw_weather_data_to_dict(epw_filename)
     elif cibse_weather_filename is not None:
-        return CIBSE_weather_data_to_dict(cibse_weather_filename)
+        return cibse_weather_data_to_dict(cibse_weather_filename)
     else:
         return None
 
