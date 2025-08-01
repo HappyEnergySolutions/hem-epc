@@ -14,7 +14,7 @@ import hem_core.water_heat_demand.misc as misc
 
 
 class HeatNetworkService:
-    """ A base class for objects representing services (e.g. water heating) provided by a heat network.
+    """A base class for objects representing services (e.g. water heating) provided by a heat network.
 
     This object encapsulates the name of the service, meaning that the system
     consuming the energy does not have to specify this on every call, and
@@ -29,7 +29,7 @@ class HeatNetworkService:
     """
 
     def __init__(self, heat_network, service_name, control=None):
-        """ Construct a HeatNetworkService object
+        """Construct a HeatNetworkService object
 
         Arguments:
         heat_network -- reference to the HeatNetwork object providing the service
@@ -49,20 +49,14 @@ class HeatNetworkService:
 
 
 class HeatNetworkServiceWaterDirect(HeatNetworkService):
-    """ An object to represent a water heating service provided by a heat network.
+    """An object to represent a water heating service provided by a heat network.
 
     This object contains the parts of the heat network calculation that are
     specific to providing hot water directly to the dwelling.
     """
 
-    def __init__(self,
-                 heat_network,
-                 service_name,
-                 temp_hot_water,
-                 cold_feed,
-                 simulation_time
-                ):
-        """ Construct a HeatNetworkWater object
+    def __init__(self, heat_network, service_name, temp_hot_water, cold_feed, simulation_time):
+        """Construct a HeatNetworkWater object
 
         Arguments:
         heat_network       -- reference to the HeatNetwork object providing the service
@@ -86,39 +80,36 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
         return [(self.__temp_hot_water, volume_req)]
 
     def demand_hot_water(self, usage_events):
-        """ Demand energy for hot water (in kWh) from the heat network """
+        """Demand energy for hot water (in kWh) from the heat network"""
         energy_demand = 0.0
         for event in usage_events:
-            if math.isclose(event['hot_volume'], 0.0, abs_tol=1e-10):
+            if math.isclose(event["hot_volume"], 0.0, abs_tol=1e-10):
                 continue
-            list_temp_vol = self.__cold_feed.draw_off_water(event['hot_volume'])
-            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+            list_temp_vol = self.__cold_feed.draw_off_water(event["hot_volume"])
+            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
+                v for _, v in list_temp_vol
+            )
 
             energy_demand += misc.water_demand_to_kWh(
-                event['hot_volume'], 
-                self.__temp_hot_water, 
+                event["hot_volume"],
+                self.__temp_hot_water,
                 temp_cold_water,
-                )
+            )
         return self._heat_network._HeatNetwork__demand_energy(
             self.__service_name,
             energy_demand,
-            )
+        )
+
 
 class HeatNetworkServiceWaterStorage(HeatNetworkService):
-    """ An object to represent a water heating service provided by a heat network.
+    """An object to represent a water heating service provided by a heat network.
 
     This object contains the parts of the heat network calculation that are
     specific to providing hot water to the dwelling via a hot water cylinder.
     """
 
-    def __init__(
-            self,
-            heat_network,
-            service_name,
-            controlmin,
-            controlmax
-            ):
-        """ Construct a HeatNetworkWaterStorage object
+    def __init__(self, heat_network, service_name, controlmin, controlmax):
+        """Construct a HeatNetworkWaterStorage object
 
         Arguments:
         heat_network -- reference to the HeatNetwork object providing the service
@@ -135,11 +126,11 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
         self.__service_name = service_name
 
     def setpnt(self):
-        """ Return setpoint (not necessarily temperature) """
+        """Return setpoint (not necessarily temperature)"""
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def demand_energy(self, energy_demand, temp_flow, temp_return):
-        """ Demand energy (in kWh) from the heat network """
+        """Demand energy (in kWh) from the heat network"""
         if not self.is_on():
             return 0.0
 
@@ -147,10 +138,10 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
         return self._heat_network._HeatNetwork__demand_energy(
             self.__service_name,
             energy_demand,
-            )
+        )
 
     def energy_output_max(self, temp_flow, temp_return):
-        """ Calculate the maximum energy output of the heat network"""
+        """Calculate the maximum energy output of the heat network"""
         if not self.is_on():
             return 0.0
 
@@ -158,13 +149,14 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
 
 
 class HeatNetworkServiceSpace(HeatNetworkService):
-    """ An object to represent a space heating service provided by a heat network.
+    """An object to represent a space heating service provided by a heat network.
 
     This object contains the parts of the heat network calculation that are
     specific to providing space heating-.
     """
+
     def __init__(self, heat_network, service_name, control):
-        """ Construct a HeatNetworkSpace object
+        """Construct a HeatNetworkSpace object
 
         Arguments:
         heat_network -- reference to the HeatNetwork object providing the service
@@ -176,20 +168,19 @@ class HeatNetworkServiceSpace(HeatNetworkService):
         self.__service_name = service_name
         self.__control = control
 
-    def demand_energy(self, energy_demand, temp_flow, temp_return, time_start=0.0, update_heat_source_state=True):
-        """ Demand energy (in kWh) from the heat network """
+    def demand_energy(
+        self, energy_demand, temp_flow, temp_return, time_start=0.0, update_heat_source_state=True
+    ):
+        """Demand energy (in kWh) from the heat network"""
         if not self.is_on():
             return 0.0
 
         return self._heat_network._HeatNetwork__demand_energy(
-            self.__service_name,
-            energy_demand,
-            time_start,
-            update_heat_source_state
-            )
+            self.__service_name, energy_demand, time_start, update_heat_source_state
+        )
 
     def energy_output_max(self, temp_output, temp_return_feed, time_start=0.0):
-        """ Calculate the maximum energy output of the heat network"""
+        """Calculate the maximum energy output of the heat network"""
         if not self.is_on():
             return 0.0
 
@@ -203,21 +194,21 @@ class HeatNetworkServiceSpace(HeatNetworkService):
 
 
 class HeatNetwork:
-    """ An object to represent a heat network """
+    """An object to represent a heat network"""
 
     def __init__(
-            self, 
-            power_max,
-            daily_loss,
-            power_circ_pump,
-            power_aux,
-            building_level_distribution_losses,
-            energy_supply,
-            energy_supply_conn_name_auxiliary,
-            energy_supply_conn_name_building_level_distribution_losses,
-            simulation_time,
-            ):
-        """ Construct a HeatNetwork object
+        self,
+        power_max,
+        daily_loss,
+        power_circ_pump,
+        power_aux,
+        building_level_distribution_losses,
+        energy_supply,
+        energy_supply_conn_name_auxiliary,
+        energy_supply_conn_name_building_level_distribution_losses,
+        simulation_time,
+    ):
+        """Construct a HeatNetwork object
 
         Arguments:
         power_max -- maximum power output of HIU, in kW
@@ -227,7 +218,7 @@ class HeatNetwork:
         building_level_distribution_losses -- building level distribution losses in Watts
         energy_supply       -- reference to EnergySupply object
         energy_supply_conn_name_auxiliary -- name to use for reporting auxiliary energy use
-        energy_supply_conn_name_building_level_distribution_losses 
+        energy_supply_conn_name_building_level_distribution_losses
             -- name to use for reporting building level distribution losses energy use
         simulation_time     -- reference to SimulationTime object
 
@@ -245,33 +236,36 @@ class HeatNetwork:
         self.__energy_supply = energy_supply
         self.__simulation_time = simulation_time
         self.__energy_supply_connections = {}
-        self.__energy_supply_connection_aux \
-            = self.__energy_supply.connection(energy_supply_conn_name_auxiliary)
-        self.__energy_supply_connection_building_level_distribution_losses \
-            = self.__energy_supply.connection(
+        self.__energy_supply_connection_aux = self.__energy_supply.connection(
+            energy_supply_conn_name_auxiliary
+        )
+        self.__energy_supply_connection_building_level_distribution_losses = (
+            self.__energy_supply.connection(
                 energy_supply_conn_name_building_level_distribution_losses
-                )
+            )
+        )
         self.__total_time_running_current_timestep = 0.0
 
     def __create_service_connection(self, service_name):
-        """ Create an EnergySupplyConnection for the service name given """
+        """Create an EnergySupplyConnection for the service name given"""
         # Check that service_name is not already registered
         if service_name in self.__energy_supply_connections.keys():
             raise ValueError(f"Error: Service name already used: {service_name}")
             # TODO Exit just the current case instead of whole program entirely?
 
         # Set up EnergySupplyConnection for this service
-        self.__energy_supply_connections[service_name] = \
-            self.__energy_supply.connection(service_name)
+        self.__energy_supply_connections[service_name] = self.__energy_supply.connection(
+            service_name
+        )
 
     def create_service_hot_water_direct(
-            self,
-            service_name,
-            temp_hot_water,
-            cold_feed,
-            ):
-        """ Return a HeatNetworkSeriviceWaterDirect object and create an EnergySupplyConnection for it
-        
+        self,
+        service_name,
+        temp_hot_water,
+        cold_feed,
+    ):
+        """Return a HeatNetworkSeriviceWaterDirect object and create an EnergySupplyConnection for it
+
         Arguments:
         service_name      -- name of the service demanding energy from the heat network
         temp_hot_water    -- temperature of the hot water to be provided, in deg C
@@ -280,15 +274,11 @@ class HeatNetwork:
         self.__create_service_connection(service_name)
 
         return HeatNetworkServiceWaterDirect(
-            self,
-            service_name,
-            temp_hot_water,
-            cold_feed,
-            self.__simulation_time
-            )
+            self, service_name, temp_hot_water, cold_feed, self.__simulation_time
+        )
 
     def create_service_hot_water_storage(self, service_name, controlmin, controlmax):
-        """ Return a HeatNetworkSeriviceWaterStorage object and create an EnergySupplyConnection for it
+        """Return a HeatNetworkSeriviceWaterStorage object and create an EnergySupplyConnection for it
 
         Arguments:
         service_name -- name of the service demanding energy from the heat network
@@ -302,7 +292,7 @@ class HeatNetwork:
         return HeatNetworkServiceWaterStorage(self, service_name, controlmin, controlmax)
 
     def create_service_space_heating(self, service_name, control):
-        """ Return a HeatNetworkServiceSpace object and create an EnergySupplyConnection for it
+        """Return a HeatNetworkServiceSpace object and create an EnergySupplyConnection for it
 
         Arguments:
         service_name -- name of the service demanding energy from the heat network
@@ -313,7 +303,7 @@ class HeatNetwork:
         return HeatNetworkServiceSpace(self, service_name, control)
 
     def __energy_output_max(self, time_start=0.0):
-        """ Calculate the maximum energy output of the heat network, accounting
+        """Calculate the maximum energy output of the heat network, accounting
             for time spent on higher-priority services.
 
         Note: Call via a HeatNetworkService object, not directly.
@@ -323,23 +313,19 @@ class HeatNetwork:
         return self.__power_max * time_available
 
     def __time_available(self, time_start, timestep):
-        """ Calculate time available for the current service """
+        """Calculate time available for the current service"""
         # Assumes that time spent on other services is evenly spread throughout
         # the timestep so the adjustment for start time below is a proportional
         # reduction of the overall time available, not simply a subtraction
-        time_available \
-            = (timestep - self.__total_time_running_current_timestep) \
-            * (1.0 - time_start / timestep)
+        time_available = (timestep - self.__total_time_running_current_timestep) * (
+            1.0 - time_start / timestep
+        )
         return time_available
 
     def __demand_energy(
-            self,
-            service_name,
-            energy_output_required,
-            time_start=0.0,
-            update_heat_source_state=True
-            ):
-        """ Calculate energy required by heat network to satisfy demand for the service indicated."""
+        self, service_name, energy_output_required, time_start=0.0, update_heat_source_state=True
+    ):
+        """Calculate energy required by heat network to satisfy demand for the service indicated."""
         energy_output_max = self.__energy_output_max()
         if energy_output_max == 0.0:
             return 0.0
@@ -347,45 +333,45 @@ class HeatNetwork:
         if update_heat_source_state:
             self.__energy_supply_connections[service_name].demand_energy(energy_output_provided)
 
-        time_available \
-            = self.__time_available(time_start, self.__simulation_time.timestep())
+        time_available = self.__time_available(time_start, self.__simulation_time.timestep())
         if update_heat_source_state:
-            self.__total_time_running_current_timestep \
-                += (energy_output_provided / energy_output_max) * time_available
+            self.__total_time_running_current_timestep += (
+                energy_output_provided / energy_output_max
+            ) * time_available
 
         return energy_output_provided
 
     def timestep_end(self):
-        """ Calculations to be done at the end of each timestep """
+        """Calculations to be done at the end of each timestep"""
         # Energy required to overcome losses
         self.__energy_supply_connection_aux.demand_energy(self.HIU_loss())
         self.__energy_supply_connection_building_level_distribution_losses.demand_energy(
             self.building_level_loss()
-            )
+        )
 
         timestep = self.__simulation_time.timestep()
         time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
 
         self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
 
-        #Variables below need to be reset at the end of each timestep
+        # Variables below need to be reset at the end of each timestep
         self.__total_time_running_current_timestep = 0.0
 
     def HIU_loss(self):
-        """ Standing heat loss from the HIU (heat interface unit) in kWh """
+        """Standing heat loss from the HIU (heat interface unit) in kWh"""
         # daily_loss to be sourced from the PCDB, in kWh/day
         return self.__daily_loss / hours_per_day * self.__simulation_time.timestep()
 
     def building_level_loss(self):
-        """ Converts building level distribution loss from watts to kWh """
-        return self.__building_level_distribution_losses \
-             / W_per_kW * self.__simulation_time.timestep()
+        """Converts building level distribution loss from watts to kWh"""
+        return (
+            self.__building_level_distribution_losses / W_per_kW * self.__simulation_time.timestep()
+        )
 
     def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep):
-        """ Calculation of energy from pump """
+        """Calculation of energy from pump"""
         energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
-        
+
         energy_aux += timestep * self.__power_aux
-        
+
         self.__energy_supply_connection_aux.demand_energy(energy_aux)
-        

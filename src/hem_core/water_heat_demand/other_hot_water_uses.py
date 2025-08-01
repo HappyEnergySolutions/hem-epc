@@ -11,27 +11,27 @@ from hem_core.water_heat_demand.misc import volume_hot_water_required
 
 
 class OtherHotWater:
-    """ An object to model all other hot water use """
+    """An object to model all other hot water use"""
 
     def __init__(self, flowrate, cold_water_source):
-        """ Construct a OtherHotWater object
+        """Construct a OtherHotWater object
 
         Arguments:
         flowrate        -- tap/outlet flow rate, in litres/minute
         cold_water_feed -- reference to ColdWaterSource object representing the
                            cold water feed attached to the shower
         """
-        self.__flowrate          = flowrate
+        self.__flowrate = flowrate
         self.__cold_water_source = cold_water_source
 
     def get_flowrate(self):
         return self.__flowrate
-        
+
     def get_cold_water_source(self):
-        return(self.__cold_water_source)
-        
+        return self.__cold_water_source
+
     def hot_water_demand(self, temp_target, func_temp_hot_water, total_demand_duration):
-        """ Calculate volume of hot water required
+        """Calculate volume of hot water required
 
         (and volume of warm water draining to WWHRS, if applicable)
 
@@ -43,10 +43,14 @@ class OtherHotWater:
         # TODO Account for behavioural variation factor fbeh
         vol_warm_water = self.__flowrate * total_demand_duration
         # ^^^ litres = litres/minute * minutes
-        vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, self.__cold_water_source.get_temp_cold_water)
+        vol_hot_water = volume_hot_water_required(
+            vol_warm_water,
+            temp_target,
+            func_temp_hot_water,
+            self.__cold_water_source.get_temp_cold_water,
+        )
         if vol_hot_water is not None:
             vol_cold_water = vol_warm_water - vol_hot_water
             self.__cold_water_source.draw_off_water(vol_cold_water)
 
         return vol_hot_water, vol_warm_water
-
