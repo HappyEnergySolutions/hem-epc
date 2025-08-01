@@ -55,13 +55,14 @@ class WWHRS_Instantaneous:
         self.__system_c_efficiency_factor = system_c_efficiency_factor
         
         # Storage for temperature (used by some systems)
-        self.__stored_temperature = self.__cold_water_source.temperature()
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(1.0)
+        self.__stored_temperature = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
         
         # Future expansion - track last use time
         self.__last_used_time = None
 
     def calculate_performance(self, system_type, temp_target, flowrate_waste_water, 
-                            temp_hot=None, flowrate_cold_water=None):
+                            volume_cold_water, temp_hot=None):
         """
         Calculate WWHRS performance based on system type.
         
@@ -70,7 +71,7 @@ class WWHRS_Instantaneous:
             temp_target: Target shower temperature (T_shower)
             flowrate_waste_water: Flow rate of waste water
             temp_hot: Hot water temperature (required for Systems B and C)
-            flowrate_cold_water: Not used in current implementation
+            volume_cold_water: Not used in current implementation
             
         Returns:
             Dictionary with:
@@ -79,17 +80,18 @@ class WWHRS_Instantaneous:
                 - m_hot: Hot water flow rate (if calculable)
         """
         if system_type.upper() == 'A':
-            return self._calculate_system_a(temp_target, flowrate_waste_water)
+            return self._calculate_system_a(temp_target, flowrate_waste_water, volume_cold_water)
         elif system_type.upper() == 'B':
-            return self._calculate_system_b(temp_target, flowrate_waste_water, temp_hot)
+            return self._calculate_system_b(temp_target, flowrate_waste_water, volume_cold_water, temp_hot)
         elif system_type.upper() == 'C':
-            return self._calculate_system_c(temp_target, flowrate_waste_water, temp_hot)
+            return self._calculate_system_c(temp_target, flowrate_waste_water, volume_cold_water, temp_hot)
         else:
             raise ValueError(f"Invalid system type: {system_type}. Must be 'A', 'B', or 'C'")
 
-    def _calculate_system_a(self, temp_target, flowrate_waste_water):
+    def _calculate_system_a(self, temp_target, flowrate_waste_water, volume_cold_water):
         """Calculate performance for System A configuration."""
-        temp_main = self.__cold_water_source.temperature()
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
+        temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
         
         # Get efficiency for System A
         efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water, 'A') / 100.0
@@ -108,12 +110,13 @@ class WWHRS_Instantaneous:
             'm_hot': None  # Can be calculated by shower object if needed
         }
 
-    def _calculate_system_b(self, temp_target, flowrate_waste_water, temp_hot):
+    def _calculate_system_b(self, temp_target, flowrate_waste_water, volume_cold_water, temp_hot):
         """Calculate performance for System B configuration using algebraic solution."""
         if temp_hot is None:
             raise ValueError("temp_hot must be provided for System B calculation")
         
-        temp_main = self.__cold_water_source.temperature()
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
+        temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
         
         # Get base efficiency and apply System B reduction if using factor
         if self.__system_b_efficiencies == self.__system_a_efficiencies:
@@ -144,12 +147,13 @@ class WWHRS_Instantaneous:
             'm_hot': None
         }
 
-    def _calculate_system_c(self, temp_target, flowrate_waste_water, temp_hot):
+    def _calculate_system_c(self, temp_target, flowrate_waste_water, volume_cold_water, temp_hot):
         """Calculate performance for System C configuration."""
         if temp_hot is None:
             raise ValueError("temp_hot must be provided for System C calculation")
         
-        temp_main = self.__cold_water_source.temperature()
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
+        temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
         
         # Get base efficiency and apply System C reduction if using factor
         if self.__system_c_efficiencies == self.__system_a_efficiencies:
@@ -202,9 +206,12 @@ class WWHRS_Instantaneous:
         """Set the stored temperature (used by systems C and A)."""
         self.__stored_temperature = water_temperature
 
-    def temperature(self, volume_needed=0.0):
+    def get_temp_cold_water(self, volume_needed):
         """Get the stored temperature."""
-        return self.__stored_temperature
+        return [(self.__stored_temperature, volume_needed)]
+
+    def draw_off_water(self, volume_needed):
+        return self.get_temp_cold_water(volume_needed)
 
     def set_last_used_time(self, time):
         """Set the time when this WWHRS was last used (for future expansion)."""
@@ -213,27 +220,3 @@ class WWHRS_Instantaneous:
     def get_last_used_time(self):
         """Get the time when this WWHRS was last used (for future expansion)."""
         return self.__last_used_time
-
-    def return_temperature(self, temp_target, flowrate_waste_water=None, 
-                         flowrate_cold_water=None, temp_hot=None):
-        """
-        Method that returns just the pre-heated temperature.
-        This method is kept for debugging and potential legacy code.
-        
-        Args:
-            temp_target: Target shower temperature
-            flowrate_waste_water: Flow rate of waste water
-            flowrate_cold_water: Not used
-            temp_hot: Hot water temperature (required for Systems B and C)
-            
-        Returns:
-            Pre-heated water temperature (T_pre)
-        """
-        
-        # Default to System A if no configuration is available
-        # This shouldn't happen in normal operation
-        system_type = 'A'
-        print(f"WARNING: return_temperature called directly, defaulting to System {system_type}")
-        
-        result = self.calculate_performance(system_type, temp_target, flowrate_waste_water, temp_hot, flowrate_cold_water)
-        return result['T_pre']

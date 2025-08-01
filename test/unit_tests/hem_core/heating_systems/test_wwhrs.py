@@ -84,7 +84,8 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         result = wwhrs.calculate_performance(
             system_type='A',
             temp_target=35.0,
-            flowrate_waste_water=8.0
+            flowrate_waste_water=8.0,
+            volume_cold_water=8.0,
         )
         
         # Check result structure
@@ -116,6 +117,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_type='B',
             temp_target=35.0,
             flowrate_waste_water=8.0,
+            volume_cold_water=8.0,
             temp_hot=55.0
         )
         
@@ -143,7 +145,8 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             wwhrs.calculate_performance(
                 system_type='B',
                 temp_target=35.0,
-                flowrate_waste_water=8.0
+                flowrate_waste_water=8.0,
+                volume_cold_water=8.0,
             )
         self.assertEqual(str(context.exception), "temp_hot must be provided for System B calculation")
 
@@ -160,6 +163,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_type='B',
             temp_target=35.0,
             flowrate_waste_water=8.0,
+            volume_cold_water=8.0,
             temp_hot=35.0  # Same as temp_target
         )
         
@@ -181,6 +185,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_type='C',
             temp_target=35.0,
             flowrate_waste_water=8.0,
+            volume_cold_water=8.0,
             temp_hot=55.0
         )
         
@@ -206,7 +211,8 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             wwhrs.calculate_performance(
                 system_type='C',
                 temp_target=35.0,
-                flowrate_waste_water=8.0
+                flowrate_waste_water=8.0,
+                volume_cold_water=8.0,
             )
         self.assertEqual(str(context.exception), "temp_hot must be provided for System C calculation")
 
@@ -231,6 +237,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_type='C',
             temp_target=35.0,
             flowrate_waste_water=8.0,
+            volume_cold_water=8.0,
             temp_hot=55.0
         )
         
@@ -250,7 +257,8 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             wwhrs.calculate_performance(
                 system_type='D',  # Invalid
                 temp_target=35.0,
-                flowrate_waste_water=8.0
+                flowrate_waste_water=8.0,
+                volume_cold_water=8.0,
             )
         self.assertIn("Invalid system type", str(context.exception))
 
@@ -325,14 +333,11 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         )
         
         # Initial temperature should be from cold water source
-        self.assertEqual(wwhrs.temperature(), 17.0)
-        
-        # Test with volume_needed parameter (not used but should work)
-        self.assertEqual(wwhrs.temperature(10.0), 17.0)
+        self.assertEqual(wwhrs.get_temp_cold_water(10.0), [(17.0, 10.0)])
         
         # Test setting temperature
         wwhrs.set_temperature_for_return(20.0)
-        self.assertEqual(wwhrs.temperature(), 20.0)
+        self.assertEqual(wwhrs.get_temp_cold_water(12.0), [(20.0, 12.0)])
 
     def test_last_used_time_tracking(self):
         """Test last used time tracking functionality"""
@@ -356,39 +361,6 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         wwhrs.set_last_used_time(new_time)
         self.assertEqual(wwhrs.get_last_used_time(), new_time)
 
-    def test_return_temperature_legacy_method(self):
-        """Test the legacy return_temperature method"""
-        wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor
-        )
-        
-        # Capture print output
-        captured_output = io.StringIO()
-        sys.stdout = captured_output
-        
-        try:
-            result = wwhrs.return_temperature(
-                temp_target=35.0,
-                flowrate_waste_water=8.0,
-                flowrate_cold_water=8.0
-            )
-            
-            # Check warning message was printed
-            output = captured_output.getvalue()
-            self.assertIn("WARNING", output)
-            self.assertIn("defaulting to System A", output)
-            
-            # Result should be same as System A T_pre
-            expected_result = wwhrs.calculate_performance('A', 35.0, 8.0)
-            self.assertEqual(result, expected_result['T_pre'])
-            
-        finally:
-            # Reset stdout
-            sys.stdout = sys.__stdout__
-
     def test_system_b_with_specific_efficiencies(self):
         """Test System B using specific efficiencies instead of reduction factor"""
         system_b_efficiencies = [36.3, 31.7, 28.2, 25.4, 23.2]
@@ -406,6 +378,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_type='B',
             temp_target=35.0,
             flowrate_waste_water=8.0,
+            volume_cold_water=8.0,
             temp_hot=55.0
         )
         
@@ -431,6 +404,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_type='C',
             temp_target=35.0,
             flowrate_waste_water=8.0,
+            volume_cold_water=8.0,
             temp_hot=55.0
         )
         
@@ -452,7 +426,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_type='A',
             temp_target=35.0,
             flowrate_waste_water=8.0,
-            flowrate_cold_water=5.0  # Should be ignored
+            volume_cold_water=5.0
         )
         self.assertIsNotNone(result_a['T_pre'])
         
@@ -462,7 +436,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             temp_target=35.0,
             flowrate_waste_water=8.0,
             temp_hot=55.0,
-            flowrate_cold_water=6.0
+            volume_cold_water=6.0
         )
         self.assertEqual(result_b['m_hot'], None)  # Should use provided value
 
@@ -509,6 +483,7 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
                 system_type=system,
                 temp_target=shower_temp,
                 flowrate_waste_water=shower_flow,
+                volume_cold_water=8.0,
                 temp_hot=hot_water_temp if system in ['B', 'C'] else None
             )
         
@@ -536,6 +511,7 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
         result_high_flow = wwhrs.calculate_performance(
             system_type='A',
             temp_target=40.0,
+            volume_cold_water=8.0,
             flowrate_waste_water=20.0  # Beyond test range
         )
         self.assertIsNotNone(result_high_flow['T_pre'])
@@ -557,7 +533,8 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
         result_low_diff = wwhrs_warm.calculate_performance(
             system_type='A',
             temp_target=36.0,  # Only 1°C above cold water
-            flowrate_waste_water=8.0
+            flowrate_waste_water=8.0,
+            volume_cold_water=8.0,
         )
         # Should still calculate but effect will be minimal
         self.assertAlmostEqual(result_low_diff['T_pre'], 33.70675, delta=0.5)

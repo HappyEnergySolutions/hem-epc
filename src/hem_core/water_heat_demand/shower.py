@@ -52,13 +52,17 @@ class MixerShower:
         if vol_hot_water is None:
             # Unmet demand
             return None, vol_warm_water
+        vol_cold_water = vol_warm_water - vol_hot_water
 
         if self.__wwhrs is not None:
+            temp_hot_water = func_temp_hot_water(vol_hot_water)
+
             # Use the unified WWHRS interface
             wwhrs_result = self.__wwhrs.calculate_performance(
                 system_type=self.__wwhrs_configuration,
                 temp_target=temp_target,
                 flowrate_waste_water=self.__flowrate,
+                volume_cold_water=vol_cold_water,
                 temp_hot=temp_hot_water
             )
             wwhrs_return_temperature = wwhrs_result['T_pre']

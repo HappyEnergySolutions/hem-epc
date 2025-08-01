@@ -302133,7 +302133,7 @@
     "WWHRS": {
         "Waste Water Heat Recovery System": {
             "ColdWaterSource": "header tank",
-            "efficiencies": [
+            "system_a_efficiencies": [
                 63,
                 54.9,
                 48.6,
@@ -302147,8 +302147,8 @@
                 11,
                 13
             ],
-            "type": "WWHRS_InstantaneousSystemA",
-            "utilisation_factor": 0.972
+            "type": "WWHRS_Instantaneous",
+            "system_a_utilisation_factor": 0.972
         }
     },
     "Zone": {

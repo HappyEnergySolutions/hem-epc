@@ -141,14 +141,16 @@ class TestDHWDemand(unittest.TestCase):
                  (0.0, 0.0, 0.0, 0.0, []),
                  (0.0, 0.0, 0.0, 0.0, [])
                  ]
-            
+            class HotWaterSourceMock:
+                def get_temp_hot_water(self, volume_req_cumulative):
+                    return [(55.0, volume_req_cumulative)]
             for t_idx, _, _ in self.simtime:
                 with self.subTest(i=t_idx):
-                    result = self.dhw_demand.hot_water_demand(t_idx, 55.0)
+                    result = self.dhw_demand.hot_water_demand(t_idx, HotWaterSourceMock(), MagicMock())
                     # For timesteps 7 and 8, use approximate comparison
                     if t_idx in [7, 8]:
                         self.assertAlmostEqual(result[0], expected_results[t_idx][0], places=1)
-                        self.assertAlmostEqual(result[5], expected_results[t_idx][5], places=1)
+                        self.assertAlmostEqual(result[3], expected_results[t_idx][3], places=1)
                     else:
                         self.assertEqual(result, expected_results[t_idx])
 
@@ -316,17 +318,17 @@ class TestDHWDemand(unittest.TestCase):
             fresh_energy_supplies,
             event_schedules_with_other
         )
-        
+        class HotWaterSourceMock:
+            def get_temp_hot_water(self, volume_req_cumulative):
+                return [(55.0, volume_req_cumulative)]
+
         # Test timestep 13 with Other event
-        result = dhw_demand_other.hot_water_demand(13, 55.0)
+        result = dhw_demand_other.hot_water_demand(13, HotWaterSourceMock(), MagicMock())
         # Verify that the Other event was processed
-        self.assertIsNotNone(result[6])  # events list should not be None
-        self.assertEqual(len(result[6]), 1)  # should have 1 event
-        self.assertEqual(result[6][0]['type'], 'Other')
-        # Verify hw_demand_vol_target was populated with new temperature (line 211 coverage)
-        self.assertIn('38.0', result[1])  # Temperature key should exist
-        self.assertEqual(result[1]['38.0']['warm_temp'], 38.0)
-        
+        self.assertIsNotNone(result[4])  # events list should not be None
+        self.assertEqual(len(result[4]), 2)  # should have 1 event + 1 pipe flush
+        self.assertEqual(result[4][0]['type'], 'Other')
+
     def test_hot_water_demand_mixer_new_temp(self):
         """ Test mixer shower with new temperature for coverage of line 186 """
         # Create event schedule with mixer shower at a unique temperature
@@ -356,18 +358,19 @@ class TestDHWDemand(unittest.TestCase):
             fresh_energy_supplies,
             event_schedules_mixer_new
         )
-        
+
+        class HotWaterSourceMock:
+            def get_temp_hot_water(self, volume_req_cumulative):
+                return [(55.0, volume_req_cumulative)]
+
         # Test timestep 14 with mixer shower at new temperature
-        result = dhw_demand_mixer.hot_water_demand(14, 55.0)
+        result = dhw_demand_mixer.hot_water_demand(14, HotWaterSourceMock(), MagicMock())
         # Verify that the mixer shower event was processed
-        self.assertIsNotNone(result[6])  # events list should not be None
-        self.assertEqual(len(result[6]), 1)  # should have 1 event
-        self.assertEqual(result[6][0]['type'], 'Shower')
-        self.assertEqual(result[6][0]['name'], 'mixer')
-        # Verify hw_demand_vol_target was populated with new temperature (line 186 coverage)
-        self.assertIn('43.0', result[1])  # Temperature key should exist
-        self.assertEqual(result[1]['43.0']['warm_temp'], 43.0)
-        
+        self.assertIsNotNone(result[4])  # events list should not be None
+        self.assertEqual(len(result[4]), 2)  # should have 1 event + 1 pipe flush
+        self.assertEqual(result[4][0]['type'], 'Shower')
+        self.assertEqual(result[4][0]['name'], 'mixer')
+
     def test_hot_water_demand_multiple_mixer_same_temp(self):
         """ Test multiple mixer showers with same temperature for line 186 coverage """
         # Create event schedule with multiple mixer showers at same temperature in same timestep
@@ -399,21 +402,20 @@ class TestDHWDemand(unittest.TestCase):
             event_schedules_multi_mixer
         )
         
+        class HotWaterSourceMock:
+            def get_temp_hot_water(self, volume_req_cumulative):
+                return [(55.0, volume_req_cumulative)]
+        
         # Test timestep 13 with multiple mixer showers at same temperature
-        result = dhw_demand_multi.hot_water_demand(13, 55.0)
+        result = dhw_demand_multi.hot_water_demand(13, HotWaterSourceMock(), MagicMock())
         
         # Verify that both mixer shower events were processed
-        self.assertIsNotNone(result[6])  # events list should not be None
-        self.assertEqual(len(result[6]), 2)  # should have 2 events
-        self.assertEqual(result[6][0]['type'], 'Shower')
-        self.assertEqual(result[6][0]['name'], 'mixer')
-        self.assertEqual(result[6][1]['type'], 'Shower')
-        self.assertEqual(result[6][1]['name'], 'mixer')
-        
-        # Verify hw_demand_vol_target accumulated volumes for same temperature (line 186 coverage)
-        self.assertIn('42.0', result[1])  # Temperature key should exist
-        self.assertEqual(result[1]['42.0']['warm_temp'], 42.0)
-        # The warm_vol should be the sum of both events
-        # Each mixer shower contributes its warm volume
-        
+        self.assertIsNotNone(result[4])  # events list should not be None
+        self.assertEqual(len(result[4]), 4)  # should have 2 events + 2 pipe flushes
+        self.assertEqual(result[4][0]['type'], 'Shower')
+        self.assertEqual(result[4][0]['name'], 'mixer')
+        self.assertEqual(result[4][1]['type'], 'PipeFlush')
+        self.assertEqual(result[4][2]['type'], 'Shower')
+        self.assertEqual(result[4][2]['name'], 'mixer')
+        self.assertEqual(result[4][3]['type'], 'PipeFlush')
 

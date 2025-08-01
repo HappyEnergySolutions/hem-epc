@@ -247,6 +247,7 @@ class TestInput:
                     "system_a_efficiencies": [44.8, 39.1, 34.8, 31.4, 28.6],
                     "system_a_utilisation_factor": 0.7,
                     "system_b_efficiency_factor": 0.81,
+                    "type": "WWHRS_Instantaneous",
                 }
             },
             "HotWaterDemand": {
@@ -3293,7 +3294,7 @@ class TestWasteWaterHeatRecoverySystem:
         "inputs, expected_message",
         [
             (
-                {"efficiencies": [-1]},
+                {"system_a_efficiencies": [-1]},
                 "Input should be greater than or equal to 0",
             ),
             (
@@ -3301,11 +3302,11 @@ class TestWasteWaterHeatRecoverySystem:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"utilisation_factor": -1},
+                {"system_a_utilisation_factor": -1},
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"utilisation_factor": 2},
+                {"system_a_utilisation_factor": 2},
                 "Input should be less than or equal to 1",
             ),
         ],
