@@ -1016,7 +1016,9 @@ class Test_StorageTank(unittest.TestCase):
                 ][t_idx]
 
                 # Compare each element using assertAlmostEqual
-                for expected_value, actual_value in zip(expected_result, actual_result):
+                for expected_value, actual_value in zip(
+                    expected_result, actual_result, strict=False
+                ):
                     self.assertAlmostEqual(expected_value, actual_value, places=13)
 
         # With heat pump as a heat source
