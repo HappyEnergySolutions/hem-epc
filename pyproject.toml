@@ -190,7 +190,6 @@ exclude = [
     "./test/unit_tests/hem_core/space_heat_demand/test_thermal_bridging.py",
     "./test/unit_tests/hem_core/space_heat_demand/test_ventilation.py",
     "./test/unit_tests/hem_core/space_heat_demand/test_zone.py",
-    "./test/unit_tests/hem_core/water_heat_demand/test_bath.py",
     "./test/unit_tests/hem_core/water_heat_demand/test_cold_water_source.py",
     "./test/unit_tests/hem_core/water_heat_demand/test_dhw_demand.py",
     "./test/unit_tests/hem_core/water_heat_demand/test_misc.py",
