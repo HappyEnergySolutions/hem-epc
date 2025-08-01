@@ -514,7 +514,7 @@ class TestElecStorageHeater(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 min_energy_output = self.heater.energy_output_min()
-                energy_delivered = self.heater.demand_energy(5.0)
+                self.heater.demand_energy(5.0)
                 self.assertAlmostEqual(
                     min_energy_output,
                     expected_min_energy_output[t_idx],
@@ -553,7 +553,7 @@ class TestElecStorageHeater(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 max_energy_output = self.heater._energy_output_max()
-                energy_delivered = self.heater.demand_energy(5.0)
+                self.heater.demand_energy(5.0)
                 energy, time_used, __, __ = max_energy_output
                 self.assertAlmostEqual(
                     energy,
@@ -1362,7 +1362,7 @@ class TestElecStorageHeater(unittest.TestCase):
             ],
         }
 
-        for t_idx, _, _ in self.simtime:
+        for _ in self.simtime:
             heater.demand_energy(5.0)
 
         results = heater.output_esh_results()
@@ -1402,7 +1402,7 @@ class TestElecStorageHeater(unittest.TestCase):
 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                energy_delivered = self.heater.demand_energy(0.5)
+                self.heater.demand_energy(0.5)
                 energy_for_fan = self.heater._ElecStorageHeater__energy_for_fan
                 self.assertAlmostEqual(
                     energy_for_fan,
@@ -1441,7 +1441,7 @@ class TestElecStorageHeater(unittest.TestCase):
 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                energy_delivered = self.heater.demand_energy(5)
+                self.heater.demand_energy(5)
                 energy_instant = self.heater._ElecStorageHeater__energy_instant
                 self.assertAlmostEqual(
                     energy_instant,
@@ -1480,7 +1480,7 @@ class TestElecStorageHeater(unittest.TestCase):
 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                energy_delivered = self.heater.demand_energy(5)
+                self.heater.demand_energy(5)
                 energy_charged = self.heater._ElecStorageHeater__energy_charged
                 self.assertAlmostEqual(
                     energy_charged,
@@ -1519,7 +1519,7 @@ class TestElecStorageHeater(unittest.TestCase):
 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                energy_demand = self.heater.demand_energy(5)
+                self.heater.demand_energy(5)
                 energy_delivered = self.heater._ElecStorageHeater__energy_delivered
                 self.assertAlmostEqual(
                     energy_delivered,
@@ -1573,7 +1573,7 @@ class TestElecStorageHeater(unittest.TestCase):
         )
 
         heater._set_state_of_charge(0.5)
-        energy = heater.demand_energy(1.0)
+        heater.demand_energy(1.0)
         # Fan energy should be 0 for damper only
         self.assertEqual(heater._ElecStorageHeater__energy_for_fan, 0.0)
 
@@ -2029,7 +2029,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 20.0)]
         self.mock_cold_feed.draw_off_water.return_value = [(10.0, 20.0)]
 
-        energy = service.demand_hot_water(usage_events)
+        service.demand_hot_water(usage_events)
         # Energy should be 0 if temperature requirement cannot be met
         # This depends on the implementation details
 
@@ -2037,7 +2037,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         """Test electric charge calculation for HEAT_BATTERY control logic"""
         # Test across multiple timesteps
         timestep_idx = 0
-        for t_idx, _, _ in self.simtime:
+        for _t_idx, _, _ in self.simtime:
             target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(
                 time=self.simtime.current_hour()
             )
@@ -2089,7 +2089,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Simulate a few timesteps
         hot_water_energy = []
         timestep_idx = 0
-        for t_idx, _, _ in self.simtime:
+        for _t_idx, _, _ in self.simtime:
             if timestep_idx >= 3:
                 break
             # DHW demand
@@ -2163,7 +2163,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             output_detailed_results=False,
         )
 
-        max_temp = heat_battery._HeatBatteryDryCore__calculate_max_deliverable_temp(5, 0.0)
+        heat_battery._HeatBatteryDryCore__calculate_max_deliverable_temp(5, 0.0)
 
         service = heat_battery.create_service_space_heating(
             "space_service", self.mock_control_space
