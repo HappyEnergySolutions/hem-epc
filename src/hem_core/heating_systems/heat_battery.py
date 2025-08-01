@@ -150,6 +150,9 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
         if not service_on:
             energy_demand = 0.0
 
+        if math.isclose(sum(v for _, v in list_temp_vol_events), 0.0, abs_tol=1e-10):
+            # TODO Replace arbitrary volume with something more meaningful
+            list_temp_vol_events = self.__cold_feed.get_temp_cold_water(1.0)
         cold_temp_average = sum(t * v for t, v in list_temp_vol_events) / sum(v for _, v in list_temp_vol_events)
 
         return self._heat_battery._HeatBattery__demand_energy(

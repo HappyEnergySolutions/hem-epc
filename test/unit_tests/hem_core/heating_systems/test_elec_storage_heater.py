@@ -1057,16 +1057,20 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         )
         
         # Test with usage events
-        usage_events = {
-            'shower': {
-                'warm_temp': 40.0,
-                'warm_vol': 50.0
+        usage_events = [
+            {
+                'temperature': 40.0,
+                'warm_volume': 50.0,
+                'hot_volume': 8.0,
             },
-            'basin': {
-                'warm_temp': 35.0,
-                'warm_vol': 10.0
+            {
+                'temperature': 35.0,
+                'warm_volume': 10.0,
+                'hot_volume': 8.0,
             }
-        }
+        ]
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 10.0)]
+        self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
         
         # Set high SOC to ensure temperature can be met
         self.heat_battery._set_state_of_charge(0.9)
@@ -1124,8 +1128,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.mock_control_dhw,
             None
         )
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(20.0, 10.0)]
         
-        hot_water_temp = service.get_temp_hot_water()
+        hot_water_temp = service.get_temp_hot_water(20.0)[0][0]
         self.assertGreater(hot_water_temp, self.mock_cold_feed.temperature())
         self.assertLessEqual(hot_water_temp, self.heat_battery_dict["setpoint_temp_water"])
     
@@ -1167,12 +1172,15 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.heat_battery._set_state_of_charge(0.1)
         
         # Request hot water at high temperature
-        usage_events = {
-            'high_temp': {
-                'warm_temp': 80.0,  # Higher than what can be achieved at low SOC
-                'warm_vol': 20.0
+        usage_events = [
+            {
+                'temperature': 80.0,  # Higher than what can be achieved at low SOC
+                'warm_volume': 20.0,
+                'hot_volume' : 20.0,
             }
-        }
+        ]
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 20.0)]
+        self.mock_cold_feed.draw_off_water.return_value = [(10.0, 20.0)]
         
         energy = service.demand_hot_water(usage_events)
         # Energy should be 0 if temperature requirement cannot be met
@@ -1231,6 +1239,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.mock_control_dhw,
             None
         )
+        self.mock_cold_feed.draw_off_water.return_value = [(10, 10)]
         
         space_service = self.heat_battery.create_service_space_heating(
             "space_service",
@@ -1244,7 +1253,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             if timestep_idx >= 3:
                 break
             # DHW demand
-            usage_events = {'test': {'warm_temp': 40.0, 'warm_vol': 30.0}}
+            usage_events = [
+                {'temperature': 40.0, 'warm_volume': 30.0, 'hot_volume': 20.0}
+            ]
             dhw_energy = dhw_service.demand_hot_water(usage_events)
             hot_water_energy.append(dhw_energy)
             
