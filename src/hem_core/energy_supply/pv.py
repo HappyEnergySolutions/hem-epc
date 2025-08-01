@@ -8,7 +8,6 @@ This module contains objects that represent photovoltaic systems.
 import numpy as np
 
 # Local imports
-import sys
 import hem_core.units as units
 from hem_core.space_heat_demand.building_element import projected_height
 from hem_core.input_output.enums import InverterType
