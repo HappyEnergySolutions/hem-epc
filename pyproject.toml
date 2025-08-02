@@ -175,7 +175,6 @@ exclude = [
     "./test/unit_tests/hem_core/water_heat_demand/test_other_hot_water_uses.py",
     "./test/unit_tests/hem_core/test_ductwork.py",
     "./test/unit_tests/hem_core/test_external_conditions.py",
-    "./test/unit_tests/hem_core/test_material_properties.py",
     "./test/unit_tests/hem_core/test_pipework.py",
     "./test/unit_tests/hem_core/test_simulation_time.py",
     "./tools/add_min_temp_and_setpoint_temps.py",
