@@ -12,24 +12,28 @@ import cython
 # Local imports
 import hem_core.units as units
 from hem_core.material_properties import AIR
-from hem_core.space_heat_demand.building_element import \
-    BuildingElementAdjacentUnconditionedSpace_Simple, BuildingElementAdjacentConditionedSpace, \
-    BuildingElementGround, BuildingElementOpaque, BuildingElementTransparent
+from hem_core.space_heat_demand.building_element import (
+    BuildingElementAdjacentUnconditionedSpace_Simple,
+    BuildingElementAdjacentConditionedSpace,
+    BuildingElementGround,
+    BuildingElementOpaque,
+    BuildingElementTransparent,
+)
 from hem_core.input_output.enums import ZoneTemperatureControlBasis
 
 
 # Convective fractions
 # (default values from BS EN ISO 52016-1:2017, Table B.11)
-f_int_c: cython.double = 0.4 # Can be different for each source of internal gains
+f_int_c: cython.double = 0.4  # Can be different for each source of internal gains
 f_sol_c: cython.double = 0.1
 
 # Areal thermal capacity of air and furniture
 # (default value from BS EN ISO 52016-1:2017, Table B.17)
-k_m_int: cython.double = 10000 # J / (m2.K)
+k_m_int: cython.double = 10000  # J / (m2.K)
 
 
 def calc_vent_heat_transfer_coeff(volume: float, air_changes_per_hour: float):
-    """ Calculate ventilation heat transfer co-efficient from air changes per hour """
+    """Calculate ventilation heat transfer co-efficient from air changes per hour"""
     q_ve = air_changes_per_hour * volume / units.seconds_per_hour
     h_ve = AIR.density_kg_per_m3() * AIR.specific_heat_capacity() * q_ve
     return h_ve
@@ -37,11 +41,12 @@ def calc_vent_heat_transfer_coeff(volume: float, air_changes_per_hour: float):
 
 @cython.cclass
 class Zone:
-    """ An object to represent a thermal zone in the building
+    """An object to represent a thermal zone in the building
 
     Temperatures of nodes in associated building elements are also calculated
     in this object by solving a matrix equation.
     """
+
     __useful_area: cython.double
     __volume: cython.double
     __building_elements: list
@@ -53,27 +58,27 @@ class Zone:
     __no_of_temps: cython.int
     __temp_prev: cython.double[:]
     __print_heat_balance: cython.bint
-    __use_fast_solver  : cython.bint
+    __use_fast_solver: cython.bint
     __vent_obj: object
-    __control_obj : object
+    __control_obj: object
     __temp_setpnt_basis: str
     __temp_setpnt_init: cython.double
 
     def __init__(
-            self,
-            area: cython.double,
-            volume: cython.double,
-            building_elements: list,
-            thermal_bridging,
-            vent_obj : object,
-            temp_ext_air_init: cython.double,
-            temp_setpnt_init: cython.double,
-            temp_setpnt_basis: str,
-            control_obj : object = None,
-            print_heat_balance: cython.bint=False,
-            use_fast_solver: cython.bint=False,
-            ):
-        """ Construct a Zone object
+        self,
+        area: cython.double,
+        volume: cython.double,
+        building_elements: list,
+        thermal_bridging,
+        vent_obj: object,
+        temp_ext_air_init: cython.double,
+        temp_setpnt_init: cython.double,
+        temp_setpnt_basis: str,
+        control_obj: object = None,
+        print_heat_balance: cython.bint = False,
+        use_fast_solver: cython.bint = False,
+    ):
+        """Construct a Zone object
 
         Arguments:
         area              -- useful floor area of the zone, in m2
@@ -93,7 +98,7 @@ class Zone:
                              may differ slightly due to reordering of floating-point ops)
         vent_obj          -- object reference for ventilation class
         control_obj       -- object reference for SetpointTimeControl class
-         
+
         Other variables:
         area_el_total     -- total area of all building elements associated
                              with this zone, in m2
@@ -118,11 +123,11 @@ class Zone:
                              previous timestep. Positions in list defined in
                              self.__element_positions and self.__zone_idx
         """
-        self.__useful_area       = area
-        self.__volume            = volume
+        self.__useful_area = area
+        self.__volume = volume
         self.__building_elements = building_elements
-        self.__vent_obj          = vent_obj
-        self.__control_obj       = control_obj
+        self.__vent_obj = vent_obj
+        self.__control_obj = control_obj
 
         # If thermal_bridging is a list of ThermalBridge objects, calculate the
         # overall heat transfer coefficient for thermal bridges, otherwise just
@@ -160,16 +165,18 @@ class Zone:
         self.__temp_setpnt_basis = temp_setpnt_basis
 
         self.__init_node_temps(temp_ext_air_init, temp_setpnt_init)
-        
+
         self.__temp_setpnt_init = temp_setpnt_init
-        
+
     def setpnt_init(self):
-        """ Return temp_setpnt_init """
+        """Return temp_setpnt_init"""
         return self.__temp_setpnt_init
 
     @cython.cfunc
-    def __init_node_temps(self, temp_ext_air_init: cython.double, temp_setpnt_init: cython.double) -> cython.void:
-        """ Initialise temperatures of heat balance nodes
+    def __init_node_temps(
+        self, temp_ext_air_init: cython.double, temp_setpnt_init: cython.double
+    ) -> cython.void:
+        """Initialise temperatures of heat balance nodes
 
         Arguments:
         temp_ext_air_init -- external air temperature to use during initialisation, in Celsius
@@ -206,20 +213,22 @@ class Zone:
             space_heat_demand, space_cool_demand, _, _ = self.space_heat_cool_demand(
                 delta_t_h,
                 temp_ext_air_init,
-                0.0, # Internal gains
-                0.0, # Solar gains
+                0.0,  # Internal gains
+                0.0,  # Solar gains
                 frac_convective,
                 frac_convective,
                 temp_setpnt_init,
                 temp_setpnt_init,
                 avg_air_supply_temp=temp_ext_air_init,
                 ach_cooling=0.0,
-                )
+            )
 
             # Note: space_cool_demand returned by function above is negative,
             # and only one of space_heat_demand and space_cool_demand will be
             # non-zero.
-            gains_heat_cool: cython.double = (space_heat_demand + space_cool_demand) * units.W_per_kW / delta_t_h
+            gains_heat_cool: cython.double = (
+                (space_heat_demand + space_cool_demand) * units.W_per_kW / delta_t_h
+            )
 
             temps_updated: cython.double[:]
 
@@ -227,13 +236,13 @@ class Zone:
                 delta_t,
                 self.__temp_prev,
                 temp_ext_air_init,
-                0.0, # Internal gains
-                0.0, # Solar gains
+                0.0,  # Internal gains
+                0.0,  # Solar gains
                 gains_heat_cool,
                 frac_convective,
-                0.0, # ach
-                temp_ext_air_init, # avg_supply_temp
-                )
+                0.0,  # ach
+                temp_ext_air_init,  # avg_supply_temp
+            )
 
             if not np.isclose(temps_updated, self.__temp_prev, rtol=1e-08).all():
                 self.__temp_prev = temps_updated
@@ -248,7 +257,7 @@ class Zone:
 
     def gains_solar(self) -> cython.double:
         """sum solar gains for all elements in the zone
-        only transparent elements will have solar gains > 0 """
+        only transparent elements will have solar gains > 0"""
         solar_gains: cython.double = 0
         eli: object
         for eli in self.__building_elements:
@@ -257,22 +266,23 @@ class Zone:
         return solar_gains
 
     def calc_vent_heat_transfer_coeff(self, air_changes_per_hour):
-        """ Calculate ventilation heat transfer co-efficient from air changes per hour """
+        """Calculate ventilation heat transfer co-efficient from air changes per hour"""
         return calc_vent_heat_transfer_coeff(self.__volume, air_changes_per_hour)
 
-    def __calc_temperatures(self,
-            delta_t: cython.double,
-            temp_prev: cython.double[:],
-            temp_ext_air: cython.double,
-            gains_internal: cython.double,
-            gains_solar: cython.double,
-            gains_heat_cool: cython.double,
-            f_hc_c: cython.double,
-            ach: cython.double,
-            avg_supply_temp : cython.double,
-            print_heat_balance: cython.bint = False,
-            ):
-        """ Calculate temperatures according to procedure in BS EN ISO 52016-1:2017, section 6.5.6
+    def __calc_temperatures(
+        self,
+        delta_t: cython.double,
+        temp_prev: cython.double[:],
+        temp_ext_air: cython.double,
+        gains_internal: cython.double,
+        gains_solar: cython.double,
+        gains_heat_cool: cython.double,
+        f_hc_c: cython.double,
+        ach: cython.double,
+        avg_supply_temp: cython.double,
+        print_heat_balance: cython.bint = False,
+    ):
+        """Calculate temperatures according to procedure in BS EN ISO 52016-1:2017, section 6.5.6
 
         Arguments:
         delta_t         -- calculation timestep, in seconds
@@ -352,24 +362,26 @@ class Zone:
             # Coeff for temperature of this node
             matrix_a[idx][idx] = (eli.k_pli[i] / delta_t) + eli.h_ce() + eli.h_re() + eli.h_pli(i)
             # Coeff for temperature of next node
-            matrix_a[idx][idx + 1] = - eli.h_pli(i)
+            matrix_a[idx][idx + 1] = -eli.h_pli(i)
             # RHS of heat balance eqn for this node
             i_sol_dir, i_sol_dif = eli.i_sol_dir_dif()
             f_sh_dir, f_sh_dif = eli.shading_factors_direct_diffuse()
-            vector_b[idx] = (eli.k_pli[i] / delta_t) * temp_prev[idx] \
-                          + (eli.h_ce() + eli.h_re()) * eli.temp_ext() \
-                          + eli.solar_absorption_coeff * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
-                          - eli.therm_rad_to_sky
+            vector_b[idx] = (
+                (eli.k_pli[i] / delta_t) * temp_prev[idx]
+                + (eli.h_ce() + eli.h_re()) * eli.temp_ext()
+                + eli.solar_absorption_coeff * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir)
+                - eli.therm_rad_to_sky
+            )
 
             # Inside node(s), if any (eqn 40)
             for i in range(1, eli.no_of_inside_nodes() + 1):
                 idx = idx + 1
                 # Coeff for temperature of prev node
-                matrix_a[idx][idx - 1] = - eli.h_pli(i - 1)
+                matrix_a[idx][idx - 1] = -eli.h_pli(i - 1)
                 # Coeff for temperature of this node
                 matrix_a[idx][idx] = (eli.k_pli[i] / delta_t) + eli.h_pli(i) + eli.h_pli(i - 1)
                 # Coeff for temperature of next node
-                matrix_a[idx][idx + 1] = - eli.h_pli(i)
+                matrix_a[idx][idx + 1] = -eli.h_pli(i)
                 # RHS of heat balance eqn for this node
                 vector_b[idx] = (eli.k_pli[i] / delta_t) * temp_prev[idx]
 
@@ -383,10 +395,11 @@ class Zone:
             # zone and internal surface
             h_ci = eli.h_ci(temp_prev[self.__zone_idx], temp_prev[idx])
             # Coeff for temperature of prev node
-            matrix_a[idx][idx - 1] = - eli.h_pli(i - 1)
+            matrix_a[idx][idx - 1] = -eli.h_pli(i - 1)
             # Coeff for temperature of this node
-            matrix_a[idx][idx] = (eli.k_pli[i] / delta_t) + h_ci \
-                               + eli.h_ri() * sum_area_frac + eli.h_pli(i - 1)
+            matrix_a[idx][idx] = (
+                (eli.k_pli[i] / delta_t) + h_ci + eli.h_ri() * sum_area_frac + eli.h_pli(i - 1)
+            )
             # Add final sum term for LHS of eqn 39 in loop below.
             # These are coeffs for temperatures of internal surface nodes of
             # all building elements in the zone
@@ -397,17 +410,17 @@ class Zone:
                 # to handle the case where col = idx (i.e. where we have
                 # already partially set the value of the matrix element above
                 # (before this loop) and do not want to overwrite it)
-                matrix_a[idx][col] = matrix_a[idx][col] \
-                                   - (elk.area / self.__area_el_total) * eli.h_ri()
+                matrix_a[idx][col] = (
+                    matrix_a[idx][col] - (elk.area / self.__area_el_total) * eli.h_ri()
+                )
             # Coeff for temperature of thermal zone
-            matrix_a[idx][self.__zone_idx] = - h_ci
+            matrix_a[idx][self.__zone_idx] = -h_ci
             # RHS of heat balance eqn for this node
-            vector_b[idx] = (eli.k_pli[i] / delta_t) * temp_prev[idx] \
-                          + ( (1.0 - f_int_c) * gains_internal \
-                            + (1.0 - f_sol_c) * gains_solar \
-                            + (1.0 - f_hc_c) * gains_heat_cool \
-                            ) \
-                          / self.__area_el_total
+            vector_b[idx] = (eli.k_pli[i] / delta_t) * temp_prev[idx] + (
+                (1.0 - f_int_c) * gains_internal
+                + (1.0 - f_sol_c) * gains_solar
+                + (1.0 - f_hc_c) * gains_heat_cool
+            ) / self.__area_el_total
 
         # Zone heat balance:
         # - Construct row of matrix A for zone heat balance eqn
@@ -422,33 +435,37 @@ class Zone:
         #      future development more difficult. Ideally, we would find a
         #      cleaner way to implement this difference.
 
-        matrix_a[self.__zone_idx][self.__zone_idx] \
-            = (self.__c_int / delta_t) \
-            + sum([ eli.area
-                  * eli.h_ci(
-                      temp_prev[self.__zone_idx],
-                      temp_prev[self.__element_positions[eli][1]]
-                      )
-                  for eli in self.__building_elements
-                  ]) \
-            + h_ve \
+        matrix_a[self.__zone_idx][self.__zone_idx] = (
+            (self.__c_int / delta_t)
+            + sum(
+                [
+                    eli.area
+                    * eli.h_ci(
+                        temp_prev[self.__zone_idx], temp_prev[self.__element_positions[eli][1]]
+                    )
+                    for eli in self.__building_elements
+                ]
+            )
+            + h_ve
             + self.__tb_heat_trans_coeff
+        )
         # Add final sum term for LHS of eqn 38 in loop below.
         # These are coeffs for temperatures of internal surface nodes of
         # all building elements in the zone
         for eli in self.__building_elements:
-            col = self.__element_positions[eli][1] # Column for internal surface node temperature
-            matrix_a[self.__zone_idx][col] \
-                = - eli.area \
-                * eli.h_ci(temp_prev[self.__zone_idx], temp_prev[self.__element_positions[eli][1]])
+            col = self.__element_positions[eli][1]  # Column for internal surface node temperature
+            matrix_a[self.__zone_idx][col] = -eli.area * eli.h_ci(
+                temp_prev[self.__zone_idx], temp_prev[self.__element_positions[eli][1]]
+            )
         # RHS of heat balance eqn for zone
-        vector_b[self.__zone_idx] \
-            = (self.__c_int / delta_t) * temp_prev[self.__zone_idx] \
-            + h_ve * avg_supply_temp \
-            + self.__tb_heat_trans_coeff * temp_ext_air \
-            + f_int_c * gains_internal \
-            + f_sol_c * gains_solar \
+        vector_b[self.__zone_idx] = (
+            (self.__c_int / delta_t) * temp_prev[self.__zone_idx]
+            + h_ve * avg_supply_temp
+            + self.__tb_heat_trans_coeff * temp_ext_air
+            + f_int_c * gains_internal
+            + f_sol_c * gains_solar
             + f_hc_c * gains_heat_cool
+        )
 
         # Solve matrix eqn A.X = B to calculate vector_x (temperatures)
         if self.__use_fast_solver:
@@ -489,42 +506,51 @@ class Zone:
             hb_gains_solar = f_sol_c * gains_solar
             hb_gains_internal = f_int_c * gains_internal
             hb_gains_heat_cool = f_hc_c * gains_heat_cool
-            hb_energy_to_change_temp = -(self.__c_int / delta_t)*(temp_internal-temp_prev[self.__zone_idx])
-            hb_loss_thermal_bridges = self.__tb_heat_trans_coeff*(temp_internal-temp_ext_air)
-            hb_loss_infiltration_ventilation = h_ve * (temp_internal- avg_supply_temp)
-            hb_loss_fabric = (hb_gains_solar+hb_gains_internal+hb_gains_heat_cool+hb_energy_to_change_temp)\
-                            -(hb_loss_thermal_bridges+hb_loss_infiltration_ventilation)
-            heat_balance_dict['air_node'] = {
-                'solar gains' : hb_gains_solar,
-                'internal gains' : hb_gains_internal,
-                'heating or cooling system gains' : hb_gains_heat_cool,
-                'energy to change internal temperature' : hb_energy_to_change_temp,
-                'thermal_bridges' : - hb_loss_thermal_bridges,
-                'infiltration_ventilation' : - hb_loss_infiltration_ventilation,
-                'fabric' : - hb_loss_fabric
-                                }
+            hb_energy_to_change_temp = -(self.__c_int / delta_t) * (
+                temp_internal - temp_prev[self.__zone_idx]
+            )
+            hb_loss_thermal_bridges = self.__tb_heat_trans_coeff * (temp_internal - temp_ext_air)
+            hb_loss_infiltration_ventilation = h_ve * (temp_internal - avg_supply_temp)
+            hb_loss_fabric = (
+                hb_gains_solar + hb_gains_internal + hb_gains_heat_cool + hb_energy_to_change_temp
+            ) - (hb_loss_thermal_bridges + hb_loss_infiltration_ventilation)
+            heat_balance_dict["air_node"] = {
+                "solar gains": hb_gains_solar,
+                "internal gains": hb_gains_internal,
+                "heating or cooling system gains": hb_gains_heat_cool,
+                "energy to change internal temperature": hb_energy_to_change_temp,
+                "thermal_bridges": -hb_loss_thermal_bridges,
+                "infiltration_ventilation": -hb_loss_infiltration_ventilation,
+                "fabric": -hb_loss_fabric,
+            }
 
             # Collect outputs, in W, for heat balance at internal fabric boundary
             fabric_int_sol = (1.0 - f_sol_c) * gains_solar
             fabric_int_int_gains = (1.0 - f_int_c) * gains_internal
             fabric_int_heat_cool = (1.0 - f_hc_c) * gains_heat_cool
-            
+
             fabric_int_air_convective = 0.0
-            
+
             for eli in self.__building_elements:
                 idx = self.__element_positions[eli][1]
                 temp_int_surface = vector_x[idx]
                 air_node_temp = vector_x[self.__zone_idx]
-                
-                fabric_int_air_convective += eli.area \
-                     * ( (eli.h_ci(temp_prev[self.__zone_idx], temp_prev[self.__element_positions[eli][1]])) * (air_node_temp - temp_int_surface))
-               
-            heat_balance_dict['internal_boundary'] = {
-                'fabric_int_air_convective': fabric_int_air_convective,
-                'fabric_int_sol': fabric_int_sol,
-                'fabric_int_int_gains': fabric_int_int_gains,
-                'fabric_int_heat_cool':fabric_int_heat_cool,
-                }
+
+                fabric_int_air_convective += eli.area * (
+                    (
+                        eli.h_ci(
+                            temp_prev[self.__zone_idx], temp_prev[self.__element_positions[eli][1]]
+                        )
+                    )
+                    * (air_node_temp - temp_int_surface)
+                )
+
+            heat_balance_dict["internal_boundary"] = {
+                "fabric_int_air_convective": fabric_int_air_convective,
+                "fabric_int_sol": fabric_int_sol,
+                "fabric_int_int_gains": fabric_int_int_gains,
+                "fabric_int_heat_cool": fabric_int_heat_cool,
+            }
 
             # Collect outputs, in W, for heat balance at external boundary
             hb_fabric_ext_air_convective = 0.0
@@ -536,28 +562,34 @@ class Zone:
             hb_fabric_ext_ground = 0.0
             hb_fabric_ext_ZTC = 0.0
             hb_fabric_ext_ZTU = 0.0
-            
+
             for eli in self.__building_elements:
                 # Get position in vector for the first (external) node of the building element
                 idx = self.__element_positions[eli][0]
                 temp_ext_surface = vector_x[idx]
                 i_sol_dir, i_sol_dif = eli.i_sol_dir_dif()
                 f_sh_dir, f_sh_dif = eli.shading_factors_direct_diffuse()
-                hb_fabric_ext_air_convective += eli.area \
-                     * ( (eli.h_ce()) * (eli.temp_ext() - temp_ext_surface))
-                hb_fabric_ext_air_radiative += eli.area \
-                     * (eli.h_re()) * (eli.temp_ext() - temp_ext_surface)
-                hb_fabric_ext_sol += eli.area \
-                    * eli.solar_absorption_coeff * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir)
-                hb_fabric_ext_sky += eli.area * (- eli.therm_rad_to_sky)
-                #fabric heat loss per building element type
-                hb_fabric_ext = eli.area \
-                     * ( (eli.h_ce()) * (eli.temp_ext() - temp_ext_surface)) \
-                     + eli.area \
-                     * (eli.h_re()) * (eli.temp_ext() - temp_ext_surface) \
-                     + eli.area \
-                     * eli.solar_absorption_coeff * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir) \
-                     + eli.area * (- eli.therm_rad_to_sky)
+                hb_fabric_ext_air_convective += eli.area * (
+                    (eli.h_ce()) * (eli.temp_ext() - temp_ext_surface)
+                )
+                hb_fabric_ext_air_radiative += (
+                    eli.area * (eli.h_re()) * (eli.temp_ext() - temp_ext_surface)
+                )
+                hb_fabric_ext_sol += (
+                    eli.area
+                    * eli.solar_absorption_coeff
+                    * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir)
+                )
+                hb_fabric_ext_sky += eli.area * (-eli.therm_rad_to_sky)
+                # fabric heat loss per building element type
+                hb_fabric_ext = (
+                    eli.area * ((eli.h_ce()) * (eli.temp_ext() - temp_ext_surface))
+                    + eli.area * (eli.h_re()) * (eli.temp_ext() - temp_ext_surface)
+                    + eli.area
+                    * eli.solar_absorption_coeff
+                    * (i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir)
+                    + eli.area * (-eli.therm_rad_to_sky)
+                )
                 if type(eli) in (BuildingElementOpaque,):
                     hb_fabric_ext_opaque += hb_fabric_ext
                 elif type(eli) in (BuildingElementTransparent,):
@@ -568,29 +600,29 @@ class Zone:
                     hb_fabric_ext_ZTC += hb_fabric_ext
                 elif type(eli) in (BuildingElementAdjacentUnconditionedSpace_Simple,):
                     hb_fabric_ext_ZTU += hb_fabric_ext
-            heat_balance_dict['external_boundary'] = {
-                'solar gains': gains_solar,
-                'internal gains': gains_internal,
-                'heating or cooling system gains': gains_heat_cool,
-                'thermal_bridges': - hb_loss_thermal_bridges,
-                'infiltration_ventilation': - hb_loss_infiltration_ventilation,
-                'fabric_ext_air_convective': hb_fabric_ext_air_convective,
-                'fabric_ext_air_radiative': hb_fabric_ext_air_radiative,
-                'fabric_ext_sol': hb_fabric_ext_sol,
-                'fabric_ext_sky': hb_fabric_ext_sky,
-                'opaque_fabric_ext': hb_fabric_ext_opaque,
-                'transparent_fabric_ext': hb_fabric_ext_transparent,
-                'ground_fabric_ext': hb_fabric_ext_ground,
-                'ZTC_fabric_ext': hb_fabric_ext_ZTC,
-                'ZTU_fabric_ext': hb_fabric_ext_ZTU,
-                }
+            heat_balance_dict["external_boundary"] = {
+                "solar gains": gains_solar,
+                "internal gains": gains_internal,
+                "heating or cooling system gains": gains_heat_cool,
+                "thermal_bridges": -hb_loss_thermal_bridges,
+                "infiltration_ventilation": -hb_loss_infiltration_ventilation,
+                "fabric_ext_air_convective": hb_fabric_ext_air_convective,
+                "fabric_ext_air_radiative": hb_fabric_ext_air_radiative,
+                "fabric_ext_sol": hb_fabric_ext_sol,
+                "fabric_ext_sky": hb_fabric_ext_sky,
+                "opaque_fabric_ext": hb_fabric_ext_opaque,
+                "transparent_fabric_ext": hb_fabric_ext_transparent,
+                "ground_fabric_ext": hb_fabric_ext_ground,
+                "ZTC_fabric_ext": hb_fabric_ext_ZTC,
+                "ZTU_fabric_ext": hb_fabric_ext_ZTU,
+            }
         else:
             heat_balance_dict = None
         return vector_x, heat_balance_dict
 
     @cython.cfunc
     def __fast_solver(self, coeffs: cython.double[:, :], rhs: cython.double[:]) -> cython.double[:]:
-        """ Optimised heat balance solver
+        """Optimised heat balance solver
 
         Arguments:
         coeffs -- full matrix of coefficients for the heat balance eqns
@@ -729,12 +761,14 @@ class Zone:
             # Loop over nodes, from inside node adjacent to external surface, to internal surface
             for idx in range(idx_ext_surface + 1, idx_int_surface + 1):
                 # Calculate adjusted coeffs and RHS for each heat balance eqn
-                coeffs_adj[idx][idx] \
-                    = coeffs[idx][idx] \
+                coeffs_adj[idx][idx] = (
+                    coeffs[idx][idx]
                     - coeffs[idx - 1][idx] * coeffs[idx][idx - 1] / coeffs_adj[idx - 1][idx - 1]
-                rhs_adj[idx] \
-                    = rhs[idx] \
+                )
+                rhs_adj[idx] = (
+                    rhs[idx]
                     - rhs_adj[idx - 1] * coeffs[idx][idx - 1] / coeffs_adj[idx - 1][idx - 1]
+                )
 
             # Construct matrix eqn for internal surface nodes only (and air node, after this loop)
             matrix_a[el_idx][el_idx] = coeffs_adj[idx_int_surface][idx_int_surface]
@@ -782,15 +816,15 @@ class Zone:
             # Loop over nodes, from internal inside node (i.e. inside node nearest to the
             # internal surface) to external surface, and calculate temperatures in sequence
             for idx in reversed(range(idx_ext_surface, idx_int_surface)):
-                temperatures[idx] \
-                    = (rhs_adj[idx] - coeffs[idx][idx + 1] * temperatures[idx + 1]) \
-                    / coeffs_adj[idx][idx]
+                temperatures[idx] = (
+                    rhs_adj[idx] - coeffs[idx][idx + 1] * temperatures[idx + 1]
+                ) / coeffs_adj[idx][idx]
 
         return temperatures
 
     @cython.cfunc
     def __temp_operative(self, temp_vector: cython.double[:]) -> cython.double:
-        """ Calculate the operative temperature, in deg C
+        """Calculate the operative temperature, in deg C
 
         According to the procedure in BS EN ISO 52016-1:2017, section 6.5.5.3.
 
@@ -800,34 +834,43 @@ class Zone:
         temp_int_air: cython.double = temp_vector[self.__zone_idx]
 
         # Mean radiant temperature is weighted average of internal surface temperatures
-        temp_mean_radiant: cython.double = sum([eli.area * temp_vector[self.__element_positions[eli][1]] \
-                                 for eli in self.__building_elements]) \
-                          / self.__area_el_total
+        temp_mean_radiant: cython.double = (
+            sum(
+                [
+                    eli.area * temp_vector[self.__element_positions[eli][1]]
+                    for eli in self.__building_elements
+                ]
+            )
+            / self.__area_el_total
+        )
 
         return (temp_int_air + temp_mean_radiant) / 2.0
 
     def temp_operative(self) -> cython.double:
-        """ Return operative temperature, in deg C """
+        """Return operative temperature, in deg C"""
         return self.__temp_operative(self.__temp_prev)
 
     def temp_internal_air(self) -> cython.double:
-        """ Return internal air temperature, in deg C """
+        """Return internal air temperature, in deg C"""
         return self.__temp_prev[self.__zone_idx]
 
     def ___ach_req_to_reach_temperature(
-            self,
-            temp_target: cython.double,
-            ach_min: cython.double,
-            ach_max: cython.double,
-            temp_ach_min: cython.double,
-            temp_ach_max: cython.double,
-            temp_int_air_min: cython.double,
-            temp_int_air_max: cython.double,
-            temp_supply: cython.double,
-            ):
-        """ Calculate the air change rate required to meet a target temperature """
-        if temp_ach_max >= temp_ach_min or temp_int_air_max >= temp_int_air_min \
-        or temp_int_air_min <= temp_supply:
+        self,
+        temp_target: cython.double,
+        ach_min: cython.double,
+        ach_max: cython.double,
+        temp_ach_min: cython.double,
+        temp_ach_max: cython.double,
+        temp_int_air_min: cython.double,
+        temp_int_air_max: cython.double,
+        temp_supply: cython.double,
+    ):
+        """Calculate the air change rate required to meet a target temperature"""
+        if (
+            temp_ach_max >= temp_ach_min
+            or temp_int_air_max >= temp_int_air_min
+            or temp_int_air_min <= temp_supply
+        ):
             return ach_min
 
         frac_interp = (temp_target - temp_ach_min) / (temp_ach_max - temp_ach_min)
@@ -836,40 +879,36 @@ class Zone:
         if temp_int_air_req <= temp_supply:
             return ach_max
 
-        ach_req \
-            = ( ach_max * frac_interp \
-              * ( (temp_int_air_max - temp_supply)
-                / (temp_int_air_min - temp_supply)
-                ) \
-              + ach_min * (1.0 - frac_interp) \
-              ) \
-            / ( (temp_int_air_req - temp_supply)
-              / (temp_int_air_min - temp_supply)
-              )
+        ach_req = (
+            ach_max
+            * frac_interp
+            * ((temp_int_air_max - temp_supply) / (temp_int_air_min - temp_supply))
+            + ach_min * (1.0 - frac_interp)
+        ) / ((temp_int_air_req - temp_supply) / (temp_int_air_min - temp_supply))
         return min(max(ach_req, ach_min), ach_max)
 
     def __calc_cooling_potential_from_ventilation(
-            self,
-            delta_t,
-            temp_ext_air,
-            gains_internal,
-            gains_solar,
-            gains_heat_cool,
-            frac_conv_gains_heat_cool,
-            temp_setpnt_heat,
-            temp_setpnt_cool,
-            temp_setpnt_cool_vent,
-            temp_free,
-            temp_int_air_free,
-            ach_cooling,
-            ach_windows_open,
-            ach_target,
-            avg_supply_temp,
-            ):
+        self,
+        delta_t,
+        temp_ext_air,
+        gains_internal,
+        gains_solar,
+        gains_heat_cool,
+        frac_conv_gains_heat_cool,
+        temp_setpnt_heat,
+        temp_setpnt_cool,
+        temp_setpnt_cool_vent,
+        temp_free,
+        temp_int_air_free,
+        ach_cooling,
+        ach_windows_open,
+        ach_target,
+        avg_supply_temp,
+    ):
         # If ach required for cooling has not been provided, check if the
         # maximum air changes when window shut and open are different
         if ach_cooling is None and ach_windows_open != ach_target:
-            #Calculate node and internal air temperatures with maximum additional ventilation
+            # Calculate node and internal air temperatures with maximum additional ventilation
             temp_vector_vent_max, _ = self.__calc_temperatures(
                 delta_t,
                 self.__temp_prev,
@@ -880,7 +919,7 @@ class Zone:
                 frac_conv_gains_heat_cool,
                 ach_windows_open,
                 avg_supply_temp,
-                )
+            )
 
             # Calculate internal operative temperature with maximum ventilation
             temp_int_air_vent_max = temp_vector_vent_max[self.__zone_idx]
@@ -899,13 +938,15 @@ class Zone:
                 temp_int_air_free,
                 temp_int_air_vent_max,
                 avg_supply_temp,
-                )
+            )
 
             # If there is cooling potential from additional ventilation, and
             # free-floating temperature exceeds setpoint for additional ventilation
-            if temp_vent_max < temp_free \
-            and temp_free > temp_setpnt_cool_vent \
-            and temp_int_air_free > avg_supply_temp:
+            if (
+                temp_vent_max < temp_free
+                and temp_free > temp_setpnt_cool_vent
+                and temp_int_air_free > avg_supply_temp
+            ):
                 # Calculate ventilation required to reach cooling setpoint for ventilation
                 ach_cooling = self.___ach_req_to_reach_temperature(
                     temp_setpnt_cool_vent,
@@ -916,7 +957,7 @@ class Zone:
                     temp_int_air_free,
                     temp_int_air_vent_max,
                     avg_supply_temp,
-                    )
+                )
 
                 # Calculate node and internal air temperatures with heating/cooling gains of zero
                 temp_vector_no_heat_cool_vent_extra, _ = self.__calc_temperatures(
@@ -929,13 +970,15 @@ class Zone:
                     frac_conv_gains_heat_cool,
                     ach_cooling,
                     avg_supply_temp,
-                    )
+                )
 
                 # Calculate internal operative temperature at free-floating conditions
                 # i.e. with no heating/cooling
                 temp_free_vent_extra: cython.double
                 if self.__temp_setpnt_basis == ZoneTemperatureControlBasis.OPERATIVE:
-                    temp_free_vent_extra = self.__temp_operative(temp_vector_no_heat_cool_vent_extra)
+                    temp_free_vent_extra = self.__temp_operative(
+                        temp_vector_no_heat_cool_vent_extra
+                    )
                 elif self.__temp_setpnt_basis == ZoneTemperatureControlBasis.AIR:
                     temp_free_vent_extra = temp_vector_no_heat_cool_vent_extra[self.__zone_idx]
 
@@ -956,52 +999,50 @@ class Zone:
         return temp_free, ach_cooling, ach_to_trigger_heating
 
     def __interp_heat_cool_demand(
-            self,
-            delta_t_h,
-            temp_setpnt,
-            heat_cool_load_upper,
-            temp_free,
-            temp_upper,
-            ):
-        
+        self,
+        delta_t_h,
+        temp_setpnt,
+        heat_cool_load_upper,
+        temp_free,
+        temp_upper,
+    ):
         zero_division_error_msg = (
             "Divide-by-zero in calculation of heating/cooling demand. "
             "This may be caused by the specification of very low overall "
             "areal heat capacity of BuildingElements and/or very high thermal "
-            "mass of WetDistribution.")
+            "mass of WetDistribution."
+        )
 
         if (temp_upper - temp_free) == 0.0:
             raise ValueError(zero_division_error_msg)
 
-        heat_cool_load_unrestricted: cython.double \
-            = heat_cool_load_upper \
-            * (temp_setpnt - temp_free) \
-            / (temp_upper - temp_free)
+        heat_cool_load_unrestricted: cython.double = (
+            heat_cool_load_upper * (temp_setpnt - temp_free) / (temp_upper - temp_free)
+        )
 
         # Convert from W to kWh
-        heat_cool_demand: cython.double \
-            = heat_cool_load_unrestricted / units.W_per_kW * delta_t_h
-            
+        heat_cool_demand: cython.double = heat_cool_load_unrestricted / units.W_per_kW * delta_t_h
+
         return heat_cool_demand
 
     def space_heat_cool_demand(
-            self,
-            delta_t_h: cython.double,
-            temp_ext_air: cython.double,
-            gains_internal: cython.double,
-            gains_solar: cython.double,
-            frac_convective_heat: cython.double,
-            frac_convective_cool: cython.double,
-            temp_setpnt_heat: cython.double,
-            temp_setpnt_cool: cython.double,
-            avg_air_supply_temp : cython.double,
-            gains_heat_cool_convective: cython.double=0.0,
-            gains_heat_cool_radiative: cython.double=0.0,
-            ach_windows_open :cython.double = None,
-            ach_target : cython.double = None,
-            ach_cooling : cython.double = None,
-            ) -> tuple:
-        """ Calculate heating and cooling demand in the zone for the current timestep
+        self,
+        delta_t_h: cython.double,
+        temp_ext_air: cython.double,
+        gains_internal: cython.double,
+        gains_solar: cython.double,
+        frac_convective_heat: cython.double,
+        frac_convective_cool: cython.double,
+        temp_setpnt_heat: cython.double,
+        temp_setpnt_cool: cython.double,
+        avg_air_supply_temp: cython.double,
+        gains_heat_cool_convective: cython.double = 0.0,
+        gains_heat_cool_radiative: cython.double = 0.0,
+        ach_windows_open: cython.double = None,
+        ach_target: cython.double = None,
+        ach_cooling: cython.double = None,
+    ) -> tuple:
+        """Calculate heating and cooling demand in the zone for the current timestep
 
         According to the procedure in BS EN ISO 52016-1:2017, section 6.5.5.2, steps 1 to 4.
 
@@ -1043,8 +1084,7 @@ class Zone:
         if gains_heat_cool == 0.0:
             frac_conv_gains_heat_cool: cython.double = 0.0
         else:
-            frac_conv_gains_heat_cool: cython.double \
-                = gains_heat_cool_convective / gains_heat_cool
+            frac_conv_gains_heat_cool: cython.double = gains_heat_cool_convective / gains_heat_cool
 
         # Calculate node and internal air temperatures with heating/cooling gains of zero
         temp_vector_no_heat_cool: cython.double[:]
@@ -1058,7 +1098,7 @@ class Zone:
             frac_conv_gains_heat_cool,
             ach_target if ach_cooling is None else ach_cooling,
             avg_air_supply_temp,
-            )
+        )
 
         # Calculate internal operative temperature at free-floating conditions
         # i.e. with no heating/cooling
@@ -1069,8 +1109,8 @@ class Zone:
         elif self.__temp_setpnt_basis == ZoneTemperatureControlBasis.AIR:
             temp_free = temp_int_air_free
 
-        temp_free, ach_cooling, ach_to_trigger_heating \
-            = self.__calc_cooling_potential_from_ventilation(
+        temp_free, ach_cooling, ach_to_trigger_heating = (
+            self.__calc_cooling_potential_from_ventilation(
                 delta_t,
                 temp_ext_air,
                 gains_internal,
@@ -1086,21 +1126,22 @@ class Zone:
                 ach_windows_open,
                 ach_target,
                 avg_air_supply_temp,
-                )
+            )
+        )
 
         # Determine relevant setpoint (if neither, then return space heating/cooling demand of zero)
         # Determine maximum heating/cooling
         temp_setpnt: cython.double
         heat_cool_load_upper: cython.double
         frac_convective: cython.double
-        if temp_free > temp_setpnt_cool:
+        if temp_free > temp_setpnt_cool + 1e-10:
             # Cooling
             # TODO Implement eqn 26 "if max power available" case rather than just "otherwise" case?
             #      Could max. power be available at this point for all heating/cooling systems?
             temp_setpnt = temp_setpnt_cool
-            heat_cool_load_upper = - 10.0 * self.__useful_area
+            heat_cool_load_upper = -10.0 * self.__useful_area
             frac_convective = frac_convective_cool
-        elif temp_free < temp_setpnt_heat:
+        elif temp_free < temp_setpnt_heat - 1e-10:
             # Heating
             # TODO Implement eqn 26 "if max power available" case rather than just "otherwise" case?
             #      Could max. power be available at this point for all heating/cooling systems?
@@ -1108,15 +1149,13 @@ class Zone:
             heat_cool_load_upper = 10.0 * self.__useful_area
             frac_convective = frac_convective_heat
         else:
-            return 0.0, 0.0, ach_cooling, ach_to_trigger_heating # No heating or cooling load
+            return 0.0, 0.0, ach_cooling, ach_to_trigger_heating  # No heating or cooling load
 
         # Calculate node and internal air temperatures with maximum heating/cooling
         gains_heat_cool_upper: cython.double = gains_heat_cool + heat_cool_load_upper
-        frac_convective_heat_cool_upper: cython.double \
-            = ( gains_heat_cool * frac_conv_gains_heat_cool 
-              + heat_cool_load_upper * frac_convective
-              ) \
-            / gains_heat_cool_upper
+        frac_convective_heat_cool_upper: cython.double = (
+            gains_heat_cool * frac_conv_gains_heat_cool + heat_cool_load_upper * frac_convective
+        ) / gains_heat_cool_upper
         temp_vector_upper_heat_cool, _ = self.__calc_temperatures(
             delta_t,
             self.__temp_prev,
@@ -1127,7 +1166,7 @@ class Zone:
             frac_convective_heat_cool_upper,
             ach_cooling,
             avg_air_supply_temp,
-            )
+        )
 
         temp_upper: cython.double
         if self.__temp_setpnt_basis == ZoneTemperatureControlBasis.OPERATIVE:
@@ -1143,10 +1182,10 @@ class Zone:
             heat_cool_load_upper,
             temp_free,
             temp_upper,
-            )
+        )
 
-        space_heat_demand: cython.double = 0.0 # in kWh
-        space_cool_demand: cython.double = 0.0 # in kWh
+        space_heat_demand: cython.double = 0.0  # in kWh
+        space_cool_demand: cython.double = 0.0  # in kWh
         if heat_cool_demand < 0.0:
             space_cool_demand = heat_cool_demand
         elif heat_cool_demand > 0.0:
@@ -1155,17 +1194,18 @@ class Zone:
             pass
         return space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating
 
-    def update_temperatures(self,
-            delta_t: cython.double,
-            temp_ext_air: cython.double,
-            gains_internal: cython.double,
-            gains_solar: cython.double,
-            gains_heat_cool: cython.double,
-            frac_convective: cython.double,
-            ach: cython.double,
-            avg_supply_temp,
-            ) -> object:
-        """ Update node and internal air temperatures for calculation of next timestep
+    def update_temperatures(
+        self,
+        delta_t: cython.double,
+        temp_ext_air: cython.double,
+        gains_internal: cython.double,
+        gains_solar: cython.double,
+        gains_heat_cool: cython.double,
+        frac_convective: cython.double,
+        ach: cython.double,
+        avg_supply_temp,
+    ) -> object:
+        """Update node and internal air temperatures for calculation of next timestep
 
         Arguments:
         delta_t         -- calculation timestep, in seconds
@@ -1190,35 +1230,41 @@ class Zone:
             frac_convective,
             ach,
             avg_supply_temp,
-            print_heat_balance = self.__print_heat_balance,
-            )
+            print_heat_balance=self.__print_heat_balance,
+        )
         return heat_balance_dict
 
     def total_fabric_heat_loss(self) -> cython.double:
-        """ Return the total fabric heat loss from all
-        building elements in a zone, in W / K """
+        """Return the total fabric heat loss from all
+        building elements in a zone, in W / K"""
         total_fabric_heat_loss: cython.double = 0
         for be in self.__building_elements:
             total_fabric_heat_loss += be.fabric_heat_loss()
         return total_fabric_heat_loss
 
     def total_heat_loss_area(self) -> cython.double:
-        """ return the total heat loss area, in m2"""
+        """return the total heat loss area, in m2"""
         total_heat_loss_area: cython.double = 0
         for be in self.__building_elements:
-            if type(be) in (BuildingElementOpaque, BuildingElementTransparent,
-             BuildingElementGround, BuildingElementAdjacentUnconditionedSpace_Simple):
+            if type(be) in (
+                BuildingElementOpaque,
+                BuildingElementTransparent,
+                BuildingElementGround,
+                BuildingElementAdjacentUnconditionedSpace_Simple,
+            ):
                 total_heat_loss_area += be.area
             elif type(be) in (BuildingElementAdjacentConditionedSpace,):
                 continue
             else:
-                raise TypeError(f"Building element {type(be)} is not recognised. "
-                                 "Please update the total_heat_loss_area() function in zone.py.")
+                raise TypeError(
+                    f"Building element {type(be)} is not recognised. "
+                    "Please update the total_heat_loss_area() function in zone.py."
+                )
         return total_heat_loss_area
 
     def total_heat_capacity(self) -> cython.double:
-        """ Return the total heat capacity from all building elements in a zone
-        excluding ground and transparent elements, in kJ / K """
+        """Return the total heat capacity from all building elements in a zone
+        excluding ground and transparent elements, in kJ / K"""
         # TODO Exclude solid door (opaque building element), or define convention
         #      that heat capacity of solid doors can be entered as zero
         total_heat_capacity: cython.double = 0
@@ -1227,6 +1273,6 @@ class Zone:
         return total_heat_capacity
 
     def total_thermal_bridges(self) -> cython.double:
-        """ Return the total heat transfer coefficient for all
-        thermal bridges in a zone, in W / K """
+        """Return the total heat transfer coefficient for all
+        thermal bridges in a zone, in W / K"""
         return self.__tb_heat_trans_coeff
