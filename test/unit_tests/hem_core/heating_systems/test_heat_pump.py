@@ -26,11 +26,10 @@ from hem_core.units import Celcius2Kelvin
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
-from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
+from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi, BoilerServiceSpace
 from hem_core.controls.time_control import SetpointTimeControl, OnOffTimeControl
-from hem_core.simulation_time import SimulationTime
-from hem_core.material_properties import WATER, MaterialProperties
+from hem_core.material_properties import WATER
 from hem_core.heating_systems.heat_pump import BufferTank
 from hem_core.input_output.enums import (
     HeatSourceLocation,
@@ -5817,7 +5816,7 @@ class TestHeatPump(unittest.TestCase):
 
         self.heat_pump._HeatPump__create_service_connection("servicetimestep_demand_energy")
 
-        for t_idx, _, _ in self.simtime:
+        for _ in self.simtime:
             self.heat_pump._HeatPump__demand_energy(
                 service_name="servicetimestep_demand_energy",
                 service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
@@ -5938,7 +5937,7 @@ class TestHeatPump(unittest.TestCase):
         def checkValues(actual, expected):
             if isinstance(expected, list):
                 self.assertEqual(len(actual), len(expected))
-                for a, e in zip(actual, expected):
+                for a, e in zip(actual, expected, strict=False):
                     self.assertAlmostEqual(a, e)
             elif isinstance(expected, float):
                 self.assertAlmostEqual(actual, expected)
@@ -5975,7 +5974,7 @@ class TestHeatPump(unittest.TestCase):
 
         self.heat_pump._HeatPump__create_service_connection("servicetimestep_demand_energy")
 
-        for t_idx, _, _ in self.simtime:
+        for _ in self.simtime:
             self.heat_pump._HeatPump__demand_energy(
                 service_name="servicetimestep_demand_energy",
                 service_type=HeatingServiceType.SPACE,
@@ -6093,7 +6092,7 @@ class TestHeatPump(unittest.TestCase):
         def checkValues(actual, expected):
             if isinstance(expected, list):
                 self.assertEqual(len(actual), len(expected))
-                for a, e in zip(actual, expected):
+                for a, e in zip(actual, expected, strict=False):
                     self.assertAlmostEqual(a, e)
             elif isinstance(expected, float):
                 self.assertAlmostEqual(actual, expected)
