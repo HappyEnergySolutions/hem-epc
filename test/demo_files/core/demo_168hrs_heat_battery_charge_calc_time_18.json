@@ -2651,8 +2651,7 @@
 			"schedule": {
 				"main": [{"value": "day", "repeat": 7}],
 				"day": [{"value": true, "repeat": 4}, {"value": false, "repeat": 7}, {"value": true, "repeat": 6}, {"value": true, "repeat": 7}]
-			},
-			"charge_calc_time": 18
+			}
 		},
 		"zone 1 radiators__space heat timer__converted_from_OnOffTimeControl": {
 			"type": "SetpointTimeControl",
@@ -5634,6 +5633,9 @@
 				"EnergySupply": "mains elec",
 				"SFP": 1.5,
 				"design_outdoor_air_flow_rate": 0.5,
+				"orientation360": 180,
+				"pitch": 90,
+				"mid_height_air_flow_path": 2,
 				"sup_air_flw_ctrl": "ODA",
 				"sup_air_temp_ctrl": "NO_CTRL",
 				"vent_type": "Intermittent MEV"
@@ -6512,6 +6514,7 @@
 	"HeatSourceWet": {
 		"hb1": {
 			"type": "HeatBattery",
+			"battery_type": "pcm",
 			"EnergySupply": "mains elec",
 			"electricity_circ_pump": 0.0600,
 			"electricity_standby" : 0.0244,
@@ -6596,8 +6599,9 @@
 	},
 	"WWHRS": {
 		"Waste Water Heat Recovery System": {
+			"type": "WWHRS_Instantaneous",
 			"ColdWaterSource": "header tank",
-			"efficiencies": [
+			"system_a_efficiencies": [
 				63,
 				54.9,
 				48.6,
@@ -6611,8 +6615,7 @@
 				11,
 				13
 			],
-			"type": "WWHRS_InstantaneousSystemA",
-			"utilisation_factor": 0.972
+			"system_a_utilisation_factor": 0.972
 		}
 	},
 	"Zone": {

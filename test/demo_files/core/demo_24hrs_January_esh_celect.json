@@ -246,7 +246,7 @@
             "Control": "main__hw timer__converted_from_OnOffTimeControl",
             "ControlCharger": "esh_charge_control",
             "Zone": "zone 1",
-            "ESH_min_output": [
+            "dry_core_min_output": [
                 [0, 0],
                 [0.001, 0.0000005],
                 [0.002, 0.000002],
@@ -269,7 +269,7 @@
                 [0.9, 0.405],
                 [1, 0.5]
             ],
-            "ESH_max_output": [
+            "dry_core_max_output": [
                 [0, 0],
                 [0.001, 1.40420839159243],
                 [0.002, 1.66989461022824],
@@ -323,7 +323,10 @@
                 "vent_type": "Centralised continuous MEV",
                 "SFP":1.5,
                 "EnergySupply": "mains elec",
-                "design_outdoor_air_flow_rate": 80
+                "design_outdoor_air_flow_rate": 80,
+                "orientation360": 180,
+                "pitch": 90,
+                "mid_height_air_flow_path": 2
             }
         }
     },
