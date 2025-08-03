@@ -134,7 +134,6 @@ exclude = [
     "./src/hem_core/space_heat_demand/ventilation.py",
     "./src/hem_core/water_heat_demand/bath.py",
     "./src/hem_core/water_heat_demand/dhw_demand.py",
-    "./src/hem_core/water_heat_demand/misc.py",
     "./src/hem_core/water_heat_demand/shower.py",
     "./src/hem_core/ductwork.py",
     "./src/hem_core/external_conditions.py",
