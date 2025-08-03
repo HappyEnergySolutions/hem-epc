@@ -25,9 +25,7 @@ PATH_ROOT = Path(__file__).parent.parent.parent
 PATH_TEST = PATH_ROOT / "test"
 PATH_E2E_TEST = PATH_TEST / "e2e"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
-PATH_DEMO_FILES_CORE = PATH_DEMO_FILES / "core"
 PATH_EXPECTED_RESULTS = PATH_E2E_TEST / "expected_results"
-PATH_EXPECTED_RESULTS_CORE = PATH_EXPECTED_RESULTS / "core"
 PATH_SRC = PATH_ROOT / "src"
 PATH_BUILD = PATH_ROOT / "build_directory"
 
@@ -69,7 +67,7 @@ def test_demo_files_in_parallel(
     """
     # Before running HEM, delete the results path, to avoid past results affecting this run.
     for demo_file in parallel_demo_files:
-        actual_results_directory = _actual_results_directory(demo_name=demo_file.stem)
+        actual_results_directory = _actual_results_directory(demo_file)
         if actual_results_directory.exists():
             shutil.rmtree(actual_results_directory)
 
@@ -86,28 +84,29 @@ def test_demo_files_in_parallel(
         demo_name = demo_file.stem
         _compare_results(
             demo_name=demo_name,
-            actual_results_directory=_actual_results_directory(demo_name),
-            expected_results_directory=_expected_results_directory(demo_name),
+            actual_results_directory=_actual_results_directory(demo_file),
+            expected_results_directory=_expected_results_directory(demo_file),
             tolerance=Tolerance(),
         )
 
 
 @pytest.fixture
-def actual_results_directory(demo_name: str) -> Path:
-    return _actual_results_directory(demo_name)
+def actual_results_directory(demo_file: Path) -> Path:
+    return _actual_results_directory(demo_file)
 
 
-def _actual_results_directory(demo_name: str) -> Path:
-    return PATH_DEMO_FILES_CORE / f"{demo_name}__results"
+def _actual_results_directory(demo_file: Path) -> Path:
+    return demo_file.parent / f"{demo_file.stem}__results"
 
 
 @pytest.fixture
-def expected_results_directory(demo_name: str) -> Path:
-    return _expected_results_directory(demo_name)
+def expected_results_directory(demo_file: Path) -> Path:
+    return _expected_results_directory(demo_file)
 
 
-def _expected_results_directory(demo_name: str) -> Path:
-    return PATH_EXPECTED_RESULTS_CORE / f"{demo_name}__results"
+def _expected_results_directory(demo_file: Path) -> Path:
+    relative_parent_path = demo_file.parent.relative_to(PATH_DEMO_FILES)
+    return PATH_EXPECTED_RESULTS / relative_parent_path / f"{demo_file.stem}__results"
 
 
 @pytest.fixture
@@ -115,7 +114,8 @@ def parallel_demo_files(request) -> list[Path]:
     """
     Returns a list of demo files to be tested in parallel.
     """
-    paths = list(PATH_DEMO_FILES_CORE.glob("demo_24hrs_August_WWHRS*.json"))
+    demo_files_core_path = PATH_DEMO_FILES / "core"
+    paths = list(demo_files_core_path.glob("demo_24hrs_August_WWHRS*.json"))
     assert len(paths) == 4, "Expected there to be 4 WWHRS demo files"
     return paths
 

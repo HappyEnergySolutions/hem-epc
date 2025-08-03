@@ -8,8 +8,6 @@ PATH_ROOT = Path(__file__).parent.parent
 PATH_TEST = PATH_ROOT / "test"
 PATH_TEST_E2E = PATH_TEST / "e2e"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
-PATH_DEMO_FILES_CORE = PATH_DEMO_FILES / "core"
-PATH_DEMO_FILES_FHS_PREPROC = PATH_DEMO_FILES / "preproc"
 
 
 @pytest.fixture(scope="session")
@@ -41,14 +39,13 @@ def _demo_file_label(demo_file: Path) -> Path:
     return str(demo_file.relative_to(PATH_ROOT))
 
 
-@pytest.fixture(scope="session")
-def demo_files_core_path() -> Path:
-    return PATH_DEMO_FILES_CORE
-
-
 @pytest.fixture(
     scope="function",
-    params=_demo_file_parameters(PATH_DEMO_FILES_CORE),
+    params=_demo_file_parameters(
+        PATH_DEMO_FILES / "core",
+        PATH_DEMO_FILES / "sap11",
+        # PATH_DEMO_FILES / "fhs",
+    ),
     ids=_demo_file_label,
 )
 def demo_file(request: pytest.FixtureRequest) -> Path:
@@ -65,33 +62,12 @@ def demo_name(demo_file: Path) -> str:
     return demo_file.stem
 
 
-@pytest.fixture
-def demo_names(demo_files: list[Path]) -> list[str]:
-    return [file.stem for file in demo_files]
-
-
-@pytest.fixture(
-    scope="function", params=_demo_file_parameters(PATH_DEMO_FILES_CORE), ids=_demo_file_label
-)
-def demo_file_core(request: pytest.FixtureRequest) -> Path:
-    return request.param
-
-
-@pytest.fixture(
-    scope="function",
-    params=_demo_file_parameters(PATH_DEMO_FILES_FHS_PREPROC),
-    ids=_demo_file_label,
-)
-def demo_file_fhs_preproc(request: pytest.FixtureRequest) -> Path:
-    return request.param
-
-
 @pytest.fixture(scope="session")
 def baseline_demo_file() -> Path:
     """
     Returns a single, consistent demo file for use as a baseline in tests.
     """
-    return PATH_DEMO_FILES_CORE / "demo.json"
+    return PATH_DEMO_FILES / "core" / "demo.json"
 
 
 @pytest.fixture(scope="session")
