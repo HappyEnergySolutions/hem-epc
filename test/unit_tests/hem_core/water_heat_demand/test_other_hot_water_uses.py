@@ -12,7 +12,10 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
 
-func_temp_hot_water_fixed = lambda f: 52.0
+
+def func_temp_hot_water_fixed(t):
+    """Function to return a fixed hot water temperature"""
+    return 52.0
 
 
 class TestOtherHotWater(unittest.TestCase):
