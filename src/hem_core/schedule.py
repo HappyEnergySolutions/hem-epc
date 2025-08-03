@@ -7,7 +7,6 @@ schedules) in input files.
 """
 
 # Standard library imports
-import sys
 from math import floor
 
 
@@ -29,7 +28,7 @@ def expand_schedule(sched_type, sched_dict, sched_main, nullable):
                   should start
     nullable -- flag denoting whether null values are allowed (True) or not (False)
     """
-    if sched_type == dict or sched_type == str:
+    if sched_type is dict or sched_type is str:
         # Exit with error if specified value type is dict or string, as these have special meanings
         raise ValueError("Schedule type cannot be dict or string")
         # TODO Exit just the current case instead of whole program entirely?

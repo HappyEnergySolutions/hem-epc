@@ -102,7 +102,7 @@ line_coverage_min = 87  # Overall line coverage.
 "src/hem_core/input_output/read_CIBSE_weather_file.py" = { file_line_coverage_min = 0 }
 "src/hem_core/input_output/read_weather_file.py" = { file_line_coverage_min = 0 }
 "src/hem_core/pipework.py" = { file_line_coverage_min = 98 }
-"src/hem_core/schedule.py" = { file_line_coverage_min = 92 }
+"src/hem_core/schedule.py" = { file_line_coverage_min = 91 }
 "src/hem_core/space_heat_demand/building_element.py" = { file_line_coverage_min = 99 }
 "src/hem_core/units.py" = { file_line_coverage_min = 90 }
 "src/hem_core/water_heat_demand/dhw_demand.py" = { file_line_coverage_min = 71 }
@@ -143,7 +143,6 @@ exclude = [
     "./src/hem_core/external_conditions.py",
     "./src/hem_core/pipework.py",
     "./src/hem_core/project.py",
-    "./src/hem_core/schedule.py",
     "./src/hem_core/simulation_time.py",
     "./test/batch_running_tool/post_processing/QA_output_format.py",
     "./test/batch_running_tool/post_processing/af_colours.py",
