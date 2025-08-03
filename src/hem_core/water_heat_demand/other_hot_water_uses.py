@@ -5,8 +5,6 @@ This module provides objects to model other hot water uses (any draw from the ta
 """
 
 # Local imports
-import hem_core.units as units
-from hem_core.material_properties import WATER
 from hem_core.water_heat_demand.misc import volume_hot_water_required
 
 
