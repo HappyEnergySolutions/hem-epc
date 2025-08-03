@@ -196859,7 +196859,7 @@
             0.0,
             0.0,
             0.0,
-            -6.399999999999999,
+            6.399999999999999,
             0.5,
             0.3000000000000007,
             0.0,
@@ -231799,6 +231799,7 @@
     "GroundFloorArea": 50,
     "HeatSourceWet": {
         "hb1": {
+            "battery_type": "pcm",
             "A": 19.744,
             "B": -105.5,
             "ControlCharge": "hb_charge_control",
@@ -231934,6 +231935,9 @@
                 "EnergySupply": "mains elec",
                 "SFP": 0.33135135135135135,
                 "design_outdoor_air_flow_rate": 80,
+                "orientation360": 180,
+                "pitch": 90,
+                "mid_height_air_flow_path": 2,
                 "measured_air_flow_rate": 37,
                 "measured_fan_power": 12.26,
                 "sup_air_flw_ctrl": "ODA",
@@ -267269,8 +267273,9 @@
     },
     "WWHRS": {
         "Waste Water Heat Recovery System": {
+            "type": "WWHRS_Instantaneous",
             "ColdWaterSource": "header tank",
-            "efficiencies": [
+            "system_a_efficiencies": [
                 63,
                 54.9,
                 48.6,
@@ -267284,8 +267289,7 @@
                 11,
                 13
             ],
-            "type": "WWHRS_InstantaneousSystemA",
-            "utilisation_factor": 0.972
+            "system_a_utilisation_factor": 0.972
         }
     },
     "Zone": {

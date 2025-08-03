@@ -198,6 +198,7 @@
 	"HeatSourceWet": {
 		"hb": {
 			"type": "HeatBattery",
+			"battery_type": "pcm",
 			"EnergySupply": "mains elec",
 			"electricity_circ_pump": 0.0600,
 			"electricity_standby" : 0.0244,
@@ -316,7 +317,10 @@
 				"vent_type": "Centralised continuous MEV",
 				"SFP":1.5,
 				"EnergySupply": "mains elec",
-				"design_outdoor_air_flow_rate": 80
+				"design_outdoor_air_flow_rate": 80,
+				"orientation360": 180,
+				"pitch": 90,
+				"mid_height_air_flow_path": 2
 			}
 		}
 	},

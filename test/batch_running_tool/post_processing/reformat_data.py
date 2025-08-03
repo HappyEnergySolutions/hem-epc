@@ -1,8 +1,7 @@
 import json
 
-def read_run_json(
-        path
-):
+
+def read_run_json(path):
     """
     path: str filepath to json
     Read in run json as a dictionary.
@@ -10,6 +9,5 @@ def read_run_json(
     """
     with open(path) as json_file:
         project_dict = json.load(json_file)
-    
-    return project_dict
 
+    return project_dict

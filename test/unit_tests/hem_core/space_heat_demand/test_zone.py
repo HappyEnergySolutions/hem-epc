@@ -393,9 +393,6 @@ class TestZone(unittest.TestCase):
 
     def test_total_fabric_heat_loss(self):
         """Test that the correct total for fabric heat loss is returned when queried"""
-        temp_int_air = 20.0
-        temp_int_surface = 19.0
-
         self.assertAlmostEqual(
             self.zone.total_fabric_heat_loss(),
             181.99557093947166,

@@ -7,8 +7,9 @@ This module reads in an energy + weather file.
 import csv
 import hem_core.units as units
 
+
 def epw_weather_data_to_dict(weather_file):
-    """ Read in weather file, return dictionary"""
+    """Read in weather file, return dictionary"""
 
     # Column indices for the weather epw file
     column_longitude = 7
@@ -28,7 +29,7 @@ def epw_weather_data_to_dict(weather_file):
     ground_solar_reflc = []
 
     with open(weather_file) as csv_file:
-        csv_reader = csv.reader(csv_file, delimiter = ',')
+        csv_reader = csv.reader(csv_file, delimiter=",")
         line_count = 0
         for row in csv_reader:
             if line_count == 0:
@@ -52,15 +53,15 @@ def epw_weather_data_to_dict(weather_file):
         "solar_reflectivity_of_ground": ground_solar_reflc,
         "longitude": longitude,
         "latitude": latitude,
-        #conversion is not needed as direct irradiation will be normal plane from this file
-        "direct_beam_conversion_needed": False 
-        }
+        # conversion is not needed as direct irradiation will be normal plane from this file
+        "direct_beam_conversion_needed": False,
+    }
 
     return external_conditions
 
 
 def CIBSE_weather_data_to_dict(weather_file):
-    """ Read in weather file, return dictionary"""
+    """Read in weather file, return dictionary"""
     # Column indices for the CIBSE weather file
     column_longitude = 3
     column_latitude = 1
@@ -81,7 +82,7 @@ def CIBSE_weather_data_to_dict(weather_file):
     ground_solar_reflc = []
 
     with open(weather_file) as csv_file:
-        csv_reader = csv.reader(csv_file, delimiter=',')
+        csv_reader = csv.reader(csv_file, delimiter=",")
         line_count = 0
         for row in csv_reader:
             if line_count == 5:
@@ -109,7 +110,7 @@ def CIBSE_weather_data_to_dict(weather_file):
         "longitude": longitude,
         "latitude": latitude,
         # conversion is needed as direct irradiation will be horizontal not normal from this file
-        "direct_beam_conversion_needed": True
+        "direct_beam_conversion_needed": True,
     }
 
     return external_conditions
