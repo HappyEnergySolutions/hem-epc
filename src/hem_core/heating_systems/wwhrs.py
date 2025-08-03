@@ -3,138 +3,254 @@ import scipy.interpolate
 
 """
 This module provides objects to model waste water heat recovery systems of different types.
+Uses a unified WWHRS class that handles all system types (A, B, C).
 """
+# Temperature reduction of water during the shower from temp_target
+delta_T_shower = 6.0
 
-class WWHRS_InstantaneousSystemB:
-    """ A class to represent instantaneous waste water heat recovery systems with arrangement B
-    
-    For System B WWHRS, output of the heat exchanger is fed to the shower only
+
+class WWHRS_Instantaneous:
+    """A unified class to represent instantaneous waste water heat recovery systems
+
+    This class can handle all three system configurations (A, B, C) based on the
+    system type specified when calling the calculation methods. Each physical WWHRS
+    unit is defined once and can be connected to multiple showers with different
+    configurations.
     """
 
-    def __init__(self, flow_rates, efficiencies, cold_water_source, utilisation_factor):
+    def __init__(
+        self,
+        flow_rates,
+        system_a_efficiencies,
+        cold_water_source,
+        system_a_utilisation_factor,
+        system_b_efficiencies=None,
+        system_b_utilisation_factor=None,
+        system_c_efficiencies=None,
+        system_c_utilisation_factor=None,
+        system_b_efficiency_factor=0.81,
+        system_c_efficiency_factor=0.87,
+    ):
+        """
+        Initialize the WWHRS with efficiency data for all system types.
+
+        Args:
+            flow_rates: List of test flow rates (e.g., [5, 7, 9, 11, 13])
+            system_a_efficiencies: Measured efficiencies for System A at test flow rates
+            cold_water_source: Cold water source object
+            system_a_utilisation_factor: Utilisation factor for System A
+            system_b_efficiencies: Efficiencies for System B (optional, will use reduction factor if not provided)
+            system_b_utilisation_factor: Utilisation factor for System B
+            system_c_efficiencies: Efficiencies for System C (optional, will use reduction factor if not provided)
+            system_c_utilisation_factor: Utilisation factor for System C
+            system_b_efficiency_factor: Reduction factor for System B (default 0.81)
+            system_c_efficiency_factor: Reduction factor for System C (default 0.87)
+        """
         self.__cold_water_source = cold_water_source
         self.__flow_rates = flow_rates
-        self.__efficiencies = efficiencies
-        self.__utilisation_factor = utilisation_factor
 
-    def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None):
-        # TODO The cold water flow rate depends on the temperature returned from
-        #      this function, which may create a circularity in the calculation.
-        #      May need to integrate System B into shower module and/or combine
-        #      equations.
-        
-        # Get cold feed temperature
-        temp_cold = self.__cold_water_source.temperature()
-        
-        # TODO If flowrates have been provided for waste and cold water:
-        #    - Calc heat recovered from waste water. Need to do this per shower
-        #      individually? Need WWHRS_Connection object?
-        wwhrs_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water) * \
-        self.__utilisation_factor
-        
-        #    - Calc temp of pre-heated water based on heat recovered and flow rates
-        temp_cold = temp_cold + ((wwhrs_efficiency/100) * (temp_target - temp_cold))
-        # TODO different flow rates on either side of heat excahnger have been accounted for in the PCDF efficiency.
-        # This efficiency is based on several assumed parameters and is therefore not robust/flexible to change in those
-        # parameters. e.g. waste water temperature, certain flow rates. See CALCM:03 WWHRS tech document for SAP 10.
-                
-        # Return temp of cold water (pre-heated if relevant)
-        return(temp_cold)
+        # System A data
+        self.__system_a_efficiencies = system_a_efficiencies
+        self.__system_a_utilisation_factor = system_a_utilisation_factor
 
-    def get_efficiency_from_flowrate(self, flowrate):
-        # Get the interpolated efficiency from the flowrate of waste water
-        y_interp = scipy.interpolate.interp1d(self.__flow_rates, self.__efficiencies)
-        
-        return(y_interp(flowrate))
-        
-class WWHRS_InstantaneousSystemC:
-    """ A class to represent instantaneous waste water heat recovery systems with arrangement C
-    
-    For System C WWHRS, output of the heat exchanger is fed to the hot water system only
-    """
-    
-    def __init__(self, flow_rates, efficiencies, cold_water_source, utilisation_factor):
-        self.__cold_water_source = cold_water_source
-        self.__stored_temperature = self.__cold_water_source.temperature()
-        self.__flow_rates = flow_rates
-        self.__efficiencies = efficiencies
-        self.__utilisation_factor = utilisation_factor
+        # System B data
+        self.__system_b_efficiencies = (
+            system_b_efficiencies if system_b_efficiencies else system_a_efficiencies
+        )
+        self.__system_b_utilisation_factor = (
+            system_b_utilisation_factor
+            if system_b_utilisation_factor
+            else system_a_utilisation_factor
+        )
+        self.__system_b_efficiency_factor = system_b_efficiency_factor
+
+        # System C data
+        self.__system_c_efficiencies = (
+            system_c_efficiencies if system_c_efficiencies else system_a_efficiencies
+        )
+        self.__system_c_utilisation_factor = (
+            system_c_utilisation_factor
+            if system_c_utilisation_factor
+            else system_a_utilisation_factor
+        )
+        self.__system_c_efficiency_factor = system_c_efficiency_factor
+
+        # Storage for temperature (used by some systems)
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(1.0)
+        self.__stored_temperature = sum(t * v for t, v in list_temp_vol) / sum(
+            v for _, v in list_temp_vol
+        )
+
+        # Future expansion - track last use time
+        self.__last_used_time = None
+
+    def calculate_performance(
+        self, system_type, temp_target, flowrate_waste_water, volume_cold_water, temp_hot=None
+    ):
+        """
+        Calculate WWHRS performance based on system type.
+
+        Args:
+            system_type: 'A', 'B', or 'C'
+            temp_target: Target shower temperature (T_shower)
+            flowrate_waste_water: Flow rate of waste water
+            temp_hot: Hot water temperature (required for Systems B and C)
+            volume_cold_water: Not used in current implementation
+
+        Returns:
+            Dictionary with:
+                - T_pre: Pre-heated water temperature
+                - T_cyl_feed: Temperature of water feeding the cylinder
+                - m_hot: Hot water flow rate (if calculable)
+        """
+        if system_type.upper() == "A":
+            return self._calculate_system_a(temp_target, flowrate_waste_water, volume_cold_water)
+        elif system_type.upper() == "B":
+            return self._calculate_system_b(
+                temp_target, flowrate_waste_water, volume_cold_water, temp_hot
+            )
+        elif system_type.upper() == "C":
+            return self._calculate_system_c(
+                temp_target, flowrate_waste_water, volume_cold_water, temp_hot
+            )
+        else:
+            raise ValueError(f"Invalid system type: {system_type}. Must be 'A', 'B', or 'C'")
+
+    def _calculate_system_a(self, temp_target, flowrate_waste_water, volume_cold_water):
+        """Calculate performance for System A configuration."""
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
+        temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+
+        # Get efficiency for System A
+        efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water, "A") / 100.0
+        eta_uf = efficiency * self.__system_a_utilisation_factor
+
+        # Calculate drain temperature
+        temp_drain = temp_target - delta_T_shower
+
+        # For System A: T_pre_A = T_main + η × U_F × (T_drain - T_main)
+        temp_pre = temp_main + eta_uf * (temp_drain - temp_main)
+
+        # For System A, both shower and cylinder are fed with pre-heated water
+        return {
+            "T_pre": temp_pre,
+            "T_cyl_feed": temp_pre,
+            "m_hot": None,  # Can be calculated by shower object if needed
+        }
+
+    def _calculate_system_b(self, temp_target, flowrate_waste_water, volume_cold_water, temp_hot):
+        """Calculate performance for System B configuration using algebraic solution."""
+        if temp_hot is None:
+            raise ValueError("temp_hot must be provided for System B calculation")
+
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
+        temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+
+        # Get base efficiency and apply System B reduction if using factor
+        if self.__system_b_efficiencies == self.__system_a_efficiencies:
+            # Using reduction factor approach
+            base_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water, "A") / 100.0
+            efficiency_adjusted = base_efficiency * self.__system_b_efficiency_factor
+        else:
+            # Using specific System B efficiencies
+            efficiency_adjusted = (
+                self.get_efficiency_from_flowrate(flowrate_waste_water, "B") / 100.0
+            )
+
+        # Apply utilisation factor
+        eta_uf = efficiency_adjusted * self.__system_b_utilisation_factor
+
+        # Calculate drain temperature
+        temp_drain = temp_target - delta_T_shower
+
+        # Implement algebraic solution from Technical Recommendations
+        if abs(temp_hot - temp_target) < 0.001:
+            temp_pre = temp_main
+        else:
+            temp = eta_uf * (temp_drain - temp_main) / (temp_hot - temp_target)
+            temp_pre = (temp_main + temp_hot * temp) / (1 + temp)
+
+        # For System B, only shower is fed with pre-heated water
+        return {
+            "T_pre": temp_pre,
+            "T_cyl_feed": temp_main,  # Cylinder still gets mains water
+            "m_hot": None,
+        }
+
+    def _calculate_system_c(self, temp_target, flowrate_waste_water, volume_cold_water, temp_hot):
+        """Calculate performance for System C configuration."""
+        if temp_hot is None:
+            raise ValueError("temp_hot must be provided for System C calculation")
+
+        list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
+        temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+
+        # Get base efficiency and apply System C reduction if using factor
+        if self.__system_c_efficiencies == self.__system_a_efficiencies:
+            # Using reduction factor approach
+            base_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water, "A") / 100.0
+            efficiency_adjusted = base_efficiency * self.__system_c_efficiency_factor
+        else:
+            # Using specific System C efficiencies
+            efficiency_adjusted = (
+                self.get_efficiency_from_flowrate(flowrate_waste_water, "C") / 100.0
+            )
+
+        # Apply utilisation factor
+        eta_uf = efficiency_adjusted * self.__system_c_utilisation_factor
+
+        # Calculate drain temperature
+        temp_drain = temp_target - delta_T_shower
+
+        # Direct calculation for System C
+        if abs(temp_target - temp_main) < 0.001:
+            temp_pre = temp_main
+        else:
+            temp_pre = temp_main + eta_uf * (temp_drain - temp_main) * (temp_hot - temp_main) / (
+                temp_target - temp_main
+            )
+
+        # For System C, only cylinder is fed with pre-heated water
+        return {
+            "T_pre": temp_pre,
+            "T_cyl_feed": temp_pre,  # Cylinder gets pre-heated water
+            "m_hot": None,
+        }
+
+    def get_efficiency_from_flowrate(self, flowrate, system_type="A"):
+        """Get the interpolated efficiency from the flowrate for specified system type."""
+        if system_type.upper() == "A":
+            efficiencies = self.__system_a_efficiencies
+        elif system_type.upper() == "B":
+            efficiencies = self.__system_b_efficiencies
+        elif system_type.upper() == "C":
+            efficiencies = self.__system_c_efficiencies
+        else:
+            raise ValueError(f"Invalid system type: {system_type}")
+
+        if flowrate <= self.__flow_rates[0]:
+            return efficiencies[0]
+        elif flowrate >= self.__flow_rates[-1]:
+            return efficiencies[-1]
+
+        y_interp = scipy.interpolate.interp1d(self.__flow_rates, efficiencies)
+        return float(y_interp(flowrate))
 
     def set_temperature_for_return(self, water_temperature):
+        """Set the stored temperature (used by systems C and A)."""
         self.__stored_temperature = water_temperature
 
-    def temperature(self, volume_needed = 0.0):
-        # volume_needed -- added for compatibility with other pre-heated sources such as storage tanks
-        return (self.__stored_temperature)
+    def get_temp_cold_water(self, volume_needed):
+        """Get the stored temperature."""
+        return [(self.__stored_temperature, volume_needed)]
 
-    def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None):
-        # TODO The cold water flow rate depends on the temperature returned from
-        #      this function, which may create a circularity in the calculation.
-        #      May need to integrate System B into shower module and/or combine
-        #      equations.
-        
-        # Get cold feed temperature
-        temp_cold = self.__cold_water_source.temperature()
-        
-        # TODO If flowrates have been provided for waste and cold water:
-        #    - Calc heat recovered from waste water. Need to do this per shower
-        #      individually? Need WWHRS_Connection object?
-        wwhrs_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water) * \
-        self.__utilisation_factor
-        
-        
-        #    - Calc temp of pre-heated water based on heat recovered and flow rates
-        temp_cold = temp_cold + ((wwhrs_efficiency/100) * (temp_target - temp_cold))
-        # TODO different flow rates on either side of heat excahnger have been accounted for in the PCDF efficiency.
-        # This efficiency is based on several assumed parameters and is therefore not robust/flexible to change in those
-        # parameters. e.g. waste water temperature, certain flow rates. See CALCM:03 WWHRS tech document for SAP 10.
-        
-        # Return temp of cold water (pre-heated if relevant)
-        return(temp_cold)
+    def draw_off_water(self, volume_needed):
+        return self.get_temp_cold_water(volume_needed)
 
-    def get_efficiency_from_flowrate(self, flowrate):
-        # Get the interpolated efficiency from the flowrate of waste water
-        y_interp = scipy.interpolate.interp1d(self.__flow_rates, self.__efficiencies)
-        
-        return(y_interp(flowrate))
+    def set_last_used_time(self, time):
+        """Set the time when this WWHRS was last used (for future expansion)."""
+        self.__last_used_time = time
 
-class WWHRS_InstantaneousSystemA:
-    """ A class to represent instantaneous waste water heat recovery systems with arrangement A
-    
-    For System A WWHRS, output of the heat exchanger is fed to both the shower
-    and the hot water system
-    """
-    
-    def __init__(self, flow_rates, efficiencies, cold_water_source, utilisation_factor):
-        self.__cold_water_source = cold_water_source
-        self.__stored_temperature = self.__cold_water_source.temperature()
-        self.__flow_rates = flow_rates
-        self.__efficiencies = efficiencies
-        self.__utilisation_factor = utilisation_factor
-
-    def set_temperature_for_return(self, water_temperature):
-        self.__stored_temperature = water_temperature
-
-    def temperature(self, volume_needed = 0.0):
-        # volume_needed -- added for compatibility with other pre-heated sources such as storage tanks
-        return (self.__stored_temperature)
-
-    def return_temperature(self, temp_target, flowrate_waste_water=None, flowrate_cold_water=None):
-        
-        # Get cold feed temperature
-        temp_cold = self.__cold_water_source.temperature()
-        
-        wwhrs_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water) * \
-        self.__utilisation_factor
-        
-        #    - Calc temp of pre-heated water based on heat recovered and flow rates
-        temp_cold = temp_cold + ((wwhrs_efficiency/100) * (temp_target - temp_cold))
-        
-        # Return temp of cold water (pre-heated if relevant)
-        return(temp_cold)
-
-    def get_efficiency_from_flowrate(self, flowrate):
-        # Get the interpolated efficiency from the flowrate of waste water
-        y_interp = scipy.interpolate.interp1d(self.__flow_rates, self.__efficiencies)
-        
-        return(y_interp(flowrate))
+    def get_last_used_time(self):
+        """Get the time when this WWHRS was last used (for future expansion)."""
+        return self.__last_used_time

@@ -9,49 +9,48 @@ import unittest
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
+from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
 from hem_core.controls.time_control import SetpointTimeControl
 
-from hem_core.input_output.enums import (
-    FuelType
-)
+from hem_core.input_output.enums import FuelType
+
 
 class TestInstantElecHeater(unittest.TestCase):
-    """ Unit tests for InstantElecHeater class """
+    """Unit tests for InstantElecHeater class"""
 
     def setUp(self):
-        """ Create InstantElecHeater object to be tested """
-        self.simtime            = SimulationTime(0, 4, 1)
-        energysupply            = EnergySupply(FuelType.ELECTRICITY, self.simtime)
-        energysupplyconn        = energysupply.connection("shower")
-        control                 = SetpointTimeControl([21.0, 21.0, None, 21.0],self.simtime,0, 1.0)
-        self.inselecheater      = InstantElecHeater(50, 0.4, energysupplyconn, self.simtime, control)
+        """Create InstantElecHeater object to be tested"""
+        self.simtime = SimulationTime(0, 4, 1)
+        energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
+        energysupplyconn = energysupply.connection("shower")
+        control = SetpointTimeControl([21.0, 21.0, None, 21.0], self.simtime, 0, 1.0)
+        self.inselecheater = InstantElecHeater(50, 0.4, energysupplyconn, self.simtime, control)
 
     def test_demand_energy(self):
-        """ Test that InstantElecHeater object returns correct energy supplied """
+        """Test that InstantElecHeater object returns correct energy supplied"""
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     self.inselecheater.demand_energy([40.0, 100.0, 30.0, 20.0][t_idx]),
                     [40.0, 50.0, 0.0, 20.0][t_idx],
                     "incorrect energy supplied returned",
-                    )
+                )
 
     def test_temp_setpnt(self):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertEqual(self.inselecheater.temp_setpnt(),
-                                 [21.0,21.0,None,21.0][t_idx])
+                self.assertEqual(self.inselecheater.temp_setpnt(), [21.0, 21.0, None, 21.0][t_idx])
 
     def test_in_required_period(self):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertEqual(self.inselecheater.in_required_period(),
-                                 [True,True,False,True][t_idx])
+                self.assertEqual(
+                    self.inselecheater.in_required_period(), [True, True, False, True][t_idx]
+                )
 
     def test_frac_convective(self):
-        self.assertEqual(self.inselecheater.frac_convective(),0.4)
+        self.assertEqual(self.inselecheater.frac_convective(), 0.4)
 
     def test_energy_output_min(self):
         self.assertEqual(self.inselecheater.energy_output_min(), 0.0)

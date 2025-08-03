@@ -8,7 +8,7 @@ This module contains unit tests for the heat_battery module
 import unittest
 import re
 import pytest
-from unittest.mock import patch,MagicMock
+from unittest.mock import patch, MagicMock
 
 # Local imports
 from hem_core.schedule import expand_schedule
@@ -16,96 +16,91 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
 from hem_core.heating_systems.heat_battery import *
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.controls.time_control import SetpointTimeControl,ChargeControl
+from hem_core.controls.time_control import SetpointTimeControl, ChargeControl
 from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.input_output.enums import (
     FuelType,
     ControlLogicType,
 )
 
+
 def contains_value(dicts, key, value):
-    '''Function to determine the list of dict has a specific value'''    
+    """Function to determine the list of dict has a specific value"""
     return any(d.get(key) == value for d in dicts)
 
-class TestHeatBatteryService(unittest.TestCase):
 
+class TestHeatBatteryService(unittest.TestCase):
     def setUp(self):
         self.mock_heat_battery = MagicMock()
         self.service_name = "TestService"
         self.simtime = SimulationTime(0, 2, 1)
 
     def test_service_is_on_with_control(self):
-        ''' Test a HeatBatteryService object control'''
+        """Test a HeatBatteryService object control"""
         # Test when control is provided and returns True
-        self.ctrl_true = SetpointTimeControl([21.0],
-                                        self.simtime,
-                                        0, #start_day
-                                        1.0, #time_series_step
-                                        )
+        self.ctrl_true = SetpointTimeControl(
+            [21.0],
+            self.simtime,
+            0,  # start_day
+            1.0,  # time_series_step
+        )
         self.heat_battery_service = HeatBatteryServiceBase(
-                        heat_battery=self.mock_heat_battery,
-                        service_name=self.service_name,
-                        control=self.ctrl_true
-                        )
+            heat_battery=self.mock_heat_battery,
+            service_name=self.service_name,
+            control=self.ctrl_true,
+        )
         self.assertTrue(self.heat_battery_service.is_on())
 
         # Test when control is provided and returns False
-        self.ctrl_false = SetpointTimeControl([None],
-                                        self.simtime,
-                                        0, #start_day
-                                        1.0, #time_series_step
-                                        )
+        self.ctrl_false = SetpointTimeControl(
+            [None],
+            self.simtime,
+            0,  # start_day
+            1.0,  # time_series_step
+        )
 
         self.heat_battery_service = HeatBatteryServiceBase(
-                            heat_battery=self.mock_heat_battery,
-                            service_name=self.service_name,
-                            control=self.ctrl_false
-                            )
+            heat_battery=self.mock_heat_battery,
+            service_name=self.service_name,
+            control=self.ctrl_false,
+        )
 
         self.assertFalse(self.heat_battery_service.is_on())
 
     def test_service_is_on_without_control(self):
         # Create a service without control
         self.heat_battery_service_no_control = HeatBatteryServiceBase(
-                            heat_battery=self.mock_heat_battery,
-                            service_name=self.service_name
-                            )
+            heat_battery=self.mock_heat_battery, service_name=self.service_name
+        )
         self.assertTrue(self.heat_battery_service_no_control.is_on())
 
 
 class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
-
     def setUp(self):
-        self.simtime                = SimulationTime(0, 8, 1)
-        self.mock_heat_battery      = MagicMock()
+        self.simtime = SimulationTime(0, 8, 1)
+        self.mock_heat_battery = MagicMock()
         self.mock_heat_battery_data = MagicMock()
-        self.mock_cold_feed         = MagicMock()
-        self.mock_control           = MagicMock()
-        self.service_name           = "WaterHeating"
+        self.mock_cold_feed = MagicMock()
+        self.mock_control = MagicMock()
+        self.service_name = "WaterHeating"
         self.controlmin = SetpointTimeControl(
-                               [52.0, None, None, None, 52.0, 52.0, 52.0, 52.0],
-                               self.simtime,
-                               0,
-                               1
-                               )
+            [52.0, None, None, None, 52.0, 52.0, 52.0, 52.0], self.simtime, 0, 1
+        )
         self.controlmax = SetpointTimeControl(
-                               [55.0, 55.0, 55.0, 55.0, 55.0, 55.0, 55.0, 55.0],
-                               self.simtime,
-                               0,
-                               1
-                               )
+            [55.0, 55.0, 55.0, 55.0, 55.0, 55.0, 55.0, 55.0], self.simtime, 0, 1
+        )
         self.heat_battery_service = HeatBatteryServiceWaterRegular(
-                    heat_battery=self.mock_heat_battery,
-                    heat_battery_data=self.mock_heat_battery_data,
-                    service_name=self.service_name,
-                    cold_feed=self.mock_cold_feed,
-                    simulation_time=self.simtime,
-                    controlmin=self.controlmin,
-                    controlmax=self.controlmax,
-                    )
+            heat_battery=self.mock_heat_battery,
+            heat_battery_data=self.mock_heat_battery_data,
+            service_name=self.service_name,
+            cold_feed=self.mock_cold_feed,
+            simulation_time=self.simtime,
+            controlmin=self.controlmin,
+            controlmax=self.controlmax,
+        )
 
     def test_setpnt(self):
-        """ Test that setpnt returns the control set points """
+        """Test that setpnt returns the control set points"""
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 control_min, control_max = self.heat_battery_service.setpnt()
@@ -113,39 +108,49 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
                 self.assertAlmostEqual(control_max, [55, 55, 55, 55, 55, 55, 55, 55][t_idx])
 
     def test_get_cold_water_source(self):
-        """ Test that get_cold_water_source returns the cold feed """
+        """Test that get_cold_water_source returns the cold feed"""
         self.assertEqual(self.heat_battery_service.get_cold_water_source(), self.mock_cold_feed)
-        
+
     def test_get_temp_hot_water(self):
-        """ Test that get_temp_hot_water returns the correct value based on the cold_feed temperature """
+        """Test that get_temp_hot_water returns the correct value based on the cold_feed temperature"""
         self.mock_heat_battery._HeatBattery__get_temp_hot_water.return_value = 50
-        self.mock_cold_feed.temperature.return_value = 25
-        
-        self.assertEqual(self.heat_battery_service.get_temp_hot_water(), 50)
-        
-        self.assertEqual(self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][0], 25)
-        self.assertEqual(self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][1], 20)
-        
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(25, 20.0)]
+
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(20.0), [(50, 20.0)])
+
+        self.assertEqual(
+            self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][0], 25
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][1], 20
+        )
+
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(0.0), [(None, 0.0)])
+
     def test_demand_hot_water(self):
-        """ Test that demand_hot_water returns the correct value and has the correct energy_demand """
+        """Test that demand_hot_water returns the correct value and has the correct energy_demand"""
         usage_events = [
-            {'temperature': 30, 'warm_volume': 100},
-            {'temperature': 20, 'warm_volume': 90},
-            {'temperature': 40, 'warm_volume': 80}
+            {"temperature": 30, "warm_volume": 100, "hot_volume": 30.0},
+            {"temperature": 20, "warm_volume": 90, "hot_volume": 30.0},
+            {"temperature": 40, "warm_volume": 80, "hot_volume": 30.0},
+            {"temperature": 40, "warm_volume": 0.0, "hot_volume": 0.0},
         ]
-        
-        self.mock_cold_feed.temperature.return_value = 10
+
+        self.mock_cold_feed.draw_off_water.return_value = [(10, 30.0)]
         self.mock_heat_battery._HeatBattery__demand_energy.return_value = 100
-        
+
         result = self.heat_battery_service.demand_hot_water(usage_events)
-        
-        self.assertEqual(self.mock_heat_battery._HeatBattery__demand_energy.call_args[0][2], 6.159777777777778)
-        
+
+        self.assertEqual(
+            self.mock_heat_battery._HeatBattery__demand_energy.call_args[0][2], 6.159777777777778
+        )
+
         self.assertEqual(result, 100)
-        
+
     def test_demand_hot_water_off(self):
-        """ Test that demand_hot_water uses an energy_demand of 0 if the control if off """
+        """Test that demand_hot_water uses an energy_demand of 0 if the control if off"""
         self.controlmin = SetpointTimeControl([None], self.simtime, 0, 1)
+        self.mock_cold_feed.draw_off_water.return_value = [(10, 30.0)]
 
         self.heat_battery_service = HeatBatteryServiceWaterRegular(
             heat_battery=self.mock_heat_battery,
@@ -155,71 +160,69 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
             simulation_time=self.simtime,
             controlmin=self.controlmin,
             controlmax=self.controlmax,
-            )
-        
+        )
+
         usage_events = [
-            {'temperature': 30, 'warm_volume': 100},
-            {'temperature': 20, 'warm_volume': 90},
-            {'temperature': 40, 'warm_volume': 80}
+            {"temperature": 30, "warm_volume": 100, "hot_volume": 30.0},
+            {"temperature": 20, "warm_volume": 90, "hot_volume": 30.0},
+            {"temperature": 40, "warm_volume": 80, "hot_volume": 30.0},
         ]
-        
+
         self.heat_battery_service.demand_hot_water(usage_events)
-        
+
         self.assertEqual(self.mock_heat_battery._HeatBattery__demand_energy.call_args[0][2], 0.0)
 
-    @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=True)
+    @patch.object(HeatBatteryServiceWaterRegular, "is_on", return_value=True)
     def test_demand_energy(self, mock_is_on):
-        ''' Test demand energy with service on'''
-        energy_demand = 10.0  
+        """Test demand energy with service on"""
+        energy_demand = 10.0
         temp_flow = 45.0
-        temp_return = 40.0  
+        temp_return = 40.0
         # Call the method under test
         result = self.heat_battery_service.demand_energy(energy_demand, temp_return)
         # Check if the heat battery's demand_energy method was called correctly
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
-                        self.service_name,
-                        HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
-                        energy_demand,
-                        temp_return,
-                        55.0, 
-                        True, 
-                        update_heat_source_state=True,
-                        )    
+            self.service_name,
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            energy_demand,
+            temp_return,
+            55.0,
+            True,
+            update_heat_source_state=True,
+        )
 
-    @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=False)
+    @patch.object(HeatBatteryServiceWaterRegular, "is_on", return_value=False)
     def test_demand_energy_service_off(self, mock_is_on):
-        ''' Test demand energy with service off'''
-        energy_demand = 10.0  
+        """Test demand energy with service off"""
+        energy_demand = 10.0
         temp_flow = 50.0
-        temp_return = 40.0  
+        temp_return = 40.0
         # Call the method under test
         result = self.heat_battery_service.demand_energy(energy_demand, temp_return)
         # Check if the heat battery's demand_energy method was called with zero energy demand
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
-                        self.service_name,
-                        HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
-                        0.0,
-                        temp_return,
-                        55,
-                        False,
-                        update_heat_source_state=True,
-                        )
+            self.service_name,
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            0.0,
+            temp_return,
+            55,
+            False,
+            update_heat_source_state=True,
+        )
 
-    @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=True)
+    @patch.object(HeatBatteryServiceWaterRegular, "is_on", return_value=True)
     def test_energy_output_max_service_on(self, mock_is_on):
-        ''' Test maximum energy output function is called with correct arguments'''
+        """Test maximum energy output function is called with correct arguments"""
         temp_flow = 55.0
         temp_return = 40.0
         # Call the method under test
         self.heat_battery_service.energy_output_max(temp_flow, temp_return)
         # Check if the heat battery's __energy_output_max method was called correctly
-        self.mock_heat_battery.\
-                _HeatBattery__energy_output_max.assert_called_once_with(55)
+        self.mock_heat_battery._HeatBattery__energy_output_max.assert_called_once_with(55)
 
-
-    @patch.object(HeatBatteryServiceWaterRegular, 'is_on', return_value=False)
+    @patch.object(HeatBatteryServiceWaterRegular, "is_on", return_value=False)
     def test_energy_output_max_service_off(self, mock_is_on):
-        ''' Test maximum energy output function when service is off'''
+        """Test maximum energy output function when service is off"""
         temp_flow = 50.0
         temp_return = 40.0
         # Call the method under test
@@ -227,26 +230,26 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         # Check the result
         self.assertEqual(result, 0.0)
 
+
 class TestHeatBatteryServiceSpace(unittest.TestCase):
     def setUp(self):
-        self.simtime            = SimulationTime(0, 2, 1)
-        self.sched              = [21.0, 21.0]
-        self.setptctrl          = SetpointTimeControl(self.sched,
-                                              self.simtime,
-                                              start_day = 0,
-                                              time_series_step = 1,
-                                              setpoint_min=None,
-                                              setpoint_max=None,
-                                              default_to_max=None,
-                                              duration_advanced_start=0.0,
-                                              )
-        self.heat_battery       = MagicMock()
-        self.service_name       = 'service_space'
-        self.heat_battery_space = HeatBatteryServiceSpace(self.heat_battery,
-                                                          self.service_name,
-                                                          self.setptctrl
-                                                          )
-
+        self.simtime = SimulationTime(0, 2, 1)
+        self.sched = [21.0, 21.0]
+        self.setptctrl = SetpointTimeControl(
+            self.sched,
+            self.simtime,
+            start_day=0,
+            time_series_step=1,
+            setpoint_min=None,
+            setpoint_max=None,
+            default_to_max=None,
+            duration_advanced_start=0.0,
+        )
+        self.heat_battery = MagicMock()
+        self.service_name = "service_space"
+        self.heat_battery_space = HeatBatteryServiceSpace(
+            self.heat_battery, self.service_name, self.setptctrl
+        )
 
     def test_temp_setpnt(self):
         self.assertAlmostEqual(self.heat_battery_space.temp_setpnt(), 21.0)
@@ -254,17 +257,19 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
     def test_in_required_period(self):
         self.assertTrue(self.heat_battery_space.in_required_period())
 
-    @patch.object(HeatBatteryServiceSpace, 'is_on', return_value=True)
+    @patch.object(HeatBatteryServiceSpace, "is_on", return_value=True)
     def test_demand_energy_service_on(self, mock_is_on):
         """Test demand energy with the service on."""
-        energy_demand = 10.0  
-        temp_return = 40.0 
+        energy_demand = 10.0
+        temp_return = 40.0
         temp_flow = 1.0
-        time_start = 0.0
+        time_start = 0.1
         update_heat_source_state = True
-    
-        result = self.heat_battery_space.demand_energy(energy_demand, temp_flow, temp_return, time_start, update_heat_source_state)
-    
+
+        result = self.heat_battery_space.demand_energy(
+            energy_demand, temp_flow, temp_return, time_start, update_heat_source_state
+        )
+
         self.heat_battery_space._heat_battery._HeatBattery__demand_energy.assert_called_once_with(
             self.heat_battery_space._service_name,  # Correct attribute reference
             HeatingServiceType.SPACE,
@@ -272,27 +277,30 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
             temp_return,
             temp_flow,
             True,
+            time_start,
             update_heat_source_state=update_heat_source_state,  # Explicit keyword argument
         )
 
-    @patch.object(HeatBatteryServiceSpace, 'is_on', return_value=False)
+    @patch.object(HeatBatteryServiceSpace, "is_on", return_value=False)
     def test_demand_energy_service_off(self, mock_is_on):
         """Test demand energy with the service off."""
-        energy_demand = 10.0  
-        temp_return = 40.0 
+        energy_demand = 10.0
+        temp_return = 40.0
         temp_flow = 1.0
-        time_start = 0.0
+        time_start = 0.2
         update_heat_source_state = True
-    
+
         # Mock the _HeatBattery__demand_energy method to return 0.0
         self.heat_battery_space._heat_battery._HeatBattery__demand_energy.return_value = 0.0
-    
+
         # Call the method under test
-        result = self.heat_battery_space.demand_energy(energy_demand, temp_flow, temp_return, time_start, update_heat_source_state)
-    
+        result = self.heat_battery_space.demand_energy(
+            energy_demand, temp_flow, temp_return, time_start, update_heat_source_state
+        )
+
         # Assert that the result is 0.0 since the service is off
         self.assertEqual(result, 0.0)
-    
+
         # Ensure the private method __demand_energy is called with energy_demand set to 0.0
         self.heat_battery_space._heat_battery._HeatBattery__demand_energy.assert_called_once_with(
             self.heat_battery_space._service_name,  # Correct service name
@@ -301,64 +309,68 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
             temp_return,
             temp_flow,
             False,  # service_on should be False
+            time_start,
             update_heat_source_state=update_heat_source_state,
         )
-       
-    @patch.object(HeatBatteryServiceSpace, 'is_on', return_value=True)
+
+    @patch.object(HeatBatteryServiceSpace, "is_on", return_value=True)
     def test_energy_output_max_service_on(self, mock_is_on):
         """Test maximum energy output with the service on."""
         temp_output = 70
         temp_return_feed = 40
         time_start = 0.1
-    
-        result = self.heat_battery_space.energy_output_max(temp_output, temp_return_feed, time_start)
-    
+
+        result = self.heat_battery_space.energy_output_max(
+            temp_output, temp_return_feed, time_start
+        )
+
         self.heat_battery_space._heat_battery._HeatBattery__energy_output_max.assert_called_once_with(
             temp_output, time_start
         )
-    @patch.object(HeatBatteryServiceSpace, 'is_on', return_value=False)
+
+    @patch.object(HeatBatteryServiceSpace, "is_on", return_value=False)
     def test_energy_output_max_service_off(self, mock_is_on):
         """Test maximum energy output with the service off."""
         temp_output = 70
         temp_return_feed = 40
         time_start = 0.1
-    
-        result = self.heat_battery_space.energy_output_max(temp_output, temp_return_feed, time_start)
-    
+
+        result = self.heat_battery_space.energy_output_max(
+            temp_output, temp_return_feed, time_start
+        )
+
         self.assertEqual(result, 0.0)
 
 
 class TestHeatBattery(unittest.TestCase):
     def setUp(self):
-        self.heat_dict  = {
-                            "type": "HeatBattery",
-                            "EnergySupply":    "mains elec",
-                            "electricity_circ_pump": 0.0600,
-                            "electricity_standby" : 0.0244,
-                            "rated_charge_power": 20.0,
-                            "max_rated_losses": 0.1,
-                            "number_of_units": 1,
-                            "simultaneous_charging_and_discharging": False,
-                            "ControlCharge": "hb_charge_control",
-                            "heat_storage_zone_material_kJ_per_K_above_Phase_transition": 47.6875,
-                            "heat_storage_zone_material_kJ_per_K_below_Phase_transition": 38.15,
-                            "heat_storage_zone_material_kJ_per_K_during_Phase_transition": 1539.625,
-                            "phase_transition_temperature_upper": 59,
-                            "phase_transition_temperature_lower": 57,
-                            "max_temperature": 80,
-                            "velocity_in_HEX_tube_at_1_l_per_min_m_per_s": 0.035,
-                            "capillary_diameter_m": 0.0065,
-                            "A": 19.744,
-                            "B": -105.5,
-                            "heat_exchanger_surface_area_m2": 8.83,
-                            "flow_rate_l_per_min": 10 
-                          }
-        self.simtime    = SimulationTime(0, 2, 1)
-        self.sched      = expand_schedule(bool,
-                                          {'main':[{'repeat': 1, 'value': False}]}, 
-                                           "main", False)
+        self.heat_dict = {
+            "type": "HeatBattery",
+            "EnergySupply": "mains elec",
+            "electricity_circ_pump": 0.0600,
+            "electricity_standby": 0.0244,
+            "rated_charge_power": 20.0,
+            "max_rated_losses": 0.1,
+            "number_of_units": 1,
+            "simultaneous_charging_and_discharging": False,
+            "ControlCharge": "hb_charge_control",
+            "heat_storage_zone_material_kJ_per_K_above_Phase_transition": 47.6875,
+            "heat_storage_zone_material_kJ_per_K_below_Phase_transition": 38.15,
+            "heat_storage_zone_material_kJ_per_K_during_Phase_transition": 1539.625,
+            "phase_transition_temperature_upper": 59,
+            "phase_transition_temperature_lower": 57,
+            "max_temperature": 80,
+            "velocity_in_HEX_tube_at_1_l_per_min_m_per_s": 0.035,
+            "capillary_diameter_m": 0.0065,
+            "A": 19.744,
+            "B": -105.5,
+            "heat_exchanger_surface_area_m2": 8.83,
+            "flow_rate_l_per_min": 10,
+        }
+        self.simtime = SimulationTime(0, 2, 1)
+        self.sched = expand_schedule(bool, {"main": [{"repeat": 1, "value": False}]}, "main", False)
 
-        self.energysupply       = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
         self.energysupplyconn = self.energysupply.connection("WaterHeating")
         self.windspeed = [3.7, 3.8]
         self.wind_direction = [200, 220]
@@ -380,7 +392,7 @@ class TestHeatBattery(unittest.TestCase):
             {"number": 1, "start": 180, "end": 135},
             {"number": 2, "start": 135, "end": 90},
         ]
-        
+
         self.extcond = ExternalConditions(
             self.simtime,
             self.airtemp,
@@ -399,25 +411,411 @@ class TestHeatBattery(unittest.TestCase):
             self.daylight_savings,
             self.leap_day_included,
             self.direct_beam_conversion_needed,
-            self.shading_segments
+            self.shading_segments,
         )
         self.external_sensor = {
-                "correlation": [
-                    {"temperature": 0.0, "max_charge": 1.0},
-                    {"temperature": 10.0, "max_charge": 0.9},
-                    {"temperature": 18.0, "max_charge": 0.0}
-                ]
-            }
-        self.ctrl       = ChargeControl( ControlLogicType.MANUAL,
-                                            self.sched,
-                                            self.simtime,
-                                            0,
-                                            1,
-                                            0.2,
-                                            None, None,
-                                            None, None,
-                                            self.extcond, self.external_sensor)
+            "correlation": [
+                {"temperature": 0.0, "max_charge": 1.0},
+                {"temperature": 10.0, "max_charge": 0.9},
+                {"temperature": 18.0, "max_charge": 0.0},
+            ]
+        }
+        self.ctrl = ChargeControl(
+            ControlLogicType.MANUAL,
+            self.sched,
+            self.simtime,
+            0,
+            1,
+            0.2,
+            None,
+            None,
+            None,
+            None,
+            self.extcond,
+            self.external_sensor,
+        )
         self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+        )
+
+    def test_create_service_connection(self):
+        """Test that create_service_connection creates a connection and throws when service name already exists"""
+        service_name = "new_service"
+        self.heatbattery._HeatBattery__create_service_connection(service_name)
+
+        # Check that the service name was added to __energy_supply_connections
+        self.assertIn(service_name, self.heatbattery._HeatBattery__energy_supply_connections)
+
+        # Check ValueError is raised when connection is created with existing service name
+        expected_message = f"Service name already used: {service_name}"
+
+        with pytest.raises(ValueError, match=re.escape(expected_message)):
+            self.heatbattery._HeatBattery__create_service_connection(service_name)
+
+    def test_create_service_hot_water_regular(self):
+        """Test that create_service_hot_water_regular creates a service from the given parameters"""
+        service_name = "new_service"
+        heat_battery_data = MagicMock()
+        cold_feed = MagicMock()
+
+        service = self.heatbattery.create_service_hot_water_regular(
+            heat_battery_data, service_name, cold_feed, self.ctrl, self.ctrl
+        )
+
+        self.assertEqual(service.get_cold_water_source(), cold_feed)
+
+        self.assertIn(service_name, self.heatbattery._HeatBattery__energy_supply_connections)
+
+    def test_create_service_space_heating(self):
+        """Test that create_service_space_heating creates a service from the given parameters"""
+        service_name = "new_service"
+        control = MagicMock()
+
+        control.is_on.return_value = True
+
+        service = self.heatbattery.create_service_space_heating(service_name, control)
+
+        self.assertEqual(service.is_on(), True)
+
+        control.is_on.assert_called()
+
+        self.assertIn(service_name, self.heatbattery._HeatBattery__energy_supply_connections)
+
+    def test_electric_charge(self):
+        """Test to check calculation of power required"""
+        # __charge_control is off
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__electric_charge(), 0.0)
+
+        self.sched = expand_schedule(bool, {"main": [{"repeat": 1, "value": True}]}, "main", False)
+        self.ctrl = ChargeControl(
+            ControlLogicType.MANUAL,
+            self.sched,
+            self.simtime,
+            0,
+            1,
+            [0.2, 0.2],
+            None,
+            None,
+            None,
+            None,
+            self.extcond,
+            self.external_sensor,
+        )
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+        )
+        # __charge_control is on
+        self.assertAlmostEqual(self.heatbattery._HeatBattery__electric_charge(), 20.0)
+
+    def test_first_call(self):
+        self.sched = expand_schedule(
+            bool,
+            {"main": [{"value": True, "repeat": 2}, {"value": True, "repeat": 1}]},
+            "main",
+            True,
+        )
+        self.ctrl = ChargeControl(
+            ControlLogicType.MANUAL,
+            self.sched,
+            self.simtime,
+            0,
+            1,
+            [0.2, 1],
+            None,
+            None,
+            None,
+            None,
+            self.extcond,
+            self.external_sensor,
+        )
+
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+        )
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                # Call the method under test
+                self.heatbattery._HeatBattery__first_call()
+                # Assertions to check if the internal state was updated correctly
+                self.assertFalse(self.heatbattery._HeatBattery__flag_first_call)
+            self.heatbattery.timestep_end()
+
+    def test_demand_energy(self):
+        self.sched = expand_schedule(
+            bool,
+            {"main": [{"value": True, "repeat": 1}, {"value": True, "repeat": 2}]},
+            "main",
+            True,
+        )
+        self.ctrl = ChargeControl(
+            ControlLogicType.MANUAL,
+            self.sched,
+            self.simtime,
+            0,
+            1,
+            [0.2, 0.3],
+            None,
+            None,
+            None,
+            None,
+            self.extcond,
+            self.external_sensor,
+        )
+
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+        )
+
+        # Define expected zone_temp_C_dist values for each timestep
+        expected_zone_temp_C_dist = [
+            [
+                79.71165314809511,
+                79.85379912318692,
+                79.92587158056449,
+                79.96241457173316,
+                79.98094301175232,
+                79.99033751063061,
+                79.99510081553287,
+                79.99751596017077,
+            ],  # First timestep
+            [
+                78.48854379731785,
+                78.76743300209962,
+                78.90934369283018,
+                78.9815529739174,
+                79.01829519996613,
+                79.03699050188325,
+                79.04650298972031,
+                79.05134304583224,
+            ],  # Second timestep
+        ]
+
+        self.heatbattery._HeatBattery__create_service_connection("new_service")
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.heatbattery._HeatBattery__demand_energy(
+                        "new_service",
+                        HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                        5.0,
+                        40.0,
+                        52.5,
+                        55,
+                        True,
+                    ),
+                    [0.007714304589733515, 0.007530418147738887][t_idx],
+                )
+                self.assertTrue(
+                    contains_value(
+                        self.heatbattery._HeatBattery__service_results,
+                        "service_name",
+                        "new_service",
+                    )
+                )
+                self.assertAlmostEqual(
+                    self.heatbattery._HeatBattery__charge_level, [0.0, 0.0][t_idx]
+                )
+                self.assertAlmostEqual(
+                    self.heatbattery._HeatBattery__total_time_running_current_timestep,
+                    [0.0002777777777777778, 0.0002777777777777778][t_idx],
+                )
+                # Assert zone temperatures
+                self.assertListEqual(
+                    self.heatbattery._HeatBattery__zone_temp_C_dist_initial,
+                    expected_zone_temp_C_dist[t_idx],
+                )
+
+            self.heatbattery.timestep_end()
+
+    def test_demand_energy_simultaneous_charging_and_discharging(self):
+        """Test that demand_energy passes the power to process_heat_battery_zones when simultaneous_charging_and_discharging is True"""
+        self.sched = expand_schedule(
+            bool,
+            {"main": [{"value": True, "repeat": 1}, {"value": True, "repeat": 2}]},
+            "main",
+            True,
+        )
+        self.ctrl = ChargeControl(
+            ControlLogicType.MANUAL,
+            self.sched,
+            self.simtime,
+            0,
+            1,
+            [0.2, 0.3],
+            None,
+            None,
+            None,
+            None,
+            self.extcond,
+            self.external_sensor,
+        )
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+        )
+        self.heatbattery._HeatBattery__create_service_connection("new_service")
+
+        # Test without simultaneous charging
+        with patch.object(
+            self.heatbattery,
+            "_HeatBattery__process_heat_battery_zones",
+            wraps=self.heatbattery._HeatBattery__process_heat_battery_zones,
+        ) as mock_process:
+            self.heatbattery._HeatBattery__demand_energy(
+                "new_service",
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                0.08,
+                40,
+                79,
+                55,
+                0,
+                True,
+            )
+            self.assertAlmostEqual(mock_process.call_args[1]["pwr_in"], 0)
+
+        self.heat_dict["simultaneous_charging_and_discharging"] = True
+        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+        )
+        self.heatbattery._HeatBattery__create_service_connection("new_service")
+
+        # Test with simultaneous charging
+        with patch.object(
+            self.heatbattery,
+            "_HeatBattery__process_heat_battery_zones",
+            wraps=self.heatbattery._HeatBattery__process_heat_battery_zones,
+        ) as mock_process:
+            self.heatbattery._HeatBattery__demand_energy(
+                "new_service",
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                0.08,
+                40,
+                79,
+                55,
+                0,
+                True,
+            )
+            self.assertAlmostEqual(mock_process.call_args[1]["pwr_in"], 20)
+
+    def test_demand_energy_simultaneous_no_temp_output(self):
+        """Test that demand_energy returns the correct values with no temp_output"""
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+        )
+        self.heatbattery._HeatBattery__create_service_connection("new_service")
+
+        self.assertAlmostEqual(
+            self.heatbattery._HeatBattery__demand_energy(
+                "new_service",
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                0.08,
+                40,
+                None,
+                55,
+                0,
+                True,
+            ),
+            0.08021138263537801,
+        )
+
+        self.assertAlmostEqual(
+            self.heatbattery._HeatBattery__demand_energy(
+                "new_service",
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                0.06,
+                40,
+                None,
+                55,
+                0,
+                True,
+            ),
+            0,
+        )
+
+    def test_demand_energy_other(self):
+        """Test that remaining branches of demand_energy_other return the correct values"""
+
+        def createHeatBattery():
+            self.sched = expand_schedule(
+                bool,
+                {"main": [{"value": True, "repeat": 1}, {"value": True, "repeat": 2}]},
+                "main",
+                True,
+            )
+            self.ctrl = ChargeControl(
+                ControlLogicType.MANUAL,
+                self.sched,
+                self.simtime,
+                0,
+                1,
+                [0.2, 0.3],
+                None,
+                None,
+                None,
+                None,
+                self.extcond,
+                self.external_sensor,
+            )
+            self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+            self.heatbattery = HeatBattery(
                 self.heat_dict,
                 self.ctrl,
                 self.energysupply,
@@ -426,446 +824,352 @@ class TestHeatBattery(unittest.TestCase):
                 self.extcond,
                 n_zones=8,
                 hb_time_step=20,
-                minimum_time_required_to_run=120
-                )
+                minimum_time_required_to_run=120,
+            )
+            self.heatbattery._HeatBattery__create_service_connection("new_service")
 
-    def test_create_service_connection(self):
-        """ Test that create_service_connection creates a connection and throws when service name already exists """
-        service_name = 'new_service'
-        self.heatbattery._HeatBattery__create_service_connection(service_name)
-        
-        # Check that the service name was added to __energy_supply_connections
-        self.assertIn(service_name,
-                      self.heatbattery._HeatBattery__energy_supply_connections)
-
-        # Check ValueError is raised when connection is created with existing service name
-        expected_message = f"Service name already used: {service_name}"
-        
-        with pytest.raises(ValueError, match=re.escape(expected_message)):
-            self.heatbattery._HeatBattery__create_service_connection(service_name)
-            
-    def test_create_service_hot_water_regular(self):
-        """ Test that create_service_hot_water_regular creates a service from the given parameters """
-        service_name = 'new_service'
-        heat_battery_data = MagicMock()
-        cold_feed = MagicMock()
-        
-        service = self.heatbattery.create_service_hot_water_regular(heat_battery_data, service_name, cold_feed, self.ctrl, self.ctrl)
-        
-        self.assertEqual(service.get_cold_water_source(), cold_feed)
-        
-        self.assertIn(service_name, self.heatbattery._HeatBattery__energy_supply_connections)
-    
-    def test_create_service_space_heating(self):
-        """ Test that create_service_space_heating creates a service from the given parameters """
-        service_name = 'new_service'
-        control = MagicMock()
-        
-        control.is_on.return_value = True
-        
-        service = self.heatbattery.create_service_space_heating(service_name, control)
-        
-        self.assertEqual(service.is_on(), True)
-        
-        control.is_on.assert_called()
-        
-        self.assertIn(service_name, self.heatbattery._HeatBattery__energy_supply_connections)
-
-    def test_electric_charge(self):
-        ''' Test to check calculation of power required '''
-        # __charge_control is off
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__electric_charge(), 0.0)
-
-        self.sched  = expand_schedule(bool, {'main':[{'repeat': 1, 'value': True}]}, 
-                                      "main", False)
-        self.ctrl   = ChargeControl(
-                                        ControlLogicType.MANUAL,
-                                        self.sched,
-                                        self.simtime,
-                                        0,
-                                        1,
-                                        [0.2, 0.2],
-                                        None, None,
-                                        None, None,
-                                        self.extcond, self.external_sensor)
-        self.heatbattery = HeatBattery(
-                            self.heat_dict,
-                            self.ctrl,
-                            self.energysupply,
-                            self.energysupplyconn,
-                            self.simtime,
-                            self.extcond,
-                            n_zones=8,
-                            hb_time_step=20,
-                            minimum_time_required_to_run=120
-                            ) 
-        # __charge_control is on
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__electric_charge(),20.0)
-
-    def test_first_call(self):
-        self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat":2},
-                                                     {"value": True, "repeat": 1}]},
-                                            "main", True)
-        self.ctrl   = ChargeControl( ControlLogicType.MANUAL,
-                                        self.sched,
-                                        self.simtime,
-                                        0,
-                                        1,
-                                        [0.2 ,1],
-                                        None, None,
-                                        None, None,
-                                        self.extcond, self.external_sensor)
-
-        self.heatbattery = HeatBattery(
-                            self.heat_dict,
-                            self.ctrl,
-                            self.energysupply,
-                            self.energysupplyconn,
-                            self.simtime,
-                            self.extcond,
-                            n_zones=8,
-                            hb_time_step=20,
-                            minimum_time_required_to_run=120
-                            ) 
-        
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):        
-                # Call the method under test
-                self.heatbattery._HeatBattery__first_call()
-                # Assertions to check if the internal state was updated correctly
-                self.assertFalse(self.heatbattery._HeatBattery__flag_first_call)
-            self.heatbattery.timestep_end()
-
-    def test_demand_energy(self):
-        self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
-                                                      {"value": True, "repeat": 2}]},
-                                             "main", True)
-        self.ctrl   = ChargeControl(ControlLogicType.MANUAL,
-                                       self.sched,
-                                       self.simtime,
-                                       0,
-                                       1,
-                                       [0.2, 0.3],
-                                       None, None,
-                                       None, None,
-                                       self.extcond, self.external_sensor)
-
-        self.heatbattery = HeatBattery(
-                            self.heat_dict,
-                            self.ctrl,
-                            self.energysupply,
-                            self.energysupplyconn,
-                            self.simtime,
-                            self.extcond,
-                            n_zones=8,
-                            hb_time_step=20,
-                            minimum_time_required_to_run=120
-                            ) 
-
-        # Define expected zone_temp_C_dist values for each timestep
-        expected_zone_temp_C_dist = [
-            [79.71165314809511, 79.85379912318692, 79.92587158056449, 79.96241457173316, 
-             79.98094301175232, 79.99033751063061, 79.99510081553287, 79.99751596017077],  # First timestep
-            [78.48854379731785, 78.76743300209962, 78.90934369283018, 78.9815529739174, 
-             79.01829519996613, 79.03699050188325, 79.04650298972031, 79.05134304583224]  # Second timestep
-        ]
-                
-        self.heatbattery._HeatBattery__create_service_connection('new_service')
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):        
-                self.assertAlmostEqual(self.heatbattery._HeatBattery__demand_energy(
-                                       'new_service', 
-                                       HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
-                                       5.0,
-                                       40.0,
-                                       52.5,
-                                       55,
-                                       True,),
-                                       [0.007714304589733515, 0.007530418147738887][t_idx])
-                self.assertTrue(contains_value(self.heatbattery._HeatBattery__service_results, 
-                                       'service_name',
-                                       'new_service'))
-                self.assertAlmostEqual(self.heatbattery._HeatBattery__charge_level, 
-                                       [0.0, 0.0][t_idx])
-                self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep, 
-                                       [0.0002777777777777778,0.0002777777777777778][t_idx])
-                # Assert zone temperatures
-                self.assertListEqual(self.heatbattery._HeatBattery__zone_temp_C_dist_initial,
-                                     expected_zone_temp_C_dist[t_idx])
-    
-            self.heatbattery.timestep_end()
-    
-    def test_demand_energy_simultaneous_charging_and_discharging(self):
-        """ Test that demand_energy passes the power to process_heat_battery_zones when simultaneous_charging_and_discharging is True """
-        self.sched = expand_schedule(bool, {"main": [{"value": True, "repeat": 1}, {"value": True, "repeat": 2}]}, "main", True)
-        self.ctrl = ChargeControl(ControlLogicType.MANUAL, self.sched, self.simtime, 0, 1, [0.2, 0.3], None, None, None, None, self.extcond, self.external_sensor)
-        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
-        self.heatbattery = HeatBattery(self.heat_dict, self.ctrl, self.energysupply, self.energysupplyconn, self.simtime, self.extcond, n_zones=8, hb_time_step=20, minimum_time_required_to_run=120)
-        self.heatbattery._HeatBattery__create_service_connection('new_service')
-        
-        # Test without simultaneous charging
-        with patch.object(self.heatbattery, '_HeatBattery__process_heat_battery_zones', wraps=self.heatbattery._HeatBattery__process_heat_battery_zones) as mock_process:
-            self.heatbattery._HeatBattery__demand_energy('new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 79, 55, 0, True)
-            self.assertAlmostEqual(mock_process.call_args[1]['pwr_in'], 0)
-        
-        self.heat_dict['simultaneous_charging_and_discharging'] = True
-        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
-        self.heatbattery = HeatBattery(self.heat_dict, self.ctrl, self.energysupply, self.energysupplyconn, self.simtime, self.extcond, n_zones=8, hb_time_step=20, minimum_time_required_to_run=120)
-        self.heatbattery._HeatBattery__create_service_connection('new_service')
-        
-        # Test with simultaneous charging
-        with patch.object(self.heatbattery, '_HeatBattery__process_heat_battery_zones', wraps=self.heatbattery._HeatBattery__process_heat_battery_zones) as mock_process:
-            self.heatbattery._HeatBattery__demand_energy('new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 79, 55, 0, True)
-            self.assertAlmostEqual(mock_process.call_args[1]['pwr_in'], 20)
-    
-    def test_demand_energy_simultaneous_no_temp_output(self):
-        """ Test that demand_energy returns the correct values with no temp_output """
-        self.heatbattery = HeatBattery(self.heat_dict, self.ctrl, self.energysupply, self.energysupplyconn, self.simtime, self.extcond, n_zones=8, hb_time_step=20, minimum_time_required_to_run=120)
-        self.heatbattery._HeatBattery__create_service_connection('new_service')
-        
-        self.assertAlmostEqual(
-            self.heatbattery._HeatBattery__demand_energy('new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, None, 55, 0, True),
-            0.08021138263537801)
-        
-        self.assertAlmostEqual(
-            self.heatbattery._HeatBattery__demand_energy('new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.06, 40, None, 55, 0, True),
-            0)
-    
-    def test_demand_energy_other(self):
-        """ Test that remaining branches of demand_energy_other return the correct values """
-        
-        def createHeatBattery():
-            self.sched = expand_schedule(bool, {"main": [{"value": True, "repeat": 1}, {"value": True, "repeat": 2}]}, "main", True)
-            self.ctrl = ChargeControl(ControlLogicType.MANUAL, self.sched, self.simtime, 0, 1, [0.2, 0.3], None, None, None, None, self.extcond, self.external_sensor)
-            self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
-            self.heatbattery = HeatBattery(self.heat_dict, self.ctrl, self.energysupply, self.energysupplyconn, self.simtime, self.extcond, n_zones=8, hb_time_step=20, minimum_time_required_to_run=120)
-            self.heatbattery._HeatBattery__create_service_connection('new_service')
-        
         createHeatBattery()
-        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 40, 55, 0, True), 0.08021138263537801)
+        self.assertEqual(
+            self.heatbattery._HeatBattery__demand_energy(
+                "new_service",
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                0.08,
+                40,
+                40,
+                55,
+                0,
+                True,
+            ),
+            0.08021138263537801,
+        )
 
         createHeatBattery()
         self.heatbattery._HeatBattery__hb_time_step = 119
-        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 40, 55, 0, True), 0.08021138263537801)
-        
+        self.assertEqual(
+            self.heatbattery._HeatBattery__demand_energy(
+                "new_service",
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                0.08,
+                40,
+                40,
+                55,
+                0,
+                True,
+            ),
+            0.08021138263537801,
+        )
+
         createHeatBattery()
         self.heatbattery._HeatBattery__hb_time_step = 20
-        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 80, 55, 0, True), 0)
-        
+        self.assertEqual(
+            self.heatbattery._HeatBattery__demand_energy(
+                "new_service",
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                0.08,
+                40,
+                80,
+                55,
+                0,
+                True,
+            ),
+            0,
+        )
+
         createHeatBattery()
-        self.assertEqual(self.heatbattery._HeatBattery__demand_energy('new_service', HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, 0.08, 40, 79, 55, 0, True), 0.08021138263537801)
-        
-    def test_calc_auxiliary_energy(self):  
+        self.assertEqual(
+            self.heatbattery._HeatBattery__demand_energy(
+                "new_service",
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                0.08,
+                40,
+                79,
+                55,
+                0,
+                True,
+            ),
+            0.08021138263537801,
+        )
+
+    def test_calc_auxiliary_energy(self):
         """Check heat battery auxilary energy consumption"""
-        
-        self.heatbattery._HeatBattery__energy_supply_conn = MagicMock()        
+
+        self.heatbattery._HeatBattery__energy_supply_conn = MagicMock()
         self.heatbattery._HeatBattery__calc_auxiliary_energy(1.0, 0.5)
 
         time_remaining_current_timestep = 0.5
         expected_energy_aux = (
             self.heatbattery._HeatBattery__total_time_running_current_timestep
             * self.heatbattery._HeatBattery__power_circ_pump
-        ) + (
-            self.heatbattery._HeatBattery__power_standby
-            * time_remaining_current_timestep
+        ) + (self.heatbattery._HeatBattery__power_standby * time_remaining_current_timestep)
+
+        self.heatbattery._HeatBattery__energy_supply_conn.demand_energy.assert_called_once_with(
+            expected_energy_aux
         )
-        
-        self.heatbattery._HeatBattery__energy_supply_conn.\
-                                        demand_energy.assert_called_once_with(expected_energy_aux)
 
     def test_timestep_end(self):
-        self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
-                                                      {"value": True, "repeat": 2}]},
-                                             "main", True)
-        self.ctrl   = ChargeControl( ControlLogicType.MANUAL,
-                                        self.sched,
-                                        self.simtime,
-                                        0,
-                                        1,
-                                        [1.0, 1.5],
-                                        None, None,
-                                        None, None,
-                                        self.extcond, self.external_sensor)
-    
+        self.sched = expand_schedule(
+            bool,
+            {"main": [{"value": True, "repeat": 1}, {"value": True, "repeat": 2}]},
+            "main",
+            True,
+        )
+        self.ctrl = ChargeControl(
+            ControlLogicType.MANUAL,
+            self.sched,
+            self.simtime,
+            0,
+            1,
+            [1.0, 1.5],
+            None,
+            None,
+            None,
+            None,
+            self.extcond,
+            self.external_sensor,
+        )
+
         self.heatbattery = HeatBattery(
-                            self.heat_dict,
-                            self.ctrl,
-                            self.energysupply,
-                            self.energysupplyconn,
-                            self.simtime,
-                            self.extcond,
-                            n_zones=8,
-                            hb_time_step=20,
-                            minimum_time_required_to_run=120
-                            )
-        
-        self.heatbattery._HeatBattery__create_service_connection('new_timestep_end_service')
-        
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+        )
+
+        self.heatbattery._HeatBattery__create_service_connection("new_timestep_end_service")
+
         # Change the state of HeatBattery object parameters
-        self.heatbattery._HeatBattery__demand_energy('new_timestep_end_service', 
-                                       HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
-                                       5.0,
-                                       40.0,
-                                       55.0,
-                                       True)
-        
-        # Assertions to check the internal state 
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep,
-                               0.25690463025906096)
-        self.assertTrue(contains_value(self.heatbattery._HeatBattery__service_results, 
-                                       'service_name',
-                                       'new_timestep_end_service'))
-        
+        self.heatbattery._HeatBattery__demand_energy(
+            "new_timestep_end_service",
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            5.0,
+            40.0,
+            55.0,
+            True,
+        )
+
+        # Assertions to check the internal state
+        self.assertAlmostEqual(
+            self.heatbattery._HeatBattery__total_time_running_current_timestep, 0.25690463025906096
+        )
+        self.assertTrue(
+            contains_value(
+                self.heatbattery._HeatBattery__service_results,
+                "service_name",
+                "new_timestep_end_service",
+            )
+        )
+
         # Call the method under test
         self.heatbattery.timestep_end()
-    
+
         # Assertions to check if the internal state was updated correctly
         self.assertFalse(not self.heatbattery._HeatBattery__flag_first_call)
-        
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__total_time_running_current_timestep,
-                                0.0)
+
+        self.assertAlmostEqual(
+            self.heatbattery._HeatBattery__total_time_running_current_timestep, 0.0
+        )
         self.assertEqual(self.heatbattery._HeatBattery__service_results, [])
 
     def test_energy_output_max(self):
+        self.sched = expand_schedule(
+            bool,
+            {"main": [{"value": True, "repeat": 1}, {"value": True, "repeat": 1}]},
+            "main",
+            True,
+        )
+        self.ctrl = ChargeControl(
+            ControlLogicType.MANUAL,
+            self.sched,
+            self.simtime,
+            0,
+            1,
+            [1.5, 1.6],
+            None,
+            None,
+            None,
+            None,
+            self.extcond,
+            self.external_sensor,
+        )
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+        )
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.heatbattery._HeatBattery__energy_output_max(0.0),
+                    [108864.87597021714, 124118.95144251334][t_idx],
+                )
 
-        self.sched  = expand_schedule(bool, {"main": [{"value": True, "repeat": 1},
-                                                      {"value": True, "repeat": 1}]},
-                                             "main", True)
-        self.ctrl   = ChargeControl( ControlLogicType.MANUAL,
-                                        self.sched,
-                                        self.simtime,
-                                        0,
-                                        1,
-                                        [1.5, 1.6],
-                                        None, None,
-                                        None, None,
-                                        self.extcond, self.external_sensor)
-        self.heatbattery = HeatBattery(
-                            self.heat_dict,
-                            self.ctrl,
-                            self.energysupply,
-                            self.energysupplyconn,
-                            self.simtime,
-                            self.extcond,
-                            n_zones=8,
-                            hb_time_step=20,
-                            minimum_time_required_to_run=120
-                            )
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):        
-                self.assertAlmostEqual(self.heatbattery._HeatBattery__energy_output_max(0.0),
-                                       [108864.87597021714,  124118.95144251334][t_idx])
-            
             self.heatbattery.timestep_end()
-        
+
         self.simtime.reset()
-        
+
         self.heatbattery = HeatBattery(
-                            self.heat_dict,
-                            self.ctrl,
-                            self.energysupply,
-                            self.energysupplyconn,
-                            self.simtime,
-                            self.extcond,
-                            n_zones=8,
-                            hb_time_step=20,
-                            minimum_time_required_to_run=120
-                            )
-        
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+        )
+
         for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):        
-                self.assertAlmostEqual(self.heatbattery._HeatBattery__energy_output_max(90),
-                                       [0, 72281.56558957469][t_idx])
-            
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.heatbattery._HeatBattery__energy_output_max(90),
+                    [0, 72281.56558957469][t_idx],
+                )
+
             self.heatbattery.timestep_end()
-    
+
     def test_get_zone_properties_losses(self):
-        """ Test that get_zone_properties returns the correct energy_transf with losses model """
-        energy_transf, zone_index, zone_temp_C_start, outlet_temp_C = self.heatbattery._HeatBattery__get_zone_properties(
-            0, HeatBatteryOperationMode.LOSSES, [42, 57, 58, 58, 59, 59, 60, 61], 40, 40, 5, 414, 0.16, 20)
-        
+        """Test that get_zone_properties returns the correct energy_transf with losses model"""
+        energy_transf, zone_index, zone_temp_C_start, outlet_temp_C = (
+            self.heatbattery._HeatBattery__get_zone_properties(
+                0,
+                HeatBatteryOperationMode.LOSSES,
+                [42, 57, 58, 58, 59, 59, 60, 61],
+                40,
+                40,
+                5,
+                414,
+                0.16,
+                20,
+            )
+        )
+
         self.assertAlmostEqual(energy_transf, 0.625)
-            
+
     def test_get_zone_properties_no_energy_transf(self):
-        """ Test that get_zone_properties returns energy_transf as 0 with losses model and higher zone_temp_C_start than inlet_temp_C """
-        energy_transf, zone_index, zone_temp_C_start, outlet_temp_C = self.heatbattery._HeatBattery__get_zone_properties(
-            0, HeatBatteryOperationMode.LOSSES, [42, 57, 58, 58, 59, 59, 60, 61], 45, 45, 5, 414, 0.16, 20)
-        
+        """Test that get_zone_properties returns energy_transf as 0 with losses model and higher zone_temp_C_start than inlet_temp_C"""
+        energy_transf, zone_index, zone_temp_C_start, outlet_temp_C = (
+            self.heatbattery._HeatBattery__get_zone_properties(
+                0,
+                HeatBatteryOperationMode.LOSSES,
+                [42, 57, 58, 58, 59, 59, 60, 61],
+                45,
+                45,
+                5,
+                414,
+                0.16,
+                20,
+            )
+        )
+
         self.assertEqual(energy_transf, 0)
-        
+
     def test_get_zone_properties_invalid_mode(self):
-        """ Test that get_zone_properties throws if the mode is invalid """
+        """Test that get_zone_properties throws if the mode is invalid"""
         invalid_mode = "invalid_mode"
         expected_message = f"Invalid heat battery operation mode: {invalid_mode}."
         with pytest.raises(ValueError, match=re.escape(expected_message)):
-            self.heatbattery._HeatBattery__get_zone_properties(0, invalid_mode, [42, 57, 58, 58, 59, 59, 60, 61], 40, 40, 0, 414, 0.16, 20)
+            self.heatbattery._HeatBattery__get_zone_properties(
+                0, invalid_mode, [42, 57, 58, 58, 59, 59, 60, 61], 40, 40, 0, 414, 0.16, 20
+            )
 
     def test_calculate_zone_energy_required(self):
-        """ Test that calculate_zone_energy_required returns the correct values around the phase transition temperatures """
+        """Test that calculate_zone_energy_required returns the correct values around the phase transition temperatures"""
         required = self.heatbattery._HeatBattery__calculate_zone_energy_required(50, 80)
         self.assertAlmostEqual(required, -4347.7375)
-        
+
         required = self.heatbattery._HeatBattery__calculate_zone_energy_required(58, 80)
         self.assertAlmostEqual(required, -2541.0625)
-        
+
         required = self.heatbattery._HeatBattery__calculate_zone_energy_required(60, 80)
         self.assertAlmostEqual(required, -953.75)
-        
+
         required = self.heatbattery._HeatBattery__calculate_zone_energy_required(58, 58.5)
         self.assertAlmostEqual(required, -769.8125)
-        
+
         required = self.heatbattery._HeatBattery__calculate_zone_energy_required(55, 58.5)
         self.assertAlmostEqual(required, -2385.7375)
-        
+
         required = self.heatbattery._HeatBattery__calculate_zone_energy_required(60, 58.5)
         self.assertAlmostEqual(required, 71.53125)
-        
+
         required = self.heatbattery._HeatBattery__calculate_zone_energy_required(50, 55)
         self.assertAlmostEqual(required, -190.75)
-        
+
         required = self.heatbattery._HeatBattery__calculate_zone_energy_required(58, 55)
         self.assertAlmostEqual(required, 4618.875)
-        
+
         required = self.heatbattery._HeatBattery__calculate_zone_energy_required(60, 55)
         self.assertAlmostEqual(required, 238.4375)
 
     def test_process_zone_simultaneous_charging(self):
-        """ Test that process_zone_simultaneous_charging returns correct values for Q_max_kJ, energy_transf, energy_charged """
-        Q_max_kJ, energy_charged, energy_transf = self.heatbattery._HeatBattery__process_zone_simultaneous_charging(58, 120, -2000, 1900, 0)
+        """Test that process_zone_simultaneous_charging returns correct values for Q_max_kJ, energy_transf, energy_charged"""
+        Q_max_kJ, energy_charged, energy_transf = (
+            self.heatbattery._HeatBattery__process_zone_simultaneous_charging(
+                58, 120, -2000, 1900, 0
+            )
+        )
         self.assertAlmostEqual(Q_max_kJ, 0)
         self.assertAlmostEqual(energy_charged, 0.5555555555555556)
         self.assertAlmostEqual(energy_transf, -100)
-        
-        Q_max_kJ, energy_charged, energy_transf = self.heatbattery._HeatBattery__process_zone_simultaneous_charging(58, 120, -2000, -1900, 0)
+
+        Q_max_kJ, energy_charged, energy_transf = (
+            self.heatbattery._HeatBattery__process_zone_simultaneous_charging(
+                58, 120, -2000, -1900, 0
+            )
+        )
         self.assertAlmostEqual(Q_max_kJ, 0)
         self.assertAlmostEqual(energy_charged, 0.5555555555555556)
         self.assertAlmostEqual(energy_transf, -3900)
-        
-        Q_max_kJ, energy_charged, energy_transf = self.heatbattery._HeatBattery__process_zone_simultaneous_charging(58, 120, -3000, -1900, 0)
+
+        Q_max_kJ, energy_charged, energy_transf = (
+            self.heatbattery._HeatBattery__process_zone_simultaneous_charging(
+                58, 120, -3000, -1900, 0
+            )
+        )
         self.assertAlmostEqual(Q_max_kJ, -451.4375)
         self.assertAlmostEqual(energy_charged, 0.7079340277777778)
         self.assertAlmostEqual(energy_transf, -4448.5625)
-        
+
     def test_process_zone_simultaneous_charging_warning1(self):
-        """ Test that process_zone_simultaneous_charging flags a warning if inlet temperature would take zone over target temperature """
-        Q_max_kJ, energy_charged, energy_transf = self.heatbattery._HeatBattery__process_zone_simultaneous_charging(58, 120, -3000, -5000, 0)
+        """Test that process_zone_simultaneous_charging flags a warning if inlet temperature would take zone over target temperature"""
+        Q_max_kJ, energy_charged, energy_transf = (
+            self.heatbattery._HeatBattery__process_zone_simultaneous_charging(
+                58, 120, -3000, -5000, 0
+            )
+        )
         self.assertAlmostEqual(Q_max_kJ, -3000)
         self.assertAlmostEqual(energy_charged, 0)
         self.assertAlmostEqual(energy_transf, -5000)
-        
+
         self.assertFalse(self.heatbattery._HeatBattery__flag_1_warning[0])
-        
+
     def test_process_zone_simultaneous_charging_warning2(self):
-        """ Test that process_zone_simultaneous_charging flags a warning if inlet temperature pushing over battery max temp """
-        Q_max_kJ, energy_charged, energy_transf = self.heatbattery._HeatBattery__process_zone_simultaneous_charging(58, 20, -3000, -1900, -10)
+        """Test that process_zone_simultaneous_charging flags a warning if inlet temperature pushing over battery max temp"""
+        Q_max_kJ, energy_charged, energy_transf = (
+            self.heatbattery._HeatBattery__process_zone_simultaneous_charging(
+                58, 20, -3000, -1900, -10
+            )
+        )
         self.assertAlmostEqual(Q_max_kJ, -3000)
         self.assertAlmostEqual(energy_charged, -10)
         self.assertAlmostEqual(energy_transf, -1900)
-        
+
         self.assertFalse(self.heatbattery._HeatBattery__flag_1_warning[1])
-        
+
     def test_calculate_new_zone_temperature(self):
-        """ Test the calculate_new_zone_temperature returns the correct values for each condition """
+        """Test the calculate_new_zone_temperature returns the correct values for each condition"""
         expected_results = [
             {"zone_temp_C_start": 55, "energy_transf": 3000, "result": -23.63695937090432},
             {"zone_temp_C_start": 58, "energy_transf": 3000, "result": 18.720183486238533},
@@ -879,38 +1183,57 @@ class TestHeatBattery(unittest.TestCase):
             {"zone_temp_C_start": 50, "energy_transf": -100, "result": 52.62123197903014},
             {"zone_temp_C_start": 58, "energy_transf": -2000, "result": 68.65399737876803},
             {"zone_temp_C_start": 58, "energy_transf": -1000, "result": 58.64950880896322},
-            {"zone_temp_C_start": 60, "energy_transf": -1000, "result": 80.96985583224115}
+            {"zone_temp_C_start": 60, "energy_transf": -1000, "result": 80.96985583224115},
         ]
-        
+
         for expected in expected_results:
-            result = self.heatbattery._HeatBattery__calculate_new_zone_temperature(expected['zone_temp_C_start'], expected['energy_transf'])
-            with self.subTest(zone_temp_C_start=expected['zone_temp_C_start'], energy_transf=expected['energy_transf']):
-                self.assertAlmostEqual(result, expected['result'])
-    
+            result = self.heatbattery._HeatBattery__calculate_new_zone_temperature(
+                expected["zone_temp_C_start"], expected["energy_transf"]
+            )
+            with self.subTest(
+                zone_temp_C_start=expected["zone_temp_C_start"],
+                energy_transf=expected["energy_transf"],
+            ):
+                self.assertAlmostEqual(result, expected["result"])
+
     def test_charge_battery_hydraulic(self):
-        """ Test that charge_battery_hydraulic returns the correct values """
+        """Test that charge_battery_hydraulic returns the correct values"""
         self.assertAlmostEqual(self.heatbattery._HeatBattery__charge_battery_hydraulic(70), 0)
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__charge_battery_hydraulic(80), -138.85748246864733)
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__charge_battery_hydraulic(90), -3814.99999900312)
-        
+        self.assertAlmostEqual(
+            self.heatbattery._HeatBattery__charge_battery_hydraulic(80), -138.85748246864733
+        )
+        self.assertAlmostEqual(
+            self.heatbattery._HeatBattery__charge_battery_hydraulic(90), -3814.99999900312
+        )
+
     def test_get_temp_hot_water(self):
-        """ Test that get_temp_hot_water returns the correct values """
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__get_temp_hot_water(50, 20), 79.868961365603)
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__get_temp_hot_water(50, 10), 79.868961365603)
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__get_temp_hot_water(40, 10), 79.825281820804)
-        self.assertAlmostEqual(self.heatbattery._HeatBattery__get_temp_hot_water(60, 100), 75.71329168924312)
-    
-    @patch.object(HeatBattery, '_HeatBattery__process_heat_battery_zones', return_value=(60,10,[-100],10))    
+        """Test that get_temp_hot_water returns the correct values"""
+        self.assertAlmostEqual(
+            self.heatbattery._HeatBattery__get_temp_hot_water(50, 20), 79.868961365603
+        )
+        self.assertAlmostEqual(
+            self.heatbattery._HeatBattery__get_temp_hot_water(50, 10), 79.868961365603
+        )
+        self.assertAlmostEqual(
+            self.heatbattery._HeatBattery__get_temp_hot_water(40, 10), 79.825281820804
+        )
+        self.assertAlmostEqual(
+            self.heatbattery._HeatBattery__get_temp_hot_water(60, 100), 75.71329168924312
+        )
+
+    @patch.object(
+        HeatBattery, "_HeatBattery__process_heat_battery_zones", return_value=(60, 10, [-100], 10)
+    )
     def test_energy_output_max_negative(self, mock_is_on):
-        """ Test that energy_output_max returns 0 if energy_delivered_HB is negative """
+        """Test that energy_output_max returns 0 if energy_delivered_HB is negative"""
         self.assertEqual(self.heatbattery._HeatBattery__energy_output_max(50), 0)
-        
+
     def test_output_detailed_results_water_regular(self):
-        """ Test that output_detailed_results returns the correct value with a water regular service type """
+        """Test that output_detailed_results returns the correct value with a water regular service type"""
         self.simtime = SimulationTime(0, 2, 1)
-        
+
         self.ctrl_true = SetpointTimeControl([21, 20], self.simtime, 0, 2)
-        
+
         self.heatbattery = HeatBattery(
             self.heat_dict,
             self.ctrl,
@@ -921,127 +1244,147 @@ class TestHeatBattery(unittest.TestCase):
             n_zones=8,
             hb_time_step=20,
             minimum_time_required_to_run=120,
-            output_detailed_results=True
-            )
-        
+            output_detailed_results=True,
+        )
+
         service_name = "new_service"
-        
+
         expected_results_per_timestep = {
-            'auxiliary': {
-                ('energy_aux', 'kWh'): [0.04576988888888889, 0.02440988888888889],
-                ('battery_losses', 'kWh'): [0.1, 0.1],
-                ('Temps_after_losses0', 'degC'): [38.820445855997, 37.65152023806077],
-                ('Temps_after_losses1', 'degC'): [38.8204572824464, 37.646291909236616],
-                ('Temps_after_losses2', 'degC'): [38.82080642079071, 37.64398128462821],
-                ('Temps_after_losses3', 'degC'): [38.8296999723795, 37.65144926083802],
-                ('Temps_after_losses4', 'degC'): [39.034679962724795, 37.853939536503674],
-                ('Temps_after_losses5', 'degC'): [43.478593735809916, 42.25839459597332],
-                ('Temps_after_losses6', 'degC'): [57.61395867265822, 57.58106402363985],
-                ('Temps_after_losses7', 'degC'): [58.293983020604955, 58.26274413179798],
-                ('total_charge', 'kWh'): [0.0, 0.0],
-                ('end_of_timestep_charge', 'kWh'): [0.0, 0.0],
-                ('hb_after_only_charge_zone_temp0', 'degC'): [38.820445855997, 37.65152023806077],
-                ('hb_after_only_charge_zone_temp1', 'degC'): [38.8204572824464, 37.646291909236616],
-                ('hb_after_only_charge_zone_temp2', 'degC'): [38.82080642079071, 37.64398128462821],
-                ('hb_after_only_charge_zone_temp3', 'degC'): [38.8296999723795, 37.65144926083802],
-                ('hb_after_only_charge_zone_temp4', 'degC'): [39.034679962724795, 37.853939536503674],
-                ('hb_after_only_charge_zone_temp5', 'degC'): [43.478593735809916, 42.25839459597332],
-                ('hb_after_only_charge_zone_temp6', 'degC'): [57.61395867265822, 57.58106402363985],
-                ('hb_after_only_charge_zone_temp7', 'degC'): [58.293983020604955, 58.26274413179798]
+            "auxiliary": {
+                ("energy_aux", "kWh"): [0.04576988888888889, 0.02440988888888889],
+                ("battery_losses", "kWh"): [0.1, 0.1],
+                ("Temps_after_losses0", "degC"): [38.820445855997, 37.65152023806077],
+                ("Temps_after_losses1", "degC"): [38.8204572824464, 37.646291909236616],
+                ("Temps_after_losses2", "degC"): [38.82080642079071, 37.64398128462821],
+                ("Temps_after_losses3", "degC"): [38.8296999723795, 37.65144926083802],
+                ("Temps_after_losses4", "degC"): [39.034679962724795, 37.853939536503674],
+                ("Temps_after_losses5", "degC"): [43.478593735809916, 42.25839459597332],
+                ("Temps_after_losses6", "degC"): [57.61395867265822, 57.58106402363985],
+                ("Temps_after_losses7", "degC"): [58.293983020604955, 58.26274413179798],
+                ("total_charge", "kWh"): [0.0, 0.0],
+                ("end_of_timestep_charge", "kWh"): [0.0, 0.0],
+                ("hb_after_only_charge_zone_temp0", "degC"): [38.820445855997, 37.65152023806077],
+                ("hb_after_only_charge_zone_temp1", "degC"): [38.8204572824464, 37.646291909236616],
+                ("hb_after_only_charge_zone_temp2", "degC"): [38.82080642079071, 37.64398128462821],
+                ("hb_after_only_charge_zone_temp3", "degC"): [38.8296999723795, 37.65144926083802],
+                ("hb_after_only_charge_zone_temp4", "degC"): [
+                    39.034679962724795,
+                    37.853939536503674,
+                ],
+                ("hb_after_only_charge_zone_temp5", "degC"): [
+                    43.478593735809916,
+                    42.25839459597332,
+                ],
+                ("hb_after_only_charge_zone_temp6", "degC"): [57.61395867265822, 57.58106402363985],
+                ("hb_after_only_charge_zone_temp7", "degC"): [
+                    58.293983020604955,
+                    58.26274413179798,
+                ],
             },
-            'new_service': {
-                ('service_name', None): ['new_service', 'new_service'],
-                ('service_type', None): [HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR, HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR],
-                ('service_on', None): [True, True],
-                ('energy_output_required', 'kWh'): [100, 100],
-                ('temp_output', 'degC'): [55.0, 55.0],
-                ('temp_inlet', 'degC'): [40, 40],
-                ('time_running', 'secs'): [2161, 1],
-                ('energy_left_in_pipe', 'kWh'): [0.0, 0.0],
-                ('temperature_left_in_pipe', 'degC'): [0.0, 0.0],
-                ('energy_delivered_HB', 'kWh'): [9.198558500698649, 0],
-                ('energy_delivered_backup', 'kWh'): [0.0, 0.0],
-                ('energy_delivered_total', 'kWh'): [9.198558500698649, 0.0],
-                ('energy_delivered_low_temp', 'kWh'): [0.05784055632343514, 0.0026590298671086633],
-                ('energy_charged_during_service', 'kWh'): [0, 0],
-                ('hb_zone_temperatures0', 'degC'): [40.00000024656057, 38.831074628624336],
-                ('hb_zone_temperatures1', 'degC'): [40.000011673009965, 38.82584629980018],
-                ('hb_zone_temperatures2', 'degC'): [40.00036081135428, 38.82353567519178],
-                ('hb_zone_temperatures3', 'degC'): [40.00925436294307, 38.83100365140159],
-                ('hb_zone_temperatures4', 'degC'): [40.21423435328836, 39.03349392706724],
-                ('hb_zone_temperatures5', 'degC'): [44.65814812637348, 43.43794898653689],
-                ('hb_zone_temperatures6', 'degC'): [57.64318656906156, 57.61029192004319],
-                ('hb_zone_temperatures7', 'degC'): [58.323210917008296, 58.29197202820132],
-                ('current_hb_power', 'kW'): [15.323836465763598, 0.0],
-                ('energy_delivered_H4', 'kWh'): [100]
-            }
-        }
-        
-        expected_results_annual = {
-            'Overall': {
-                ('energy_output_required', 'kWh'): 200.0,
-                ('time_running', 'secs'): 2162.0,
-                ('energy_left_in_pipe', 'kWh'): 0.0,
-                ('energy_delivered_HB', 'kWh'): 9.198558500698649,
-                ('energy_delivered_backup', 'kWh'): 0.0,
-                ('energy_delivered_total', 'kWh'): 9.198558500698649,
-                ('energy_delivered_low_temp', 'kWh'): 0.060499586190543804,
-                ('energy_charged_during_service', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 100.0
+            "new_service": {
+                ("service_name", None): ["new_service", "new_service"],
+                ("service_type", None): [
+                    HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                    HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                ],
+                ("service_on", None): [True, True],
+                ("energy_output_required", "kWh"): [100, 100],
+                ("temp_output", "degC"): [55.0, 55.0],
+                ("temp_inlet", "degC"): [40, 40],
+                ("time_running", "secs"): [2161, 1],
+                ("energy_left_in_pipe", "kWh"): [0.0, 0.0],
+                ("temperature_left_in_pipe", "degC"): [0.0, 0.0],
+                ("energy_delivered_HB", "kWh"): [9.198558500698649, 0],
+                ("energy_delivered_backup", "kWh"): [0.0, 0.0],
+                ("energy_delivered_total", "kWh"): [9.198558500698649, 0.0],
+                ("energy_delivered_low_temp", "kWh"): [0.05784055632343514, 0.0026590298671086633],
+                ("energy_charged_during_service", "kWh"): [0, 0],
+                ("hb_zone_temperatures0", "degC"): [40.00000024656057, 38.831074628624336],
+                ("hb_zone_temperatures1", "degC"): [40.000011673009965, 38.82584629980018],
+                ("hb_zone_temperatures2", "degC"): [40.00036081135428, 38.82353567519178],
+                ("hb_zone_temperatures3", "degC"): [40.00925436294307, 38.83100365140159],
+                ("hb_zone_temperatures4", "degC"): [40.21423435328836, 39.03349392706724],
+                ("hb_zone_temperatures5", "degC"): [44.65814812637348, 43.43794898653689],
+                ("hb_zone_temperatures6", "degC"): [57.64318656906156, 57.61029192004319],
+                ("hb_zone_temperatures7", "degC"): [58.323210917008296, 58.29197202820132],
+                ("current_hb_power", "kW"): [15.323836465763598, 0.0],
+                ("energy_delivered_H4", "kWh"): [100],
             },
-            'auxiliary': {
-                ('energy_aux', 'kWh'): 0.07017977777777779,
-                ('battery_losses', 'kWh'): 0.2,
-                ('total_charge', 'kWh'): 0.0,
-                ('end_of_timestep_charge', 'kWh'): 0.0
-            },
-            'new_service': {
-                ('energy_output_required', 'kWh'): 200,
-                ('time_running', 'secs'): 2162,
-                ('energy_left_in_pipe', 'kWh'): 0.0,
-                ('energy_delivered_HB', 'kWh'): 9.198558500698649,
-                ('energy_delivered_backup', 'kWh'): 0.0,
-                ('energy_delivered_total', 'kWh'): 9.198558500698649,
-                ('energy_delivered_low_temp', 'kWh'): 0.060499586190543804,
-                ('energy_charged_during_service', 'kWh'): 0,
-                ('energy_delivered_H4', 'kWh'): 100
-            }
         }
 
-        self.heatbattery.create_service_hot_water_regular(MagicMock(), service_name, MagicMock(), self.ctrl, self.ctrl)
-        
+        expected_results_annual = {
+            "Overall": {
+                ("energy_output_required", "kWh"): 200.0,
+                ("time_running", "secs"): 2162.0,
+                ("energy_left_in_pipe", "kWh"): 0.0,
+                ("energy_delivered_HB", "kWh"): 9.198558500698649,
+                ("energy_delivered_backup", "kWh"): 0.0,
+                ("energy_delivered_total", "kWh"): 9.198558500698649,
+                ("energy_delivered_low_temp", "kWh"): 0.060499586190543804,
+                ("energy_charged_during_service", "kWh"): 0.0,
+                ("energy_delivered_H4", "kWh"): 100.0,
+            },
+            "auxiliary": {
+                ("energy_aux", "kWh"): 0.07017977777777779,
+                ("battery_losses", "kWh"): 0.2,
+                ("total_charge", "kWh"): 0.0,
+                ("end_of_timestep_charge", "kWh"): 0.0,
+            },
+            "new_service": {
+                ("energy_output_required", "kWh"): 200,
+                ("time_running", "secs"): 2162,
+                ("energy_left_in_pipe", "kWh"): 0.0,
+                ("energy_delivered_HB", "kWh"): 9.198558500698649,
+                ("energy_delivered_backup", "kWh"): 0.0,
+                ("energy_delivered_total", "kWh"): 9.198558500698649,
+                ("energy_delivered_low_temp", "kWh"): 0.060499586190543804,
+                ("energy_charged_during_service", "kWh"): 0,
+                ("energy_delivered_H4", "kWh"): 100,
+            },
+        }
+
+        self.heatbattery.create_service_hot_water_regular(
+            MagicMock(), service_name, MagicMock(), self.ctrl, self.ctrl
+        )
+
         for t_idx, _, _ in self.simtime:
-            self.heatbattery._HeatBattery__demand_energy(service_name,
+            self.heatbattery._HeatBattery__demand_energy(
+                service_name,
                 HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
                 100,
                 40,
-                55.0, 
-                True, 
-                update_heat_source_state=True)
-            
+                55.0,
+                True,
+                update_heat_source_state=True,
+            )
+
             self.heatbattery.timestep_end()
-        
+
         results_per_timestep, results_annual = self.heatbattery.output_detailed_results([100])
-        
+
         self.assertEqual(results_per_timestep.keys(), expected_results_per_timestep.keys())
         self.assertEqual(results_annual.keys(), results_annual.keys())
-        
+
         for key in expected_results_per_timestep.keys():
-            self.assertEqual(results_per_timestep[key].keys(), expected_results_per_timestep[key].keys())
+            self.assertEqual(
+                results_per_timestep[key].keys(), expected_results_per_timestep[key].keys()
+            )
             for value in expected_results_per_timestep[key]:
-                self.assertEqual(results_per_timestep[key][value], expected_results_per_timestep[key][value])
-                
+                self.assertEqual(
+                    results_per_timestep[key][value], expected_results_per_timestep[key][value]
+                )
+
         for key in expected_results_annual.keys():
             self.assertEqual(results_annual[key].keys(), expected_results_annual[key].keys())
             for value in expected_results_annual[key]:
                 self.assertEqual(results_annual[key][value], expected_results_annual[key][value])
 
     def test_output_detailed_results_space(self):
-        """ Test that output_detailed_results returns the correct value with a space service type """
+        """Test that output_detailed_results returns the correct value with a space service type"""
         self.simtime = SimulationTime(0, 2, 1)
-        
+
         self.ctrl_true = SetpointTimeControl([21, 20], self.simtime, 0, 2)
-        
+
         self.heatbattery = HeatBattery(
             self.heat_dict,
             self.ctrl,
@@ -1052,116 +1395,133 @@ class TestHeatBattery(unittest.TestCase):
             n_zones=8,
             hb_time_step=20,
             minimum_time_required_to_run=120,
-            output_detailed_results=True
-            )
-        
+            output_detailed_results=True,
+        )
+
         service_name = "new_service"
-        
+
         expected_results_per_timestep = {
-            'auxiliary': {
-                ('battery_losses', 'kWh'): [0.1, 0.1],
-                ('energy_aux', 'kWh'): [0.04576988888888889, 0.02440988888888889],
-                ('Temps_after_losses0', 'degC'): [38.820445855997, 37.65152023806077],
-                ('Temps_after_losses1', 'degC'): [38.8204572824464, 37.646291909236616],
-                ('Temps_after_losses2', 'degC'): [38.82080642079071, 37.64398128462821],
-                ('Temps_after_losses3', 'degC'): [38.8296999723795, 37.65144926083802],
-                ('Temps_after_losses4', 'degC'): [39.034679962724795, 37.853939536503674],
-                ('Temps_after_losses5', 'degC'): [43.478593735809916, 42.25839459597332],
-                ('Temps_after_losses6', 'degC'): [57.61395867265822, 57.58106402363985],
-                ('Temps_after_losses7', 'degC'): [58.293983020604955, 58.26274413179798],
-                ('total_charge', 'kWh'): [0.0, 0.0],
-                ('end_of_timestep_charge', 'kWh'): [0.0, 0.0],
-                ('hb_after_only_charge_zone_temp0', 'degC'): [38.820445855997, 37.65152023806077],
-                ('hb_after_only_charge_zone_temp1', 'degC'): [38.8204572824464, 37.646291909236616],
-                ('hb_after_only_charge_zone_temp2', 'degC'): [38.82080642079071, 37.64398128462821],
-                ('hb_after_only_charge_zone_temp3', 'degC'): [38.8296999723795, 37.65144926083802],
-                ('hb_after_only_charge_zone_temp4', 'degC'): [39.034679962724795, 37.853939536503674],
-                ('hb_after_only_charge_zone_temp5', 'degC'): [43.478593735809916, 42.25839459597332],
-                ('hb_after_only_charge_zone_temp6', 'degC'): [57.61395867265822, 57.58106402363985],
-                ('hb_after_only_charge_zone_temp7', 'degC'): [58.293983020604955, 58.26274413179798]
+            "auxiliary": {
+                ("battery_losses", "kWh"): [0.1, 0.1],
+                ("energy_aux", "kWh"): [0.04576988888888889, 0.02440988888888889],
+                ("Temps_after_losses0", "degC"): [38.820445855997, 37.65152023806077],
+                ("Temps_after_losses1", "degC"): [38.8204572824464, 37.646291909236616],
+                ("Temps_after_losses2", "degC"): [38.82080642079071, 37.64398128462821],
+                ("Temps_after_losses3", "degC"): [38.8296999723795, 37.65144926083802],
+                ("Temps_after_losses4", "degC"): [39.034679962724795, 37.853939536503674],
+                ("Temps_after_losses5", "degC"): [43.478593735809916, 42.25839459597332],
+                ("Temps_after_losses6", "degC"): [57.61395867265822, 57.58106402363985],
+                ("Temps_after_losses7", "degC"): [58.293983020604955, 58.26274413179798],
+                ("total_charge", "kWh"): [0.0, 0.0],
+                ("end_of_timestep_charge", "kWh"): [0.0, 0.0],
+                ("hb_after_only_charge_zone_temp0", "degC"): [38.820445855997, 37.65152023806077],
+                ("hb_after_only_charge_zone_temp1", "degC"): [38.8204572824464, 37.646291909236616],
+                ("hb_after_only_charge_zone_temp2", "degC"): [38.82080642079071, 37.64398128462821],
+                ("hb_after_only_charge_zone_temp3", "degC"): [38.8296999723795, 37.65144926083802],
+                ("hb_after_only_charge_zone_temp4", "degC"): [
+                    39.034679962724795,
+                    37.853939536503674,
+                ],
+                ("hb_after_only_charge_zone_temp5", "degC"): [
+                    43.478593735809916,
+                    42.25839459597332,
+                ],
+                ("hb_after_only_charge_zone_temp6", "degC"): [57.61395867265822, 57.58106402363985],
+                ("hb_after_only_charge_zone_temp7", "degC"): [
+                    58.293983020604955,
+                    58.26274413179798,
+                ],
             },
-            'new_service': {
-                ('current_hb_power', 'kW'): [15.323836465763598, 0.0],
-                ('energy_charged_during_service', 'kWh'): [0, 0],
-                ('energy_delivered_backup', 'kWh'): [0.0, 0.0],
-                ('energy_delivered_H4', 'kWh'): [9.198558500698649, 0.0],
-                ('energy_delivered_HB', 'kWh'): [9.198558500698649, 0],
-                ('energy_delivered_low_temp', 'kWh'): [0.05784055632343514, 0.0026590298671086633],
-                ('energy_delivered_total', 'kWh'): [9.198558500698649, 0.0],
-                ('energy_left_in_pipe', 'kWh'): [0.0, 0.0],
-                ('energy_output_required', 'kWh'): [100, 100],
-                ('hb_zone_temperatures0', 'degC'): [40.00000024656057, 38.831074628624336],
-                ('hb_zone_temperatures1', 'degC'): [40.000011673009965, 38.82584629980018],
-                ('hb_zone_temperatures2', 'degC'): [40.00036081135428, 38.82353567519178],
-                ('hb_zone_temperatures3', 'degC'): [40.00925436294307, 38.83100365140159],
-                ('hb_zone_temperatures4', 'degC'): [40.21423435328836, 39.03349392706724],
-                ('hb_zone_temperatures5', 'degC'): [44.65814812637348, 43.43794898653689],
-                ('hb_zone_temperatures6', 'degC'): [57.64318656906156, 57.61029192004319],
-                ('hb_zone_temperatures7', 'degC'): [58.323210917008296, 58.29197202820132],
-                ('service_name', None): ['new_service', 'new_service'],
-                ('service_on', None): [True, True],
-                ('service_type', None): [HeatingServiceType.SPACE, HeatingServiceType.SPACE],
-                ('temp_inlet', 'degC'): [40, 40],
-                ('temp_output', 'degC'): [55.0, 55.0],
-                ('temperature_left_in_pipe', 'degC'): [0.0, 0.0],
-                ('time_running', 'secs'): [2161, 1],
-            }
-        }
-        
-        expected_results_annual = {
-            'Overall': {
-                ('energy_charged_during_service', 'kWh'): 0.0,
-                ('energy_delivered_H4', 'kWh'): 9.198558500698649,
-                ('energy_delivered_HB', 'kWh'): 9.198558500698649,
-                ('energy_delivered_backup', 'kWh'): 0.0,
-                ('energy_delivered_low_temp', 'kWh'): 0.060499586190543804,
-                ('energy_delivered_total', 'kWh'): 9.198558500698649,
-                ('energy_left_in_pipe', 'kWh'): 0.0,
-                ('energy_output_required', 'kWh'): 200.0,
-                ('time_running', 'secs'): 2162.0,
+            "new_service": {
+                ("current_hb_power", "kW"): [15.323836465763598, 0.0],
+                ("energy_charged_during_service", "kWh"): [0, 0],
+                ("energy_delivered_backup", "kWh"): [0.0, 0.0],
+                ("energy_delivered_H4", "kWh"): [9.198558500698649, 0.0],
+                ("energy_delivered_HB", "kWh"): [9.198558500698649, 0],
+                ("energy_delivered_low_temp", "kWh"): [0.05784055632343514, 0.0026590298671086633],
+                ("energy_delivered_total", "kWh"): [9.198558500698649, 0.0],
+                ("energy_left_in_pipe", "kWh"): [0.0, 0.0],
+                ("energy_output_required", "kWh"): [100, 100],
+                ("hb_zone_temperatures0", "degC"): [40.00000024656057, 38.831074628624336],
+                ("hb_zone_temperatures1", "degC"): [40.000011673009965, 38.82584629980018],
+                ("hb_zone_temperatures2", "degC"): [40.00036081135428, 38.82353567519178],
+                ("hb_zone_temperatures3", "degC"): [40.00925436294307, 38.83100365140159],
+                ("hb_zone_temperatures4", "degC"): [40.21423435328836, 39.03349392706724],
+                ("hb_zone_temperatures5", "degC"): [44.65814812637348, 43.43794898653689],
+                ("hb_zone_temperatures6", "degC"): [57.64318656906156, 57.61029192004319],
+                ("hb_zone_temperatures7", "degC"): [58.323210917008296, 58.29197202820132],
+                ("service_name", None): ["new_service", "new_service"],
+                ("service_on", None): [True, True],
+                ("service_type", None): [HeatingServiceType.SPACE, HeatingServiceType.SPACE],
+                ("temp_inlet", "degC"): [40, 40],
+                ("temp_output", "degC"): [55.0, 55.0],
+                ("temperature_left_in_pipe", "degC"): [0.0, 0.0],
+                ("time_running", "secs"): [2161, 1],
             },
-            'auxiliary': {
-                ('battery_losses', 'kWh'): 0.2,
-                ('end_of_timestep_charge', 'kWh'): 0.0,
-                ('energy_aux', 'kWh'): 0.07017977777777779,
-                ('total_charge', 'kWh'): 0.0,
-            },
-            'new_service': {
-                ('energy_charged_during_service', 'kWh'): 0,
-                ('energy_delivered_H4', 'kWh'): 9.198558500698649,
-                ('energy_delivered_HB', 'kWh'): 9.198558500698649,
-                ('energy_delivered_backup', 'kWh'): 0.0,
-                ('energy_delivered_low_temp', 'kWh'): 0.060499586190543804,
-                ('energy_delivered_total', 'kWh'): 9.198558500698649,
-                ('energy_left_in_pipe', 'kWh'): 0.0,
-                ('energy_output_required', 'kWh'): 200,
-                ('time_running', 'secs'): 2162,
-            }
         }
 
-        self.heatbattery.create_service_hot_water_regular(MagicMock(), service_name, MagicMock(), self.ctrl, self.ctrl)
-        
+        expected_results_annual = {
+            "Overall": {
+                ("energy_charged_during_service", "kWh"): 0.0,
+                ("energy_delivered_H4", "kWh"): 9.198558500698649,
+                ("energy_delivered_HB", "kWh"): 9.198558500698649,
+                ("energy_delivered_backup", "kWh"): 0.0,
+                ("energy_delivered_low_temp", "kWh"): 0.060499586190543804,
+                ("energy_delivered_total", "kWh"): 9.198558500698649,
+                ("energy_left_in_pipe", "kWh"): 0.0,
+                ("energy_output_required", "kWh"): 200.0,
+                ("time_running", "secs"): 2162.0,
+            },
+            "auxiliary": {
+                ("battery_losses", "kWh"): 0.2,
+                ("end_of_timestep_charge", "kWh"): 0.0,
+                ("energy_aux", "kWh"): 0.07017977777777779,
+                ("total_charge", "kWh"): 0.0,
+            },
+            "new_service": {
+                ("energy_charged_during_service", "kWh"): 0,
+                ("energy_delivered_H4", "kWh"): 9.198558500698649,
+                ("energy_delivered_HB", "kWh"): 9.198558500698649,
+                ("energy_delivered_backup", "kWh"): 0.0,
+                ("energy_delivered_low_temp", "kWh"): 0.060499586190543804,
+                ("energy_delivered_total", "kWh"): 9.198558500698649,
+                ("energy_left_in_pipe", "kWh"): 0.0,
+                ("energy_output_required", "kWh"): 200,
+                ("time_running", "secs"): 2162,
+            },
+        }
+
+        self.heatbattery.create_service_hot_water_regular(
+            MagicMock(), service_name, MagicMock(), self.ctrl, self.ctrl
+        )
+
         for t_idx, _, _ in self.simtime:
-            self.heatbattery._HeatBattery__demand_energy(service_name,
+            self.heatbattery._HeatBattery__demand_energy(
+                service_name,
                 HeatingServiceType.SPACE,
                 100,
                 40,
-                55.0, 
-                True, 
-                update_heat_source_state=True)
-            
+                55.0,
+                True,
+                update_heat_source_state=True,
+            )
+
             self.heatbattery.timestep_end()
-        
+
         results_per_timestep, results_annual = self.heatbattery.output_detailed_results([100])
-        
+
         self.assertEqual(results_per_timestep.keys(), expected_results_per_timestep.keys())
         self.assertEqual(results_annual.keys(), results_annual.keys())
-        
+
         for key in expected_results_per_timestep.keys():
-            self.assertEqual(results_per_timestep[key].keys(), expected_results_per_timestep[key].keys())
+            self.assertEqual(
+                results_per_timestep[key].keys(), expected_results_per_timestep[key].keys()
+            )
             for value in expected_results_per_timestep[key]:
-                self.assertEqual(results_per_timestep[key][value], expected_results_per_timestep[key][value])
-                
+                self.assertEqual(
+                    results_per_timestep[key][value], expected_results_per_timestep[key][value]
+                )
+
         for key in expected_results_annual.keys():
             self.assertEqual(results_annual[key].keys(), expected_results_annual[key].keys())
             for value in expected_results_annual[key]:
@@ -1182,29 +1542,222 @@ class TestHeatBattery(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=5,  # Small time step
-            minimum_time_required_to_run=120  # Large minimum time
+            minimum_time_required_to_run=120,  # Large minimum time
         )
-        
+
         # Set all zones to high temperature
         self.heatbattery._HeatBattery__zone_temp_C_dist_initial = [50.2] * 8
-        
-        self.heatbattery._HeatBattery__create_service_connection('test_service')
-        
+
+        self.heatbattery._HeatBattery__create_service_connection("test_service")
+
         # Very small energy demand that will be satisfied in first loop iteration
         # But will need to continue running to meet minimum time
         result = self.heatbattery._HeatBattery__demand_energy(
-            'test_service',
+            "test_service",
             HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             0.1,  # Tiny energy demand
-            40.0,    # temp_return_feed
-            50.0,    # temp_output - easily met
-            True,    # service_on
-            0.0,     # time_start
-            True     # update_heat_source_state
+            40.0,  # temp_return_feed
+            50.0,  # temp_output - easily met
+            True,  # service_on
+            0.0,  # time_start
+            True,  # update_heat_source_state
         )
-        
+
         # Check that minimum time was enforced
         service_result = self.heatbattery._HeatBattery__service_results[-1]
-        self.assertEqual(service_result['time_running'], 120)
-    
+        self.assertEqual(service_result["time_running"], 120)
 
+    def test_timestep_end_with_uncalled_services(self):
+        """Test that timestep_end correctly handles services that weren't called in a timestep"""
+        self.simtime = SimulationTime(0, 2, 1)
+
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+            output_detailed_results=True,  # Enable detailed results
+        )
+
+        # Create three services
+        service1 = "water_heating"
+        service2 = "space_heating_zone1"
+        service3 = "space_heating_zone2"
+
+        self.heatbattery._HeatBattery__create_service_connection(service1)
+        self.heatbattery._HeatBattery__create_service_connection(service2)
+        self.heatbattery._HeatBattery__create_service_connection(service3)
+
+        # Set up pipe energy for services
+        self.heatbattery._HeatBattery__pipe_energy[service1] = {"energy": 1.5, "temperature": 45.0}
+        self.heatbattery._HeatBattery__pipe_energy[service2] = {"energy": 2.0, "temperature": 50.0}
+        self.heatbattery._HeatBattery__pipe_energy[service3] = {"energy": 0.5, "temperature": 40.0}
+
+        # In timestep 1: Call only service1 and service3 (skip service2)
+        self.heatbattery._HeatBattery__demand_energy(
+            service1,
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            5.0,
+            40.0,
+            55.0,
+            True,
+            0.0,
+            True,
+        )
+
+        self.heatbattery._HeatBattery__demand_energy(
+            service3, HeatingServiceType.SPACE, 3.0, 35.0, 50.0, True, 0.0, True
+        )
+
+        # Call timestep_end
+        self.heatbattery.timestep_end()
+
+        # Check that detailed results were created
+        self.assertEqual(len(self.heatbattery._HeatBattery__detailed_results), 1)
+        timestep_results = self.heatbattery._HeatBattery__detailed_results[0]
+
+        # Should have 3 service results + 1 auxiliary result = 4 total
+        self.assertEqual(len(timestep_results), 4)
+
+        # Check service1 (was called)
+        self.assertEqual(timestep_results[0]["service_name"], service1)
+        self.assertEqual(
+            timestep_results[0]["service_type"], HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
+        )
+        self.assertTrue(timestep_results[0]["service_on"])
+        self.assertGreater(timestep_results[0]["time_running"], 0)
+
+        # Check service2 (was NOT called - should have placeholder values)
+        self.assertEqual(timestep_results[1]["service_name"], service2)
+        self.assertIsNone(timestep_results[1]["service_type"])
+        self.assertFalse(timestep_results[1]["service_on"])
+        self.assertEqual(timestep_results[1]["energy_output_required"], 0.0)
+        self.assertEqual(timestep_results[1]["time_running"], 0.0)
+        self.assertEqual(timestep_results[1]["energy_delivered_HB"], 0.0)
+        self.assertEqual(timestep_results[1]["energy_left_in_pipe"], 2.0)  # From pipe_energy
+        self.assertEqual(timestep_results[1]["temperature_left_in_pipe"], 50.0)  # From pipe_energy
+        self.assertEqual(timestep_results[1]["current_hb_power"], 0.0)
+
+        # Check service3 (was called)
+        self.assertEqual(timestep_results[2]["service_name"], service3)
+        self.assertEqual(timestep_results[2]["service_type"], HeatingServiceType.SPACE)
+        self.assertTrue(timestep_results[2]["service_on"])
+        self.assertGreater(timestep_results[2]["time_running"], 0)
+
+        # Check auxiliary results (last entry)
+        self.assertIn("energy_aux", timestep_results[3])
+        self.assertIn("battery_losses", timestep_results[3])
+        self.assertIn("Temps_after_losses", timestep_results[3])
+        self.assertIn("total_charge", timestep_results[3])
+        self.assertIn("end_of_timestep_charge", timestep_results[3])
+        self.assertIn("hb_after_only_charge_zone_temp", timestep_results[3])
+
+        # In timestep 2: Call only service2 (skip service1 and service3)
+        self.heatbattery._HeatBattery__demand_energy(
+            service2, HeatingServiceType.SPACE, 4.0, 38.0, 52.0, True, 0.0, True
+        )
+
+        self.heatbattery.timestep_end()
+
+        # Check second timestep results
+        self.assertEqual(len(self.heatbattery._HeatBattery__detailed_results), 2)
+        timestep2_results = self.heatbattery._HeatBattery__detailed_results[1]
+
+        # service1 should have placeholder values this time
+        self.assertEqual(timestep2_results[0]["service_name"], service1)
+        self.assertIsNone(timestep2_results[0]["service_type"])
+        self.assertFalse(timestep2_results[0]["service_on"])
+        self.assertEqual(timestep2_results[0]["time_running"], 0.0)
+
+        # service2 should have actual values
+        self.assertEqual(timestep2_results[1]["service_name"], service2)
+        self.assertEqual(timestep2_results[1]["service_type"], HeatingServiceType.SPACE)
+        self.assertTrue(timestep2_results[1]["service_on"])
+        self.assertGreater(timestep2_results[1]["time_running"], 0)
+
+        # service3 should have placeholder values
+        self.assertEqual(timestep2_results[2]["service_name"], service3)
+        self.assertIsNone(timestep2_results[2]["service_type"])
+        self.assertFalse(timestep2_results[2]["service_on"])
+        self.assertEqual(timestep2_results[2]["time_running"], 0.0)
+
+    def test_timestep_end_no_services_called(self):
+        """Test timestep_end when no services are called but services are registered"""
+        self.simtime = SimulationTime(0, 1, 1)
+
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+            output_detailed_results=True,
+        )
+
+        # Create services but don't call them
+        service1 = "water_heating"
+        service2 = "space_heating"
+
+        self.heatbattery._HeatBattery__create_service_connection(service1)
+        self.heatbattery._HeatBattery__create_service_connection(service2)
+
+        # Call timestep_end without calling any services
+        self.heatbattery.timestep_end()
+
+        # Check that detailed results were created with placeholder entries
+        self.assertEqual(len(self.heatbattery._HeatBattery__detailed_results), 1)
+        timestep_results = self.heatbattery._HeatBattery__detailed_results[0]
+
+        # Should have 2 service results + 1 auxiliary result = 3 total
+        self.assertEqual(len(timestep_results), 3)
+
+        # Both services should have placeholder values
+        for i in range(2):
+            self.assertIn("service_name", timestep_results[i])
+            self.assertIsNone(timestep_results[i]["service_type"])
+            self.assertFalse(timestep_results[i]["service_on"])
+            self.assertEqual(timestep_results[i]["energy_output_required"], 0.0)
+            self.assertEqual(timestep_results[i]["time_running"], 0.0)
+            self.assertEqual(timestep_results[i]["energy_delivered_HB"], 0.0)
+            self.assertEqual(timestep_results[i]["current_hb_power"], 0.0)
+
+    def test_timestep_end_mixed_services_with_pipe_energy(self):
+        """Test timestep_end handling of pipe energy for uncalled services"""
+        self.simtime = SimulationTime(0, 1, 1)
+
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+            output_detailed_results=True,
+        )
+
+        # Create a service without pre-existing pipe energy
+        service_no_pipe = "service_without_pipe_energy"
+        self.heatbattery._HeatBattery__create_service_connection(service_no_pipe)
+
+        # Don't set pipe energy for this service - test the .get() fallback
+
+        # Call timestep_end without calling the service
+        self.heatbattery.timestep_end()
+
+        # Check that the service has default pipe energy values (0.0)
+        timestep_results = self.heatbattery._HeatBattery__detailed_results[0]
+        self.assertEqual(timestep_results[0]["service_name"], service_no_pipe)
+        self.assertEqual(timestep_results[0]["energy_left_in_pipe"], 0.0)
+        self.assertEqual(timestep_results[0]["temperature_left_in_pipe"], 0.0)

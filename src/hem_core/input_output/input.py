@@ -8,12 +8,15 @@ from pydantic import (
     model_validator,
     field_validator,
     NonNegativeFloat,
+    ValidationError,
 )
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, Self, Union, get_origin, get_args
+
+from pydantic.fields import FieldInfo
+from pydantic_core import InitErrorDetails, PydanticCustomError
 
 # Import all enums from the new enums module
 from hem_core.input_output.enums import (
-    ApplianceReference,
     BatteryLocation,
     BoilerHotWaterTest,
     BuildingElementType,
@@ -53,13 +56,13 @@ from hem_core.input_output.enums import (
     WindowShadingType,
     WindowTreatmentControl,
     WindowTreatmentType,
-    WasteWaterHeatRecoverySystemType,
     ZoneTemperatureControlBasis,
     EdgeInsulationDirection,
     ShowerType,
     WetEmitterType,
 )
 from hem_core.units import calculate_thermal_resistance_of_virtual_layer
+from typing_extensions import deprecated
 
 # Custom types
 FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
@@ -76,12 +79,19 @@ class IncompatibleSystemError(ValueError):
     pass
 
 
+class InputFieldReferenceIntegrityError(ValueError):
+    """Raised when a cross-reference was not found."""
+
+    pass
+
+
 # Common type definitions for reuse
 ControlReference = Annotated[
     str,
     Field(
         alias="Control",
         description="References a key in $.Control",
+        json_schema_extra={"reference_to": ["$.control", "$.smart_appliance_controls"]},
     ),
 ]
 
@@ -141,6 +151,7 @@ EnergySupplyReference = Annotated[
     Field(
         alias="EnergySupply",
         description="References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply",
+        json_schema_extra={"reference_to": "$.energy_supply"},
     ),
 ]
 
@@ -149,6 +160,13 @@ ColdWaterSourceReference = Annotated[
     Field(
         alias="ColdWaterSource",
         description='References a key (e.g., "mains water") in $.ColdWaterSource',
+        json_schema_extra={
+            "reference_to": [
+                "$.cold_water_source",
+                "$.pre_heated_water_source",
+                "$.waste_water_heat_recovery_systems",
+            ]
+        },
     ),
 ]
 
@@ -157,6 +175,15 @@ HeatSourceWetReference = Annotated[
     Field(
         alias="HeatSourceWet",
         description="References a key (e.g., 'boiler', 'hp', 'HeatNetwork', 'hb1') in $.HeatSourceWet",
+        json_schema_extra={"reference_to": "$.heat_source_wet"},
+    ),
+]
+
+HeatSourceReference = Annotated[
+    str,
+    Field(
+        alias="HeatSource",
+        description="References a key (e.g., 'immersion') in $.HotWaterSource.HeatSource",
     ),
 ]
 
@@ -165,6 +192,7 @@ ZoneReference = Annotated[
     Field(
         alias="Zone",
         description="References a key in $.Zone",
+        json_schema_extra={"reference_to": "$.zone"},
     ),
 ]
 
@@ -186,8 +214,16 @@ class TimeSeriesBase(StrictBaseModel):
 
 
 class AirTerminalDevice(StrictBaseModel):
-    area_cm2: float
-    pressure_difference_ref: float
+    area_cm2: Annotated[
+        float,
+        Field(description="Equivalent area of the air terminal device (unit: cm2)", gt=0),
+    ]
+    pressure_difference_ref: Annotated[
+        float,
+        Field(
+            description="Reference pressure difference for an air terminal device (unit: Pa)", ge=0
+        ),
+    ]
 
 
 class ApplianceGainsEvent(StrictBaseModel):
@@ -264,14 +300,20 @@ class ColdWaterSource(TimeSeriesBase):
 
 class EdgeInsulationHorizontal(StrictBaseModel):
     type: Literal[EdgeInsulationDirection.HORIZONTAL]
-    edge_thermal_resistance: float
-    width: float
+    edge_thermal_resistance: Annotated[
+        RValue,
+        Field(description="Thermal resistance of floor edge insulation (unit: m²K/W)"),
+    ]
+    width: Annotated[float, Field(ge=0, description="(unit: m)")]
 
 
 class EdgeInsulationVertical(StrictBaseModel):
     type: Literal[EdgeInsulationDirection.VERTICAL]
-    edge_thermal_resistance: float
-    depth: float
+    edge_thermal_resistance: Annotated[
+        RValue,
+        Field(description="Thermal resistance of floor edge insulation (unit: m²K/W)"),
+    ]
+    depth: Annotated[float, Field(ge=0, description="(unit: m)")]
 
 
 EdgeInsulation = Annotated[
@@ -287,7 +329,9 @@ class ElectricBattery(StrictBaseModel):
     battery_location: Annotated[
         BatteryLocation, Field(description="The location of the battery (inside/outside)")
     ]
-    capacity: Annotated[float, Field(description="The maximum capacity of the battery (kWh)", ge=0)]
+    capacity: Annotated[
+        float, Field(description="The maximum capacity of the battery (unit: kWh)", ge=0)
+    ]
     charge_discharge_efficiency_round_trip: Annotated[
         FloatBetween0and1,
         Field(
@@ -299,21 +343,38 @@ class ElectricBattery(StrictBaseModel):
     ]
     maximum_charge_rate_one_way_trip: Annotated[
         float,
-        Field(description="The maximum charge rate one way trip the battery allows (kW)", ge=0),
+        Field(
+            description="The maximum charge rate one way trip the battery allows (unit: kW)", ge=0
+        ),
     ]
     maximum_discharge_rate_one_way_trip: Annotated[
         float,
-        Field(description="The maximum discharge rate one way trip the battery allows (kW)", ge=0),
+        Field(
+            description="The maximum discharge rate one way trip the battery allows (unit: kW)",
+            ge=0,
+        ),
     ]
     minimum_charge_rate_one_way_trip: Annotated[
         float,
-        Field(description="The minimum charge rate one way trip the battery allows (kW)", ge=0),
+        Field(
+            description="The minimum charge rate one way trip the battery allows (unit: kW)", ge=0
+        ),
     ]
 
 
 class ExternalSensorCorrelation(StrictBaseModel):
-    temperature: float
-    max_charge: float
+    temperature: Annotated[
+        DegreesCelsius,
+        Field(
+            description="External temperature data point for the corresponding maximum charge level (unit: Celsius)"
+        ),
+    ]
+    max_charge: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Maximum charge level permitted by the control for a given external temperature"
+        ),
+    ]
 
 
 class FanSpeedData(StrictBaseModel):
@@ -331,7 +392,13 @@ class FanSpeedData(StrictBaseModel):
 
 
 class FancoilTestData(StrictBaseModel):
-    fan_power_w: Annotated[list[NonNegativeFloat], Field(alias="fan_power_W")]
+    fan_power_w: Annotated[
+        list[NonNegativeFloat],
+        Field(
+            alias="fan_power_W",
+            description="A list of fan powers for which heat output data is provided (unit: W)",
+        ),
+    ]
     fan_speed_data: list[FanSpeedData]
 
     @model_validator(mode="after")
@@ -357,18 +424,58 @@ class FancoilTestData(StrictBaseModel):
 
 
 class HeatPumpBufferTank(StrictBaseModel):
-    daily_losses: float
-    pump_fixed_flow_rate: float
-    pump_power_at_flow_rate: float
-    volume: float
+    daily_losses: Annotated[
+        float,
+        Field(description="Standing heat loss (unit: kWh/day)", ge=0),
+    ]
+    pump_fixed_flow_rate: Annotated[
+        float,
+        Field(description="Flow rate of the buffer tank - emitters loop (unit: l/min)", ge=0),
+    ]
+    pump_power_at_flow_rate: Annotated[
+        float,
+        Field(description="Pump power of the buffer tank - emitters loop (unit: W)", ge=0),
+    ]
+    volume: Annotated[
+        float,
+        Field(description="Volume of the buffer tank (unit: litre)", ge=0),
+    ]
 
 
 class HeatPumpHotWaterOnlyTestDatum(StrictBaseModel):
-    cop_dhw: float
-    energy_input_measured: float
-    hw_tapping_prof_daily_total: float
-    hw_vessel_loss_daily: float
-    power_standby: float
+    cop_dhw: Annotated[
+        float,
+        Field(description="CoP measured during EN 16147 test", ge=0),
+    ]
+    energy_input_measured: Annotated[
+        float,
+        Field(
+            description="Electrical input energy measured in EN 16147 test over 24 hrs (unit: kWh)",
+            ge=0,
+        ),
+    ]
+    hw_tapping_prof_daily_total: Annotated[
+        float,
+        Field(
+            description="Daily energy requirement for tapping profile used for test (unit: kWh/day)",
+            ge=0,
+        ),
+    ]
+    hw_vessel_loss_daily: Annotated[
+        float,
+        Field(
+            description="Daily hot water vessel heat loss "
+            "for a 45 K temperature difference between vessel "
+            "and surroundings, tested in accordance with BS 1566 or "
+            "EN 12897 or any equivalent standard. Vessel must be same "
+            "as that used during EN 16147 test (unit: kWh/day)",
+            ge=0,
+        ),
+    ]
+    power_standby: Annotated[
+        float,
+        Field(description="Standby power measured in EN 16147 test (unit: kW)", ge=0),
+    ]
 
 
 class HeatPumpHotWaterTestData(StrictBaseModel):
@@ -428,8 +535,11 @@ class HeatSourceWetBoiler(BoilerBase):
     type: Literal[HeatSourceWetType.BOILER]
 
 
-class HeatSourceWetHeatBattery(StrictBaseModel):
+class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
+    """PCM (Phase Change Material) Heat Battery"""
+
     type: Literal[HeatSourceWetType.HEAT_BATTERY]
+    battery_type: Literal["pcm"]
     a: Annotated[float, Field(alias="A", description="Heat battery parameter A (dimensionless)")]
     b: Annotated[float, Field(alias="B", description="Heat battery parameter B (dimensionless)")]
     control_charge: Annotated[ControlReference, Field(alias="ControlCharge")]
@@ -501,6 +611,40 @@ class HeatSourceWetHeatBattery(StrictBaseModel):
             gt=0,
         ),
     ]
+
+
+class HeatSourceWetHeatBatteryDryCore(StrictBaseModel):
+    """Dry Core Heat Battery"""
+
+    type: Literal["HeatBattery"]
+    battery_type: Literal["dry_core"]
+    control_charge: Annotated[str, Field(alias="ControlCharge")]
+    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    electricity_circ_pump: float
+    electricity_standby: float
+    pwr_in: Annotated[float, Field(description="Charging power (kW)")]
+    rated_power_instant: Annotated[
+        float, Field(description="Rated instantaneous power output (kW)")
+    ]
+    heat_storage_capacity: Annotated[float, Field(description="Heat storage capacity (kWh)")]
+    number_of_units: Annotated[int, Field(ge=1)]
+    dry_core_min_output: Annotated[
+        list[Annotated[list[float], Field(max_length=2, min_length=2)]],
+        Field(description="Lookup table for minimum output based on charge level"),
+    ]
+    dry_core_max_output: Annotated[
+        list[Annotated[list[float], Field(max_length=2, min_length=2)]],
+        Field(description="Lookup table for maximum output based on charge level"),
+    ]
+    fan_pwr: Annotated[float, Field(description="Fan power (W)")]
+    setpoint_temp_water: Annotated[float, Field(description="Water setpoint temperature (°C)")]
+
+
+# Discriminated union for HeatSourceWetHeatBattery
+HeatSourceWetHeatBattery = Annotated[
+    HeatSourceWetHeatBatteryPCM | HeatSourceWetHeatBatteryDryCore,
+    Field(discriminator="battery_type"),
+]
 
 
 class HeatSourceWetHIU(StrictBaseModel):
@@ -616,15 +760,20 @@ class MechanicalVentilationDuctwork(StrictBaseModel):
         DuctShape,
         Field(description="Whether the cross-section of duct is circular or rectangular (square)"),
     ]
-    duct_perimeter_mm: Annotated[float | None, Field(gt=0)] = None
+    duct_perimeter_mm: Annotated[
+        float | None,
+        Field(
+            gt=0, description="Cross-sectional perimeter length of rectangular ductwork (unit: mm)"
+        ),
+    ] = None
     duct_type: DuctType
-    external_diameter_mm: Annotated[float | None, Field(gt=0)] = None
+    external_diameter_mm: Annotated[float | None, Field(gt=0, description="(unit: mm)")] = None
     insulation_thermal_conductivity: Annotated[
         UValue, Field(description="Thermal conductivity of the insulation (unit: W / m K)")
     ]
-    insulation_thickness_mm: Annotated[float, Field(ge=0)]
-    internal_diameter_mm: Annotated[float | None, Field(gt=0)] = None
-    length: Annotated[float, Field(gt=0)]
+    insulation_thickness_mm: Annotated[float, Field(ge=0, description="(unit: mm)")]
+    internal_diameter_mm: Annotated[float | None, Field(gt=0, description="(unit: mm)")] = None
+    length: Annotated[float, Field(gt=0, description="(unit: m)")]
     reflective: bool
 
 
@@ -698,7 +847,26 @@ class ShowerMixer(StrictBaseModel):
             description="Reference to a key in Input.WWHRS",
         ),
     ] = None
+    wwhrs_configuration: Annotated[
+        Literal["A", "B", "C"] | None,
+        Field(
+            alias="WWHRS_configuration",
+            description="WWHRS system configuration for this shower connection (A: both shower and cylinder get pre-heated water, B: only shower gets pre-heated water, C: only cylinder gets pre-heated water)",
+        ),
+    ] = None
     flowrate: Annotated[float, Field(description="Shower flow rate (unit: litre/minute)", ge=0)]
+
+    @model_validator(mode="after")
+    def validate_wwhrs_configuration(self) -> Self:
+        """Validate that WWHRS_configuration is provided when WWHRS is specified."""
+        if self.waste_water_heat_recovery_system is not None and self.wwhrs_configuration is None:
+            # Default to System A if not specified (matching the shower.py implementation)
+            self.wwhrs_configuration = "A"
+        if self.waste_water_heat_recovery_system is None and self.wwhrs_configuration is not None:
+            raise ValueError(
+                "WWHRS_configuration should not be specified when WWHRS is not provided"
+            )
+        return self
 
 
 class ShowerInstantElectric(StrictBaseModel):
@@ -860,7 +1028,7 @@ class VentilationLeaks(StrictBaseModel):
     test_pressure: Annotated[
         float, Field(description="Reference pressure difference (unit: Pa)", ge=0)
     ]
-    test_result: Annotated[float, Field(description="Flow rate through", ge=0)]
+    test_result: Annotated[float, Field(description="Flow rate through (unit: m³/h.m²)", ge=0)]
     ventilation_zone_height: Annotated[
         float, Field(description="Height of ventilation zone (unit: m)", ge=0)
     ]
@@ -912,13 +1080,13 @@ class WaterHeatingEvents(StrictBaseModel):
 
 
 class WaterPipework(StrictBaseModel):
-    external_diameter_mm: Annotated[float, Field(gt=0)]
+    external_diameter_mm: Annotated[float, Field(gt=0, description="(unit: mm)")]
     insulation_thermal_conductivity: Annotated[
         float, Field(description="Thermal conductivity of the insulation (unit: W / m K)", gt=0)
     ]
-    insulation_thickness_mm: Annotated[float, Field(ge=0)]
-    internal_diameter_mm: Annotated[float, Field(gt=0)]
-    length: Annotated[float, Field(ge=0)]
+    insulation_thickness_mm: Annotated[float, Field(ge=0, description="(unit: mm)")]
+    internal_diameter_mm: Annotated[float, Field(gt=0, description="(unit: mm)")]
+    length: Annotated[float, Field(ge=0, description="(unit: m)")]
     location: Annotated[
         WaterPipeworkLocation, Field(description="Location of the pipework (internal or external)")
     ]
@@ -930,8 +1098,8 @@ class WaterPipework(StrictBaseModel):
 
 class WaterPipeworkSimple(StrictBaseModel):
     # Only the three core fields for the simple pipework class
-    internal_diameter_mm: Annotated[float, Field(gt=0)]
-    length: Annotated[float, Field(gt=0)]
+    internal_diameter_mm: Annotated[float, Field(gt=0, description="(unit: mm)")]
+    length: Annotated[float, Field(gt=0, description="(unit: m)")]
     location: WaterPipeworkLocation
 
 
@@ -982,7 +1150,7 @@ class WetEmitterRadiator(StrictBaseModel):
 
 class WetEmitterUFH(StrictBaseModel):
     type: Annotated[Literal[WetEmitterType.UFH], Field(alias="wet_emitter_type")]
-    emitter_floor_area: Annotated[float, Field(ge=0)]
+    emitter_floor_area: Annotated[float, Field(ge=0, description="(unit: m²)")]
     equivalent_specific_thermal_mass: Annotated[
         float,
         Field(
@@ -1025,39 +1193,25 @@ WetEmitter = Annotated[
 
 
 class WindowPart(StrictBaseModel):
-    mid_height_air_flow_path: float
+    mid_height_air_flow_path: Annotated[float, Field(gt=0, description="(unit: m)")]
 
 
 class WindowShadingObject(StrictBaseModel):
     type: WindowShadingType
-    depth: Annotated[float, Field(ge=0)]
-    distance: Annotated[float, Field(ge=0)]
+    depth: Annotated[float, Field(ge=0, description="(unit: m)")]
+    distance: Annotated[float, Field(ge=0, description="(unit: m)")]
 
 
 class WindowShadingObstacle(StrictBaseModel):
     type: Literal[ShadingObjectType.OBSTACLE]
-    height: Annotated[float, Field(ge=0)]
-    distance: Annotated[float, Field(ge=0)]
+    height: Annotated[float, Field(ge=0, description="(unit: m)")]
+    distance: Annotated[float, Field(ge=0, description="(unit: m)")]
     transparency: FloatBetween0and1
 
 
 WindowShading = WindowShadingObject | WindowShadingObstacle
 # Can't use Field(discriminator="type") because WindowShadingObject.type is an enum.
 # Shouldn't need to anyway, the structures are different enough to clearly infer.
-
-
-class Appliance(StrictBaseModel):
-    energysupply: Annotated[str | None, Field(alias="Energysupply")] = None
-    k_wh_per_100cycle: Annotated[float | None, Field(alias="kWh_per_100cycle")] = None
-    k_wh_per_annum: Annotated[float | None, Field(alias="kWh_per_annum")] = None
-    k_wh_per_cycle: Annotated[float | None, Field(alias="kWh_per_cycle")] = None
-    kg_load: float | None = None
-    loadshifting: ApplianceLoadShifting | None = None
-    standard_use: float | None = None
-
-
-# TODO unused? (Generated from ECAS schema)
-ApplianceEntry = Appliance | ApplianceReference
 
 
 class Bath(StrictBaseModel):
@@ -1118,22 +1272,49 @@ class BuildingElementWithSpatialPropertiesBase(BuildingElementWithThermalPropert
 
 class WindowTreatment(StrictBaseModel):
     control_closing_irrad: Annotated[
-        ControlReference | None, Field(alias="Control_closing_irrad")
-    ] = None
-    control_open: Annotated[ControlReference | None, Field(alias="Control_open")] = None
-    control_opening_irrad: Annotated[
-        ControlReference | None, Field(alias="Control_opening_irrad")
-    ] = None
-    controls: WindowTreatmentControl
-    delta_r: float
-    is_open: Annotated[
-        bool | None,
+        ControlReference | None,
         Field(
-            description="This field should be a boolean - any string provided will be ignored and treated as a null."
+            alias="Control_closing_irrad",
+            description="Irradiation level above which the window treatment is assumed to be closed (unit: W/m²). References a key in $.Control.",
         ),
     ] = None
-    opening_delay_hrs: float | None = None
-    trans_red: float
+    control_open: Annotated[
+        ControlReference | None,
+        Field(
+            alias="Control_open",
+            description="reference to a time control object containing a schedule of booleans describing when a window treatment is open. References a key in $.Control.",
+        ),
+    ] = None
+    control_opening_irrad: Annotated[
+        ControlReference | None,
+        Field(
+            alias="Control_opening_irrad",
+            description="Irradiation level below which a window treatment is assumed to be open (unit: W/m²). References a key in $.Control.",
+        ),
+    ] = None
+    controls: WindowTreatmentControl
+    delta_r: Annotated[
+        float,
+        Field(
+            description="Additional thermal resistance provided by a window treatment (unit: m²K/W)"
+        ),
+    ]
+    is_open: Annotated[
+        bool | None,
+        Field(description="A boolean describing the state of the window treatment"),
+    ] = None
+    opening_delay_hrs: Annotated[
+        float | None,
+        Field(
+            description="Time delay enforced before a window treatment may be opened after the conditions for its opening are met (unit: hours)",
+        ),
+    ] = None
+    trans_red: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Dimensionless factor describing the reduction in the amount of transmitted radiation due to a window treatment"
+        ),
+    ]
     type: WindowTreatmentType
 
 
@@ -1159,7 +1340,7 @@ class BuildingElementTransparent(BuildingElementWithSpatialPropertiesBase):
         float,
         Field(
             ge=0,
-            description="Height of the openable area, corrected for obstruction due to the window frame of the openable section",
+            description="Height of the openable area, corrected for obstruction due to the window frame of the openable section (unit: m)",
         ),
     ]
     g_value: Annotated[
@@ -1178,7 +1359,10 @@ class BuildingElementTransparent(BuildingElementWithSpatialPropertiesBase):
     ]
     mid_height: Annotated[
         float,
-        Field(gt=0, description="Height of the mid-point of the window, relative to its base"),
+        Field(
+            gt=0,
+            description="Height of the mid-point of the window, relative to its base (unit: m)",
+        ),
     ]
     shading: list[WindowShading]
     thermal_resistance_construction: Annotated[
@@ -1363,10 +1547,9 @@ class BuildingElementGroundSuspendedFloor(BuildingElementGroundBase):
         Field(description="Area of ventilation openings per perimeter (unit: m²/m)", gt=0),
     ] = None
     thermal_resist_insul: Annotated[
-        float | None,
+        RValue | None,
         Field(
             description="Thermal resistance of insulation on base of underfloor space (unit: m².K/W)",
-            ge=0,
         ),
     ] = None
     # thermal_transm_walls and height_upper_surface are used in suspended floor calculations
@@ -1429,7 +1612,7 @@ class BuildingElementGroundUnheatedBasement(BuildingElementGroundBase):
     ]
     height_basement_walls: Annotated[
         float,
-        Field(description="Height of the basement walls above ground level (unit: m)", ge=0),
+        Field(description="Height of the basement walls above ground level (unit: m)", gt=0),
     ]
     thermal_resist_walls_base: Annotated[
         RValue,
@@ -1520,7 +1703,7 @@ class EnergyDiverter(StrictBaseModel):
             description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
         ),
     ]
-    heat_source: Annotated[str, Field(alias="HeatSource")]
+    heat_source: HeatSourceReference
 
 
 class EnergySupply(StrictBaseModel):
@@ -1558,7 +1741,7 @@ class EnergySupply(StrictBaseModel):
             Field(
                 max_length=12,
                 min_length=12,
-                description="Grid price below which battery is permitted to charge from grid (monthly values) (p/kWh)",
+                description="Grid price below which battery is permitted to charge from grid (monthly values) (unit: p/kWh)",
             ),
         ]
         | None
@@ -1570,14 +1753,44 @@ class ExternalSensor(StrictBaseModel):
 
 
 class HeatPumpTestDatum(StrictBaseModel):
-    air_flow_rate: float | None = None
-    capacity: float
-    cop: float
-    design_flow_temp: float
-    eahp_mixed_ext_air_ratio: float | None = None
-    temp_outlet: float
-    temp_source: float
-    temp_test: float
+    air_flow_rate: Annotated[
+        float | None,
+        Field(
+            ge=0,
+            description="Air flow rate through the heat pump for the test condition (unit: m³/h)",
+        ),
+    ] = None
+    capacity: Annotated[
+        float, Field(ge=0, description="Heat output capacity at this test condition (unit: kW)")
+    ]
+    cop: Annotated[
+        float,
+        Field(
+            ge=0, description="Coefficient of performance at this test condition (dimensionless)"
+        ),
+    ]
+    design_flow_temp: Annotated[
+        float,
+        Field(description="Design flow temperature for the heating system (unit: Celsius)"),
+    ]
+    eahp_mixed_ext_air_ratio: Annotated[
+        FloatBetween0and1 | None,
+        Field(
+            description="Ratio of external air to recirculated air for exhaust air heat pumps (dimensionless)"
+        ),
+    ] = None
+    temp_outlet: Annotated[
+        float,
+        Field(description="Heat pump outlet temperature for the test condition (unit: Celsius)"),
+    ]
+    temp_source: Annotated[
+        float,
+        Field(description="Heat pump source temperature for the test condition (unit: Celsius)"),
+    ]
+    temp_test: Annotated[
+        float,
+        Field(description="Ambient air temperature for the test condition (unit: Celsius)"),
+    ]
     test_letter: TestLetter
 
 
@@ -1598,9 +1811,19 @@ class ImmersionHeater(StrictBaseModel):
         ),
     ]
     energy_supply: EnergySupplyReference
-    heater_position: FloatBetween0and1
+    heater_position: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless."
+        ),
+    ]
     power: Annotated[float, Field(description="(unit: kW)", ge=0)]
-    thermostat_position: Annotated[FloatBetween0and1 | None, Field(ge=0)] = None
+    thermostat_position: Annotated[
+        FloatBetween0and1 | None,
+        Field(
+            description="Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
+        ),
+    ] = None
 
 
 class SolarThermalSystem(StrictBaseModel):
@@ -1612,9 +1835,7 @@ class SolarThermalSystem(StrictBaseModel):
             description="Reference to a control schedule of maximum temperature setpoints. References a key in $.Control.",
         ),
     ]
-    energy_supply: Annotated[
-        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
-    ]
+    energy_supply: EnergySupplyReference
     area_module: Annotated[
         float, Field(description="Collector module reference area (unit: m2)", ge=0)
     ]
@@ -1622,13 +1843,18 @@ class SolarThermalSystem(StrictBaseModel):
         float, Field(description="Mass flow rate solar loop (unit: kg/s)", ge=0)
     ]
     first_order_hlc: Annotated[float, Field(description="First order heat loss coefficient", ge=0)]
-    heater_position: Annotated[float, Field(ge=0)]
+    heater_position: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless."
+        ),
+    ]
     incidence_angle_modifier: Annotated[
-        float, Field(description="Hemispherical incidence angle modifier", ge=0)
+        FloatBetween0and1, Field(description="Hemispherical incidence angle modifier", ge=0)
     ]
     modules: Annotated[int, Field(ge=1, description="Number of collector modules installed")]
     orientation360: Orientation360
-    peak_collector_efficiency: Annotated[float, Field(ge=0)]
+    peak_collector_efficiency: FloatBetween0and1
     power_pump: Annotated[float, Field(description="Power of collector pump (unit: W)", ge=0)]
     power_pump_control: Annotated[
         float, Field(description="Power of collector pump controller (unit: W)", ge=0)
@@ -1645,8 +1871,10 @@ class SolarThermalSystem(StrictBaseModel):
         Field(description="Heat loss coefficient of the collector loop piping (unit: W/K)", ge=0),
     ]
     thermostat_position: Annotated[
-        float | None,
-        Field(description="Required for StorageTank but not for SmartHotWaterTank", ge=0),
+        FloatBetween0and1 | None,
+        Field(
+            description="Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
+        ),
     ] = None
     tilt: Annotated[
         float,
@@ -1726,7 +1954,12 @@ class HeatPumpHotWaterOnly(StrictBaseModel):
         float,
         Field(description="Surface area of heat exchanger stored in the database (unit: m2)", ge=0),
     ]
-    heater_position: FloatBetween0and1
+    heater_position: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Vertical position of the heater within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless."
+        ),
+    ]
     in_use_factor_mismatch: Annotated[
         float, Field(description="In use factor to be applied to heat pump efficiency", ge=0)
     ]
@@ -1740,7 +1973,9 @@ class HeatPumpHotWaterOnly(StrictBaseModel):
     ]
     thermostat_position: Annotated[
         FloatBetween0and1 | None,
-        Field(description="Required for StorageTank but not for SmartHotWaterTank"),
+        Field(
+            description="Vertical position of the thermostat within the tank, as a fraction of the tank height (0 = bottom, 1 = top). Dimensionless. Required for StorageTank but not for SmartHotWaterTank.",
+        ),
     ] = None
     vol_hw_daily_average: Annotated[
         float,
@@ -1822,11 +2057,22 @@ class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
     ]
 
 
+class MechanicalVentilationPosition(StrictBaseModel):
+    """Position data for mechanical ventilation intake/exhaust points"""
+
+    orientation360: Orientation360
+    pitch: PitchAngle
+    mid_height_air_flow_path: Annotated[
+        float,
+        Field(
+            description="Mid height of air flow path relative to ventilation zone (unit: m)", gt=0
+        ),
+    ]
+
+
 class MechanicalVentilation(StrictBaseModel):
     control: Annotated[ControlReference | None, Field(alias="Control")] = None
-    energy_supply: Annotated[
-        str, Field(alias="EnergySupply", description="References a key in $.EnergySupply")
-    ]
+    energy_supply: EnergySupplyReference
     sfp: Annotated[
         float,
         Field(
@@ -1853,6 +2099,30 @@ class MechanicalVentilation(StrictBaseModel):
     ]
     vent_type: Annotated[MechVentType, Field(description="Ventilation system type")]
 
+    # Position fields for MVHR systems (with both intake and exhaust)
+    position_intake: Annotated[
+        MechanicalVentilationPosition | None, Field(description="Position data for MVHR intake")
+    ] = None
+    position_exhaust: Annotated[
+        MechanicalVentilationPosition | None,
+        Field(description="Position data for MVHR exhaust or MEV extract"),
+    ] = None
+
+    # Single position fields for non-MVHR systems
+    mid_height_air_flow_path: Annotated[
+        float | None,
+        Field(
+            description="Mid height of air flow path relative to ventilation zone (unit: m). Used for non-MVHR systems.",
+            gt=0,
+        ),
+    ] = None
+    orientation360: Annotated[
+        Orientation360 | None, Field(description="Orientation for non-MVHR systems")
+    ] = None
+    pitch: Annotated[PitchAngle | None, Field(description="Pitch angle for non-MVHR systems")] = (
+        None
+    )
+
     @model_validator(mode="after")
     def validate_supply_air_temp_ctrl(self) -> Self:
         """Validate that only implemented supply air temperature control types are used."""
@@ -1864,10 +2134,75 @@ class MechanicalVentilation(StrictBaseModel):
             )
         return self
 
+    @model_validator(mode="after")
+    def validate_position_fields(self) -> Self:
+        """Validate that appropriate position fields are provided based on ventilation type."""
+        if self.vent_type == MechVentType.MVHR:
+            # MVHR requires both intake and exhaust positions
+            if self.position_intake is None or self.position_exhaust is None:
+                raise ValueError(
+                    "MVHR ventilation systems require both 'position_intake' and 'position_exhaust' fields"
+                )
+            # MVHR should not use legacy single position fields
+            if any(
+                v is not None
+                for v in [self.orientation360, self.pitch, self.mid_height_air_flow_path]
+            ):
+                raise ValueError(
+                    "MVHR ventilation systems should use 'position_intake' and 'position_exhaust' fields, "
+                    "not the legacy single position fields (orientation360, pitch, mid_height_air_flow_path)"
+                )
+        elif (
+            self.vent_type.is_extract_only()
+            or self.vent_type == MechVentType.POSITIVE_INPUT_VENTILATION
+        ):
+            # Extract-only and supply-only systems can use either format
+            # Check if using new format
+            if self.position_exhaust is not None:
+                # Using new format - ensure legacy fields are not used
+                if any(
+                    v is not None
+                    for v in [self.orientation360, self.pitch, self.mid_height_air_flow_path]
+                ):
+                    raise ValueError(
+                        f"{self.vent_type} systems should use either 'position_exhaust' OR the legacy fields, not both"
+                    )
+                # Ensure position_intake is not used for extract-only systems
+                if self.position_intake is not None:
+                    raise ValueError(
+                        f"{self.vent_type} systems should not have 'position_intake' field"
+                    )
+            else:
+                # Using legacy format - ensure all required fields are present
+                if any(
+                    v is None
+                    for v in [self.orientation360, self.pitch, self.mid_height_air_flow_path]
+                ):
+                    raise ValueError(
+                        f"{self.vent_type} systems require either 'position_exhaust' field OR all legacy position fields "
+                        "(orientation360, pitch, mid_height_air_flow_path)"
+                    )
+        else:
+            raise ValueError(f"Unknown ventilation type: {self.vent_type}")
 
-class PhotovoltaicSystem(StrictBaseModel):
-    type: Literal["PhotovoltaicSystem"]
-    energy_supply: EnergySupplyReference
+        return self
+
+
+class PhotovoltaicPanel(StrictBaseModel):
+    peak_power: Annotated[
+        float,
+        Field(
+            description=(
+                "Peak power; represents the electrical power of a photovoltaic system "
+                "with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) "
+                "(unit: kW)"
+            ),
+            ge=0,
+        ),
+    ]
+    ventilation_strategy: PhotovoltaicVentilationStrategy
+    pitch: PitchAnglePV
+    orientation360: Orientation360
     base_height: Annotated[
         float,
         Field(
@@ -1875,7 +2210,28 @@ class PhotovoltaicSystem(StrictBaseModel):
             ge=0,
         ),
     ]
+    height: Annotated[float, Field(description="Height of the PV array (unit: m)")]
+    width: Annotated[float, Field(description="Width of the PV panel (unit: m)", gt=0)]
+    shading: list[WindowShading]
+
+
+class PhotovoltaicSystem(StrictBaseModel):
+    type: Literal["PhotovoltaicSystem"]
+    peak_power: Annotated[
+        float,
+        Field(
+            description=(
+                "Peak power; represents the electrical power of a photovoltaic system "
+                "with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) "
+                "(unit: kW)"
+            ),
+            ge=0,
+        ),
+    ]
+    energy_supply: EnergySupplyReference
     height: Annotated[float, Field(description="Height of the PV array (unit: m)", ge=0)]
+    width: Annotated[float, Field(description="Width of the PV panel (unit: m)", gt=0)]
+    shading: list[WindowShading]
     inverter_is_inside: Annotated[
         bool, Field(description="Whether the inverter is considered inside the building")
     ]
@@ -1894,29 +2250,48 @@ class PhotovoltaicSystem(StrictBaseModel):
         ),
     ]
     inverter_type: InverterType
+    ventilation_strategy: PhotovoltaicVentilationStrategy
+    pitch: PitchAnglePV
     orientation360: Orientation360
-    peak_power: Annotated[
+    base_height: Annotated[
         float,
         Field(
-            description=(
-                "Peak power; represents the electrical power of a photovoltaic system "
-                "with a given area for a solar irradiance of 1 kW/m² on this surface (at 25 degrees) "
-                "(unit: kW)"
-            ),
+            description="The distance between the ground and the lowest edge of the PV array (unit: m)",
             ge=0,
         ),
     ]
-    pitch: PitchAnglePV
-    shading: list[WindowShading]
-    ventilation_strategy: PhotovoltaicVentilationStrategy
-    width: Annotated[float, Field(description="Width of the PV panel (unit: m)", gt=0)]
 
 
-OnSiteGeneration = Annotated[
-    PhotovoltaicSystem,
-    # Ready for expanding with further generation types.
-    Field(discriminator="type"),
-]
+class PhotovoltaicSystemWithPanels(StrictBaseModel):
+    type: Literal["PhotovoltaicSystem"]
+    energy_supply: Annotated[str, Field(alias="EnergySupply")]
+    inverter_is_inside: Annotated[
+        bool, Field(description="Whether the inverter is considered inside the building")
+    ]
+    inverter_peak_power_ac: Annotated[
+        float,
+        Field(
+            description="Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
+            ge=0,
+        ),
+    ]
+    inverter_peak_power_dc: Annotated[
+        float,
+        Field(
+            description="Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
+            ge=0,
+        ),
+    ]
+    inverter_type: InverterType
+    panels: Annotated[list[PhotovoltaicPanel], Field(min_length=1)]
+
+
+OnSiteGeneration = (
+    PhotovoltaicSystemWithPanels
+    | Annotated[
+        PhotovoltaicSystem, deprecated("Deprecated: use PhotovoltaicSystemWithPanels instead")
+    ]
+)
 
 
 class ScheduleEntryForBoolean(RootModel[bool | ScheduleRepeaterForBoolean | str | None]):
@@ -2112,10 +2487,10 @@ class SpaceHeatSystemInstantElectricHeater(StrictBaseModel):
 class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
     type: Literal["ElecStorageHeater"]
     control_charger: Annotated[ControlReference, Field(alias="ControlCharger")]
-    esh_max_output: Annotated[
+    dry_core_max_output: Annotated[
         list[Annotated[list[NonNegativeFloat], Field(max_length=2, min_length=2)]],
         Field(
-            alias="ESH_max_output",
+            alias="dry_core_max_output",
             description=(
                 "Maximum output of the electric storage heater. (Unit: kW) "
                 "Data from test showing the output from the storage heater when it is actively "
@@ -2123,10 +2498,10 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
             ),
         ),
     ]
-    esh_min_output: Annotated[
+    dry_core_min_output: Annotated[
         list[Annotated[list[NonNegativeFloat], Field(max_length=2, min_length=2)]],
         Field(
-            alias="ESH_min_output",
+            alias="dry_core_min_output",
             description=(
                 "Minimum output of the electric storage heater. (Unit: kW) "
                 "Data from test showing the output from the storage heater when not actively "
@@ -2166,10 +2541,10 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
         ),
     ]
 
-    @field_validator("esh_max_output", "esh_min_output", mode="after")
+    @field_validator("dry_core_max_output", "dry_core_min_output", mode="after")
     @classmethod
-    def validate_esh_output(cls, value: list[list[NonNegativeFloat]], ctx):
-        """Validate that the esh_min_output and esh_max_output SOC values:
+    def validate_dry_core_output(cls, value: list[list[NonNegativeFloat]], ctx):
+        """Validate that the dry_core_min_output and dry_core_max_output SOC values:
         - are in increasing order
         - start at 0.0
         - end at 0.0"""
@@ -2217,10 +2592,10 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
     pipework: list[WaterPipework] | None = None
     ecodesign_controller: EcoDesignController
     max_flow_rate: Annotated[
-        float | None, Field(description="Maximum flow rate allowed.", ge=0)
+        float | None, Field(description="Maximum flow rate allowed (unit: litres/min)", ge=0)
     ] = None
     min_flow_rate: Annotated[
-        float | None, Field(description="Minimum flow rate allowed.", ge=0)
+        float | None, Field(description="Minimum flow rate allowed (unit: litres/min)", ge=0)
     ] = None
     temp_diff_emit_dsgn: Annotated[
         float,
@@ -2276,31 +2651,81 @@ SpaceHeatSystem = Annotated[
 
 
 class WasteWaterHeatRecoverySystem(StrictBaseModel):
-    type: WasteWaterHeatRecoverySystemType
+    type: Literal["WWHRS_Instantaneous"]
     cold_water_source: ColdWaterSourceReference
-    efficiencies: Annotated[
-        list[NonNegativeFloat],
-        Field(
-            description="The efficiency of heat recovery by the WWHRS heat exchanger at a given flow rate",
-        ),
-    ]
     flow_rates: Annotated[
         list[NonNegativeFloat],
         Field(
-            description="The flow rate in litres per minutes at which the efficiency figure was measured",
+            description="Test flow rates in litres per minute (e.g., [5, 7, 9, 11, 13])",
         ),
     ]
-    utilisation_factor: Annotated[
+    system_a_efficiencies: Annotated[
+        list[NonNegativeFloat],
+        Field(
+            description="Measured efficiencies for System A at the test flow rates",
+        ),
+    ]
+    system_a_utilisation_factor: Annotated[
         FloatBetween0and1,
         Field(
-            description="A correction factor taking account of energy losses not included in the efficiency test (e.g. start/end losses)",
+            description="Utilisation factor for System A",
         ),
     ]
+    system_b_efficiencies: Annotated[
+        list[NonNegativeFloat] | None,
+        Field(
+            description="Measured efficiencies for System B (optional, uses system_b_efficiency_factor if not provided)",
+        ),
+    ] = None
+    system_b_utilisation_factor: Annotated[
+        FloatBetween0and1 | None,
+        Field(
+            description="Utilisation factor for System B (optional, defaults to system_a_utilisation_factor)",
+        ),
+    ] = None
+    system_c_efficiencies: Annotated[
+        list[NonNegativeFloat] | None,
+        Field(
+            description="Measured efficiencies for System C (optional, uses system_c_efficiency_factor if not provided)",
+        ),
+    ] = None
+    system_c_utilisation_factor: Annotated[
+        FloatBetween0and1 | None,
+        Field(
+            description="Utilisation factor for System C (optional, defaults to system_a_utilisation_factor)",
+        ),
+    ] = None
+    system_b_efficiency_factor: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Reduction factor for System B efficiency (default 0.81)",
+        ),
+    ] = 0.81
+    system_c_efficiency_factor: Annotated[
+        FloatBetween0and1,
+        Field(
+            description="Reduction factor for System C efficiency (default 0.87)",
+        ),
+    ] = 0.87
 
     @model_validator(mode="after")
     def validate_flow_rates_and_efficiencies_length(self) -> Self:
-        if len(self.flow_rates) != len(self.efficiencies):
-            raise ValueError("flow_rates and efficiencies must have the same length")
+        # Validate system A (always required)
+        if len(self.flow_rates) != len(self.system_a_efficiencies):
+            raise ValueError("flow_rates and system_a_efficiencies must have the same length")
+
+        # Validate system B if provided
+        if self.system_b_efficiencies is not None and len(self.flow_rates) != len(
+            self.system_b_efficiencies
+        ):
+            raise ValueError("flow_rates and system_b_efficiencies must have the same length")
+
+        # Validate system C if provided
+        if self.system_c_efficiencies is not None and len(self.flow_rates) != len(
+            self.system_c_efficiencies
+        ):
+            raise ValueError("flow_rates and system_c_efficiencies must have the same length")
+
         return self
 
 
@@ -2326,7 +2751,9 @@ class ApplianceGains(TimeSeriesBase):
     ]
     loadshifting: Annotated[
         ApplianceLoadShifting | None,
-        Field(description="Load shifting configuration for smart appliance control"),
+        Field(
+            description="Load shifting configuration for smart appliance control",
+        ),
     ] = None
     priority: Annotated[
         int | None,
@@ -2339,10 +2766,26 @@ class ApplianceGains(TimeSeriesBase):
 
 
 class BoilerCostScheduleHybrid(StrictBaseModel):
-    cost_schedule_boiler: ScheduleForDouble
-    cost_schedule_hp: ScheduleForDouble
-    cost_schedule_start_day: Annotated[int, Field(ge=0, le=365)]
-    cost_schedule_time_series_step: float
+    cost_schedule_boiler: Annotated[
+        ScheduleForDouble,
+        Field(
+            description="Cost data for the fuel used by the hybrid's heat pump (can be any units, typically p/kWh)"
+        ),
+    ]
+    cost_schedule_hp: Annotated[
+        ScheduleForDouble,
+        Field(
+            description="Cost data for the fuel used by the hybrid's boiler (can be any units, typically p/kWh)"
+        ),
+    ]
+    cost_schedule_start_day: Annotated[
+        int,
+        Field(ge=0, le=365, description="Day on which the cost data series begins"),
+    ]
+    cost_schedule_time_series_step: Annotated[
+        float,
+        Field(description="Time step of the cost data series"),
+    ]
 
 
 class ChargeLevel(RootModel[float | list[float] | ScheduleForDouble]):
@@ -2466,7 +2909,7 @@ class ExternalConditionsInput(StrictBaseModel):
         ),
     ] = None
     diffuse_horizontal_radiation: Annotated[
-        list[float] | None,
+        list[NonNegativeFloat] | None,
         Field(
             description="List of diffuse horizontal radiation values, one entry per hour (unit: W/m²)",
         ),
@@ -2478,7 +2921,7 @@ class ExternalConditionsInput(StrictBaseModel):
         ),
     ] = None
     direct_beam_radiation: Annotated[
-        list[float] | None,
+        list[NonNegativeFloat] | None,
         Field(
             description="List of direct beam radiation values, one entry per hour (unit: W/m²)",
         ),
@@ -2512,13 +2955,13 @@ class ExternalConditionsInput(StrictBaseModel):
         ),
     ] = None
     wind_directions: Annotated[
-        list[float] | None,
+        list[Orientation360] | None,
         Field(
             description="List of wind directions in degrees where North=0, East=90, South=180, West=270. Values range: 0 to 360. Wind direction is reported by the direction from which it originates, e.g. a southerly (180 degree) wind blows from the south to the north. (unit: ˚)"
         ),
     ] = None
     wind_speeds: Annotated[
-        list[float] | None,
+        list[NonNegativeFloat] | None,
         Field(
             description="List of wind speeds, one entry per hour (unit: m/s)",
         ),
@@ -2542,7 +2985,7 @@ class HeatSourceWetHeatPump(StrictBaseModel):
     ] = None
     energy_supply: EnergySupplyReference
     energy_supply_heat_network: Annotated[
-        str | None,
+        EnergySupplyReference | None,
         Field(
             alias="EnergySupply_heat_network",
             description="References a key in $.EnergySupply for heat network energy supply",
@@ -2551,7 +2994,9 @@ class HeatSourceWetHeatPump(StrictBaseModel):
     mechanical_ventilation: Annotated[
         str | None,
         Field(
-            alias="MechanicalVentilation", description="References a key in $.MechanicalVentilation"
+            alias="MechanicalVentilation",
+            description="References a key in $.MechanicalVentilation",
+            json_schema_extra={"reference_to": "$.infiltration_ventilation.mechanical_ventilation"},
         ),
     ] = None
     backup_ctrl_type: Annotated[
@@ -2785,7 +3230,7 @@ class Zone(StrictBaseModel):
         Field(description="Basis for zone temperature control."),
     ] = None
     temp_setpnt_init: Annotated[
-        float,
+        DegreesCelsius,
         Field(description="Setpoint temperature to use during initialisation (unit: ˚C)"),
     ]
     volume: Annotated[float, Field(description="Total volume of the zone. (Unit: m³)", gt=0)]
@@ -2897,6 +3342,140 @@ class Input(StrictBaseModel):
     ] = None
     zone: Annotated[dict[str, Zone], Field(alias="Zone")]
     temp_internal_air_static_calcs: float
+
+    @model_validator(mode="after")
+    def validate_cross_references(self) -> Self:
+        errors: list[InitErrorDetails] = Input._validate_cross_references_recursively(
+            current_input=self, root_input=self
+        )
+        if errors:
+            raise ValidationError.from_exception_data(title="Input", line_errors=errors)
+        return self
+
+    @staticmethod
+    def _validate_cross_references_recursively(
+        current_input: StrictBaseModel, root_input: StrictBaseModel
+    ) -> list[InitErrorDetails]:
+        """Recursive function to loop through all inputs' fields.
+        Check if the field references something in Input and if it does, validates whether the reference exists or not.
+        This function will return a list of PydanticCustomError for each rogue reference.
+        """
+        errors: list[InitErrorDetails] = []
+        for attr, field_info in current_input.__class__.model_fields.items():
+            # does this field have references to check?
+            Input._check_for_references(attr, field_info, current_input, root_input, errors)
+            # whether it does or not, keep looping through the fields and subfields
+            field = getattr(current_input, attr)
+            if type(field) is dict:
+                for _, obj in field.items():
+                    if isinstance(obj, StrictBaseModel):
+                        errors.extend(
+                            Input._validate_cross_references_recursively(
+                                current_input=obj, root_input=root_input
+                            )
+                        )
+            elif isinstance(field, StrictBaseModel):
+                errors.extend(
+                    Input._validate_cross_references_recursively(
+                        current_input=field, root_input=root_input
+                    )
+                )
+        return errors
+
+    @staticmethod
+    def _check_for_references(
+        field_name: str,
+        field_info: FieldInfo,
+        current_input: StrictBaseModel,
+        root_input: StrictBaseModel,
+        errors: list,
+    ):
+        references_to = Input._find_reference_to(field_info, field_name, current_input)
+        if references_to is not None:
+            # since it's a reference field, we know it has to be either str or set
+            reference_keys: str | set = getattr(current_input, field_name)
+            if reference_keys is not None:
+                # some inputs can have a set of references, cast any str into a set to harmonise
+                if isinstance(reference_keys, str):
+                    reference_keys = {reference_keys}
+
+                for reference_key in reference_keys:
+                    try:
+                        Input._validate_reference(
+                            reference_key=reference_key,
+                            references_to=references_to,
+                            root_input=root_input,
+                        )
+                    except ValueError:
+                        context_root_input_error = " or ".join(
+                            f"Input.{reference_to.replace('$.', '')}"
+                            for reference_to in references_to
+                        )
+                        errors.append(
+                            InitErrorDetails(
+                                type=PydanticCustomError(
+                                    "value_error",
+                                    'Provided {input}.{field_name} key ("{reference_key}") does not exist in {root_input_error}',
+                                    {
+                                        "reference_to": references_to,
+                                        "reference_key": reference_key,
+                                        "input": type(current_input).__name__,
+                                        "field_name": field_name,
+                                        "root_input_error": context_root_input_error,
+                                    },
+                                ),
+                                loc=(f"{type(current_input).__name__}.{field_name}",),
+                                input=reference_key,
+                            )
+                        )
+
+    @staticmethod
+    def _find_reference_to(
+        field_info: FieldInfo, field_name: str, current_input: StrictBaseModel
+    ) -> list[str] | None:
+        if hasattr(field_info, "json_schema_extra") and field_info.json_schema_extra:
+            if (
+                isinstance(field_info.json_schema_extra, dict)
+                and "reference_to" in field_info.json_schema_extra
+            ):
+                if isinstance(field_info.json_schema_extra["reference_to"], str):
+                    return [str(field_info.json_schema_extra["reference_to"])]
+                elif isinstance(field_info.json_schema_extra["reference_to"], list):
+                    return [str(x) for x in field_info.json_schema_extra["reference_to"]]
+                else:
+                    return None
+        elif get_origin(field_info) is Annotated:
+            for sub_annotation in get_args(field_info):
+                if isinstance(sub_annotation, FieldInfo):
+                    return Input._find_reference_to(sub_annotation, field_name, current_input)
+        elif get_origin(field_info.annotation) is Union:
+            for union_arg in get_args(field_info.annotation):
+                if get_origin(union_arg) is Annotated:
+                    for sub_annotation in get_args(union_arg):
+                        if isinstance(sub_annotation, FieldInfo):
+                            return Input._find_reference_to(union_arg, field_name, current_input)
+        return None
+
+    @staticmethod
+    def _validate_reference(
+        reference_key: str, references_to: list[str], root_input: StrictBaseModel
+    ):
+        """Check if the value (e.g. "mains elec") actually exists in Input (e.g. Input.energy_supply)"""
+        found: bool = False
+        for reference_to in references_to:
+            # treat reference_to as a path
+            parts = reference_to.split(".")
+            references = getattr(root_input, parts[1])  # ignore the $ in the path
+            for part in parts[2:]:
+                references = getattr(references, part)
+            if references is not None and reference_key in references:
+                found = True
+                break
+
+        if found is not True:
+            raise InputFieldReferenceIntegrityError(
+                f'"{reference_key}" {references_to} key does not exist in Input.{references_to}'
+            )
 
     @model_validator(mode="after")
     def validate_shower_waste_water_heat_recovery_systems(self) -> Self:
