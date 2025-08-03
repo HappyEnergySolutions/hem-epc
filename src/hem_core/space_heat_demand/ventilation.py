@@ -14,7 +14,13 @@ import numpy as np
 from scipy.optimize import fsolve, root_scalar, minimize_scalar
 
 # Local imports
-from hem_core.units import seconds_per_hour, Celcius2Kelvin, litres_per_cubic_metre, W_per_kW, mm_per_m
+from hem_core.units import (
+    seconds_per_hour,
+    Celcius2Kelvin,
+    litres_per_cubic_metre,
+    W_per_kW,
+    mm_per_m,
+)
 from hem_core.simulation_time import SimulationTime
 from hem_core.material_properties import AIR
 from hem_core.space_heat_demand.building_element import BuildingElement, HeatFlowDirection
@@ -44,9 +50,9 @@ C_stack = 0.0035
 C_wnd = 0.001
 # Gravitational constant in m/s2
 g = 9.81
-#Room temperature in degrees K
+# Room temperature in degrees K
 T_e_ref = 293.15
-#Absolute zero in degrees K
+# Absolute zero in degrees K
 T_0_abs = 273.15
 
 # Flow change coefficients for different mechanical ventilation types
@@ -59,14 +65,8 @@ FLOW_CHANGE_COEFFICIENTS = {
     MechVentType.POSITIVE_INPUT_VENTILATION: 0.1,
 }
 
-def calculate_pressure_difference_at_an_airflow_path(
-        h_path,
-        C_p_path,
-        u_site,
-        T_e,
-        T_z,
-        p_z_ref
-        ):
+
+def calculate_pressure_difference_at_an_airflow_path(h_path, C_p_path, u_site, T_e, T_z, p_z_ref):
     """Calculate pressure difference between the exterior and the interior of the dwelling
     for a flow path (at it's elevavation above the vent zone floor)
 
@@ -78,17 +78,19 @@ def calculate_pressure_difference_at_an_airflow_path(
     T_z -- thermal zone air temperature (K)
     p_z_ref -- internal reference pressure (Pa)
     """
-    p_e_path = p_a_ref * T_e_ref/T_e * (0.5 * C_p_path * u_site**2 - h_path * g) #(5)
-    p_z_path = p_z_ref - p_a_ref * h_path * g * T_e_ref/T_z #(6)
-    delta_p_path = p_e_path - p_z_path #(4)
+    p_e_path = p_a_ref * T_e_ref / T_e * (0.5 * C_p_path * u_site**2 - h_path * g)  # (5)
+    p_z_path = p_z_ref - p_a_ref * h_path * g * T_e_ref / T_z  # (6)
+    delta_p_path = p_e_path - p_z_path  # (4)
     return delta_p_path
 
+
 def air_change_rate_to_flow_rate(air_change_rate, zone_volume):
-    """ Convert infiltration rate from ach to m^3/s """
+    """Convert infiltration rate from ach to m^3/s"""
     return air_change_rate * zone_volume / seconds_per_hour
 
+
 def get_fuel_flow_factor(fuel_type: CombustionFuelType, appliance_type: CombustionApplianceType):
-    """ Table B.3 fuel flow factors
+    """Table B.3 fuel flow factors
 
     Arguments:
     fuel_type -- options are 'wood', 'gas', 'oil' or 'coal'.
@@ -99,7 +101,13 @@ def get_fuel_flow_factor(fuel_type: CombustionFuelType, appliance_type: Combusti
         if appliance_type == CombustionApplianceType.OPEN_FIREPLACE:
             f_ff = 2.8
         else:
-            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+            raise ValueError(
+                "appliance_type: "
+                + str(appliance_type)
+                + " not applicable for the fuel_type: "
+                + str(fuel_type)
+                + " selected."
+            )
     elif fuel_type == CombustionFuelType.GAS:
         if appliance_type == CombustionApplianceType.CLOSED_WITH_FAN:
             f_ff = 0.38
@@ -110,22 +118,43 @@ def get_fuel_flow_factor(fuel_type: CombustionFuelType, appliance_type: Combusti
         elif appliance_type == CombustionApplianceType.OPEN_GAS_FIRE:
             f_ff = 3.35
         else:
-            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+            raise ValueError(
+                "appliance_type: "
+                + str(appliance_type)
+                + " not applicable for the fuel_type: "
+                + str(fuel_type)
+                + " selected."
+            )
     elif fuel_type == CombustionFuelType.OIL:
         if appliance_type == CombustionApplianceType.CLOSED_FIRE:
             f_ff = 0.32
         else:
-            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+            raise ValueError(
+                "appliance_type: "
+                + str(appliance_type)
+                + " not applicable for the fuel_type: "
+                + str(fuel_type)
+                + " selected."
+            )
     elif fuel_type == CombustionFuelType.COAL:
         if appliance_type == CombustionApplianceType.CLOSED_FIRE:
             f_ff = 0.52
         else:
-            raise ValueError("appliance_type: "+ str(appliance_type) +" not applicable for the fuel_type: "+ str(fuel_type) +" selected.")
+            raise ValueError(
+                "appliance_type: "
+                + str(appliance_type)
+                + " not applicable for the fuel_type: "
+                + str(fuel_type)
+                + " selected."
+            )
     else:
-        raise ValueError(" fuel_type: "+ str(fuel_type) +" not found.")
+        raise ValueError(" fuel_type: " + str(fuel_type) + " not found.")
     return f_ff
 
-def get_appliance_system_factor(supply_situation: CombustionAirSupplySituation, exhaust_situation: FlueGasExhaustSituation):
+
+def get_appliance_system_factor(
+    supply_situation: CombustionAirSupplySituation, exhaust_situation: FlueGasExhaustSituation
+):
     """Interpreted from Table B.2 from BS EN 16798-7, get the appliance system factor
     for a combustion appliance.
 
@@ -141,12 +170,25 @@ def get_appliance_system_factor(supply_situation: CombustionAirSupplySituation, 
         elif exhaust_situation == FlueGasExhaustSituation.INTO_SEPARATE_DUCT:
             f_as = 1
         elif exhaust_situation == FlueGasExhaustSituation.INTO_MECH_VENT:
-            raise ValueError("Cannot currently handle 'exhaust_situation': "+ str(exhaust_situation) +" for combustion appliance.")
+            raise ValueError(
+                "Cannot currently handle 'exhaust_situation': "
+                + str(exhaust_situation)
+                + " for combustion appliance."
+            )
         else:
-            raise ValueError("'exhaust_situation': "+ str(exhaust_situation) +" not recognised for combustion appliance")
+            raise ValueError(
+                "'exhaust_situation': "
+                + str(exhaust_situation)
+                + " not recognised for combustion appliance"
+            )
     else:
-        raise ValueError("'supply_situation': "+ str(supply_situation) +" not recognised for combustion appliance")
+        raise ValueError(
+            "'supply_situation': "
+            + str(supply_situation)
+            + " not recognised for combustion appliance"
+        )
     return f_as
+
 
 def adjust_air_density_for_altitude(h_alt):
     """Adjust air density for altitude above sea level.
@@ -154,8 +196,9 @@ def adjust_air_density_for_altitude(h_alt):
     Arguments:
     h_alt -- altitude above sea level (m)
     """
-    p_a_alt = p_a_ref * (1 - ((0.00651 * h_alt) / 293))** 4.255
+    p_a_alt = p_a_ref * (1 - ((0.00651 * h_alt) / 293)) ** 4.255
     return p_a_alt
+
 
 def air_density_at_temp(temperature, air_density_adjusted_for_alt):
     """Recalculate air density based on the current temperature
@@ -165,6 +208,7 @@ def air_density_at_temp(temperature, air_density_adjusted_for_alt):
     air_density_adjusted_for_alt - The air density after adjusting for altitude (Kg/m3)
     """
     return T_e_ref / temperature * air_density_adjusted_for_alt
+
 
 def convert_to_mass_air_flow_rate(qv_in, qv_out, T_e, T_z, p_a_alt):
     """Converts volume air flow rate (qv) to mass air flow rate (qm).
@@ -181,8 +225,9 @@ def convert_to_mass_air_flow_rate(qv_in, qv_out, T_e, T_z, p_a_alt):
     qm_out = convert_volume_flow_rate_to_mass_flow_rate(qv_out, T_z, p_a_alt)
     return qm_in, qm_out
 
+
 def convert_volume_flow_rate_to_mass_flow_rate(qv, temperature, p_a_alt):
-    """ Convert volume flow rate in m3/hr to mass flow rate in kg/hr, at temperature in Kelvin 
+    """Convert volume flow rate in m3/hr to mass flow rate in kg/hr, at temperature in Kelvin
 
     Arguments:
     qv -- volume flow rate (m3/h)
@@ -191,8 +236,9 @@ def convert_volume_flow_rate_to_mass_flow_rate(qv, temperature, p_a_alt):
     """
     return qv * air_density_at_temp(temperature, p_a_alt)
 
+
 def convert_mass_flow_rate_to_volume_flow_rate(qm, temperature, p_a_alt):
-    """ Convert mass flow rate in kg/hr to volume flow rate in m3/hr, at temperature in Kelvin
+    """Convert mass flow rate in kg/hr to volume flow rate in m3/hr, at temperature in Kelvin
 
     Arguments:
     qm -- mass flow rate (Kg/h)
@@ -200,6 +246,7 @@ def convert_mass_flow_rate_to_volume_flow_rate(qm, temperature, p_a_alt):
     p_a_alt -- The air density after adjusting for altitude (Kg/m3)
     """
     return qm / air_density_at_temp(temperature, p_a_alt)
+
 
 def ter_class_to_roughness_coeff(terrain_class, z):
     """
@@ -218,10 +265,10 @@ def ter_class_to_roughness_coeff(terrain_class, z):
     """
     # Mapping of terrain types to their roughness parameters (KR, z0, zmin)
     terrain_data = {
-        'OpenWater': (0.17, 0.01, 2),  # Rough open sea, lake shore
-        'OpenField': (0.19, 0.05, 4),  # Farm land, small structures
-        'Suburban': (0.22, 0.3, 8),    # Suburban or industrial areas
-        'Urban': (0.24, 1.0, 16),      # Urban areas with tall buildings
+        "OpenWater": (0.17, 0.01, 2),  # Rough open sea, lake shore
+        "OpenField": (0.19, 0.05, 4),  # Farm land, small structures
+        "Suburban": (0.22, 0.3, 8),  # Suburban or industrial areas
+        "Urban": (0.24, 1.0, 16),  # Urban areas with tall buildings
     }
 
     if terrain_class not in terrain_data:
@@ -229,7 +276,7 @@ def ter_class_to_roughness_coeff(terrain_class, z):
 
     # Retrieve the terrain parameters
     KR, z0, zmin = terrain_data[terrain_class]
-    
+
     # Ensure z is at least zmin
     z = max(z, zmin)
 
@@ -252,7 +299,8 @@ def wind_speed_at_zone_level(C_rgh_site, u_10, C_top_site=1, C_rgh_met=1, C_top_
     u_site = ((C_rgh_site * C_top_site) / (C_rgh_met * C_top_met)) * u_10
     return u_site
 
-#Not needed as using internal pressure for windows, not cross ventilation
+
+# Not needed as using internal pressure for windows, not cross ventilation
 # def wind_speed_at_10m_height(C_rgh_10_site, u_10, C_top_10_site=1, C_rgh_met=1, C_top_met=1):
 #     """The meteorological wind speed at 10 m is corrected as follows to obtain the reference wind speed at
 #     site at 10m height:
@@ -260,14 +308,16 @@ def wind_speed_at_zone_level(C_rgh_site, u_10, C_top_site=1, C_rgh_met=1, C_top_
 #     u_10_site = ((C_rgh_10_site * C_top_10_site) / (C_rgh_met * C_top_met)) * u_10
 #     return u_10_site
 
+
 def orientation_difference(orientation1, orientation2):
-    """ Determine difference between two bearings, taking shortest route around circle """
+    """Determine difference between two bearings, taking shortest route around circle"""
     if not 0 <= orientation1 <= 360 or not 0 <= orientation2 <= 360:
         raise ValueError("Orientations must be in the range 0-360")
     op_rel_orientation = abs(orientation1 - orientation2)
     if op_rel_orientation > 180:
         op_rel_orientation = 360 - op_rel_orientation
     return op_rel_orientation
+
 
 def get_facade_direction(f_cross, orientation, pitch, wind_direction):
     """Gets direction of the facade from pitch and orientation
@@ -305,17 +355,19 @@ def get_facade_direction(f_cross, orientation, pitch, wind_direction):
             else:
                 facade_direction = "Leeward"
     else:
-        raise ValueError('f_cross should be set to True or False')
+        raise ValueError("f_cross should be set to True or False")
     return facade_direction
 
-def get_C_p_path(f_cross,
-                 shield_class,
-                 z,
-                 wind_direction,
-                 orientation=None,
-                 pitch=None,
-                 facade_direction=None,
-                 ):
+
+def get_C_p_path(
+    f_cross,
+    shield_class,
+    z,
+    wind_direction,
+    orientation=None,
+    pitch=None,
+    facade_direction=None,
+):
     """Interpreted from Table B.7 for determining dimensionless wind pressure coefficients
 
     Arguments:
@@ -329,48 +381,100 @@ def get_C_p_path(f_cross,
     """
     if facade_direction == None:
         if orientation is None or pitch is None:
-            raise ValueError('You have not entered a pitch or orientation for an opaque building element.')
+            raise ValueError(
+                "You have not entered a pitch or orientation for an opaque building element."
+            )
         else:
             facade_direction = get_facade_direction(f_cross, orientation, pitch, wind_direction)
     if f_cross == True:
         if z < 15:
             if shield_class == "Open":
-                C_p = {"Windward": 0.50, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
+                C_p = {
+                    "Windward": 0.50,
+                    "Leeward": -0.70,
+                    "Neither": 0.0,
+                    "Roof10": -0.70,
+                    "Roof10_30": -0.60,
+                    "Roof30": -0.20,
+                }
             elif shield_class == "Normal":
-                C_p = {"Windward": 0.25, "Leeward": -0.50, "Neither": 0.0, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
+                C_p = {
+                    "Windward": 0.25,
+                    "Leeward": -0.50,
+                    "Neither": 0.0,
+                    "Roof10": -0.60,
+                    "Roof10_30": -0.50,
+                    "Roof30": -0.20,
+                }
             elif shield_class == "Shielded":
-                C_p = {"Windward": 0.05, "Leeward": -0.30, "Neither": 0.0, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
+                C_p = {
+                    "Windward": 0.05,
+                    "Leeward": -0.30,
+                    "Neither": 0.0,
+                    "Roof10": -0.50,
+                    "Roof10_30": -0.40,
+                    "Roof30": -0.20,
+                }
         elif 15 <= z < 50:
             if shield_class == "Open":
-                C_p = {"Windward": 0.65, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
+                C_p = {
+                    "Windward": 0.65,
+                    "Leeward": -0.70,
+                    "Neither": 0.0,
+                    "Roof10": -0.70,
+                    "Roof10_30": -0.60,
+                    "Roof30": -0.20,
+                }
             elif shield_class == "Normal":
-                C_p = {"Windward": 0.45, "Leeward": -0.50, "Neither": 0.0, "Roof10": -0.60, "Roof10_30": -0.50, "Roof30": -0.20}
+                C_p = {
+                    "Windward": 0.45,
+                    "Leeward": -0.50,
+                    "Neither": 0.0,
+                    "Roof10": -0.60,
+                    "Roof10_30": -0.50,
+                    "Roof30": -0.20,
+                }
             elif shield_class == "Shielded":
-                C_p = {"Windward": 0.25, "Leeward": -0.30, "Neither": 0.0, "Roof10": -0.50, "Roof10_30": -0.40, "Roof30": -0.20}
+                C_p = {
+                    "Windward": 0.25,
+                    "Leeward": -0.30,
+                    "Neither": 0.0,
+                    "Roof10": -0.50,
+                    "Roof10_30": -0.40,
+                    "Roof30": -0.20,
+                }
         elif z >= 50:
             if shield_class == "Open":
-                C_p = {"Windward": 0.80, "Leeward": -0.70, "Neither": 0.0, "Roof10": -0.70, "Roof10_30": -0.60, "Roof30": -0.20}
+                C_p = {
+                    "Windward": 0.80,
+                    "Leeward": -0.70,
+                    "Neither": 0.0,
+                    "Roof10": -0.70,
+                    "Roof10_30": -0.60,
+                    "Roof30": -0.20,
+                }
     elif f_cross == False:
         C_p = {"Windward": 0.05, "Leeward": -0.05, "Neither": 0.0, "Roof": 0}
     else:
-        raise ValueError('f_cross should be set to True or False')
+        raise ValueError("f_cross should be set to True or False")
     return C_p[facade_direction]
 
 
 class Window:
-    """ An object to represent Windows """
+    """An object to represent Windows"""
+
     def __init__(
-            self,
-            h_w_fa,
-            h_w_path,
-            A_w_max,
-            window_part_list,
-            orientation,
-            pitch,
-            altitude,
-            on_off_ctrl_obj,
-            ventilation_zone_base_height,
-            ):
+        self,
+        h_w_fa,
+        h_w_path,
+        A_w_max,
+        window_part_list,
+        orientation,
+        pitch,
+        altitude,
+        on_off_ctrl_obj,
+        ventilation_zone_base_height,
+    ):
         """Construct a Window object
 
         Arguments:
@@ -382,7 +486,7 @@ class Window:
             orientation -- The orientation of the window.
             pitch -- The pitch of the window.
             altitude -- altitude of dwelling above sea level (m)
-            on_off_ctrl_obj - 
+            on_off_ctrl_obj -
 
         Method
             - Based on Section 6.4.3.5 Airflow due to windows opening section.
@@ -390,11 +494,13 @@ class Window:
         self.__h_w_fa = h_w_fa
         self.__h_w_path = h_w_path
         self.__A_w_max = A_w_max
-        self.__C_D_w = 0.67 # Discharge coefficient for windows based on Section B.3.2.1 of BS EN 16798-7:2017
-        self.__n_w = 0.5 # Flow exponent of window based on Section B.3.2.2 of BS EN 16798-7:2017
-        self.__orientation = orientation 
+        self.__C_D_w = (
+            0.67  # Discharge coefficient for windows based on Section B.3.2.1 of BS EN 16798-7:2017
+        )
+        self.__n_w = 0.5  # Flow exponent of window based on Section B.3.2.2 of BS EN 16798-7:2017
+        self.__orientation = orientation
         self.__pitch = pitch
-        self.__N_w_div = max(len(window_part_list) - 1 , 0) 
+        self.__N_w_div = max(len(window_part_list) - 1, 0)
         self.__on_off_ctrl_obj = on_off_ctrl_obj
         self.__altitude = altitude
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
@@ -404,26 +510,26 @@ class Window:
         for window_part_number, window_part in enumerate(window_part_list):
             self.__window_parts.append(
                 WindowPart(
-                    window_part["mid_height_air_flow_path"], #h_w_path
+                    window_part["mid_height_air_flow_path"],  # h_w_path
                     self.__h_w_fa,
                     self.__N_w_div,
                     window_part_number + 1,
                     ventilation_zone_base_height,
-                    )
                 )
+            )
 
     def calculate_window_opening_free_area(self, R_w_arg):
-        """The window opening free area A_w for a window 
+        """The window opening free area A_w for a window
         Equation 40 in BS EN 16798-7.
         Arguments:
         R_w_arg -- ratio of window opening (0-1)
         """
-        # Assume windows are shut if the control object is empty      
+        # Assume windows are shut if the control object is empty
         if self.__on_off_ctrl_obj is None:
             R_w_arg = 0
         if self.__on_off_ctrl_obj is not None and self.__on_off_ctrl_obj.is_on() == False:
-            R_w_arg = 0        
-        return R_w_arg * self.__A_w_max #self.__A_w
+            R_w_arg = 0
+        return R_w_arg * self.__A_w_max  # self.__A_w
 
     def calculate_flow_coeff_for_window(self, R_w_arg):
         """The C_w_path flow coefficient for a window
@@ -431,15 +537,17 @@ class Window:
         Arguments:
         R_w_arg -- ratio of window opening (0-1)
         """
-        # Assume windows are shut if the control object is empty      
+        # Assume windows are shut if the control object is empty
         if self.__on_off_ctrl_obj is None:
             R_w_arg = 0
         if self.__on_off_ctrl_obj is not None and self.__on_off_ctrl_obj.is_on() == False:
             R_w_arg = 0
         A_w = self.calculate_window_opening_free_area(R_w_arg)
-        return (3600 * self.__C_D_w * A_w * (2/p_a_ref)** self.__n_w)
+        return 3600 * self.__C_D_w * A_w * (2 / p_a_ref) ** self.__n_w
 
-    def calculate_flow_from_internal_p(self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class, R_w_arg = None):
+    def calculate_flow_from_internal_p(
+        self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class, R_w_arg=None
+    ):
         """Calculate the airflow through window opening based on the how open the window is and internal pressure
 
         Arguments:
@@ -452,7 +560,7 @@ class Window:
         shield_class -- indicates exposure to wind
         R_w_arg -- ratio of window opening (0-1)
         """
-        # Assume windows are shut if the control object is empty      
+        # Assume windows are shut if the control object is empty
         if self.__on_off_ctrl_obj is None:
             R_w_arg = 0
         if self.__on_off_ctrl_obj is not None and self.__on_off_ctrl_obj.is_on() == False:
@@ -466,7 +574,7 @@ class Window:
             wind_direction,
             self.__orientation,
             self.__pitch,
-            )
+        )
 
         # Airflow coefficient of the window
         C_w_path = self.calculate_flow_coeff_for_window(R_w_arg)
@@ -482,32 +590,28 @@ class Window:
                 C_w_path,
                 p_z_ref,
                 C_p_path,
-                )
+            )
             if air_flow >= 0:
                 qv_in_through_window_opening += air_flow
             else:
                 qv_out_through_window_opening += air_flow
-        
+
         # Convert volume air flow rate to mass air flow rate
         qm_in_through_window_opening, qm_out_through_window_opening = convert_to_mass_air_flow_rate(
-            qv_in_through_window_opening,
-            qv_out_through_window_opening,
-            T_e,
-            T_z,
-            self.__p_a_alt
+            qv_in_through_window_opening, qv_out_through_window_opening, T_e, T_z, self.__p_a_alt
         )
         return qm_in_through_window_opening, qm_out_through_window_opening
 
 
 class WindowPart:
     def __init__(
-            self,
-            h_w_path,
-            h_w_fa,
-            N_w_div,
-            window_part_number,
-            ventilation_zone_base_height,
-            ):
+        self,
+        h_w_path,
+        h_w_fa,
+        N_w_div,
+        window_part_number,
+        ventilation_zone_base_height,
+    ):
         """
         Construct a WindowPart object
 
@@ -517,67 +621,70 @@ class WindowPart:
             N_w_div -- number of window divisions
             window_part_number -- The identifying number of the window part
         """
-        self.__h_w_path = h_w_path #Find from inp file - Midheight of window part
-        self.__h_w_fa = h_w_fa #Find from inp file
+        self.__h_w_path = h_w_path  # Find from inp file - Midheight of window part
+        self.__h_w_fa = h_w_fa  # Find from inp file
         self.__N_w_div = N_w_div
         self.__h_w_div_path = self.calculate_height_for_delta_p_w_div_path(window_part_number)
-        self.__n_w = 0.5 # Flow exponent of window
+        self.__n_w = 0.5  # Flow exponent of window
         self.__z = self.__h_w_path + ventilation_zone_base_height
 
     def calculate_ventilation_through_windows_using_internal_p(
-            self,
-            u_site,
-            T_e,
-            T_z,
-            C_w_path,
-            p_z_ref,
-            C_p_path,
-            ):
+        self,
+        u_site,
+        T_e,
+        T_z,
+        C_w_path,
+        p_z_ref,
+        C_p_path,
+    ):
         """Calculate the airflow through window parts from internal pressure
 
         Arguments:
         u_site -- wind velocity at zone level (m/s)
-        T_e -- external air temperature (K)    
+        T_e -- external air temperature (K)
         T_z -- thermal zone air temperature (K)
         C_w_path -- wind pressure coefficient at height of the window
         p_z_ref -- internal reference pressure (Pa)
         C_p_path -- wind pressure coefficient at the height of the window part
         """
         delta_p_path = calculate_pressure_difference_at_an_airflow_path(
-            self.__h_w_div_path,
-            C_p_path,
-            u_site,
-            T_e,
-            T_z,
-            p_z_ref
+            self.__h_w_div_path, C_p_path, u_site, T_e, T_z, p_z_ref
         )
         # Based on Equation 53
-        qv_w_div_path = C_w_path / (self.__N_w_div + 1) \
-                      * np.sign(delta_p_path) \
-                      * abs(delta_p_path) ** self.__n_w
+        qv_w_div_path = (
+            C_w_path
+            / (self.__N_w_div + 1)
+            * np.sign(delta_p_path)
+            * abs(delta_p_path) ** self.__n_w
+        )
         return qv_w_div_path
 
     def calculate_height_for_delta_p_w_div_path(self, j):
-        """ The height to be considered for delta_p_w_div_path
+        """The height to be considered for delta_p_w_div_path
         Equation 55 from BS EN 16798-7"""
-        h_w_div_path = self.__h_w_path - self.__h_w_fa/2 + self.__h_w_fa/(2 * (self.__N_w_div + 1)) +\
-                      (self.__h_w_fa/(self.__N_w_div + 1)) * (j-1)
+        h_w_div_path = (
+            self.__h_w_path
+            - self.__h_w_fa / 2
+            + self.__h_w_fa / (2 * (self.__N_w_div + 1))
+            + (self.__h_w_fa / (self.__N_w_div + 1)) * (j - 1)
+        )
         return h_w_div_path
 
 
 class Vent:
-    """ An object to represent Vents """
+    """An object to represent Vents"""
+
     def __init__(
-            self,
-            h_path,
-            A_vent,
-            delta_p_vent_ref,
-            orientation,
-            pitch,
-            altitude,
-            ventilation_zone_base_height, 
-            ):
-        """ Construct a Vent object
+        self,
+        h_path,
+        A_vent,
+        delta_p_vent_ref,
+        orientation,
+        pitch,
+        altitude,
+        ventilation_zone_base_height,
+    ):
+        """Construct a Vent object
 
         Arguments:
             h_path -- mid height of air flow path relative to ventilation zone (m)
@@ -586,23 +693,23 @@ class Vent:
             orientation -- The orientation of the vent (degrees)
             pitch -- The pitch of the vent (degrees)
             altitude -- altitude of dwelling above sea level (m)
-        
+
         Method:
             - Based on Section 6.4.3.6 Airflow through vents from BS EN 16798-7
         """
         self.__h_path = h_path
-        self.__A_vent = A_vent 
+        self.__A_vent = A_vent
         self.__delta_p_vent_ref = delta_p_vent_ref
         self.__orientation = orientation
         self.__pitch = pitch
         self.__altitude = altitude
-        self.__n_vent = 0.5 # Flow exponent for vents based on Section B.3.2.2 from BS EN 16798-7
-        self.__C_D_vent = 0.6 # Discharge coefficient of vents based on B.3.2.1 from BS EN 16798-7
+        self.__n_vent = 0.5  # Flow exponent for vents based on Section B.3.2.2 from BS EN 16798-7
+        self.__C_D_vent = 0.6  # Discharge coefficient of vents based on B.3.2.1 from BS EN 16798-7
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
         self.__z = self.__h_path + ventilation_zone_base_height
 
     def calculate_vent_opening_free_area(self, R_v_arg):
-        """The vent opening free area A_vent for a vent 
+        """The vent opening free area A_vent for a vent
         Arguments:
         R_v_arg -- ratio of vent opening (0-1)
         """
@@ -610,25 +717,29 @@ class Vent:
 
     def calculate_flow_coeff_for_vent(self, R_v_arg):
         """The airflow coefficient of the vent calculated from equivalent area A_vent
-        according to EN 13141-1 and EN 13141-2. 
+        according to EN 13141-1 and EN 13141-2.
         Based on Equation 59 from BS EN 16798-7.
         """
-        #NOTE: The standard does not define what the below 3600 and 10000 are.
+        # NOTE: The standard does not define what the below 3600 and 10000 are.
         A_vent = self.calculate_vent_opening_free_area(R_v_arg)
-        C_vent_path = (3600/10000) \
-                    * self.__C_D_vent * A_vent \
-                    * (2/p_a_ref)**0.5 * (1/self.__delta_p_vent_ref)**(self.__n_vent - 0.5)
+        C_vent_path = (
+            (3600 / 10000)
+            * self.__C_D_vent
+            * A_vent
+            * (2 / p_a_ref) ** 0.5
+            * (1 / self.__delta_p_vent_ref) ** (self.__n_vent - 0.5)
+        )
         return C_vent_path
 
     def calculate_ventilation_through_vents_using_internal_p(
-            self,
-            u_site,
-            T_e,
-            T_z,
-            C_vent_path,
-            C_p_path,
-            p_z_ref,
-            ):
+        self,
+        u_site,
+        T_e,
+        T_z,
+        C_vent_path,
+        C_p_path,
+        p_z_ref,
+    ):
         """Calculate the airflow through vents from internal pressure
 
         Arguments:
@@ -641,22 +752,17 @@ class Vent:
         """
         # Pressure_difference at the vent level
         delta_p_path = calculate_pressure_difference_at_an_airflow_path(
-            self.__h_path,
-            C_p_path,
-            u_site,
-            T_e,
-            T_z,
-            p_z_ref
+            self.__h_path, C_p_path, u_site, T_e, T_z, p_z_ref
         )
 
         # Air flow rate for each couple of height and wind pressure coeficient associated with vents.
         # Based on Equation 58
-        qv_vent_path = C_vent_path * np.sign(delta_p_path) \
-                     * abs(delta_p_path) \
-                     ** self.__n_vent
+        qv_vent_path = C_vent_path * np.sign(delta_p_path) * abs(delta_p_path) ** self.__n_vent
         return qv_vent_path
 
-    def calculate_flow_from_internal_p(self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class, R_v_arg):
+    def calculate_flow_from_internal_p(
+        self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class, R_v_arg
+    ):
         """Calculate the airflow through vents from internal pressure
 
         Arguments:
@@ -677,7 +783,7 @@ class Vent:
             wind_direction,
             self.__orientation,
             self.__pitch,
-            )
+        )
         C_vent_path = self.calculate_flow_coeff_for_vent(R_v_arg)
         # Calculate airflow through each vent
         air_flow = self.calculate_ventilation_through_vents_using_internal_p(
@@ -687,7 +793,7 @@ class Vent:
             C_vent_path,
             C_p_path,
             p_z_ref,
-            )
+        )
 
         # Sum airflows entering and leaving - based on Equation 60 and 61
         qv_in_through_vent = 0
@@ -699,30 +805,27 @@ class Vent:
 
         # Convert volume air flow rate to mass air flow rate
         qm_in_through_vent, qm_out_through_vent = convert_to_mass_air_flow_rate(
-            qv_in_through_vent,
-            qv_out_through_vent,
-            T_e,
-            T_z,
-            self.__p_a_alt
+            qv_in_through_vent, qv_out_through_vent, T_e, T_z, self.__p_a_alt
         )
         return qm_in_through_vent, qm_out_through_vent
 
 
 class Leaks:
-    """ An object to represent Leaks """
+    """An object to represent Leaks"""
+
     def __init__(
-            self,
-            h_path,
-            delta_p_leak_ref,
-            qv_delta_p_leak_ref,
-            facade_direction,
-            A_roof,
-            A_facades,
-            A_leak,
-            altitude,
-            ventilation_zone_base_height,
-            ):
-        """ Construct a Leaks object
+        self,
+        h_path,
+        delta_p_leak_ref,
+        qv_delta_p_leak_ref,
+        facade_direction,
+        A_roof,
+        A_facades,
+        A_leak,
+        altitude,
+        ventilation_zone_base_height,
+    ):
+        """Construct a Leaks object
 
         Arguments:
             extcond -- reference to ExternalConditions object
@@ -739,7 +842,7 @@ class Leaks:
 
         Method:
             - - Based on Section 6.4.3.6 Airflow through leaks from BS EN 16798-7.
-        
+
         """
         self.__h_path = h_path
         self.__delta_p_leak_ref = delta_p_leak_ref
@@ -749,36 +852,40 @@ class Leaks:
         self.__qv_delta_p_leak_ref = qv_delta_p_leak_ref
         self.__facade_direction = facade_direction
         self.__altitude = altitude
-        self.__n_leak = 0.667 # Flow exponent through leaks based on value in B.3.3.14
+        self.__n_leak = 0.667  # Flow exponent through leaks based on value in B.3.3.14
         self.__C_leak_path = self.calculate_flow_coeff_for_leak()
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
         self.__z = self.__h_path + ventilation_zone_base_height
 
     def calculate_flow_coeff_for_leak(self):
-        """The airflow coefficient of the leak """
+        """The airflow coefficient of the leak"""
         # C_leak - Leakage coefficient of ventilation zone
-        C_leak = self.__qv_delta_p_leak_ref * self.__A_leak / (self.__delta_p_leak_ref) ** self.__n_leak
+        C_leak = (
+            self.__qv_delta_p_leak_ref * self.__A_leak / (self.__delta_p_leak_ref) ** self.__n_leak
+        )
 
-        # Leakage coefficient of roof, estimated to be proportional to ratio 
+        # Leakage coefficient of roof, estimated to be proportional to ratio
         # of surface area of the facades to that of the facades plus the roof.
-        if self.__facade_direction != 'Windward' and self.__facade_direction != 'Leeward': #leak in roof
+        if (
+            self.__facade_direction != "Windward" and self.__facade_direction != "Leeward"
+        ):  # leak in roof
             C_leak_roof = C_leak * self.__A_roof / (self.__A_facades + self.__A_roof)
-            C_leak_path = C_leak_roof #Table B.12
-        # Leakage coefficient of facades, estimated to be proportional to ratio 
+            C_leak_path = C_leak_roof  # Table B.12
+        # Leakage coefficient of facades, estimated to be proportional to ratio
         # of surface area of the roof to that of the facades plus the roof.
-        else: #leak in facades
+        else:  # leak in facades
             C_leak_facades = C_leak * self.__A_facades / (self.__A_facades + self.__A_roof)
-            C_leak_path = 0.25 * C_leak_facades #Table B.12
+            C_leak_path = 0.25 * C_leak_facades  # Table B.12
         return C_leak_path
 
     def calculate_ventilation_through_leaks_using_internal_p(
-            self,
-            u_site,
-            T_e,
-            T_z,
-            C_p_path,
-            p_z_ref,
-            ):
+        self,
+        u_site,
+        T_e,
+        T_z,
+        C_p_path,
+        p_z_ref,
+    ):
         """Calculate the airflow through leaks from internal pressure
 
         Arguments:
@@ -797,25 +904,28 @@ class Leaks:
             T_e,
             T_z,
             p_z_ref,
-            )
+        )
 
         # Airflow through leaks based on Equation 62
-        qv_leak_path = self.__C_leak_path * np.sign(delta_p_path) \
-                     * abs(delta_p_path) \
-                     ** self.__n_leak
+        qv_leak_path = (
+            self.__C_leak_path * np.sign(delta_p_path) * abs(delta_p_path) ** self.__n_leak
+        )
 
         return qv_leak_path
 
-    def calculate_flow_from_internal_p(self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class):
+    def calculate_flow_from_internal_p(
+        self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class
+    ):
         # Wind pressure coefficient for the air flow path
-        C_p_path = get_C_p_path(f_cross,
-                                shield_class,
-                                self.__z,
-                                wind_direction,
-                                None,
-                                None,
-                                self.__facade_direction,
-                                ) #TABLE from annex B
+        C_p_path = get_C_p_path(
+            f_cross,
+            shield_class,
+            self.__z,
+            wind_direction,
+            None,
+            None,
+            self.__facade_direction,
+        )  # TABLE from annex B
         # Calculate airflow through each leak
         qv_in_through_leak = 0
         qv_out_through_leak = 0
@@ -825,7 +935,7 @@ class Leaks:
             T_z,
             C_p_path,
             p_z_ref,
-            )
+        )
 
         # Add airflow entering and leaving through leak
         if air_flow >= 0:
@@ -835,11 +945,7 @@ class Leaks:
 
         # Convert volume air flow rate to mass air flow rate
         qm_in_through_leak, qm_out_through_leak = convert_to_mass_air_flow_rate(
-            qv_in_through_leak,
-            qv_out_through_leak,
-            T_e,
-            T_z,
-            self.__p_a_alt
+            qv_in_through_leak, qv_out_through_leak, T_e, T_z, self.__p_a_alt
         )
         return qm_in_through_leak, qm_out_through_leak
 
@@ -899,16 +1005,18 @@ class Leaks:
 
 class Cowls:
     """An object to represent Cowls"""
-    def __init__(self,
-                 height,
-                 ):
+
+    def __init__(
+        self,
+        height,
+    ):
         """
         Construct a Cowls object
 
         Arguments:
         height - height Between the top of the roof and the roof outlet in m (m)
         """
-        self.__C_p_cowl_roof = 0 #Default B.3.3.5
+        self.__C_p_cowl_roof = 0  # Default B.3.3.5
         self.__delta_cowl_height = self.get_delta_cowl_height(height)
 
     def get_delta_cowl_height(self, height):
@@ -926,16 +1034,19 @@ class Cowls:
             delta_p_cowl_height = -0.2
         return delta_p_cowl_height
 
+
 class CombustionAppliances:
-    """ An object to represent CombustionAppliances """
-    def __init__(self,
-                 supply_situation: CombustionAirSupplySituation,
-                 exhaust_situation: FlueGasExhaustSituation,
-                 fuel_type: CombustionFuelType,
-                 appliance_type: CombustionApplianceType,
-                 ):
+    """An object to represent CombustionAppliances"""
+
+    def __init__(
+        self,
+        supply_situation: CombustionAirSupplySituation,
+        exhaust_situation: FlueGasExhaustSituation,
+        fuel_type: CombustionFuelType,
+        appliance_type: CombustionApplianceType,
+    ):
         """Construct a CombustionAppliances object
-        
+
         Arguments:
         f_op_comp -- Operation requirement signal (combustion appliance) (0 =  OFF ; 1 = ON)
         supply_situation - Combustion air supply situation: 'room_air' or 'outside'
@@ -943,8 +1054,10 @@ class CombustionAppliances:
         f_ff -- combustion air flow factor
         P_h_fi - Combustion appliance heating fuel input power (kW)
         """
-        self.__f_as = get_appliance_system_factor(supply_situation, exhaust_situation) #Combustion appliance system factor (0 or 1)
-        self.__f_ff = get_fuel_flow_factor(fuel_type, appliance_type) #Fuel flow factor (0-5)
+        self.__f_as = get_appliance_system_factor(
+            supply_situation, exhaust_situation
+        )  # Combustion appliance system factor (0 or 1)
+        self.__f_ff = get_fuel_flow_factor(fuel_type, appliance_type)  # Fuel flow factor (0-5)
 
     def calculate_air_flow_req_for_comb_appliance(self, f_op_comp, P_h_fi):
         """Calculate additional air flow rate required for the operation of
@@ -955,46 +1068,46 @@ class CombustionAppliances:
         P_h_fi -- Combustion appliance heating fuel input power (kW)
         """
         if f_op_comp == 1:
-            q_v_comb = 3.6 * f_op_comp * self.__f_as * self.__f_ff * P_h_fi #(35)
-            q_v_in_through_comb = 0 #(37)
-            q_v_out_through_comb = -q_v_comb # (38)
-            #temp associated with q_v_out_through_comb is ventilation zone temperature Tz
+            q_v_comb = 3.6 * f_op_comp * self.__f_as * self.__f_ff * P_h_fi  # (35)
+            q_v_in_through_comb = 0  # (37)
+            q_v_out_through_comb = -q_v_comb  # (38)
+            # temp associated with q_v_out_through_comb is ventilation zone temperature Tz
         else:
             q_v_in_through_comb = 0
             q_v_out_through_comb = 0
-            #TODO flue is considered as vertical passive duct, standard formulas in CIBSE guide.
+            # TODO flue is considered as vertical passive duct, standard formulas in CIBSE guide.
         return q_v_in_through_comb, q_v_out_through_comb
-    
 
 
 class MechanicalVentilation:
-    """ An object to represent Mechanical Ventilation """
+    """An object to represent Mechanical Ventilation"""
+
     def __init__(
-            self,
-            sup_air_flw_ctrl: SupplyAirFlowRateControlType,
-            sup_air_temp_ctrl: SupplyAirTemperatureControlType,
-            Q_H_des,
-            Q_C_des,
-            vent_type: MechVentType,
-            specific_fan_power,
-            design_outdoor_air_flow_rate,
-            simulation_time,
-            energy_supply_conn,
-            total_volume,
-            altitude,
-            orientation_exhaust,  # For MVHR exhaust / MEV extract
-            pitch_exhaust,
-            h_path_exhaust,
-            ventilation_zone_base_height,
-            ctrl_intermittent_MEV = None,
-            mvhr_eff = 0.0,
-            theta_ctrl_sys = None, # Only required if sup_air_temp_ctrl = LOAD_COM
-            orientation_intake=None,  # For MVHR intake
-            pitch_intake=None,
-            h_path_intake=None,
-            ):
+        self,
+        sup_air_flw_ctrl: SupplyAirFlowRateControlType,
+        sup_air_temp_ctrl: SupplyAirTemperatureControlType,
+        Q_H_des,
+        Q_C_des,
+        vent_type: MechVentType,
+        specific_fan_power,
+        design_outdoor_air_flow_rate,
+        simulation_time,
+        energy_supply_conn,
+        total_volume,
+        altitude,
+        orientation_exhaust,  # For MVHR exhaust / MEV extract
+        pitch_exhaust,
+        h_path_exhaust,
+        ventilation_zone_base_height,
+        ctrl_intermittent_MEV=None,
+        mvhr_eff=0.0,
+        theta_ctrl_sys=None,  # Only required if sup_air_temp_ctrl = LOAD_COM
+        orientation_intake=None,  # For MVHR intake
+        pitch_intake=None,
+        h_path_intake=None,
+    ):
         """Construct a Mechanical Ventilation object
-        
+
         Arguments:
             sup_air_flw_ctrl -- supply air flow rate control
             sup_air_temp_ctrl --supply air temperature control
@@ -1022,8 +1135,17 @@ class MechanicalVentilation:
 
         # Validate that required positions are provided
         if vent_type == MechVentType.MVHR:
-            if any(v is None for v in [orientation_intake, pitch_intake, h_path_intake,
-                                       orientation_exhaust, pitch_exhaust, h_path_exhaust]):
+            if any(
+                v is None
+                for v in [
+                    orientation_intake,
+                    pitch_intake,
+                    h_path_intake,
+                    orientation_exhaust,
+                    pitch_exhaust,
+                    h_path_exhaust,
+                ]
+            ):
                 raise ValueError("MVHR systems require both intake and exhaust positions")
         elif vent_type.is_extract_only():
             if any(v is None for v in [orientation_exhaust, pitch_exhaust, h_path_exhaust]):
@@ -1032,12 +1154,18 @@ class MechanicalVentilation:
             raise ValueError("Mechanical ventilation type not recognised")
 
         # Hard coded variables
-        self.__f_ctrl = 1 #From table B.4, for residential buildings, default f_ctrl = 1
-        self.__f_sys = 1.1 #From table B.5, f_sys = 1.1
-        self.__E_v = 1 #Section B.3.3.7 defaults E_v = 1 (this is the assumption for perfect mixing)
-        self.theta_z_t = 0 #TODO get Thermal zone temperature - used for LOAD
-        self.__sup_air_flw_ctrl = SupplyAirFlowRateControlType.ODA #TODO currently hard coded until load comp implemented
-        self.__sup_air_temp_ctrl = SupplyAirTemperatureControlType.NO_CTRL #TODO currently hard coded until load comp implemented
+        self.__f_ctrl = 1  # From table B.4, for residential buildings, default f_ctrl = 1
+        self.__f_sys = 1.1  # From table B.5, f_sys = 1.1
+        self.__E_v = (
+            1  # Section B.3.3.7 defaults E_v = 1 (this is the assumption for perfect mixing)
+        )
+        self.theta_z_t = 0  # TODO get Thermal zone temperature - used for LOAD
+        self.__sup_air_flw_ctrl = (
+            SupplyAirFlowRateControlType.ODA
+        )  # TODO currently hard coded until load comp implemented
+        self.__sup_air_temp_ctrl = (
+            SupplyAirTemperatureControlType.NO_CTRL
+        )  # TODO currently hard coded until load comp implemented
 
         # Arguments
         self.__Q_H_des = Q_H_des
@@ -1051,16 +1179,16 @@ class MechanicalVentilation:
         self.__simtime = simulation_time
         self.__energy_supply_conn = energy_supply_conn
         self.__altitude = altitude
-        self.design_outdoor_air_flow_rate_m3_h = design_outdoor_air_flow_rate # in m3/h
+        self.design_outdoor_air_flow_rate_m3_h = design_outdoor_air_flow_rate  # in m3/h
         self.__mvhr_eff = mvhr_eff
-        
+
         # Store positions based on system type
         if vent_type == MechVentType.MVHR:
             self.__orientation_intake = orientation_intake
             self.__pitch_intake = pitch_intake
             self.__h_path_intake = h_path_intake
             self.__z_intake = self.__h_path_intake + ventilation_zone_base_height
-            
+
             self.__orientation_exhaust = orientation_exhaust
             self.__pitch_exhaust = pitch_exhaust
             self.__h_path_exhaust = h_path_exhaust
@@ -1081,7 +1209,9 @@ class MechanicalVentilation:
         """Calculate required outdoor ventilation air flow rates.
         Equation 9 from BS EN 16798-7."""
         # Required outdoor air flow rate in m3/h
-        qv_ODA_req = ((self.__f_ctrl * self.__f_sys) / self.__E_v) * self.design_outdoor_air_flow_rate_m3_h
+        qv_ODA_req = (
+            (self.__f_ctrl * self.__f_sys) / self.__E_v
+        ) * self.design_outdoor_air_flow_rate_m3_h
         return qv_ODA_req
 
     def calc_req_ODA_flow_rates_at_ATDs(self):
@@ -1104,34 +1234,26 @@ class MechanicalVentilation:
             qv_SUP_req = self.__qv_ODA_req_design
             qv_ETA_req = 0
         else:
-            raise ValueError('Unrecognised ventilation system type')
+            raise ValueError("Unrecognised ventilation system type")
 
         return qv_SUP_req, qv_ETA_req
 
     def __f_op_v(self):
-        """ Returns the fraction of the timestep for which the ventilation is running """
+        """Returns the fraction of the timestep for which the ventilation is running"""
         if self.__vent_type.is_intermittent():
             f_op_V = self.__ctrl_intermittent_MEV.setpnt()
             if not 0 <= f_op_V <= 1:
-                raise ValueError('Error f_op_V is not between 0 and 1.')
+                raise ValueError("Error f_op_V is not between 0 and 1.")
         elif self.__vent_type.is_continuous():
-            #Assumed to operate continuously
+            # Assumed to operate continuously
             f_op_V = 1
         else:
-            raise ValueError('Unknown mechanical ventlation system type')
+            raise ValueError("Unknown mechanical ventlation system type")
         return f_op_V
 
     def calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
-            self,
-            u_site,
-            wind_direction,
-            f_cross,
-            shield_class,
-            T_z,
-            T_e,
-            p_z_ref,
-            time_step
-            ):
+        self, u_site, wind_direction, f_cross, shield_class, T_z, T_e, p_z_ref, time_step
+    ):
         """Calculate the air flow rates to and from the ventilation zone required from mechanical ventilation.
         u_site -- wind velocity at zone level (m/s)
         wind_direction -- direction wind is blowing from, in clockwise degrees from North
@@ -1155,7 +1277,7 @@ class MechanicalVentilation:
                 self.__orientation_intake,
                 self.__pitch_intake,
             )
-            
+
             delta_p_intake = calculate_pressure_difference_at_an_airflow_path(
                 self.__h_path_intake,
                 C_p_intake,
@@ -1164,7 +1286,7 @@ class MechanicalVentilation:
                 T_z,
                 p_z_ref,
             )
-            
+
         elif self.__vent_type.has_extract():
             C_p_exhaust = get_C_p_path(
                 f_cross,
@@ -1174,7 +1296,7 @@ class MechanicalVentilation:
                 self.__orientation_exhaust,
                 self.__pitch_exhaust,
             )
-            
+
             delta_p_exhaust = calculate_pressure_difference_at_an_airflow_path(
                 self.__h_path_exhaust,
                 C_p_exhaust,
@@ -1184,67 +1306,77 @@ class MechanicalVentilation:
                 p_z_ref,
             )
         else:
-            raise ValueError('Unrecognised ventilation system type')
+            raise ValueError("Unrecognised ventilation system type")
 
         # Amount of air flow depends on controls
         if self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.ODA:
             f_op_V = self.__f_op_v()
-            
+
             # From Sensitivity of fans to back pressure – generic values for HEM - Technical Note
             try:
                 flow_change_coefficient = FLOW_CHANGE_COEFFICIENTS[self.__vent_type]
             except KeyError:
-                raise ValueError('Unrecognised ventilation system type')
-                
+                raise ValueError("Unrecognised ventilation system type")
+
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req
             if self.__vent_type.has_supply():
-                flow_intake_change_due_to_pressure = flow_change_coefficient * delta_p_intake / litres_per_cubic_metre * seconds_per_hour
+                flow_intake_change_due_to_pressure = (
+                    flow_change_coefficient
+                    * delta_p_intake
+                    / litres_per_cubic_metre
+                    * seconds_per_hour
+                )
                 qv_SUP_dis_req = max(0, qv_SUP_dis_req + flow_intake_change_due_to_pressure)
             elif self.__vent_type.is_extract_only():
                 pass
             else:
                 # Considering the check already implemented on the MechVentilation Init call, this line is unreachable
-                raise ValueError('Unrecognised ventilation system type')  # PRAGMA: nocover
-            
+                raise ValueError("Unrecognised ventilation system type")  # PRAGMA: nocover
+
             qv_ETA_dis_req = f_op_V * qv_ETA_req
             if self.__vent_type.has_extract():
-                flow_exhaust_change_due_to_pressure = flow_change_coefficient * delta_p_exhaust / litres_per_cubic_metre * seconds_per_hour
+                flow_exhaust_change_due_to_pressure = (
+                    flow_change_coefficient
+                    * delta_p_exhaust
+                    / litres_per_cubic_metre
+                    * seconds_per_hour
+                )
                 qv_ETA_dis_req = min(0, qv_ETA_dis_req + flow_exhaust_change_due_to_pressure)
-            elif self.__vent_type.is_supply_only(): # Note: Supply-only systems (PIV) are not implemented and fail at initialization. Currently unreachable # PRAGMA: nocover
-                pass # PRAGMA: nocover
+            elif self.__vent_type.is_supply_only():  # Note: Supply-only systems (PIV) are not implemented and fail at initialization. Currently unreachable # PRAGMA: nocover
+                pass  # PRAGMA: nocover
             else:
                 # Considering the check already implemented on the MechVentilation Init call, this line is unreachable
-                raise ValueError('Unrecognised ventilation system type')  # PRAGMA: nocover
-            
-### COMMENTED OUT CODE ###
-# "LOAD" air flow control not fully implemented.
-#        elif self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.LOAD:
-#            #TODO load not implementented
-#            Q_H_V_req = 10 #TODO get (Q_H_V_req) heat to be supplied to thermal zone by the ventilation system at current timestep.
-#            Q_C_V_req = 10 ##TODO get (Q_C_V_req) heat to be extracted from thermal zone by the ventilation system at current timestep.
-#            p_a = adjust_air_density_for_altitude(self.__altitude)
-#            theta_SUP_dis_out = 10 #TODO get supply air temperature from previous timestep.
-#            Q_H_V_emission_losses = Q_H_V_req * self.theta_ctrl_sys / (self.theta_z_t - self.theta_e_comb)
-#            Q_C_V_emission_losses = Q_C_V_req * self.theta_ctrl_sys / (self.theta_z_t - self.theta_e_comb)
-#            qv_SUP_dis_req = self.f_op_V * max(
-#                (Q_H_V_req + Q_H_V_emission_losses) / (p_a * c_a * (theta_SUP_dis_out - T_z + T_0_abs)),
-#                (Q_C_V_req + Q_C_V_emission_losses) / (p_a * c_a * (T_z - T_0_abs - theta_SUP_dis_out)),
-#                qv_SUP_req
-#                )
-#            qv_SUP_dis_max_des = max (
-#                self.Q_H_des / (p_a * c_a * (theta_SUP_dis_out - T_z + T_0_abs)),
-#                self.Q_C_des / (p_a * c_a * (T_z - T_0_abs - theta_SUP_dis_out)),
-#                self.qv_ODA_req_design
-#                )
-#            qv_SUP_dis_req = min(qv_SUP_dis_req, qv_SUP_dis_max_des)
-#
-#            if self.vent_type == MechVentType.MVHR:
-#                qv_ETA_dis_req = -qv_SUP_dis_req
-#            else:
-#                qv_ETA_dis_req = 0
+                raise ValueError("Unrecognised ventilation system type")  # PRAGMA: nocover
+
+        ### COMMENTED OUT CODE ###
+        # "LOAD" air flow control not fully implemented.
+        #        elif self.__sup_air_flw_ctrl == SupplyAirFlowRateControlType.LOAD:
+        #            #TODO load not implementented
+        #            Q_H_V_req = 10 #TODO get (Q_H_V_req) heat to be supplied to thermal zone by the ventilation system at current timestep.
+        #            Q_C_V_req = 10 ##TODO get (Q_C_V_req) heat to be extracted from thermal zone by the ventilation system at current timestep.
+        #            p_a = adjust_air_density_for_altitude(self.__altitude)
+        #            theta_SUP_dis_out = 10 #TODO get supply air temperature from previous timestep.
+        #            Q_H_V_emission_losses = Q_H_V_req * self.theta_ctrl_sys / (self.theta_z_t - self.theta_e_comb)
+        #            Q_C_V_emission_losses = Q_C_V_req * self.theta_ctrl_sys / (self.theta_z_t - self.theta_e_comb)
+        #            qv_SUP_dis_req = self.f_op_V * max(
+        #                (Q_H_V_req + Q_H_V_emission_losses) / (p_a * c_a * (theta_SUP_dis_out - T_z + T_0_abs)),
+        #                (Q_C_V_req + Q_C_V_emission_losses) / (p_a * c_a * (T_z - T_0_abs - theta_SUP_dis_out)),
+        #                qv_SUP_req
+        #                )
+        #            qv_SUP_dis_max_des = max (
+        #                self.Q_H_des / (p_a * c_a * (theta_SUP_dis_out - T_z + T_0_abs)),
+        #                self.Q_C_des / (p_a * c_a * (T_z - T_0_abs - theta_SUP_dis_out)),
+        #                self.qv_ODA_req_design
+        #                )
+        #            qv_SUP_dis_req = min(qv_SUP_dis_req, qv_SUP_dis_max_des)
+        #
+        #            if self.vent_type == MechVentType.MVHR:
+        #                qv_ETA_dis_req = -qv_SUP_dis_req
+        #            else:
+        #                qv_ETA_dis_req = 0
         else:
-            raise ValueError('Unknown sup_air_flw_ctrl type')
+            raise ValueError("Unknown sup_air_flw_ctrl type")
 
         # Calculate effective flow rate of external air
         # NOTE: Technically, the MVHR system supplies air at a higher
@@ -1255,46 +1387,46 @@ class MechanicalVentilation:
 
         # Convert volume air flow rate to mass air flow rate
         qm_SUP_dis_req, qm_ETA_dis_req = convert_to_mass_air_flow_rate(
-            qv_SUP_dis_req,
-            qv_ETA_dis_req,
-            T_e,
-            T_z,
-            self.__p_a_alt
+            qv_SUP_dis_req, qv_ETA_dis_req, T_e, T_z, self.__p_a_alt
         )
-        qm_in_effective_heat_recovery_saving \
-            = convert_volume_flow_rate_to_mass_flow_rate(
-                qv_effective_heat_recovery_saving,
-                T_e,
-                self.__p_a_alt,
-                )
+        qm_in_effective_heat_recovery_saving = convert_volume_flow_rate_to_mass_flow_rate(
+            qv_effective_heat_recovery_saving,
+            T_e,
+            self.__p_a_alt,
+        )
 
         return qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving
 
     def fans(self, zone_volume, total_volume, throughput_factor=1.0):
-        """ Calculate gains and energy use due to fans
+        """Calculate gains and energy use due to fans
         zone_volume -- volume of the zone (m3)
         total_volume -- volume of the dwelling (m3)
         vent_type -- one of "Intermittent MEV", "Centralised continuous MEV",
             "Decentralised continuous MEV", "MVHR" or "POSITIVE_INPUT_VENTILATION".
         """
         # Calculate energy use by fans
-        fan_power_W = (self.__sfp * (self.__qv_ODA_req_design / seconds_per_hour) * litres_per_cubic_metre)\
-                      * (zone_volume / total_volume)
+        fan_power_W = (
+            self.__sfp * (self.__qv_ODA_req_design / seconds_per_hour) * litres_per_cubic_metre
+        ) * (zone_volume / total_volume)
         fan_energy_use_kWh = (fan_power_W / W_per_kW) * self.__simtime.timestep() * self.__f_op_v()
-        if self.__vent_type in (MechVentType.INTERMITTENT_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.DECENTRALISED_CONTINUOUS_MEV):
-            #Fan energy use = 0
+        if self.__vent_type in (
+            MechVentType.INTERMITTENT_MEV,
+            MechVentType.CENTRALISED_CONTINUOUS_MEV,
+            MechVentType.DECENTRALISED_CONTINUOUS_MEV,
+        ):
+            # Fan energy use = 0
             supply_fan_energy_use_kWh = 0.0
             extract_fan_energy_use_in_kWh = fan_energy_use_kWh
         elif self.__vent_type == MechVentType.MVHR:
-            #Balanced, therefore split power between extract and supply fans
+            # Balanced, therefore split power between extract and supply fans
             supply_fan_energy_use_kWh = fan_energy_use_kWh / 2
             extract_fan_energy_use_in_kWh = fan_energy_use_kWh / 2
-### COMMENTED OUT CODE ###
-# PIV not fully implemented
-#        elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
-#            #Positive input, supply fans only
-#            supply_fan_energy_use_kWh = fan_energy_use_kWh
-#            extract_fan_energy_use_in_kWh = 0
+        ### COMMENTED OUT CODE ###
+        # PIV not fully implemented
+        #        elif self.__vent_type == MechVentType.POSITIVE_INPUT_VENTILATION:
+        #            #Positive input, supply fans only
+        #            supply_fan_energy_use_kWh = fan_energy_use_kWh
+        #            extract_fan_energy_use_in_kWh = 0
         else:
             raise ValueError("Invalid ventilation type input.")  # PRAGMA: nocover
 
@@ -1303,34 +1435,36 @@ class MechanicalVentilation:
 
         return supply_fan_energy_use_kWh / (W_per_kW * self.__simtime.timestep())
 
+
 class InfiltrationVentilation:
-    """ A class to represent Infiltration and Ventilation object """
+    """A class to represent Infiltration and Ventilation object"""
+
     def __init__(
-            self,
-            simulation_time,
-            f_cross,
-            shield_class,
-            terrain_class,
-            average_roof_pitch,
-            windows,
-            vents,
-            leaks,
-            combustion_appliances,
-            ATDs,
-            mech_vents,
-            space_heating_ductworks,
-            detailed_output_heating_cooling,
-            altitude,
-            total_volume,
-            ventilation_zone_base_height,
-            ):
+        self,
+        simulation_time,
+        f_cross,
+        shield_class,
+        terrain_class,
+        average_roof_pitch,
+        windows,
+        vents,
+        leaks,
+        combustion_appliances,
+        ATDs,
+        mech_vents,
+        space_heating_ductworks,
+        detailed_output_heating_cooling,
+        altitude,
+        total_volume,
+        ventilation_zone_base_height,
+    ):
         """
         Constructs a InfiltrationVentilation object
 
         Arguments:
             simulation_time -- reference to SimulationTime object
             f_cross -- cross-ventilation factor
-            shield_class -- indicates the exposure to wind of an air flow path on a facade 
+            shield_class -- indicates the exposure to wind of an air flow path on a facade
                 (can can be open, normal and shielded)
             ventilation_zone_height -- height of ventilation zone (m)
             windows -- list of windows
@@ -1349,9 +1483,9 @@ class InfiltrationVentilation:
         self.__ventilation_zone_base_height = ventilation_zone_base_height
         self.ventilation_zone_height = leaks["ventilation_zone_height"]
         self.__C_rgh_site = ter_class_to_roughness_coeff(
-            terrain_class, 
+            terrain_class,
             ventilation_zone_base_height + self.ventilation_zone_height / 2,
-            )
+        )
         self.__windows = []
         self.__vents = []
         self.__leaks = []
@@ -1363,17 +1497,19 @@ class InfiltrationVentilation:
             self.__windows.append(window)
         for vent in vents.values():
             self.__vents.append(vent)
-        self.__leaks = self.make_leak_objects(leaks, average_roof_pitch, ventilation_zone_base_height)
+        self.__leaks = self.make_leak_objects(
+            leaks, average_roof_pitch, ventilation_zone_base_height
+        )
         for combustion_appliance in combustion_appliances.values():
             self.__combustion_appliances.append(combustion_appliance)
-# TODO uncomment when re-implementing ATDs
-#         for ATD in ATDs.values():
-#             self.__ATDs.append(ATD)
+        # TODO uncomment when re-implementing ATDs
+        #         for ATD in ATDs.values():
+        #             self.__ATDs.append(ATD)
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
         self.__ventilation_detailed_results = []
         self.__p_a_alt = adjust_air_density_for_altitude(altitude)
         self.total_volume = total_volume
-  
+
     # def temp_supply(self):
     #     """ Calculate supply temperature of the air flow element """
     #     # NOTE: Technically, the MVHR system supplies air at a higher temperature
@@ -1397,16 +1533,16 @@ class InfiltrationVentilation:
         return self.__space_heating_ductworks
 
     def calculate_total_volume_air_flow_rate_in(self, qm_in, external_air_density):
-        """Calculate total volume air flow rate entering ventilation zone 
+        """Calculate total volume air flow rate entering ventilation zone
         Equation 68 from BS EN 16798-7"""
-        return qm_in / external_air_density #from weather file?
+        return qm_in / external_air_density  # from weather file?
 
     def calculate_total_volume_air_flow_rate_out(self, qm_out, zone_air_density):
         """Calculate total volume air flow rate leaving ventilation zone
         Equation 69 from BS EN 16798-7"""
         return qm_out / zone_air_density
 
-    def make_leak_objects(self, leak, average_roof_pitch,ventilation_zone_base_height):
+    def make_leak_objects(self, leak, average_roof_pitch, ventilation_zone_base_height):
         """Distribute leaks around the dwelling according to Table B.12 from BS EN 16798-7.
         Create 5 leak objects:
             At 0.25*Height of the Ventilation Zone in the Windward facade
@@ -1425,91 +1561,99 @@ class InfiltrationVentilation:
 
         if self.__f_cross:
             if average_roof_pitch < 10:
-                roof_pitch = 'Roof10'
+                roof_pitch = "Roof10"
             elif average_roof_pitch <= 30:
-                roof_pitch = 'Roof10_30'
+                roof_pitch = "Roof10_30"
             elif average_roof_pitch < 60:
-                roof_pitch = 'Roof30'
+                roof_pitch = "Roof30"
         else:
-            roof_pitch = 'Roof'
+            roof_pitch = "Roof"
 
-        facade_direction = ['Windward', 'Leeward', 'Windward', 'Leeward', roof_pitch]
+        facade_direction = ["Windward", "Leeward", "Windward", "Leeward", roof_pitch]
 
         leaklist = []
-        for i in range(0,5):
+        for i in range(0, 5):
             leak_obj = Leaks(
                 h_path_list[i],
-                leak['test_pressure'],
-                leak['test_result'],
+                leak["test_pressure"],
+                leak["test_result"],
                 facade_direction[i],
-                leak['area_roof'],
-                leak['area_facades'],
-                leak['env_area'],
-                leak['altitude'],
+                leak["area_roof"],
+                leak["area_facades"],
+                leak["env_area"],
+                leak["altitude"],
                 ventilation_zone_base_height,
             )
             leaklist.append(leak_obj)
         return leaklist
 
-
-# TODO uncomment when re-implementing ATDs
-#     def calculate_qv_pdu(self, qv_pdu, p_z_ref, T_z, T_e, h_z):
-#         """Implicit solver for qv_pdu"""
-#         return fsolve(self.implicit_formula_for_qv_pdu, qv_pdu, args = (p_z_ref, T_z, T_e, h_z))[0] #returns qv_pdu
-#
-#     def implicit_formula_for_qv_pdu(self, qv_pdu, p_z_ref, T_z, T_e, h_z):
-#         """Implicit formula solving for qv_pdu as unknown.
-#         Equation 30 from BS EN 16798-7
-#         Arguments:
-#         qv_pdu -- volume flow rate from passive and hybrid ducts (m3/h)
-#         p_z_ref -- internal reference pressure (Pa)
-#         T_z -- thermal zone temperature (K)
-#         T_e -- external air temperature (K)
-#         h_z -- height of ventilation zone (m)
-#         """
-#         external_air_density = air_density_at_temp(T_e, self.__p_a_alt)
-#         zone_air_density = air_density_at_temp(T_z, self.__p_a_alt)
-#
-#         #TODO Standard isn't clear if delta_p_ATD can be totalled or not.
-#         delta_p_ATD_list = [atd.calculate_pressure_difference_atd(qv_pdu) for atd in self.__ATDs]
-#         delta_p_ATD = sum(delta_p_ATD_list)
-#
-#         # Stack effect in passive and hybrid duct. As there is no air transfer
-#         # between levels of the ventilation zone Equation B.1 is used.
-#         h_pdu_stack = h_z + 2
-#
-#         #TODO include delta_p_dpu and delta_p_cowl in the return.
-#         return delta_p_ATD - p_z_ref - h_pdu_stack * g * (external_air_density - zone_air_density)
-
+    # TODO uncomment when re-implementing ATDs
+    #     def calculate_qv_pdu(self, qv_pdu, p_z_ref, T_z, T_e, h_z):
+    #         """Implicit solver for qv_pdu"""
+    #         return fsolve(self.implicit_formula_for_qv_pdu, qv_pdu, args = (p_z_ref, T_z, T_e, h_z))[0] #returns qv_pdu
+    #
+    #     def implicit_formula_for_qv_pdu(self, qv_pdu, p_z_ref, T_z, T_e, h_z):
+    #         """Implicit formula solving for qv_pdu as unknown.
+    #         Equation 30 from BS EN 16798-7
+    #         Arguments:
+    #         qv_pdu -- volume flow rate from passive and hybrid ducts (m3/h)
+    #         p_z_ref -- internal reference pressure (Pa)
+    #         T_z -- thermal zone temperature (K)
+    #         T_e -- external air temperature (K)
+    #         h_z -- height of ventilation zone (m)
+    #         """
+    #         external_air_density = air_density_at_temp(T_e, self.__p_a_alt)
+    #         zone_air_density = air_density_at_temp(T_z, self.__p_a_alt)
+    #
+    #         #TODO Standard isn't clear if delta_p_ATD can be totalled or not.
+    #         delta_p_ATD_list = [atd.calculate_pressure_difference_atd(qv_pdu) for atd in self.__ATDs]
+    #         delta_p_ATD = sum(delta_p_ATD_list)
+    #
+    #         # Stack effect in passive and hybrid duct. As there is no air transfer
+    #         # between levels of the ventilation zone Equation B.1 is used.
+    #         h_pdu_stack = h_z + 2
+    #
+    #         #TODO include delta_p_dpu and delta_p_cowl in the return.
+    #         return delta_p_ATD - p_z_ref - h_pdu_stack * g * (external_air_density - zone_air_density)
 
     def calculate_internal_reference_pressure(
-                                            self,
-                                            initial_p_z_ref_guess,
-                                            wind_speed,
-                                            wind_direction,
-                                            temp_int_air,
-                                            temp_ext_air,
-                                            R_v_arg,
-                                            R_w_arg = None,
-                                            ):
-        """The root scalar function will iterate until it finds a value of p_z_ref 
+        self,
+        initial_p_z_ref_guess,
+        wind_speed,
+        wind_direction,
+        temp_int_air,
+        temp_ext_air,
+        R_v_arg,
+        R_w_arg=None,
+    ):
+        """The root scalar function will iterate until it finds a value of p_z_ref
         that satisfies the mass balance equation.
-        The root scalar solver allows a range of intervals to be entered. 
-        The loop begins with a small interval to start with and if no solution is 
-        found or the boundary is too small for to cause a sign change then a wider 
+        The root scalar solver allows a range of intervals to be entered.
+        The loop begins with a small interval to start with and if no solution is
+        found or the boundary is too small for to cause a sign change then a wider
         interval is used until a solution is found.
         """
         interval_expansion_list = [1, 5, 10, 15, 20, 40, 50, 100, 200]
         for interval_expansion in interval_expansion_list:
             try:
                 with warnings.catch_warnings():
-                    warnings.filterwarnings('error',category=RuntimeWarning)
+                    warnings.filterwarnings("error", category=RuntimeWarning)
                     sol = root_scalar(
                         self.implicit_mass_balance_for_internal_reference_pressure,
-                        args=(wind_speed, wind_direction, temp_int_air, temp_ext_air, R_v_arg, R_w_arg),
-                        method='brentq',
-                        bracket=[initial_p_z_ref_guess - interval_expansion, initial_p_z_ref_guess + interval_expansion],
-                        )
+                        args=(
+                            wind_speed,
+                            wind_direction,
+                            temp_int_air,
+                            temp_ext_air,
+                            R_v_arg,
+                            R_w_arg,
+                        ),
+                        method="brentq",
+                        bracket=[
+                            initial_p_z_ref_guess - interval_expansion,
+                            initial_p_z_ref_guess + interval_expansion,
+                        ],
+                    )
                 p_z_ref = sol.root
                 return p_z_ref
             except ValueError as e:
@@ -1523,16 +1667,16 @@ class InfiltrationVentilation:
                 raise RuntimeError("Mass balance solver failed: " + str(e)) from e
 
     def implicit_mass_balance_for_internal_reference_pressure(
-            self,
-            p_z_ref,
-            wind_speed,
-            wind_direction,
-            temp_int_air,
-            temp_ext_air,
-            R_v_arg,
-            R_w_arg_min_max,
-            flag = None,
-            ):
+        self,
+        p_z_ref,
+        wind_speed,
+        wind_direction,
+        temp_int_air,
+        temp_ext_air,
+        R_v_arg,
+        R_w_arg_min_max,
+        flag=None,
+    ):
         """Used in calculate_internal_reference_pressure function for p_z_ref solve"""
         qm_in, qm_out, _ = self.__implicit_mass_balance_for_internal_reference_pressure_components(
             p_z_ref,
@@ -1543,24 +1687,24 @@ class InfiltrationVentilation:
             R_v_arg,
             R_w_arg_min_max,
             flag,
-            )
+        )
         return qm_in + qm_out
 
     def incoming_air_flow(
-            self,
-            p_z_ref,
-            wind_speed,
-            wind_direction,
-            temp_int_air,
-            temp_ext_air,
-            R_v_arg,
-            R_w_arg_min_max,
-            reporting_flag = None,
-            report_effective_flow_rate = False,
-            ):
-        """ Calculate incoming air flow, in m3/hr, at specified conditions """
-        qm_in, _, qm_effective_flow_rate \
-            = self.__implicit_mass_balance_for_internal_reference_pressure_components(
+        self,
+        p_z_ref,
+        wind_speed,
+        wind_direction,
+        temp_int_air,
+        temp_ext_air,
+        R_v_arg,
+        R_w_arg_min_max,
+        reporting_flag=None,
+        report_effective_flow_rate=False,
+    ):
+        """Calculate incoming air flow, in m3/hr, at specified conditions"""
+        qm_in, _, qm_effective_flow_rate = (
+            self.__implicit_mass_balance_for_internal_reference_pressure_components(
                 p_z_ref,
                 wind_speed,
                 wind_direction,
@@ -1569,26 +1713,27 @@ class InfiltrationVentilation:
                 R_v_arg,
                 R_w_arg_min_max,
                 reporting_flag,
-                )
+            )
+        )
         if report_effective_flow_rate:
             qm_in -= qm_effective_flow_rate
         return convert_mass_flow_rate_to_volume_flow_rate(
             qm_in,
             Celcius2Kelvin(temp_ext_air),
             self.__p_a_alt,
-            )
+        )
 
     def __implicit_mass_balance_for_internal_reference_pressure_components(
-            self,
-            p_z_ref,
-            wind_speed,
-            wind_direction,
-            temp_int_air,
-            temp_ext_air,
-            R_v_arg,
-            R_w_arg_min_max,
-            reporting_flag = None,
-            ):
+        self,
+        p_z_ref,
+        wind_speed,
+        wind_direction,
+        temp_int_air,
+        temp_ext_air,
+        R_v_arg,
+        R_w_arg_min_max,
+        reporting_flag=None,
+    ):
         """Implicit mass balance for calculation of the internal reference pressure
         Equation 67 from BS EN 16798-7.
 
@@ -1631,53 +1776,71 @@ class InfiltrationVentilation:
         qm_ETA_from_vent_zone = 0
         qm_in_effective_heat_recovery_saving_total = 0.0
         for window in self.__windows:
-            qm_in, qm_out = window.calculate_flow_from_internal_p(wind_direction, u_site, T_e, T_z, p_z_ref, self.__f_cross, self.__shield_class, R_w_arg_min_max)
+            qm_in, qm_out = window.calculate_flow_from_internal_p(
+                wind_direction,
+                u_site,
+                T_e,
+                T_z,
+                p_z_ref,
+                self.__f_cross,
+                self.__shield_class,
+                R_w_arg_min_max,
+            )
             qm_in_through_window_opening += qm_in
             qm_out_through_window_opening += qm_out
         for vent in self.__vents:
-            qm_in, qm_out = vent.calculate_flow_from_internal_p(wind_direction, u_site, T_e, T_z, p_z_ref, self.__f_cross, self.__shield_class, R_v_arg)
+            qm_in, qm_out = vent.calculate_flow_from_internal_p(
+                wind_direction,
+                u_site,
+                T_e,
+                T_z,
+                p_z_ref,
+                self.__f_cross,
+                self.__shield_class,
+                R_v_arg,
+            )
             qm_in_through_vents += qm_in
             qm_out_through_vents += qm_out
         for leak in self.__leaks:
-            qm_in, qm_out = leak.calculate_flow_from_internal_p(wind_direction, u_site, T_e, T_z, p_z_ref, self.__f_cross, self.__shield_class)
+            qm_in, qm_out = leak.calculate_flow_from_internal_p(
+                wind_direction, u_site, T_e, T_z, p_z_ref, self.__f_cross, self.__shield_class
+            )
             qm_in_through_leaks += qm_in
             qm_out_through_leaks += qm_out
-# TODO uncomment when re-implementing ATDs
-#         for ATD in self.__ATDs:
-#             qv_pdu_initial = 0 #TODO get from prev timestep
-#             h_z = self.ventilation_zone_height
-#             qv_pdu = self.calculate_qv_pdu(qv_pdu_initial, p_z_ref, T_z, T_e, h_z)
-#             if qv_pdu >= 0:
-#                 qv_pdu_in = qv_pdu
-#                 qv_pdu_out = 0
-#             else:
-#                 qv_pdu_in = 0
-#                 qv_pdu_out = qv_pdu
-#             qm_in_through_phds, qm_out_through_phds = convert_to_mass_air_flow_rate(
-#                 qv_pdu_in,
-#                 qv_pdu_out,
-#                 T_e,
-#                 T_z,
-#                 self.__p_a_alt
-#             )
-#             qm_in_through_passive_hybrid_ducts += qm_in_through_phds
-#             qm_out_through_passive_hybrid_ducts += qm_out_through_phds
+        # TODO uncomment when re-implementing ATDs
+        #         for ATD in self.__ATDs:
+        #             qv_pdu_initial = 0 #TODO get from prev timestep
+        #             h_z = self.ventilation_zone_height
+        #             qv_pdu = self.calculate_qv_pdu(qv_pdu_initial, p_z_ref, T_z, T_e, h_z)
+        #             if qv_pdu >= 0:
+        #                 qv_pdu_in = qv_pdu
+        #                 qv_pdu_out = 0
+        #             else:
+        #                 qv_pdu_in = 0
+        #                 qv_pdu_out = qv_pdu
+        #             qm_in_through_phds, qm_out_through_phds = convert_to_mass_air_flow_rate(
+        #                 qv_pdu_in,
+        #                 qv_pdu_out,
+        #                 T_e,
+        #                 T_z,
+        #                 self.__p_a_alt
+        #             )
+        #             qm_in_through_passive_hybrid_ducts += qm_in_through_phds
+        #             qm_out_through_passive_hybrid_ducts += qm_out_through_phds
         for combustion_appliance in self.__combustion_appliances:
-            P_h_fi = 0 #TODO to work out from previous zone temperature? - Combustion appliance heating fuel input power
-            f_op_comb = 1 #TODO work out what turns the appliance on or off. Schedule or Logic?
-            qv_in, qv_out = combustion_appliance.calculate_air_flow_req_for_comb_appliance(f_op_comb, P_h_fi)
+            P_h_fi = 0  # TODO to work out from previous zone temperature? - Combustion appliance heating fuel input power
+            f_op_comb = 1  # TODO work out what turns the appliance on or off. Schedule or Logic?
+            qv_in, qv_out = combustion_appliance.calculate_air_flow_req_for_comb_appliance(
+                f_op_comb, P_h_fi
+            )
             qm_in_comb, qm_out_comb = convert_to_mass_air_flow_rate(
-                qv_in,
-                qv_out,
-                T_e,
-                T_z,
-                self.__p_a_alt
+                qv_in, qv_out, T_e, T_z, self.__p_a_alt
             )
             qm_in_through_comb += qm_in_comb
             qm_out_through_comb += qm_out_comb
         for mech_vent in self.__mech_vents:
-            qm_SUP, qm_ETA, qm_in_effective_heat_recovery_saving \
-                = mech_vent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
+            qm_SUP, qm_ETA, qm_in_effective_heat_recovery_saving = (
+                mech_vent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                     u_site,
                     wind_direction,
                     self.__f_cross,
@@ -1685,27 +1848,30 @@ class InfiltrationVentilation:
                     T_z,
                     T_e,
                     p_z_ref,
-                    self.__simulation_time.index()
-                    )
+                    self.__simulation_time.index(),
+                )
+            )
             qm_SUP_to_vent_zone += qm_SUP
             qm_ETA_from_vent_zone += qm_ETA
             qm_in_effective_heat_recovery_saving_total += qm_in_effective_heat_recovery_saving
 
         # Calculate the total mass airflow rate in and out of the zones
-        qm_in \
-            = qm_in_through_window_opening \
-            + qm_in_through_vents \
-            + qm_in_through_leaks \
-            + qm_in_through_comb \
-            + qm_in_through_passive_hybrid_ducts \
+        qm_in = (
+            qm_in_through_window_opening
+            + qm_in_through_vents
+            + qm_in_through_leaks
+            + qm_in_through_comb
+            + qm_in_through_passive_hybrid_ducts
             + qm_SUP_to_vent_zone
-        qm_out \
-            = qm_out_through_window_opening \
-            + qm_out_through_vents \
-            + qm_out_through_leaks \
-            + qm_out_through_comb \
-            + qm_out_through_passive_hybrid_ducts \
+        )
+        qm_out = (
+            qm_out_through_window_opening
+            + qm_out_through_vents
+            + qm_out_through_leaks
+            + qm_out_through_comb
+            + qm_out_through_passive_hybrid_ducts
             + qm_ETA_from_vent_zone
+        )
 
         # Output detailed ventilation file
         if self.__detailed_output_heating_cooling:
@@ -1713,41 +1879,55 @@ class InfiltrationVentilation:
                 qm_in,
                 T_e,
                 self.__p_a_alt,
-                )
+            )
             air_changes_per_hour = incoming_air_flow / self.total_volume
 
             if reporting_flag is not None:
                 self.__ventilation_detailed_results.append(
-                    [self.__simulation_time.index(), reporting_flag, R_v_arg,
-                     incoming_air_flow, self.total_volume, air_changes_per_hour,
-                     temp_int_air,p_z_ref,
-                     qm_in_through_window_opening, qm_out_through_window_opening,
-                     qm_in_through_vents, qm_out_through_vents,
-                     qm_in_through_leaks, qm_out_through_leaks,
-                     qm_in_through_comb, qm_out_through_comb,
-                     qm_in_through_passive_hybrid_ducts, qm_out_through_passive_hybrid_ducts,
-                     qm_SUP_to_vent_zone, qm_ETA_from_vent_zone, qm_in_effective_heat_recovery_saving_total,
-                     qm_in , qm_out]
-                    )
+                    [
+                        self.__simulation_time.index(),
+                        reporting_flag,
+                        R_v_arg,
+                        incoming_air_flow,
+                        self.total_volume,
+                        air_changes_per_hour,
+                        temp_int_air,
+                        p_z_ref,
+                        qm_in_through_window_opening,
+                        qm_out_through_window_opening,
+                        qm_in_through_vents,
+                        qm_out_through_vents,
+                        qm_in_through_leaks,
+                        qm_out_through_leaks,
+                        qm_in_through_comb,
+                        qm_out_through_comb,
+                        qm_in_through_passive_hybrid_ducts,
+                        qm_out_through_passive_hybrid_ducts,
+                        qm_SUP_to_vent_zone,
+                        qm_ETA_from_vent_zone,
+                        qm_in_effective_heat_recovery_saving_total,
+                        qm_in,
+                        qm_out,
+                    ]
+                )
 
         return qm_in, qm_out, qm_in_effective_heat_recovery_saving_total
 
     def output_vent_results(self):
-        """ Return the data dictionary containing detailed ventilation results"""
+        """Return the data dictionary containing detailed ventilation results"""
         return self.__ventilation_detailed_results
 
     def calc_air_changes_per_hour(
-            self,
-            wind_speed,
-            wind_direction,
-            temp_int_air,
-            temp_ext_air,
-            R_v_arg,
-            R_w_arg,
-            initial_p_z_ref_guess,
-            reporting_flag=None,
-            ):
-
+        self,
+        wind_speed,
+        wind_direction,
+        temp_int_air,
+        temp_ext_air,
+        R_v_arg,
+        R_w_arg,
+        initial_p_z_ref_guess,
+        reporting_flag=None,
+    ):
         internal_reference_pressure = self.calculate_internal_reference_pressure(
             initial_p_z_ref_guess,
             wind_speed,
@@ -1759,32 +1939,31 @@ class InfiltrationVentilation:
         )
 
         incoming_air_flow = self.incoming_air_flow(
-                                                internal_reference_pressure,
-                                                wind_speed,
-                                                wind_direction,
-                                                temp_int_air,
-                                                temp_ext_air,
-                                                R_v_arg,
-                                                R_w_arg,
-                                                reporting_flag,
-                                                report_effective_flow_rate = True,
-                                                )
+            internal_reference_pressure,
+            wind_speed,
+            wind_direction,
+            temp_int_air,
+            temp_ext_air,
+            R_v_arg,
+            R_w_arg,
+            reporting_flag,
+            report_effective_flow_rate=True,
+        )
         air_changes_per_hour = incoming_air_flow / self.total_volume
         return air_changes_per_hour
 
-
     def calc_diff_ach_target(
-            self,
-            R_v_arg: float,
-            wind_speed: float,
-            wind_direction: float,
-            temp_int_air: float,
-            temp_ext_air: float,
-            ach_target: float,
-            R_w_arg: float,
-            initial_p_z_ref_guess: float,
-            reporting_flag=None,
-            ) -> float:
+        self,
+        R_v_arg: float,
+        wind_speed: float,
+        wind_direction: float,
+        temp_int_air: float,
+        temp_ext_air: float,
+        ach_target: float,
+        R_w_arg: float,
+        initial_p_z_ref_guess: float,
+        reporting_flag=None,
+    ) -> float:
         """
         Calculates the difference between the target air changes per hour (ACH) and the current ACH.
 
@@ -1805,38 +1984,38 @@ class InfiltrationVentilation:
                    to help avoid numerical issues and local minima.
         """
         ach = self.calc_air_changes_per_hour(
-                wind_speed,
-                wind_direction,
-                temp_int_air,
-                temp_ext_air,
-                R_v_arg,
-                R_w_arg,
-                initial_p_z_ref_guess,
-                reporting_flag,
-                )
+            wind_speed,
+            wind_direction,
+            temp_int_air,
+            temp_ext_air,
+            R_v_arg,
+            R_w_arg,
+            initial_p_z_ref_guess,
+            reporting_flag,
+        )
         # To avoid the solver finding local minimums & numerically stagnating:
         # 1. The residuals of this function (ach- ach_target) are rounded to the 10th decimal place
-        # 2. A very small gradient (1e-10 * R_v_arg) is added to the residuals to slightly 'tilt' 
+        # 2. A very small gradient (1e-10 * R_v_arg) is added to the residuals to slightly 'tilt'
         #    the surface of the function towards higher R_v_arg values. This is because it can be flat
         #    at low R_v_arg values when flow is dominated by other components.
-        ach_diff_adjusted = round(abs(ach - ach_target),10) - (1e-10 * R_v_arg)
+        ach_diff_adjusted = round(abs(ach - ach_target), 10) - (1e-10 * R_v_arg)
         return ach_diff_adjusted
 
     def find_R_v_arg_within_bounds(
-            self,
-            ach_min: float,
-            ach_max: float,
-            initial_R_v_arg: float,
-            wind_speed: float,
-            wind_direction: float,
-            temp_int_air: float,
-            temp_ext_air: float,
-            R_w_arg: float,
-            initial_p_z_ref_guess: float,
-            reporting_flag,
-            ) -> float:
+        self,
+        ach_min: float,
+        ach_max: float,
+        initial_R_v_arg: float,
+        wind_speed: float,
+        wind_direction: float,
+        temp_int_air: float,
+        temp_ext_air: float,
+        R_w_arg: float,
+        initial_p_z_ref_guess: float,
+        reporting_flag,
+    ) -> float:
         """
-        Determines the optimal vent position (R_v_arg) to achieve a desired air 
+        Determines the optimal vent position (R_v_arg) to achieve a desired air
         changes per hour (ACH) within specified bounds.
 
         Arguments:
@@ -1856,20 +2035,22 @@ class InfiltrationVentilation:
         """
         # First, check if the vent position from previous timestep gives an ach within bounds
         initial_ach = self.calc_air_changes_per_hour(
-                wind_speed,
-                wind_direction,
-                temp_int_air,
-                temp_ext_air,
-                initial_R_v_arg,
-                R_w_arg,
-                initial_p_z_ref_guess,
-                reporting_flag,
-                )
-        
+            wind_speed,
+            wind_direction,
+            temp_int_air,
+            temp_ext_air,
+            initial_R_v_arg,
+            R_w_arg,
+            initial_p_z_ref_guess,
+            reporting_flag,
+        )
+
         # Determine if initial_ach is within the bounds
         if ach_min is not None and ach_max is not None:
             if ach_min > ach_max:
-                raise ValueError('ERROR: Max ach limit is below the min ach limit for vent opening.')
+                raise ValueError(
+                    "ERROR: Max ach limit is below the min ach limit for vent opening."
+                )
             if ach_min <= initial_ach <= ach_max:
                 return initial_R_v_arg
 
@@ -1882,11 +2063,11 @@ class InfiltrationVentilation:
                 wind_direction,
                 temp_int_air,
                 temp_ext_air,
-                1, # vents fully open
+                1,  # vents fully open
                 R_w_arg,
                 initial_p_z_ref_guess,
                 reporting_flag,
-                )
+            )
             if ach_vent_open < ach_min:
                 # If the maximum achievable ACH with vents fully open is less than ach_min
                 return 1.0
@@ -1900,11 +2081,11 @@ class InfiltrationVentilation:
                 wind_direction,
                 temp_int_air,
                 temp_ext_air,
-                0, # vents fully closed
+                0,  # vents fully closed
                 R_w_arg,
                 initial_p_z_ref_guess,
                 reporting_flag,
-                )
+            )
             if ach_vent_closed > ach_max:
                 # If the minimum achievable ACH with vents fully closed is less than ach_max
                 return 0
@@ -1919,50 +2100,58 @@ class InfiltrationVentilation:
         # With ach_target set to either ach_min or ach_max, run the minimize_scalar solver
         try:
             with warnings.catch_warnings():
-                warnings.filterwarnings('error', category=RuntimeWarning)
+                warnings.filterwarnings("error", category=RuntimeWarning)
                 result = minimize_scalar(
                     self.calc_diff_ach_target,
-                    args=(wind_speed, wind_direction, temp_int_air, temp_ext_air,
-                       ach_target, R_w_arg, initial_p_z_ref_guess, reporting_flag),
-                    bounds=(0,1),
-                    method='bounded',
-                    options={'xatol': 1e-10},
+                    args=(
+                        wind_speed,
+                        wind_direction,
+                        temp_int_air,
+                        temp_ext_air,
+                        ach_target,
+                        R_w_arg,
+                        initial_p_z_ref_guess,
+                        reporting_flag,
+                    ),
+                    bounds=(0, 1),
+                    method="bounded",
+                    options={"xatol": 1e-10},
                 )
             R_v_arg_solution = max(0.0, min(1.0, result.x))
 
             return R_v_arg_solution
 
         except Exception as e:
-            print('Vent opening ratio solver failed:' +str(e))
+            print("Vent opening ratio solver failed:" + str(e))
+
 
 def create_infiltration_ventilation(
-        infiltration_ventilation_dict: dict,
-        zones_dict: dict,
-        simtime: SimulationTime,    
-        detailed_output_heating_cooling: bool,
-        energy_supplies,
-        controls,
+    infiltration_ventilation_dict: dict,
+    zones_dict: dict,
+    simtime: SimulationTime,
+    detailed_output_heating_cooling: bool,
+    energy_supplies,
+    controls,
 ):
-    
-    ventilation_zone_base_height = infiltration_ventilation_dict['ventilation_zone_base_height']
+    ventilation_zone_base_height = infiltration_ventilation_dict["ventilation_zone_base_height"]
 
     windows_dict = {}
     for zone in zones_dict.values():
-        for building_element_name, building_element in zone['BuildingElement'].items():
-            if building_element['type'] == 'BuildingElementTransparent':
+        for building_element_name, building_element in zone["BuildingElement"].items():
+            if building_element["type"] == "BuildingElementTransparent":
                 # Check control for window open exists
-                if building_element.get('Control_WindowOpenable') is None:
+                if building_element.get("Control_WindowOpenable") is None:
                     on_off_ctrl_obj = None
                 else:
-                    on_off_ctrl_obj = controls[building_element['Control_WindowOpenable']]
+                    on_off_ctrl_obj = controls[building_element["Control_WindowOpenable"]]
                 windows_dict[building_element_name] = Window(
-                    building_element['free_area_height'],
-                    building_element['mid_height'],
-                    building_element['max_window_open_area'],
-                    building_element['window_part_list'],
-                    building_element['orientation360'],
-                    building_element['pitch'],
-                    infiltration_ventilation_dict['altitude'],
+                    building_element["free_area_height"],
+                    building_element["mid_height"],
+                    building_element["max_window_open_area"],
+                    building_element["window_part_list"],
+                    building_element["orientation360"],
+                    building_element["pitch"],
+                    infiltration_ventilation_dict["altitude"],
                     on_off_ctrl_obj,
                     ventilation_zone_base_height,
                 )
@@ -1970,12 +2159,14 @@ def create_infiltration_ventilation(
     pitches = []
     areas = []
     for zone in zones_dict.values():
-        for building_element_name, building_element in zone['BuildingElement'].items():
-            if building_element['type'] == 'BuildingElementOpaque':
-                if BuildingElement.pitch_class(building_element['pitch']) == \
-                        HeatFlowDirection.UPWARDS:
-                    pitches.append(building_element['pitch'])
-                    areas.append(building_element['area'])
+        for building_element_name, building_element in zone["BuildingElement"].items():
+            if building_element["type"] == "BuildingElementOpaque":
+                if (
+                    BuildingElement.pitch_class(building_element["pitch"])
+                    == HeatFlowDirection.UPWARDS
+                ):
+                    pitches.append(building_element["pitch"])
+                    areas.append(building_element["area"])
     # Work out the average pitch, weighted by area.
     area_tot = sum(areas)
     if len(pitches) > 0:
@@ -1989,22 +2180,23 @@ def create_infiltration_ventilation(
     surface_area_facades_list = []
     surface_area_roof_list = []
     for zone in zones_dict.values():
-        for building_element_name, building_element in zone['BuildingElement'].items():
+        for building_element_name, building_element in zone["BuildingElement"].items():
             # If wall
-            if BuildingElement.pitch_class(building_element['pitch']) == \
-                    HeatFlowDirection.HORIZONTAL:
-                if building_element['type'] == 'BuildingElementOpaque':
-                    surface_area_facades_list.append(building_element['area'])
-                elif building_element['type'] == 'BuildingElementTransparent':
-                    area = building_element['height'] * building_element['width']
+            if (
+                BuildingElement.pitch_class(building_element["pitch"])
+                == HeatFlowDirection.HORIZONTAL
+            ):
+                if building_element["type"] == "BuildingElementOpaque":
+                    surface_area_facades_list.append(building_element["area"])
+                elif building_element["type"] == "BuildingElementTransparent":
+                    area = building_element["height"] * building_element["width"]
                     surface_area_facades_list.append(area)
             # If roof:
-            if BuildingElement.pitch_class(building_element['pitch']) == \
-                    HeatFlowDirection.UPWARDS:
-                if building_element['type'] == 'BuildingElementOpaque':
-                    surface_area_roof_list.append(building_element['area'])
-                elif building_element['type'] == 'BuildingElementTransparent':
-                    area = building_element['height'] * building_element['width']
+            if BuildingElement.pitch_class(building_element["pitch"]) == HeatFlowDirection.UPWARDS:
+                if building_element["type"] == "BuildingElementOpaque":
+                    surface_area_roof_list.append(building_element["area"])
+                elif building_element["type"] == "BuildingElementTransparent":
+                    area = building_element["height"] * building_element["width"]
                     surface_area_roof_list.append(area)
 
     surface_area_facades = sum(surface_area_facades_list)
@@ -2013,101 +2205,111 @@ def create_infiltration_ventilation(
     # Loop trough zones to sum up volume to avoid infiltration redundant input.
     total_volume = 0
     for zones, zone_data in zones_dict.items():
-        total_volume += zone_data['volume']
+        total_volume += zone_data["volume"]
 
     vents_dict = {}
-    for vent_name, vent_data in infiltration_ventilation_dict['Vents'].items():
+    for vent_name, vent_data in infiltration_ventilation_dict["Vents"].items():
         vents_dict[vent_name] = Vent(
-            vent_data['mid_height_air_flow_path'],
-            vent_data['area_cm2'],
-            vent_data['pressure_difference_ref'],
-            vent_data['orientation360'],
-            vent_data['pitch'],
-            infiltration_ventilation_dict['altitude'],
+            vent_data["mid_height_air_flow_path"],
+            vent_data["area_cm2"],
+            vent_data["pressure_difference_ref"],
+            vent_data["orientation360"],
+            vent_data["pitch"],
+            infiltration_ventilation_dict["altitude"],
             ventilation_zone_base_height,
         )
 
-    leaks_dict = infiltration_ventilation_dict['Leaks']
-    leaks_dict['area_facades'] = surface_area_facades
-    leaks_dict['area_roof'] = surface_area_roof
-    leaks_dict['altitude'] = infiltration_ventilation_dict['altitude']
+    leaks_dict = infiltration_ventilation_dict["Leaks"]
+    leaks_dict["area_facades"] = surface_area_facades
+    leaks_dict["area_roof"] = surface_area_roof
+    leaks_dict["altitude"] = infiltration_ventilation_dict["altitude"]
 
     combustion_appliances_dict = {}
     # Handle case where CombustionAppliances might be missing or empty
-    if infiltration_ventilation_dict.get('CombustionAppliances'):
+    if infiltration_ventilation_dict.get("CombustionAppliances"):
         for combustion_appliances_name, combustion_appliances_data in infiltration_ventilation_dict[
-            'CombustionAppliances'].items():
+            "CombustionAppliances"
+        ].items():
             combustion_appliances_dict[combustion_appliances_name] = CombustionAppliances(
-                CombustionAirSupplySituation(combustion_appliances_data['supply_situation']),
-                FlueGasExhaustSituation(combustion_appliances_data['exhaust_situation']),
-                CombustionFuelType(combustion_appliances_data['fuel_type']),
-                CombustionApplianceType(combustion_appliances_data['appliance_type']),
+                CombustionAirSupplySituation(combustion_appliances_data["supply_situation"]),
+                FlueGasExhaustSituation(combustion_appliances_data["exhaust_situation"]),
+                CombustionFuelType(combustion_appliances_data["fuel_type"]),
+                CombustionApplianceType(combustion_appliances_data["appliance_type"]),
             )
     # Empty dictionary for air terminal devices until passive ducts work
     atds_dict = {}
-# TODO uncomment when re-implementing ATDs
-#     if infiltration_ventilation.get('AirTerminalDevices') is not None:
-#         for atd_name, atds_data in infiltration_ventilation['AirTerminalDevices'].items():
-#             atds_dict[atd_name] = AirTerminalDevices(
-#             atds_data['area_cm2'],
-#             atds_data['pressure_difference_ref'],
-#             )
+    # TODO uncomment when re-implementing ATDs
+    #     if infiltration_ventilation.get('AirTerminalDevices') is not None:
+    #         for atd_name, atds_data in infiltration_ventilation['AirTerminalDevices'].items():
+    #             atds_dict[atd_name] = AirTerminalDevices(
+    #             atds_data['area_cm2'],
+    #             atds_data['pressure_difference_ref'],
+    #             )
 
     mech_vents_dict = {}
     space_heating_ductwork_dict = {}
     # Check if Mechanical Ventilation exists
-    if infiltration_ventilation_dict.get('MechanicalVentilation') is not None:
-        for mech_vents_name, mech_vents_data in infiltration_ventilation_dict['MechanicalVentilation'].items():
+    if infiltration_ventilation_dict.get("MechanicalVentilation") is not None:
+        for mech_vents_name, mech_vents_data in infiltration_ventilation_dict[
+            "MechanicalVentilation"
+        ].items():
             # Assign the appropriate control object
-            if mech_vents_data.get('Control') is not None:
-                ctrl_intermittent_MEV = controls[mech_vents_data['Control']]
+            if mech_vents_data.get("Control") is not None:
+                ctrl_intermittent_MEV = controls[mech_vents_data["Control"]]
             else:
                 ctrl_intermittent_MEV = None
 
-            energy_supply = energy_supplies[mech_vents_data['EnergySupply']]
+            energy_supply = energy_supplies[mech_vents_data["EnergySupply"]]
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(mech_vents_name)
 
-            if mech_vents_data['vent_type'] == MechVentType.MVHR:
+            if mech_vents_data["vent_type"] == MechVentType.MVHR:
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
-                    sup_air_flw_ctrl=SupplyAirFlowRateControlType(mech_vents_data['sup_air_flw_ctrl']),
-                    sup_air_temp_ctrl=SupplyAirTemperatureControlType(mech_vents_data['sup_air_temp_ctrl']),
+                    sup_air_flw_ctrl=SupplyAirFlowRateControlType(
+                        mech_vents_data["sup_air_flw_ctrl"]
+                    ),
+                    sup_air_temp_ctrl=SupplyAirTemperatureControlType(
+                        mech_vents_data["sup_air_temp_ctrl"]
+                    ),
                     Q_H_des=0,
                     Q_C_des=0,
-                    vent_type=MechVentType(mech_vents_data['vent_type']),
-                    specific_fan_power=mech_vents_data['SFP'],
-                    design_outdoor_air_flow_rate=mech_vents_data['design_outdoor_air_flow_rate'],
+                    vent_type=MechVentType(mech_vents_data["vent_type"]),
+                    specific_fan_power=mech_vents_data["SFP"],
+                    design_outdoor_air_flow_rate=mech_vents_data["design_outdoor_air_flow_rate"],
                     simulation_time=simtime,
                     energy_supply_conn=energy_supply_conn,
                     total_volume=total_volume,
-                    altitude=infiltration_ventilation_dict['altitude'],
-                    orientation_exhaust=mech_vents_data['position_exhaust']['orientation360'],
-                    pitch_exhaust=mech_vents_data['position_exhaust']['pitch'],
-                    h_path_exhaust=mech_vents_data['position_exhaust']['mid_height_air_flow_path'],
+                    altitude=infiltration_ventilation_dict["altitude"],
+                    orientation_exhaust=mech_vents_data["position_exhaust"]["orientation360"],
+                    pitch_exhaust=mech_vents_data["position_exhaust"]["pitch"],
+                    h_path_exhaust=mech_vents_data["position_exhaust"]["mid_height_air_flow_path"],
                     ventilation_zone_base_height=ventilation_zone_base_height,
                     ctrl_intermittent_MEV=ctrl_intermittent_MEV,
-                    mvhr_eff=mech_vents_data['mvhr_eff'],
-                    orientation_intake=mech_vents_data['position_intake']['orientation360'],
-                    pitch_intake=mech_vents_data['position_intake']['pitch'],
-                    h_path_intake=mech_vents_data['position_intake']['mid_height_air_flow_path'],
+                    mvhr_eff=mech_vents_data["mvhr_eff"],
+                    orientation_intake=mech_vents_data["position_intake"]["orientation360"],
+                    pitch_intake=mech_vents_data["position_intake"]["pitch"],
+                    h_path_intake=mech_vents_data["position_intake"]["mid_height_air_flow_path"],
                 )
-            elif mech_vents_data['vent_type'] in (
-            MechVentType.INTERMITTENT_MEV, MechVentType.CENTRALISED_CONTINUOUS_MEV, MechVentType.DECENTRALISED_CONTINUOUS_MEV):
+            elif mech_vents_data["vent_type"] in (
+                MechVentType.INTERMITTENT_MEV,
+                MechVentType.CENTRALISED_CONTINUOUS_MEV,
+                MechVentType.DECENTRALISED_CONTINUOUS_MEV,
+            ):
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
-                    SupplyAirFlowRateControlType(mech_vents_data['sup_air_flw_ctrl']),
-                    SupplyAirTemperatureControlType(mech_vents_data['sup_air_temp_ctrl']),
+                    SupplyAirFlowRateControlType(mech_vents_data["sup_air_flw_ctrl"]),
+                    SupplyAirTemperatureControlType(mech_vents_data["sup_air_temp_ctrl"]),
                     0,  # mech_vents_data['design_zone_cooling_covered_by_mech_vent'],
                     0,  # mech_vents_data['design_zone_heating_covered_by_mech_vent'],
-                    MechVentType(mech_vents_data['vent_type']),
-                    mech_vents_data['SFP'],
-                    mech_vents_data['design_outdoor_air_flow_rate'],
+                    MechVentType(mech_vents_data["vent_type"]),
+                    mech_vents_data["SFP"],
+                    mech_vents_data["design_outdoor_air_flow_rate"],
                     simtime,
                     energy_supply_conn,
                     total_volume,
-                    infiltration_ventilation_dict['altitude'],
-                    mech_vents_data['orientation360'],
-                    mech_vents_data['pitch'],
-                    mech_vents_data['mid_height_air_flow_path'],
+                    infiltration_ventilation_dict["altitude"],
+                    mech_vents_data["orientation360"],
+                    mech_vents_data["pitch"],
+                    mech_vents_data["mid_height_air_flow_path"],
                     ventilation_zone_base_height,
                     ctrl_intermittent_MEV,
                 )
@@ -2115,41 +2317,41 @@ def create_infiltration_ventilation(
                 raise ValueError("Mechanical ventilation type not recognised")
 
             # TODO not all dwellings have mech vents - update to make mech vents optional
-            if mech_vents_data['vent_type'] == MechVentType.MVHR:
+            if mech_vents_data["vent_type"] == MechVentType.MVHR:
                 if mech_vents_name not in space_heating_ductwork_dict:
                     space_heating_ductwork_dict[mech_vents_name] = []
                 for ductwork_data in mech_vents_data["ductwork"]:
-                    if ductwork_data['cross_section_shape'] == DuctShape.CIRCULAR:
+                    if ductwork_data["cross_section_shape"] == DuctShape.CIRCULAR:
                         duct_perimeter = None
-                        internal_diameter = ductwork_data['internal_diameter_mm'] / mm_per_m
-                        external_diameter = ductwork_data['external_diameter_mm'] / mm_per_m
-                    elif ductwork_data['cross_section_shape'] == DuctShape.RECTANGULAR:
-                        duct_perimeter = ductwork_data['duct_perimeter_mm'] / mm_per_m
+                        internal_diameter = ductwork_data["internal_diameter_mm"] / mm_per_m
+                        external_diameter = ductwork_data["external_diameter_mm"] / mm_per_m
+                    elif ductwork_data["cross_section_shape"] == DuctShape.RECTANGULAR:
+                        duct_perimeter = ductwork_data["duct_perimeter_mm"] / mm_per_m
                         internal_diameter = None
                         external_diameter = None
                     else:
                         raise ValueError("Duct shape not valid")
 
                     ductwork = Ductwork(
-                        ductwork_data['cross_section_shape'],
+                        ductwork_data["cross_section_shape"],
                         duct_perimeter,
                         internal_diameter,
                         external_diameter,
-                        ductwork_data['length'],
-                        ductwork_data['insulation_thermal_conductivity'],
-                        ductwork_data['insulation_thickness_mm'] / mm_per_m,
-                        ductwork_data['reflective'],
-                        ductwork_data['duct_type'],
-                        mech_vents_data['mvhr_location'],
-                        mech_vents_data['mvhr_eff'],
+                        ductwork_data["length"],
+                        ductwork_data["insulation_thermal_conductivity"],
+                        ductwork_data["insulation_thickness_mm"] / mm_per_m,
+                        ductwork_data["reflective"],
+                        ductwork_data["duct_type"],
+                        mech_vents_data["mvhr_location"],
+                        mech_vents_data["mvhr_eff"],
                     )
                     space_heating_ductwork_dict[mech_vents_name].append(ductwork)
 
     return InfiltrationVentilation(
         simtime,
-        infiltration_ventilation_dict['cross_vent_possible'],
-        infiltration_ventilation_dict['shield_class'],
-        infiltration_ventilation_dict['terrain_class'],
+        infiltration_ventilation_dict["cross_vent_possible"],
+        infiltration_ventilation_dict["shield_class"],
+        infiltration_ventilation_dict["terrain_class"],
         average_pitch,
         windows_dict,
         vents_dict,
@@ -2159,7 +2361,7 @@ def create_infiltration_ventilation(
         mech_vents_dict.values(),
         space_heating_ductwork_dict.values(),
         detailed_output_heating_cooling,
-        infiltration_ventilation_dict['altitude'],
+        infiltration_ventilation_dict["altitude"],
         total_volume,
         ventilation_zone_base_height,
     )

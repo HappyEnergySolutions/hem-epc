@@ -9,15 +9,11 @@ typical_summer_week = 29
 # typical transition week - starts 9th April
 typical_transition_week = 15
 
-def convert_timestep_to_datetime(
-    timestep,
-    start_timestep,
-    step_size,
-    year = 2018
-):
+
+def convert_timestep_to_datetime(timestep, start_timestep, step_size, year=2018):
     """
     Converts timestep into a pandas datetime object for easier date manipulation.
-    
+
     The year is arbitrary - it is set to 2018 to match FHS wrapper assumptions that the year starts on a Monday and is not a leap year.
 
     You can use this datetime to calculate various date fields, including month, day of the week, whether a day is a weekday or not:
@@ -40,12 +36,12 @@ def convert_timestep_to_datetime(
     # convert timestep into hours from the beginning of the year
     timestep_hours = (start_timestep + timestep) * step_size
 
-    # convert to datetime 
+    # convert to datetime
     # calculated for the end of the timestep
     # using 2018 as it starts on a Monday and is not a leap year (consistent with FHS wrapper assumptions)
     # e.g. timestep 00:00 - 00:30 1st January would be recorded as 00:30 1/1/2018
 
-    time_delta = pd.to_timedelta(timestep_hours + step_size, unit = "hours")
+    time_delta = pd.to_timedelta(timestep_hours + step_size, unit="hours")
     date_time = pd.to_datetime([f"{year}-01-01"])[0] + time_delta
 
     return date_time

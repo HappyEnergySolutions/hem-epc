@@ -12,10 +12,10 @@ import hem_core.heating_systems.wwhrs as wwhrs
 
 
 class MixerShower:
-    """ An object to model mixer showers i.e. those that mix hot and cold water """
+    """An object to model mixer showers i.e. those that mix hot and cold water"""
 
-    def __init__(self, flowrate, cold_water_source, wwhrs=None, wwhrs_configuration='A'):
-        """ Construct a MixerShower object
+    def __init__(self, flowrate, cold_water_source, wwhrs=None, wwhrs_configuration="A"):
+        """Construct a MixerShower object
 
         Arguments:
         flowrate            -- shower's flow rate, in litres/minute
@@ -31,12 +31,12 @@ class MixerShower:
 
     def get_cold_water_source(self):
         return self.__cold_water_source
-        
+
     def hot_water_demand(self, temp_target, func_temp_hot_water, total_shower_duration):
-        """ Calculate volume of hot water required
-    
+        """Calculate volume of hot water required
+
         (and volume of warm water draining to WWHRS, if applicable)
-    
+
         Arguments:
         temp_target           -- temperature of warm water delivered at shower head, in Celcius
         temp_hot_water        -- temperature of hot water supply, in Celcius
@@ -46,7 +46,12 @@ class MixerShower:
         # TODO Account for behavioural variation factor fbeh
         vol_warm_water = self.__flowrate * total_shower_duration
         # ^^^ litres = litres/minute * minutes
-        vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, self.__cold_water_source.get_temp_cold_water)
+        vol_hot_water = volume_hot_water_required(
+            vol_warm_water,
+            temp_target,
+            func_temp_hot_water,
+            self.__cold_water_source.get_temp_cold_water,
+        )
         # first calculate the volume of hot water needed if heating from cold water source
 
         if vol_hot_water is None:
@@ -63,31 +68,38 @@ class MixerShower:
                 temp_target=temp_target,
                 flowrate_waste_water=self.__flowrate,
                 volume_cold_water=vol_cold_water,
-                temp_hot=temp_hot_water
+                temp_hot=temp_hot_water,
             )
-            wwhrs_return_temperature = wwhrs_result['T_pre']
-            wwhrs_cyl_feed_temperature = wwhrs_result['T_cyl_feed']
+            wwhrs_return_temperature = wwhrs_result["T_pre"]
+            wwhrs_cyl_feed_temperature = wwhrs_result["T_cyl_feed"]
 
             # Calculate hot water demand based on WWHRS configuration
-            if self.__wwhrs_configuration == 'B':
+            if self.__wwhrs_configuration == "B":
                 func_temp_cold_water = lambda v: [(wwhrs_return_temperature, v)]
                 # return the required volume of hot water once the recovered heat has been accounted for.
-                vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, func_temp_cold_water)
+                vol_hot_water = volume_hot_water_required(
+                    vol_warm_water, temp_target, func_temp_hot_water, func_temp_cold_water
+                )
 
-            elif self.__wwhrs_configuration == 'C':
+            elif self.__wwhrs_configuration == "C":
                 # Set the actual return temperature given the temperature and flowrate of the waste water.
                 self.__wwhrs.set_temperature_for_return(wwhrs_cyl_feed_temperature)
-                    
-            elif self.__wwhrs_configuration == 'A':
+
+            elif self.__wwhrs_configuration == "A":
                 # System A: both shower and cylinder get pre-heated water
                 self.__wwhrs.set_temperature_for_return(wwhrs_cyl_feed_temperature)
-                vol_hot_water = volume_hot_water_required(vol_warm_water, temp_target, func_temp_hot_water, self.__wwhrs.get_temp_cold_water)
+                vol_hot_water = volume_hot_water_required(
+                    vol_warm_water,
+                    temp_target,
+                    func_temp_hot_water,
+                    self.__wwhrs.get_temp_cold_water,
+                )
             else:
                 raise ValueError(f"Invalid WWHRS configuration: {self.__wwhrs_configuration}")
 
         vol_cold_water = vol_warm_water - vol_hot_water
-        
-        if self.__wwhrs is not None and self.__wwhrs_configuration != 'B':
+
+        if self.__wwhrs is not None and self.__wwhrs_configuration != "B":
             self.__wwhrs.draw_off_water(vol_cold_water)
         else:
             self.__cold_water_source.draw_off_water(vol_cold_water)
@@ -96,14 +108,14 @@ class MixerShower:
 
 
 class InstantElecShower:
-    """ An object to model instantaneous electric showers
+    """An object to model instantaneous electric showers
 
     i.e. those with an electric heating element that heats cold water to the
     desired temperature on-demand
     """
 
     def __init__(self, rated_power, cold_water_source, elec_supply_conn):
-        """ Construct an InstantElecShower object
+        """Construct an InstantElecShower object
 
         Arguments:
         rated_power      -- shower's rated electrical power, in kW
@@ -112,18 +124,18 @@ class InstantElecShower:
         elec_supply_conn -- reference to EnergySupplyConnection object representing
                             the electricity supply attached to the shower
         """
-        self.__pwr              = rated_power
+        self.__pwr = rated_power
         # TODO Does the above account for target temperature? Presumably pwr
         #      stays constant while flow rate changes? Is this how modern
         #      electric showers work, or do they modulate their power output?
         self.__cold_water_source = cold_water_source
-        self.__elec_supply_conn  = elec_supply_conn
+        self.__elec_supply_conn = elec_supply_conn
 
     def get_cold_water_source(self):
-        return(self.__cold_water_source)
+        return self.__cold_water_source
 
     def hot_water_demand(self, temp_target, func_temp_hot_water, total_shower_duration):
-        """ Calculate electrical energy required
+        """Calculate electrical energy required
 
         (and volume of warm water draining to WWHRS, if applicable)
 
@@ -134,16 +146,17 @@ class InstantElecShower:
         """
 
         # TODO Account for behavioural variation factor fbeh
-        elec_demand    = self.__pwr * (total_shower_duration / units.minutes_per_hour)
+        elec_demand = self.__pwr * (total_shower_duration / units.minutes_per_hour)
         # ^^^ kWh = kW * hours
         vol_warm_water = total_shower_duration * 6.0
         vol_warm_water_prev = 0.0
-        while(vol_warm_water != vol_warm_water_prev):
+        while vol_warm_water != vol_warm_water_prev:
             list_temp_vol = self.__cold_water_source.get_temp_cold_water(vol_warm_water)
             temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
             vol_warm_water_prev = vol_warm_water
-            vol_warm_water = elec_demand \
-                           / WATER.volumetric_energy_content_kWh_per_litre(temp_target, temp_cold)
+            vol_warm_water = elec_demand / WATER.volumetric_energy_content_kWh_per_litre(
+                temp_target, temp_cold
+            )
 
         self.__elec_supply_conn.demand_energy(elec_demand)
 

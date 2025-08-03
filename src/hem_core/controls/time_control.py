@@ -18,14 +18,16 @@ from hem_core.input_output.enums import (
     ControlCombinationOperation,
 )
 
-type TimeControl = OnOffTimeControl | SetpointTimeControl | OnOffCostMinimisingTimeControl | CombinationTimeControl
+type TimeControl = (
+    OnOffTimeControl | SetpointTimeControl | OnOffCostMinimisingTimeControl | CombinationTimeControl
+)
 
 
 class OnOffTimeControl:
-    """ An object to model a time-only control with on/off (not modulating) operation """
+    """An object to model a time-only control with on/off (not modulating) operation"""
 
     def __init__(self, schedule, simulation_time, start_day, time_series_step):
-        """ Construct an OnOffTimeControl object
+        """Construct an OnOffTimeControl object
 
         Arguments:
         schedule         -- list of boolean values where true means "on" (one entry per hour)
@@ -33,36 +35,39 @@ class OnOffTimeControl:
         start_day        -- first day of the time series, day of the year, 0 to 365 (single value)
         time_series_step -- timestep of the time series data, in hours
         """
-        self.__schedule        = schedule
+        self.__schedule = schedule
         self.__simulation_time = simulation_time
         self.__start_day = start_day
         self.__time_series_step = time_series_step
 
     def is_on(self):
-        """ Return true if control will allow system to run """
-        return self.__schedule[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
+        """Return true if control will allow system to run"""
+        return self.__schedule[
+            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+        ]
 
 
 class ChargeControl:
-    """ An object to model a control that governs electrical charging of a heat storage device 
-        that can respond to signals from the grid, for example when carbon intensity is low """
+    """An object to model a control that governs electrical charging of a heat storage device
+    that can respond to signals from the grid, for example when carbon intensity is low"""
 
-    def __init__(self, 
-                 logic_type: ControlLogicType,
-                 schedule, 
-                 simulation_time, 
-                 start_day, 
-                 time_series_step, 
-                 charge_level,
-                 temp_charge_cut=None,  # Make optional with default None
-                 temp_charge_cut_delta=None,  # Make optional with default None
-                 min_target_charge_factor=None,
-                 full_charge_temp_diff=None,
-                 extcond=None,
-                 external_sensor=None,
-                 charge_calc_time: float = 21,
-                 ):
-        """ Construct a ChargeControl object
+    def __init__(
+        self,
+        logic_type: ControlLogicType,
+        schedule,
+        simulation_time,
+        start_day,
+        time_series_step,
+        charge_level,
+        temp_charge_cut=None,  # Make optional with default None
+        temp_charge_cut_delta=None,  # Make optional with default None
+        min_target_charge_factor=None,
+        full_charge_temp_diff=None,
+        extcond=None,
+        external_sensor=None,
+        charge_calc_time: float = 21,
+    ):
+        """Construct a ChargeControl object
 
         Arguments:
         logic_type       -- ControlLogicType enum
@@ -73,8 +78,8 @@ class ChargeControl:
         charge_level     -- Proportion of the charge targeted for each day
         temp_charge_cut  -- Room temperature at which, if sensed during a charging hour, the control stops charging
                             (Required for AUTOMATIC, CELECT, and HHRSH logic types only)
-        temp_charge_cut_delta -- array with values for a temperature adjustment which is applied 
-                                 to the nominal internal air temperature above which the control stops 
+        temp_charge_cut_delta -- array with values for a temperature adjustment which is applied
+                                 to the nominal internal air temperature above which the control stops
                                  charging the device with heat.
                                  (Optional for AUTOMATIC, CELECT, and HHRSH logic types)
         min_target_charge_factor -- Minimum target charge factor (for HHRSH and HEAT_BATTERY logic)
@@ -85,8 +90,8 @@ class ChargeControl:
         charge_calc_time -- Indicates from which hour of the day the system starts to target the charge level
                             for the next day rather than the current day
         """
-        self.__logic_type      = logic_type
-        self.__schedule        = schedule
+        self.__logic_type = logic_type
+        self.__schedule = schedule
         self.__simulation_time = simulation_time
         self.__start_day = start_day
         self.__time_series_step = time_series_step
@@ -96,7 +101,7 @@ class ChargeControl:
         self.__min_target_charge_factor = min_target_charge_factor
         self.__full_charge_temp_diff = full_charge_temp_diff
         self.__charge_calc_time = charge_calc_time
-        
+
         self.__external_conditions = extcond
         self.__external_sensor = external_sensor
 
@@ -115,14 +120,16 @@ class ChargeControl:
         elif self.__logic_type == ControlLogicType.HHRSH:
             # HHRSH requires temp_charge_cut
             if self.__temp_charge_cut is None:
-                raise ValueError("hhrsh ChargeControl definition is missing temp_charge_cut parameter.")
+                raise ValueError(
+                    "hhrsh ChargeControl definition is missing temp_charge_cut parameter."
+                )
             if self.__external_conditions is None:
                 raise ValueError("hhrsh ChargeControl definition is missing external conditions.")
             # Initialize HHRSH-specific attributes
             self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
-            self.__demand   = deque([None] * self.__steps_day, maxlen=self.__steps_day)
-            self.__past_ext_temp     = deque([None] * self.__steps_day, maxlen=self.__steps_day)
-            self.__future_ext_temp     = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+            self.__demand = deque([None] * self.__steps_day, maxlen=self.__steps_day)
+            self.__past_ext_temp = deque([None] * self.__steps_day, maxlen=self.__steps_day)
+            self.__future_ext_temp = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
             for i in range(self.__steps_day):
                 self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
             self.__energy_to_store = 0.0
@@ -131,12 +138,14 @@ class ChargeControl:
         elif self.__logic_type == ControlLogicType.HEAT_BATTERY:
             # Heat battery doesn't require temp_charge_cut but needs other parameters
             if self.__external_conditions is None:
-                raise ValueError("heat_battery ChargeControl definition is missing external conditions.")
+                raise ValueError(
+                    "heat_battery ChargeControl definition is missing external conditions."
+                )
             # Initialize heat battery-specific attributes
             self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
-            self.__demand   = deque([None] * self.__steps_day, maxlen=self.__steps_day)
-            self.__past_ext_temp     = deque([None] * self.__steps_day, maxlen=self.__steps_day)
-            self.__future_ext_temp     = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+            self.__demand = deque([None] * self.__steps_day, maxlen=self.__steps_day)
+            self.__past_ext_temp = deque([None] * self.__steps_day, maxlen=self.__steps_day)
+            self.__future_ext_temp = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
             for i in range(self.__steps_day):
                 self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
             self.__energy_to_store = 0.0
@@ -144,42 +153,44 @@ class ChargeControl:
         else:
             raise ValueError("Invalid logic type for charge control.")  # PRAGMA: nocover
 
-
     def logic_type(self) -> ControlLogicType:
-        """ Return the logic type for this control """
+        """Return the logic type for this control"""
         return self.__logic_type
 
     def is_on(self):
-        """ Return true if control will allow system to run """
-        return self.__schedule[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
+        """Return true if control will allow system to run"""
+        return self.__schedule[
+            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+        ]
 
     def target_charge(self, temp_air=None):
-        """ Return the charge level value from the list given in inputs; one value per day """
+        """Return the charge level value from the list given in inputs; one value per day"""
 
         # Calculate target charge nominal when unit is on
         if self.is_on():
             target_charge_nominal = self.__charge_level[
-                self.__simulation_time.time_series_idx_days(self.__start_day, self.__time_series_step, self.__charge_calc_time)
+                self.__simulation_time.time_series_idx_days(
+                    self.__start_day, self.__time_series_step, self.__charge_calc_time
+                )
             ]
         else:
             # If unit is off send 0.0 for target charge
             target_charge_nominal = 0.0
-        
+
         if self.__logic_type == ControlLogicType.MANUAL:
             target_charge = target_charge_nominal
         else:
             """ automatic, celect and hhrsh control include temperature charge cut logic """
             temp_charge_cut = self.temp_charge_cut_corr()
-        
-            if temp_air is not None and \
-               temp_air >= temp_charge_cut:
+
+            if temp_air is not None and temp_air >= temp_charge_cut:
                 # Control logic cut when temp_air is over temp_charge cut
                 target_charge_nominal = 0.0
-        
+
         if self.__logic_type == ControlLogicType.AUTOMATIC:
             # Automatic charge control can be achieved using internal thermostat(s) to
-            # control the extent of charging of the heaters. All or nothing approach 
-            
+            # control the extent of charging of the heaters. All or nothing approach
+
             # Controls can also be supplemented by an external weather sensor,
             # which tends to act as a limiting device to prevent the storage heaters from overcharging.
             if self.__external_sensor is not None:
@@ -189,14 +200,14 @@ class ChargeControl:
                 target_charge = target_charge_nominal
 
         elif self.__logic_type == ControlLogicType.CELECT:
-            # A CELECT-type controller has electronic sensors throughout the dwelling linked 
-            # to a central control device. It monitors the individual room sensors and optimises 
-            # the charging of all the storage heaters individually (and may select direct acting 
+            # A CELECT-type controller has electronic sensors throughout the dwelling linked
+            # to a central control device. It monitors the individual room sensors and optimises
+            # the charging of all the storage heaters individually (and may select direct acting
             # heaters in preference to storage heaters).
-        
-            # Initial CELECT-type logic based on AUTOMATIC until additional literature for  
+
+            # Initial CELECT-type logic based on AUTOMATIC until additional literature for
             # CELECT types is identified
-            
+
             # Controls can also be supplemented by an external weather sensor,
             # which tends to act as a limiting device to prevent the storage heaters from overcharging.
             if self.__external_sensor is not None:
@@ -204,18 +215,18 @@ class ChargeControl:
                 target_charge = target_charge_nominal * limit
             else:
                 target_charge = target_charge_nominal
-        
+
         elif self.__logic_type in (ControlLogicType.HHRSH, ControlLogicType.HEAT_BATTERY):
-            # A ‘high heat retention storage heater’ is one with heat retention not less 
-            # than 45% measured according to BS EN 60531. It incorporates a timer, electronic 
-            # room thermostat and fan to control the heat output. It is also able to estimate 
-            # the next day’s heating demand based on external temperature, room temperature 
-            # settings and heat demand periods. 
+            # A ‘high heat retention storage heater’ is one with heat retention not less
+            # than 45% measured according to BS EN 60531. It incorporates a timer, electronic
+            # room thermostat and fan to control the heat output. It is also able to estimate
+            # the next day’s heating demand based on external temperature, room temperature
+            # settings and heat demand periods.
 
             target_charge = 1 if target_charge_nominal else 0
 
         return target_charge
-    
+
     def energy_to_store(self, energy_demand, base_temp):
         """
         Returns energy estimated to be stored for HHRSH in each timestep
@@ -226,14 +237,16 @@ class ChargeControl:
 
         future_hdh = self.__calculate_heating_degree_hours(self.__future_ext_temp, base_temp)
         past_hdh = self.__calculate_heating_degree_hours(self.__past_ext_temp, base_temp)
-        
+
         if future_hdh is None or past_hdh is None:
             self.__energy_to_store = None
         elif past_hdh == 0:
-            self.__energy_to_store = 0 # Can't calculate tomorrow's demand if no past_hdh, so assume zero to store
+            self.__energy_to_store = (
+                0  # Can't calculate tomorrow's demand if no past_hdh, so assume zero to store
+            )
         else:
             self.__energy_to_store = future_hdh / past_hdh * sum(self.__demand)
-        
+
         # No energy can be added when control is off
         if not self.is_on():
             self.__energy_to_store = 0.0
@@ -242,7 +255,7 @@ class ChargeControl:
 
     def temp_charge_cut_corr(self):
         """
-        Correct nominal/json temp_charge_cut with monthly table 
+        Correct nominal/json temp_charge_cut with monthly table
         Arguments
 
         returns -- temp_charge_cut (corrected)
@@ -250,12 +263,14 @@ class ChargeControl:
         # Return None if temp_charge_cut is not set (e.g., for heat batteries)
         if self.__temp_charge_cut is None:
             return None
-            
+
         if self.__temp_charge_cut_delta is not None:
-            temp_charge_cut_delta = self.__temp_charge_cut_delta[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
+            temp_charge_cut_delta = self.__temp_charge_cut_delta[
+                self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+            ]
         else:
             temp_charge_cut_delta = 0.0
-            
+
         temp_charge_cut = self.__temp_charge_cut + temp_charge_cut_delta
 
         return temp_charge_cut
@@ -286,26 +301,27 @@ class ChargeControl:
             temp_2 = correlation[i]["temperature"]
             max_charge_2 = correlation[i]["max_charge"]
 
-            if temp_1 <= external_temp <= temp_2 and \
-               temp_1 != temp_2:
+            if temp_1 <= external_temp <= temp_2 and temp_1 != temp_2:
                 # Perform linear interpolation
                 slope = (max_charge_2 - max_charge_1) / (temp_2 - temp_1)
                 limit = max_charge_1 + slope * (external_temp - temp_1)
                 return limit
 
-        raise RuntimeError("Calculation of limiting factor linked to external sensor for automatic control failed.")
-    
-class OnOffCostMinimisingTimeControl:
+        raise RuntimeError(
+            "Calculation of limiting factor linked to external sensor for automatic control failed."
+        )
 
+
+class OnOffCostMinimisingTimeControl:
     def __init__(
-            self,
-            schedule,
-            simulation_time,
-            start_day,
-            time_series_step,
-            time_on_daily,
-            ):
-        """ Construct an OnOffCostMinimisingControl object
+        self,
+        schedule,
+        simulation_time,
+        start_day,
+        time_series_step,
+        time_on_daily,
+    ):
+        """Construct an OnOffCostMinimisingControl object
 
         Arguments:
         schedule         -- list of cost values (one entry per time_series_step)
@@ -329,7 +345,7 @@ class OnOffCostMinimisingTimeControl:
             # Get part of the schedule for current day
             schedule_day_start = day * timesteps_per_day
             schedule_day_end = schedule_day_start + timesteps_per_day
-            schedule_day = schedule[schedule_day_start : schedule_day_end]
+            schedule_day = schedule[schedule_day_start:schedule_day_end]
 
             # Find required number of timesteps with lowest costs
             schedule_day_cost_lowest = sorted(set(nsmallest(timesteps_on_daily, schedule_day)))
@@ -354,25 +370,27 @@ class OnOffCostMinimisingTimeControl:
             self.__schedule.extend(schedule_onoff_day)
 
     def is_on(self):
-        """ Return true if control will allow system to run """
-        return self.__schedule[self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)]
+        """Return true if control will allow system to run"""
+        return self.__schedule[
+            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+        ]
 
 
 class SetpointTimeControl:
-    """ An object to model a control with a setpoint which varies per timestep """
+    """An object to model a control with a setpoint which varies per timestep"""
 
     def __init__(
-            self,
-            schedule,
-            simulation_time,
-            start_day,
-            time_series_step,
-            setpoint_min=None,
-            setpoint_max=None,
-            default_to_max=None,
-            duration_advanced_start=0.0,
-            ):
-        """ Construct a SetpointTimeControl object
+        self,
+        schedule,
+        simulation_time,
+        start_day,
+        time_series_step,
+        setpoint_min=None,
+        setpoint_max=None,
+        default_to_max=None,
+        duration_advanced_start=0.0,
+    ):
+        """Construct a SetpointTimeControl object
 
         Arguments:
         schedule         -- list of float values (one entry per hour)
@@ -382,39 +400,40 @@ class SetpointTimeControl:
         setpoint_min -- min setpoint allowed
         setpoint_max -- max setpoint allowed
         default_to_max -- if both min and max limits are set but setpoint isn't,
-                          whether to default to min (False) or max (True) 
+                          whether to default to min (False) or max (True)
         duration_advanced_start -- how long before heating period the system
                                    should switch on, in hours
         """
-        self.__schedule        = schedule
+        self.__schedule = schedule
         self.__simulation_time = simulation_time
         self.__start_day = start_day
         self.__time_series_step = time_series_step
         self.__setpoint_min = setpoint_min
         self.__setpoint_max = setpoint_max
         self.__default_to_max = default_to_max
-        self.__timesteps_advstart \
-            = round(duration_advanced_start / self.__simulation_time.timestep())
+        self.__timesteps_advstart = round(
+            duration_advanced_start / self.__simulation_time.timestep()
+        )
 
     def in_required_period(self):
-        """ Return true if current time is inside specified time for heating/cooling
-        
+        """Return true if current time is inside specified time for heating/cooling
+
         (not including timesteps where system is only on due to min or max
         setpoint or advanced start)
         """
         schedule_idx = self.__simulation_time.time_series_idx(
             self.__start_day,
             self.__time_series_step,
-            )
+        )
         setpnt = self.__schedule[schedule_idx]
-        return (setpnt is not None)
+        return setpnt is not None
 
     def is_on(self):
-        """ Return true if control will allow system to run """
+        """Return true if control will allow system to run"""
         schedule_idx = self.__simulation_time.time_series_idx(
             self.__start_day,
             self.__time_series_step,
-            )
+        )
         setpnt = self.__schedule[schedule_idx]
 
         if setpnt is None:
@@ -436,11 +455,11 @@ class SetpointTimeControl:
             return True
 
     def setpnt(self):
-        """ Return setpoint for the current timestep """
+        """Return setpoint for the current timestep"""
         schedule_idx = self.__simulation_time.time_series_idx(
             self.__start_day,
             self.__time_series_step,
-            )
+        )
         setpnt = self.__schedule[schedule_idx]
 
         if setpnt is None:
@@ -459,15 +478,17 @@ class SetpointTimeControl:
         if setpnt is None:
             # If no setpoint value is in the schedule, use the min/max if set
             if self.__setpoint_max is None and self.__setpoint_min is None:
-                pass # Use setpnt None
+                pass  # Use setpnt None
             elif self.__setpoint_max is not None and self.__setpoint_min is None:
                 setpnt = self.__setpoint_max
             elif self.__setpoint_min is not None and self.__setpoint_max is None:
                 setpnt = self.__setpoint_min
-            else: # min and max both set
+            else:  # min and max both set
                 if self.__default_to_max is None:
-                    raise ValueError('ERROR: Setpoint not set but min and max both set, '
-                             'and which to use by default not specified')
+                    raise ValueError(
+                        "ERROR: Setpoint not set but min and max both set, "
+                        "and which to use by default not specified"
+                    )
                 elif self.__default_to_max:
                     setpnt = self.__setpoint_max
                 else:
@@ -480,136 +501,164 @@ class SetpointTimeControl:
             if self.__setpoint_min is not None:
                 setpnt = max(self.__setpoint_min, setpnt)
         return setpnt
-    
-class SmartApplianceControl:
-    """ An object for managing loadshifting appliances"""
 
-    def __init__(self,
-                 power_timeseries,
-                 timeseries_step,
-                 simulation_time,
-                 non_appliance_demand_24hr,
-                 battery_24hr,
-                 energysupplies,
-                 appliances):
-        """ Construct a SmartApplianceControl object
+
+class SmartApplianceControl:
+    """An object for managing loadshifting appliances"""
+
+    def __init__(
+        self,
+        power_timeseries,
+        timeseries_step,
+        simulation_time,
+        non_appliance_demand_24hr,
+        battery_24hr,
+        energysupplies,
+        appliances,
+    ):
+        """Construct a SmartApplianceControl object
 
         Arguments:
         power_timeseries          - dictionary of lists containing expected power for appliances
                                     for each energy supply, for the entire length of the simulation
-        timeseries_step           - timestep of the power timeseries 
+        timeseries_step           - timestep of the power timeseries
                                     (not necessarily equal to simulation_time.timestep())
         simulation_time           - reference to a SimulationTime object
         non_appliance_demand_24hr - dictionary of lists containing 24 hour buffers of
                                     demand per end user for each energy supply
-        battery_24hr              - dictionary of lists containing 24 hour buffers of 
+        battery_24hr              - dictionary of lists containing 24 hour buffers of
                                     battery state of charge for each energy supply
         energysupplies            - dictionary of energysupply objects in the simulation
         appliances                - list of names of all appliance objects in the simulation
         """
-        
+
         self.__appliances = appliances
-        self.__energy_supplies = {key:data for (key, data) in energysupplies.items() if key in power_timeseries} 
+        self.__energy_supplies = {
+            key: data for (key, data) in energysupplies.items() if key in power_timeseries
+        }
         self.__batteries = {}
         for name, supply in self.__energy_supplies.items():
             if supply.has_battery():
-                #keep track of battery charge if an energysupply has a battery
+                # keep track of battery charge if an energysupply has a battery
                 self.__batteries[name] = {
-                    "battery_state_of_charge":battery_24hr["battery_state_of_charge"][name]
+                    "battery_state_of_charge": battery_24hr["battery_state_of_charge"][name]
                 }
         for energysupply in self.__energy_supplies.keys():
-            if len(power_timeseries[energysupply]) * timeseries_step <\
-                simulation_time.total_steps() * simulation_time.timestep():
-                raise ValueError('ERROR: loadshifting power timeseries shorter than simulation length')
-            
-        
-        #timeseries objects
+            if (
+                len(power_timeseries[energysupply]) * timeseries_step
+                < simulation_time.total_steps() * simulation_time.timestep()
+            ):
+                raise ValueError(
+                    "ERROR: loadshifting power timeseries shorter than simulation length"
+                )
+
+        # timeseries objects
         self.__ts_power = power_timeseries
         self.__ts_step = timeseries_step
         self.__simulation_time = simulation_time
-        #timeseries may have time resolution different to that of the HEM calculation
+        # timeseries may have time resolution different to that of the HEM calculation
         self.__ts_step_ratio = simulation_time.timestep() / timeseries_step
-        
-        #buffer objects
+
+        # buffer objects
         self.__non_appliance_demand_24hr = non_appliance_demand_24hr
         self.__buffer_length = len(list(non_appliance_demand_24hr.values())[0])
-        
-    def ts_step(self,t_idx):
-        #converts index of simulation time to index of demand or weight timeseries
+
+    def ts_step(self, t_idx):
+        # converts index of simulation time to index of demand or weight timeseries
         return floor(self.__ts_step_ratio * t_idx)
-    
+
     def get_ts_demand(self, energysupply, t_idx):
-        #returns average energy demand from powerts over the current simulation timestep
-        return self.__ts_power[energysupply][self.ts_step(t_idx)] / units.W_per_kW * self.__simulation_time.timestep()
-    
-    def get_demand(self,t_idx,energysupply):
-        #returns the sum of the anticipated appliance demand,
-        #the demand buffer, and the (negative) battery charge
-        
+        # returns average energy demand from powerts over the current simulation timestep
+        return (
+            self.__ts_power[energysupply][self.ts_step(t_idx)]
+            / units.W_per_kW
+            * self.__simulation_time.timestep()
+        )
+
+    def get_demand(self, t_idx, energysupply):
+        # returns the sum of the anticipated appliance demand,
+        # the demand buffer, and the (negative) battery charge
+
         idx_24hr = t_idx % self.__buffer_length
-        demand = self.get_ts_demand(energysupply, t_idx)\
-                + self.__non_appliance_demand_24hr[energysupply][idx_24hr]
-        
+        demand = (
+            self.get_ts_demand(energysupply, t_idx)
+            + self.__non_appliance_demand_24hr[energysupply][idx_24hr]
+        )
+
         if energysupply in self.__batteries:
-            return demand\
-                - self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]
+            return demand - self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]
         return demand
-    
-    def add_appliance_demand(self,t_idx, demand,energysupply):
-        #convert demand from appliance usage event to average power over the demand series timestep
-        #and add it to the series 
-        self.__ts_power[energysupply][self.ts_step(t_idx)] += demand * units.W_per_kW / self.__ts_step
-        
-        #update our prediction of battery charge over the next 24 hours
+
+    def add_appliance_demand(self, t_idx, demand, energysupply):
+        # convert demand from appliance usage event to average power over the demand series timestep
+        # and add it to the series
+        self.__ts_power[energysupply][self.ts_step(t_idx)] += (
+            demand * units.W_per_kW / self.__ts_step
+        )
+
+        # update our prediction of battery charge over the next 24 hours
         if energysupply in self.__batteries:
-            #if we expect there will be charge in the battery when this demand occurs, assume
-            #the battery supplies as much of it as possible
+            # if we expect there will be charge in the battery when this demand occurs, assume
+            # the battery supplies as much of it as possible
             idx_24hr = t_idx % self.__buffer_length
             max_capacity = self.__energy_supplies[energysupply].get_battery_max_capacity()
-            #max_discharge is a linear function however states it requires input as a 0-1 proportion of total,
-            #so divide and then multiply by max capacity in case of future changes
-            maxdischarge = - self.__energy_supplies[energysupply].\
-                get_battery_max_discharge(self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]\
-                                          / max_capacity) * max_capacity
-            #the maths here follows charge_discharge_battery() in ElectricBattery
+            # max_discharge is a linear function however states it requires input as a 0-1 proportion of total,
+            # so divide and then multiply by max capacity in case of future changes
+            maxdischarge = (
+                -self.__energy_supplies[energysupply].get_battery_max_discharge(
+                    self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]
+                    / max_capacity
+                )
+                * max_capacity
+            )
+            # the maths here follows charge_discharge_battery() in ElectricBattery
             dischargeeff = self.__energy_supplies[energysupply].get_battery_discharge_efficiency()
             charge_utilised = min(
-                max(self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr],0),
-                min(maxdischarge,demand) * dischargeeff
+                max(self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr], 0),
+                min(maxdischarge, demand) * dischargeeff,
             )
-            #now subtract charge_utilised from the charge stored at every step in the buffer of battery charge.
-            #if the battery is already expected to empty at a later time, this will result in the buffer
-            #reporting negative charge stored in the battery during the times it is expected to be empty
-            #and appliance preferentially not being used at those times
+            # now subtract charge_utilised from the charge stored at every step in the buffer of battery charge.
+            # if the battery is already expected to empty at a later time, this will result in the buffer
+            # reporting negative charge stored in the battery during the times it is expected to be empty
+            # and appliance preferentially not being used at those times
             self.__batteries[energysupply]["battery_state_of_charge"] = [
-                charge - charge_utilised for charge in self.__batteries[energysupply]["battery_state_of_charge"]
+                charge - charge_utilised
+                for charge in self.__batteries[energysupply]["battery_state_of_charge"]
             ]
 
-    def update_demand_buffer(self,t_idx):
+    def update_demand_buffer(self, t_idx):
         idx_24hr = t_idx % self.__buffer_length
         for name, supply in self.__energy_supplies.items():
-            #total up results for this energy supply but exclude demand from appliances
-            #(the demand for which we already know accurately in advance
-            #energy generated is negative and if the generation exceeds demand for a given timestep, the total
-            #will be negative, and appliance usage events will preferentially be scheduled at that time
-            #TODO - it is possible to apply a weighting factor to energy generated in the dwelling here
-            #(users for whom demand is negative)
-            #to make it more or less preferable to use it immediately or export/charge battery
-            self.__non_appliance_demand_24hr[name][idx_24hr]\
-                = sum(user for (name,user) in supply.results_by_end_user_single_step(t_idx).items() if name not in self.__appliances)
-            
+            # total up results for this energy supply but exclude demand from appliances
+            # (the demand for which we already know accurately in advance
+            # energy generated is negative and if the generation exceeds demand for a given timestep, the total
+            # will be negative, and appliance usage events will preferentially be scheduled at that time
+            # TODO - it is possible to apply a weighting factor to energy generated in the dwelling here
+            # (users for whom demand is negative)
+            # to make it more or less preferable to use it immediately or export/charge battery
+            self.__non_appliance_demand_24hr[name][idx_24hr] = sum(
+                user
+                for (name, user) in supply.results_by_end_user_single_step(t_idx).items()
+                if name not in self.__appliances
+            )
+
             if supply.has_battery():
-                #TODO - communicate with charge control
+                # TODO - communicate with charge control
                 charge = supply.get_battery_available_charge()
                 chargeeff = supply.get_battery_charge_efficiency()
                 self.__batteries[name]["battery_state_of_charge"][idx_24hr] = charge * chargeeff
 
 
 class CombinationTimeControl:
-    """ An object to model a control with nested combinations of other control types """
+    """An object to model a control with nested combinations of other control types"""
 
-    def __init__(self, combination: Mapping[str, dict[str, str | list[str]]], controls: Mapping[str, TimeControl], simulation_time: SimulationTime):
-        """ Construct a CombinationTimeControl object
+    def __init__(
+        self,
+        combination: Mapping[str, dict[str, str | list[str]]],
+        controls: Mapping[str, TimeControl],
+        simulation_time: SimulationTime,
+    ):
+        """Construct a CombinationTimeControl object
 
         Arguments:
         combination      -- mapping of combination names to combination configurations (read-only)
@@ -620,9 +669,10 @@ class CombinationTimeControl:
         self.__controls = controls
         self.__simulation_time = simulation_time
 
-    
-    def __evaluate_boolean_operation_is_on(self, operation: ControlCombinationOperation, control_results: list[bool]) -> bool:
-        """ Evaluate a Boolean operation given the operation type and results """
+    def __evaluate_boolean_operation_is_on(
+        self, operation: ControlCombinationOperation, control_results: list[bool]
+    ) -> bool:
+        """Evaluate a Boolean operation given the operation type and results"""
         if operation == ControlCombinationOperation.AND_:
             return all(control_results)
         if operation == ControlCombinationOperation.OR_:
@@ -637,15 +687,15 @@ class CombinationTimeControl:
             raise ValueError(f"Unsupported Boolean operation: {operation}")
 
     def __evaluate_control_is_on(self, control_name: str) -> bool:
-        """ Evaluate a single control """
+        """Evaluate a single control"""
         control = self.__controls[control_name]
         return control.is_on()
 
     def __evaluate_combination_is_on(self, combination_name: str) -> bool:
-        """ Evaluate a combination of controls """
+        """Evaluate a combination of controls"""
         combination = self.__combination[combination_name]
-        operation = ControlCombinationOperation(combination['operation'])
-        controls = combination['controls']
+        operation = ControlCombinationOperation(combination["operation"])
+        controls = combination["controls"]
 
         results: list[bool] = []
         for control in controls:
@@ -657,52 +707,70 @@ class CombinationTimeControl:
                 # Otherwise, evaluate a single control
                 result = self.__evaluate_control_is_on(control)
             results.append(result)
-            
-        if operation in {ControlCombinationOperation.AND_, ControlCombinationOperation.OR_, ControlCombinationOperation.XOR, ControlCombinationOperation.NOT_}:
-            return self.__evaluate_boolean_operation_is_on(operation=operation, control_results=results)
+
+        if operation in {
+            ControlCombinationOperation.AND_,
+            ControlCombinationOperation.OR_,
+            ControlCombinationOperation.XOR,
+            ControlCombinationOperation.NOT_,
+        }:
+            return self.__evaluate_boolean_operation_is_on(
+                operation=operation, control_results=results
+            )
 
         # If the operation is MAX,MIN or MEAN then OR is performed
-        elif operation in {ControlCombinationOperation.MAX, ControlCombinationOperation.MIN, ControlCombinationOperation.MEAN}:
+        elif operation in {
+            ControlCombinationOperation.MAX,
+            ControlCombinationOperation.MIN,
+            ControlCombinationOperation.MEAN,
+        }:
             return any(results)
 
         else:
-            raise ValueError(f"Unsupported operation in combination: {operation}") # PRAGMA: nocover
+            raise ValueError(
+                f"Unsupported operation in combination: {operation}"
+            )  # PRAGMA: nocover
 
-    
     def __evaluate_control_in_req_period(self, control_name: str) -> bool:
-        """ Evaluate a single control """
+        """Evaluate a single control"""
 
         control = self.__controls[control_name]
-        if isinstance(control, OnOffTimeControl) or isinstance(control, OnOffCostMinimisingTimeControl) or isinstance(control, ChargeControl):
+        if (
+            isinstance(control, OnOffTimeControl)
+            or isinstance(control, OnOffCostMinimisingTimeControl)
+            or isinstance(control, ChargeControl)
+        ):
             return control.is_on()
         elif isinstance(control, SetpointTimeControl):
             return control.in_required_period()
         else:
-            raise ValueError(f"Unsupported control type for {control_name}")    
-    
+            raise ValueError(f"Unsupported control type for {control_name}")
+
     def __evaluate_combination_in_req_period(self, combination_name: str) -> bool | None:
         """
-        This function processes a combination of control elements applying boolean logic (AND, OR, XOR, etc.) to their evaluation results. 
-        It checks the type of controls , validates allowed combinations and returns the evaluation result based on the specified operation. 
+        This function processes a combination of control elements applying boolean logic (AND, OR, XOR, etc.) to their evaluation results.
+        It checks the type of controls , validates allowed combinations and returns the evaluation result based on the specified operation.
         Unsupported combinations or operations raise an error.
         """
         combination = self.__combination[combination_name]
-        operation = ControlCombinationOperation(combination['operation'])
-        controls = combination['controls']
-    
+        operation = ControlCombinationOperation(combination["operation"])
+        controls = combination["controls"]
+
         results = []
         has_onoff = False
         has_setpoint = False
-    
+
         for control in controls:
             if control in self.__combination:
                 result = self.__evaluate_combination_in_req_period(control)
             else:
                 # Track the types of controls for logic enforcement
                 control_instance = self.__controls[control]
-                if isinstance(control_instance, OnOffTimeControl) or \
-                    isinstance(control_instance, OnOffCostMinimisingTimeControl) or \
-                    isinstance(control_instance, ChargeControl):
+                if (
+                    isinstance(control_instance, OnOffTimeControl)
+                    or isinstance(control_instance, OnOffCostMinimisingTimeControl)
+                    or isinstance(control_instance, ChargeControl)
+                ):
                     has_onoff = True
                 if isinstance(control_instance, SetpointTimeControl):
                     has_setpoint = True
@@ -712,13 +780,17 @@ class CombinationTimeControl:
         # Ensure valid combinations
         if has_onoff and has_setpoint:
             if operation != ControlCombinationOperation.AND_:
-                raise ValueError("OnOff + Setpoint combination in_req_period() only supports the AND operation")
+                raise ValueError(
+                    "OnOff + Setpoint combination in_req_period() only supports the AND operation"
+                )
             # Combine results using AND for OnOff + Setpoint combination
             return all(results)
-    
+
         elif has_onoff and not has_setpoint:
-            raise ValueError("OnOff + OnOff combination is not applicable for in_req_period() operation")
-    
+            raise ValueError(
+                "OnOff + OnOff combination is not applicable for in_req_period() operation"
+            )
+
         elif has_setpoint and not has_onoff:
             # Apply operations for Setpoint + Setpoint combinations based on the operation
             if operation == ControlCombinationOperation.AND_:
@@ -734,65 +806,73 @@ class CombinationTimeControl:
             elif operation == ControlCombinationOperation.MEAN:
                 return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
             else:
-                raise ValueError(f"Unsupported operation: {operation}") # PRAGMA: nocover
-    
+                raise ValueError(f"Unsupported operation: {operation}")  # PRAGMA: nocover
+
     def __evaluate_control_setpnt(self, control_name: str) -> float | None:
-        """ Evaluate a single control """
+        """Evaluate a single control"""
         control = self.__controls[control_name]
-        if isinstance(control, OnOffTimeControl) or \
-            isinstance(control, OnOffCostMinimisingTimeControl)  or \
-            isinstance(control, ChargeControl):
+        if (
+            isinstance(control, OnOffTimeControl)
+            or isinstance(control, OnOffCostMinimisingTimeControl)
+            or isinstance(control, ChargeControl)
+        ):
             return control.is_on()
         elif isinstance(control, SetpointTimeControl):
             return control.setpnt()
         else:
-             raise ValueError(f"Unsupported control type for {control_name}")    
-    
+            raise ValueError(f"Unsupported control type for {control_name}")
+
     def __evaluate_combination_setpnt(self, combination_name: str) -> float | None:
-        """ Evaluate a combination of controls """
+        """Evaluate a combination of controls"""
         combination = self.__combination[combination_name]
-        operation = ControlCombinationOperation(combination['operation'])
-        controls = combination['controls']
-    
+        operation = ControlCombinationOperation(combination["operation"])
+        controls = combination["controls"]
+
         results = []
         has_onoff = False
         has_setpoint = False
-    
+
         for control in controls:
             if control in self.__combination:
                 result = self.__evaluate_combination_setpnt(control)
             else:
                 # Track the types of controls for logic enforcement
                 control_instance = self.__controls[control]
-                if isinstance(control_instance, OnOffTimeControl) or \
-                    isinstance(control_instance, OnOffCostMinimisingTimeControl)  or \
-                    isinstance(control_instance, ChargeControl):
+                if (
+                    isinstance(control_instance, OnOffTimeControl)
+                    or isinstance(control_instance, OnOffCostMinimisingTimeControl)
+                    or isinstance(control_instance, ChargeControl)
+                ):
                     has_onoff = True
                 if isinstance(control_instance, SetpointTimeControl):
                     has_setpoint = True
                 result = self.__evaluate_control_setpnt(control)
             results.append(result)
-        #Check a setpnt result is available from previous combination
-        if any(isinstance(result, (int, float)) and not isinstance(result, bool) for result in results):
+        # Check a setpnt result is available from previous combination
+        if any(
+            isinstance(result, (int, float)) and not isinstance(result, bool) for result in results
+        ):
             has_setpoint = True
-        
+
         # Ensure valid combinations
         if has_onoff and has_setpoint:
-            if operation == ControlCombinationOperation.AND_:  
+            if operation == ControlCombinationOperation.AND_:
                 setpnt_value = [item for item in results if isinstance(item, float)]
-                bool_value =  [item for item in results if isinstance(item, bool)]
+                bool_value = [item for item in results if isinstance(item, bool)]
                 if len(setpnt_value) > 1:
-                    raise ValueError("Only one numerical value allowed in AND operation") 
+                    raise ValueError("Only one numerical value allowed in AND operation")
                 if all(bool_value):
                     return setpnt_value[0]
                 else:
                     return None
             else:
-                raise ValueError("OnOff + Setpoint combination setpnt() only supports the AND operation")
-    
+                raise ValueError(
+                    "OnOff + Setpoint combination setpnt() only supports the AND operation"
+                )
+
         elif has_onoff and not has_setpoint:
             raise ValueError("OnOff + OnOff combination is not applicable for setpnt() operation")
-    
+
         elif has_setpoint and not has_onoff:
             # Apply operations for Setpoint + Setpoint combinations based on the operation
             if operation == ControlCombinationOperation.MAX:
@@ -802,49 +882,59 @@ class CombinationTimeControl:
             elif operation == ControlCombinationOperation.MEAN:
                 return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
             else:
-                raise ValueError(f"Unsupported operation: {operation}") 
-            
+                raise ValueError(f"Unsupported operation: {operation}")
+
     def __evaluate_control_target_charge(self, control_name, temp_air):
         control = self.__controls[control_name]
         if isinstance(control, ChargeControl):
             return control.target_charge(temp_air)
-        else: 
+        else:
             return None
-        
-    def __evaluate_combination_target_charge(self, combination_name: str, temp_air: float | None) -> float:
+
+    def __evaluate_combination_target_charge(
+        self, combination_name: str, temp_air: float | None
+    ) -> float:
         """Evaluate the combination for target charge"""
         combination = self.__combination[combination_name]
-        controls = combination['controls']        
+        controls = combination["controls"]
         results = []
-       
+
         for control in controls:
             if control in self.__combination:
                 # If the control is a combination, recursively evaluate it
                 # Infinite recursion has been avoided by adding checks during control onbject creation
-                result = self.__evaluate_combination_target_charge(combination_name=control, temp_air=temp_air)
+                result = self.__evaluate_combination_target_charge(
+                    combination_name=control, temp_air=temp_air
+                )
             else:
-                result = self.__evaluate_control_target_charge(control_name=control, temp_air=temp_air)
+                result = self.__evaluate_control_target_charge(
+                    control_name=control, temp_air=temp_air
+                )
             results.append(result)
-        
+
         # Check if the combination has a maximum one one ChargeControl object to return target_charge
         if all(item is None for item in results):
-            raise ValueError("Requires atleast one ChargeControl object in combination to determine target charge")
+            raise ValueError(
+                "Requires atleast one ChargeControl object in combination to determine target charge"
+            )
         elif sum(item is not None for item in results) > 1:
-            raise ValueError("CombinationControl cannot have more than one ChargeControl object to determine target charge")
+            raise ValueError(
+                "CombinationControl cannot have more than one ChargeControl object to determine target charge"
+            )
         else:
             return [item for item in results if item is not None][0]
-    
+
     def is_on(self) -> bool:
-        """ Evaluate if the overall control is active """
-        return self.__evaluate_combination_is_on(combination_name='main')
-    
+        """Evaluate if the overall control is active"""
+        return self.__evaluate_combination_is_on(combination_name="main")
+
     def in_required_period(self) -> bool | None:
-        """ Evaluate if the overall control is active """
-        return self.__evaluate_combination_in_req_period(combination_name='main')
-    
+        """Evaluate if the overall control is active"""
+        return self.__evaluate_combination_in_req_period(combination_name="main")
+
     def setpnt(self) -> float | None:
-        """ Return the setpoint for the current timestep """
-        return self.__evaluate_combination_setpnt(combination_name='main')
-        
+        """Return the setpoint for the current timestep"""
+        return self.__evaluate_combination_setpnt(combination_name="main")
+
     def target_charge(self, temp_air=None) -> float:
-        return self.__evaluate_combination_target_charge(combination_name='main', temp_air=temp_air)
+        return self.__evaluate_combination_target_charge(combination_name="main", temp_air=temp_air)
