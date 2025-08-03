@@ -15,7 +15,6 @@ paper STP09/B02).
 import math
 
 # Local imports
-from hem_core.material_properties import WATER
 import hem_core.units as units
 from numpy import interp
 from hem_core.heating_systems.enums import HeatingServiceType
@@ -199,7 +198,7 @@ class BoilerServiceWaterCombi(BoilerService):
             combi_loss = default_combi_loss / units.days_per_year * (timestep / units.hours_per_day)
 
         else:
-            exit("Invalid hot water test option")
+            raise ValueError("Invalid hot water test option")
 
         self.__combi_loss = combi_loss
         return combi_loss
@@ -802,7 +801,7 @@ class Boiler:
         # Overwrite flue fan electricity if boiler modulates
         # TODO does cycling below part load decrease elec consumption
         space_heat_services_processed = False
-        for service_no, service_data in enumerate(self.__service_results):
+        for _service_no, service_data in enumerate(self.__service_results):
             # Aggregate space heating services
             # TODO This is only necessary because the model cannot handle an
             #      emitter circuit that serves more than one zone. If/when this
@@ -886,7 +885,7 @@ class Boiler:
             else:
                 theoretical_eff = -0.0006 * return_temp + 0.933
         else:
-            exit("Fuel code does not exist")
+            raise ValueError("Fuel code does not exist")
         blr_theoretical_eff = theoretical_eff - offset
 
         return blr_theoretical_eff
@@ -902,7 +901,7 @@ class Boiler:
         ):
             maximum_part_load_eff = 1.06
         else:
-            exit("Unknown fuel code " + str(self.__fuel_code))
+            raise ValueError("Unknown fuel code " + str(self.__fuel_code))
         corrected_net_efficiency_part_load = min(
             net_efficiency_part_load - 0.213 * (net_efficiency_part_load - 0.966),
             maximum_part_load_eff,
@@ -926,5 +925,5 @@ class Boiler:
         ):
             net_to_gross = 0.921
         else:
-            exit("Unknown fuel code " + str(self.__fuel_code))
+            raise ValueError("Unknown fuel code " + str(self.__fuel_code))
         return net_to_gross

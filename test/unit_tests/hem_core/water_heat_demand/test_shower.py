@@ -8,15 +8,18 @@ This module contains unit tests for the shower module
 import unittest
 
 # Local imports
-from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous, delta_T_shower
+from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
 from hem_core.simulation_time import SimulationTime
-from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
+from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
 
 from hem_core.input_output.enums import FuelType
 
-func_temp_hot_water_fixed = lambda f: 52.0
+
+def func_temp_hot_water_fixed(f):
+    """Function to return a fixed temperature for hot water"""
+    return 52.0
 
 
 class TestMixerShower(unittest.TestCase):
@@ -181,9 +184,9 @@ class TestInstantElecShower(unittest.TestCase):
         """
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                demand = self.instantelecshower.hot_water_demand(
+                self.instantelecshower.hot_water_demand(
                     40.0, func_temp_hot_water_fixed, ((t_idx + 1) * 6)
-                )[0]
+                )
                 self.assertEqual(
                     self.energysupply.results_by_end_user()["shower"][t_idx],
                     [5.0, 10.0, 15.0][t_idx],

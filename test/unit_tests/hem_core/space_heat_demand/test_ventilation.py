@@ -7,10 +7,34 @@ from unittest.mock import patch, MagicMock, call
 from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
 from hem_core.schedule import expand_schedule
 from hem_core.controls.time_control import OnOffTimeControl
-from hem_core.space_heat_demand.ventilation import *
-from hem_core.units import seconds_per_hour, Celcius2Kelvin, litres_per_cubic_metre, W_per_kW
+from hem_core.space_heat_demand.ventilation import (
+    air_change_rate_to_flow_rate,
+    wind_speed_at_zone_level,
+    calculate_pressure_difference_at_an_airflow_path,
+    get_fuel_flow_factor,
+    get_appliance_system_factor,
+    adjust_air_density_for_altitude,
+    air_density_at_temp,
+    convert_volume_flow_rate_to_mass_flow_rate,
+    convert_mass_flow_rate_to_volume_flow_rate,
+    convert_to_mass_air_flow_rate,
+    ter_class_to_roughness_coeff,
+    orientation_difference,
+    get_facade_direction,
+    get_C_p_path,
+    create_infiltration_ventilation,
+    Cowls,
+    Window,
+    WindowPart,
+    Vent,
+    Leaks,
+    CombustionAppliances,
+    MechanicalVentilation,
+    InfiltrationVentilation,
+)
+
+from hem_core.units import Celcius2Kelvin
 from hem_core.simulation_time import SimulationTime
-from hem_core.external_conditions import ExternalConditions
 from hem_core.material_properties import AIR
 
 from hem_core.input_output.enums import (
@@ -678,7 +702,7 @@ class TestWindow(unittest.TestCase):
         ]
 
         sched = expand_schedule(bool, {"main": [{"repeat": 8760, "value": True}]}, "main", False)
-        ctrl = OnOffTimeControl(
+        OnOffTimeControl(
             schedule=sched, simulation_time=self.simtime, start_day=0, time_series_step=1
         )
 
@@ -740,8 +764,6 @@ class TestWindow(unittest.TestCase):
 
     def test_calculate_flow_from_internal_p(self):
         u_site = 5.0
-        p_a_alt = p_a_ref
-        T_e = 290.15
         T_z = 293.15
         p_z_ref = 1
         f_cross = True
@@ -796,8 +818,6 @@ class TestWindowPart(unittest.TestCase):
 
     def test_calculate_ventilation_through_windows_using_internal_p(self):
         """Function call returns -13235.33116157"""
-        u_10 = 5
-        C_rgh_site = 1
         u_site = 3.7
         T_e = 273.15
         T_z = 293.15
@@ -885,8 +905,6 @@ class TestVent(unittest.TestCase):
     def test_calculate_ventilation_through_vents_using_internal_p(self):
         """Returns  -79.01694696980"""
 
-        u_10 = 5
-        C_rgh_site = 1
         u_site = 3.7
         T_e = 273.15
         T_z = 293.15
@@ -903,8 +921,6 @@ class TestVent(unittest.TestCase):
         )
 
     def test_calculate_flow_from_internal_p(self):
-        u_10 = 5
-        C_rgh_site = 1
         u_site = 3.7
         T_z = 293.15
         p_z_ref = 1
@@ -977,8 +993,6 @@ class TestLeaks(unittest.TestCase):
 
     def test_calculate_ventilation_through_leaks_using_internal_p(self):
         """Returns  -10.6531458050959"""
-        u_10 = 5
-        C_rgh_site = 1
         u_site = 3.7
         T_e = 273.15
         T_z = 293.15
@@ -996,8 +1010,6 @@ class TestLeaks(unittest.TestCase):
     def test_calculate_flow_from_internal_p(self):
         """Returns 0.0 for in and -12.826387549335472 for out"""
 
-        u_10 = 5
-        C_rgh_site = 1
         u_site = 3.7
         T_z = 293.15
         p_z_ref = 1
