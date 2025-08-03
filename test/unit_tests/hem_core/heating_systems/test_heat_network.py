@@ -21,7 +21,6 @@ from hem_core.heating_systems.heat_network import (
 )
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.material_properties import WATER
 
 from hem_core.input_output.enums import FuelType
 
@@ -59,7 +58,6 @@ class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
 
     def setUp(self):
         """Create HeatNetworkServiceWaterDirect object to be tested"""
-        heat_network_dict = {"type": "HeatNetwork", "EnergySupply": "custom"}
         self.simtime = SimulationTime(0, 2, 1)
         self.energysupply = EnergySupply(FuelType.CUSTOM, self.simtime)
         self.energy_output_required = [2.0, 10.0]
@@ -166,8 +164,6 @@ class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
         self.heat_network._HeatNetwork__create_service_connection("heat_network_test")
 
         # Set up HeatNetworkServiceWaterStorage
-        coldwatertemps = [1.0, 1.2]
-        coldfeed = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
         self.heat_network_service_water_storage = HeatNetworkServiceWaterStorage(
             self.heat_network,
             "heat_network_test",
@@ -354,7 +350,6 @@ class TestHeatNetwork(unittest.TestCase):
     def test_energy_output_provided(self):
         """Test that HeatNetwork object returns correct energy and fuel demand"""
         energy_output_required = [2.0, 10.0]
-        temp_return = [50.0, 60.0]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(

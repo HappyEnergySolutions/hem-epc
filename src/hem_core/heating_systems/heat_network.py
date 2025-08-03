@@ -8,7 +8,6 @@ This module provides objects to model heat networks
 import math
 
 # Local imports
-from hem_core.material_properties import WATER
 from hem_core.units import hours_per_day, W_per_kW
 import hem_core.water_heat_demand.misc as misc
 

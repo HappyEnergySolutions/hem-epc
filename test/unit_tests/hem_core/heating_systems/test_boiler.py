@@ -316,7 +316,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
     def test_boiler_combi_loss_invalid_separate_dhw_tests(self):
         """Test that boiler_combi_loss throws on an invalid __separate_DHW_tests value"""
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = None
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler_service_water.boiler_combi_loss(200, 10)
 
 
@@ -339,8 +339,6 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             "electricity_full_load": 0.0388,
             "electricity_standby": 0.0244,
         }
-
-        boilerservicewaterregular_dict = {"temp_return": 60}
 
         self.simtime = SimulationTime(0, 2, 1)
         self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
@@ -405,7 +403,6 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
         self.boiler._Boiler__create_service_connection("boiler_test")
         coldwatertemps = [1.0, 1.2]
         coldfeed = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
-        return_temp = 60
         self.boiler_service_water = BoilerServiceWaterRegular(
             self.boiler, "boiler_test", coldfeed, self.simtime, controlmin, controlmax
         )
@@ -1148,7 +1145,7 @@ class TestBoiler(unittest.TestCase):
 
     def test_effvsreturntemp_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = "invalid"
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler.effvsreturntemp(50, 0)
 
     def test_high_value_correction_part_load(self):
@@ -1172,7 +1169,7 @@ class TestBoiler(unittest.TestCase):
 
     def test_high_value_correction_part_load_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = "invalid"
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler.high_value_correction_part_load(5)
 
     def test_high_value_correction_full_load(self):
@@ -1199,5 +1196,5 @@ class TestBoiler(unittest.TestCase):
 
     def test_net_to_gross_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = "invalid"
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler.net_to_gross()
