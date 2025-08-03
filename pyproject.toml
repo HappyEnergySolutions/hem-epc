@@ -136,7 +136,6 @@ exclude = [
     "./src/hem_core/water_heat_demand/shower.py",
     "./src/hem_core/ductwork.py",
     "./src/hem_core/external_conditions.py",
-    "./src/hem_core/pipework.py",
     "./src/hem_core/project.py",
     "./src/hem_core/simulation_time.py",
     "./test/batch_running_tool/post_processing/QA_output_format.py",
