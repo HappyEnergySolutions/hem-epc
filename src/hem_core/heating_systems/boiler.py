@@ -15,7 +15,6 @@ paper STP09/B02).
 import math
 
 # Local imports
-from hem_core.material_properties import WATER
 import hem_core.units as units
 from numpy import interp
 from hem_core.heating_systems.enums import HeatingServiceType
@@ -802,7 +801,7 @@ class Boiler:
         # Overwrite flue fan electricity if boiler modulates
         # TODO does cycling below part load decrease elec consumption
         space_heat_services_processed = False
-        for service_no, service_data in enumerate(self.__service_results):
+        for _service_no, service_data in enumerate(self.__service_results):
             # Aggregate space heating services
             # TODO This is only necessary because the model cannot handle an
             #      emitter circuit that serves more than one zone. If/when this
