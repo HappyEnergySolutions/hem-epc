@@ -19,7 +19,6 @@ import hem_core.units as units
 from hem_core.input_output.enums import SolarCollectorLoopLocation
 from hem_core.material_properties import WATER
 from hem_core.pipework import Pipework
-from hem_core.water_heat_demand.misc import frac_hot_water
 from hem_core.input_output.enums import WaterPipeworkLocation
 
 
@@ -296,7 +295,7 @@ class StorageTank:
 
         # 6.4.7 Recoverable, recovered thermal losses
         # recovered auxiliary energy to the heating medium - kWh
-        Q_sto_h_aux_rvd = W_sto_aux * self.__f_rvd_aux
+        W_sto_aux * self.__f_rvd_aux
         # recoverable auxiliary energy transmitted to the heated space - kWh
         Q_sto_h_rbl_aux = W_sto_aux * self.__f_sto_m * (1 - self.__f_rvd_aux)
         # recoverable heat losses (storage) - kWh
@@ -461,7 +460,7 @@ class StorageTank:
             # for loop :-1 is important here!
             # loop through layers from bottom to top, without including top layer.
             # this is because the top layer has no upper layer to compare too
-            for i, vol_i in list(enumerate(self._Vol_n[:-1])):
+            for i, _ in list(enumerate(self._Vol_n[:-1])):
                 if temp_s7_n[i] >= temp_s7_n[i + 1]:
                     # '>=' With the potential of a few layers being replaced at the bottom with pre-heated water,
                     # there are more than one layer that would need to be mixed up.
@@ -475,9 +474,14 @@ class StorageTank:
                     temp_mix = sum(
                         self._Vol_n[k] * temp_s7_n[k] * mix_layer_n[k]
                         for k in range(len(self._Vol_n))
-                    ) / (sum(self._Vol_n[l] * mix_layer_n[l] for l in range(len(self._Vol_n))))
+                    ) / (
+                        sum(
+                            self._Vol_n[layer] * mix_layer_n[layer]
+                            for layer in range(len(self._Vol_n))
+                        )
+                    )
                     # set same temperature for all applicable layers
-                    for j, temp_j in list(enumerate(temp_s7_n[: i + 2])):
+                    for j, _ in list(enumerate(temp_s7_n[: i + 2])):
                         if mix_layer_n[j] == 1:
                             temp_s7_n[j] = temp_mix
                 else:
@@ -608,7 +612,7 @@ class StorageTank:
         # output energy delivered by the storage in kWh - timestep dependent
         Q_sto_h_out_n = [0] * self._NB_VOL
 
-        for i, vol_i in list(enumerate(self._Vol_n)):
+        for i, _ in list(enumerate(self._Vol_n)):
             delta_temp_n[i] = (Q_x_in_n[i] + Q_sto_h_out_n[i]) / (
                 self._rho * self._Cp * self._Vol_n[i]
             )
@@ -650,7 +654,7 @@ class StorageTank:
         # timestep (it seems to assume a 1 hour timestep implicitly), but it is
         # necessary to convert the rate of heat loss to a total heat loss over
         # the time period
-        for i, vol_i in list(enumerate(self._Vol_n)):
+        for i, _vol_i in list(enumerate(self._Vol_n)):
             temp_before_losses = (
                 min(temp_s7_n[i], temp_setpntmax) if temp_setpntmax is not None else temp_s7_n[i]
             )
@@ -670,7 +674,7 @@ class StorageTank:
         # the final value of the temperature is reduced due to the effect of the thermal losses.
         # check temperature compared to set point
         # the temperature for each volume are limited to the set point for any volume controlled
-        for i, vol_i in list(enumerate(self._Vol_n)):
+        for i, _vol_i in list(enumerate(self._Vol_n)):
             # Need to check for heating input below, otherwise temperature will be wrongly
             # capped at temp_setpntmax in cases where tank temperature already exceeded temp_setpntmax
             # without any contribution from the heat source. This could happen if the temp_setpntmax
@@ -988,8 +992,8 @@ class StorageTank:
         self.__temp_average_drawoff = sum(t * v for t, v in list_temp_vol) / sum(
             v for _, v in list_temp_vol
         )
-        temp_ini_n = deepcopy(self._temp_n)
-        temp_s3_n = deepcopy(self._temp_n)
+        deepcopy(self._temp_n)
+        deepcopy(self._temp_n)
 
         # Loop through storage layers (starting from the top)
         for layer_index in reversed(range(len(self._temp_n))):
@@ -1062,10 +1066,13 @@ class StorageTank:
     def additional_energy_input(self, heat_source, energy_input, controlmax_diverter):
         if energy_input == 0.0:
             return 0.0
-        for heat_source_ref, heat_source_data in self.__heat_source_data:
+        for heat_source_ref, data in self.__heat_source_data:
             if heat_source is heat_source_ref:
                 # Break out of loop, preserving current value of heat_source_data
+                heat_source_data = data
                 break
+        else:
+            raise ValueError("Heat source not found")
 
         heater_layer = int(heat_source_data[0] * self._NB_VOL)
 
@@ -1364,7 +1371,7 @@ class SmartHotWaterTank(StorageTank):
         Q_in_H_W = [0] * len(self._Vol_n)
         Q_ls_n_already_considered = Q_ls_n_prev_heat_source
 
-        for i in range(len(self._Vol_n)):
+        for _ in range(len(self._Vol_n)):
             if sum(energy_available) <= 0:
                 break
 
@@ -1400,7 +1407,9 @@ class SmartHotWaterTank(StorageTank):
                     soc_max, (soc_temp_usable, soc_temp_max), (energy_req_usable, energy_req_max)
                 )
                 break
-            Q_ls_n_already_considered = [sum(x) for x in zip(Q_ls_n_max, Q_ls_n_already_considered)]
+            Q_ls_n_already_considered = [
+                sum(x) for x in zip(Q_ls_n_max, Q_ls_n_already_considered, strict=False)
+            ]
             Q_in_H_W[heater_layer] += energy_req_max
             energy_available[heater_layer] -= energy_req_max
             temp_layers = temp_simulation_max
@@ -1425,7 +1434,7 @@ class SmartHotWaterTank(StorageTank):
         energy_req_for_soc = sum(Q_in_H_W)
 
         # Calculate energy in layers
-        Q_layers = (
+        (
             self._rho
             * self._Cp
             * sum(self._Vol_n[i] * temp_layers[i] for i in range(len(self._Vol_n)))
@@ -1592,7 +1601,7 @@ class SmartHotWaterTank(StorageTank):
         H_sto_ls = self.stand_by_losses_coefficient()
 
         # Calculate heat losses difference for all layers
-        for i, vol_i in list(enumerate(self._Vol_n)):
+        for i, _ in list(enumerate(self._Vol_n)):
             Q_ls_n[i] = (
                 (H_sto_ls * self._rho * self._Cp)
                 * (self._Vol_n[i] / self._V_total)
@@ -1627,9 +1636,9 @@ class SmartHotWaterTank(StorageTank):
             # exclude the current layer, but as the initial value of the temperature
             # factor is zero, this makes no difference in practice
 
-            numerator = sum(t * f for t, f in zip(temp_s7_n, temp_factors)) - temp_target * sum(
-                f for f in temp_factors
-            )
+            numerator = sum(
+                t * f for t, f in zip(temp_s7_n, temp_factors, strict=False)
+            ) - temp_target * sum(f for f in temp_factors)
             denominator = temp_target - temp_s7_n[current_layer]
             if denominator <= 0:
                 # If the currrent layer is at or above target temperature, pump all of it
@@ -1647,7 +1656,9 @@ class SmartHotWaterTank(StorageTank):
                 temp_factors[current_layer] = 1.0
 
         # Calculate volume to be pumped (only from layers below heater_layer)
-        volume_pumped = sum(v * f for v, f in zip(bottom_volumes, temp_factors[:heater_layer]))
+        volume_pumped = sum(
+            v * f for v, f in zip(bottom_volumes, temp_factors[:heater_layer], strict=False)
+        )
 
         # Check that the volume pumped doesn't exceed the volume of water up to the heater layer
         assert volume_pumped <= sum(bottom_volumes)
@@ -2077,7 +2088,7 @@ class SolarThermalSystem:
             )
 
             # Eq 54
-            collector_absorber_heat_input = (
+            (
                 self.__peak_collector_efficiency
                 * solar_irradiance
                 * self.__area
