@@ -2037,7 +2037,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         """Test electric charge calculation for HEAT_BATTERY control logic"""
         # Test across multiple timesteps
         timestep_idx = 0
-        for _t_idx, _, _ in self.simtime:
+        for _ in self.simtime:
             target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(
                 time=self.simtime.current_hour()
             )
@@ -2089,7 +2089,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Simulate a few timesteps
         hot_water_energy = []
         timestep_idx = 0
-        for _t_idx, _, _ in self.simtime:
+        for _ in self.simtime:
             if timestep_idx >= 3:
                 break
             # DHW demand
