@@ -294,8 +294,6 @@ class StorageTank:
         W_sto_aux = 0
 
         # 6.4.7 Recoverable, recovered thermal losses
-        # recovered auxiliary energy to the heating medium - kWh
-        W_sto_aux * self.__f_rvd_aux
         # recoverable auxiliary energy transmitted to the heated space - kWh
         Q_sto_h_rbl_aux = W_sto_aux * self.__f_sto_m * (1 - self.__f_rvd_aux)
         # recoverable heat losses (storage) - kWh
@@ -460,7 +458,7 @@ class StorageTank:
             # for loop :-1 is important here!
             # loop through layers from bottom to top, without including top layer.
             # this is because the top layer has no upper layer to compare too
-            for i, _ in list(enumerate(self._Vol_n[:-1])):
+            for i in range(len(self._Vol_n[:-1])):
                 if temp_s7_n[i] >= temp_s7_n[i + 1]:
                     # '>=' With the potential of a few layers being replaced at the bottom with pre-heated water,
                     # there are more than one layer that would need to be mixed up.
@@ -612,7 +610,7 @@ class StorageTank:
         # output energy delivered by the storage in kWh - timestep dependent
         Q_sto_h_out_n = [0] * self._NB_VOL
 
-        for i, _ in list(enumerate(self._Vol_n)):
+        for i in range(len(self._Vol_n)):
             delta_temp_n[i] = (Q_x_in_n[i] + Q_sto_h_out_n[i]) / (
                 self._rho * self._Cp * self._Vol_n[i]
             )
@@ -654,7 +652,7 @@ class StorageTank:
         # timestep (it seems to assume a 1 hour timestep implicitly), but it is
         # necessary to convert the rate of heat loss to a total heat loss over
         # the time period
-        for i, _vol_i in list(enumerate(self._Vol_n)):
+        for i in range(len(self._Vol_n)):
             temp_before_losses = (
                 min(temp_s7_n[i], temp_setpntmax) if temp_setpntmax is not None else temp_s7_n[i]
             )
@@ -674,7 +672,7 @@ class StorageTank:
         # the final value of the temperature is reduced due to the effect of the thermal losses.
         # check temperature compared to set point
         # the temperature for each volume are limited to the set point for any volume controlled
-        for i, _vol_i in list(enumerate(self._Vol_n)):
+        for i in range(len(self._Vol_n)):
             # Need to check for heating input below, otherwise temperature will be wrongly
             # capped at temp_setpntmax in cases where tank temperature already exceeded temp_setpntmax
             # without any contribution from the heat source. This could happen if the temp_setpntmax
@@ -992,8 +990,6 @@ class StorageTank:
         self.__temp_average_drawoff = sum(t * v for t, v in list_temp_vol) / sum(
             v for _, v in list_temp_vol
         )
-        deepcopy(self._temp_n)
-        deepcopy(self._temp_n)
 
         # Loop through storage layers (starting from the top)
         for layer_index in reversed(range(len(self._temp_n))):
@@ -1433,13 +1429,6 @@ class SmartHotWaterTank(StorageTank):
         # Calculate total energy required to meet max state of charge
         energy_req_for_soc = sum(Q_in_H_W)
 
-        # Calculate energy in layers
-        (
-            self._rho
-            * self._Cp
-            * sum(self._Vol_n[i] * temp_layers[i] for i in range(len(self._Vol_n)))
-        )
-
         return energy_req_for_soc, Q_in_H_W
 
     def calc_final_temps(
@@ -1601,7 +1590,7 @@ class SmartHotWaterTank(StorageTank):
         H_sto_ls = self.stand_by_losses_coefficient()
 
         # Calculate heat losses difference for all layers
-        for i, _ in list(enumerate(self._Vol_n)):
+        for i in range(len(self._Vol_n)):
             Q_ls_n[i] = (
                 (H_sto_ls * self._rho * self._Cp)
                 * (self._Vol_n[i] / self._V_total)
@@ -2085,15 +2074,6 @@ class SolarThermalSystem:
                 self.__peak_collector_efficiency * self.__incidence_angle_modifier
                 - self.__first_order_hlc * Th
                 - self.__second_order_hlc * Th**2 * solar_irradiance
-            )
-
-            # Eq 54
-            (
-                self.__peak_collector_efficiency
-                * solar_irradiance
-                * self.__area
-                * self.__simulation_time.timestep()
-                / units.W_per_kW
             )
 
             # Eq 55
