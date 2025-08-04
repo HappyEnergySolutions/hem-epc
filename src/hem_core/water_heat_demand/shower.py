@@ -4,6 +4,9 @@
 This module provides objects to model showers of different types.
 """
 
+# Standard library imports
+import math
+
 # Local imports
 import hem_core.units as units
 from hem_core.material_properties import WATER
@@ -150,7 +153,7 @@ class InstantElecShower:
         # ^^^ kWh = kW * hours
         vol_warm_water = total_shower_duration * 6.0
         vol_warm_water_prev = 0.0
-        while vol_warm_water != vol_warm_water_prev:
+        while not math.isclose(vol_warm_water, vol_warm_water_prev, abs_tol=1e-10):
             list_temp_vol = self.__cold_water_source.get_temp_cold_water(vol_warm_water)
             temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
             vol_warm_water_prev = vol_warm_water
