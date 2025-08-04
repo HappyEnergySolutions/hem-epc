@@ -99,7 +99,7 @@ class Ductwork:
         return self.__duct_type
 
     def duct_heat_loss(self, inside_temp, outside_temp):
-        """ " Return the heat loss for air inside the duct for the current timestep
+        """Return the heat loss for air inside the duct for the current timestep
         Arguments:
         inside_temp    -- temperature of air inside the duct, in degrees C
         outside_temp   -- temperature outside the duct, in degrees C
@@ -117,7 +117,7 @@ class Ductwork:
         return duct_heat_loss
 
     def total_duct_heat_loss(self, temp_indoor_air, temp_outdoor_air):
-        """ " Return the heat loss for air inside the duct for the current timestep
+        """Return the heat loss for air inside the duct for the current timestep
         Arguments:
         temp_indoor_air    -- temperature inside the duct, in degrees C
         temp_outdoor_air   -- temperature outside the duct, in degrees C
