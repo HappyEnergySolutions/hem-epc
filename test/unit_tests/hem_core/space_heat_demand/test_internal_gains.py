@@ -289,9 +289,7 @@ class TestEventApplianceGains(unittest.TestCase):
         )
 
     def test_total_internal_gain(self):
-        res = []
-        for t_idx in self.simtime:
-            res.append(self.event_app_gains.total_internal_gain(self.TFA))
+        res = [self.event_app_gains.total_internal_gain(self.TFA) for _ in self.simtime]
         self.assertEqual(
             res,
             [
