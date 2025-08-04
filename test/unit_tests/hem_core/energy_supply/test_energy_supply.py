@@ -5,7 +5,6 @@ This module contains unit tests for the energy_supply module
 """
 
 # Standard library imports
-import os
 import unittest
 from unittest.mock import MagicMock
 from pathlib import Path
@@ -583,10 +582,8 @@ class TestEnergySupply(unittest.TestCase):
         self.energysupply = EnergySupply(
             FuelType.ELECTRICITY, self.simtime, elec_battery=self.elec_battery
         )
-
-        # Test with elec_battery
-        shower_conn = self.energysupply.connection("shower")
-        bath_conn = self.energysupply.connection("bath")
+        self.energysupply.connection("shower")
+        self.energysupply.connection("bath")
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.energysupply._EnergySupply__demand_energy("shower", amount_demanded[t_idx])
@@ -782,8 +779,8 @@ class TestEnergySupply(unittest.TestCase):
             elec_battery=self.elec_battery,
             priority=["diverter", "ElectricBattery"],
         )
-        shower_conn = self.energysupply.connection("shower")
-        bath_conn = self.energysupply.connection("bath")
+        self.energysupply.connection("shower")
+        self.energysupply.connection("bath")
         self.diverter = MagicMock()
         self.energysupply.connect_diverter(self.diverter)
         self.diverter.divert_surplus.return_value = 10

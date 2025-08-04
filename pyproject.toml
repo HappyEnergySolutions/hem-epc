@@ -136,7 +136,6 @@ exclude = [
     "./test/batch_running_tool/post_processing/reformat_data_historic_results.py",
     "./test/batch_running_tool/post_processing/statistical_analysis.py",
     "./test/batch_running_tool/batch_tool.py",
-    "./test/unit_tests/hem_core/energy_supply/test_energy_supply.py",
     "./test/unit_tests/hem_core/energy_supply/test_tariff_data.py",
     "./test/unit_tests/hem_core/heating_systems/test_buffer_tank.py",
     "./test/unit_tests/hem_core/heating_systems/test_point_of_use.py",
