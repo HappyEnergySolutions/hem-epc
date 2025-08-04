@@ -126,7 +126,6 @@ exclude = [
     "./src/hem_core/heating_systems/heat_battery.py",
     "./src/hem_core/space_heat_demand/thermal_bridge.py",
     "./src/hem_core/water_heat_demand/dhw_demand.py",
-    "./src/hem_core/external_conditions.py",
     "./test/batch_running_tool/post_processing/QA_output_format.py",
     "./test/batch_running_tool/post_processing/af_colours.py",
     "./test/batch_running_tool/post_processing/collect_impact_assessment_results.py",
