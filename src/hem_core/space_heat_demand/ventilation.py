@@ -1310,8 +1310,9 @@ class MechanicalVentilation:
             # From Sensitivity of fans to back pressure – generic values for HEM - Technical Note
             try:
                 flow_change_coefficient = FLOW_CHANGE_COEFFICIENTS[self.__vent_type]
-            except KeyError:
-                raise ValueError("Unrecognised ventilation system type") from None
+            except KeyError as ex:
+                ex.add_note("Unrecognised ventilation system type")
+                raise ex
 
             # Based on Equation 18 and 19
             qv_SUP_dis_req = f_op_V * qv_SUP_req

@@ -1413,7 +1413,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             with patch.object(
                 self.__mechvent, "calc_req_ODA_flow_rates_at_ATDs", return_value=(55.0, -55.0)
             ):
-                with self.assertRaises(ValueError) as context:
+                with self.assertRaises(KeyError) as context:
                     self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                         u_site=4.135012577787589,
                         wind_direction=140,
@@ -1424,7 +1424,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                         p_z_ref=1.0,
                         time_step=1,
                     )
-                self.assertEqual(str(context.exception), "Unrecognised ventilation system type")
+                self.assertIn("Unrecognised ventilation system type", context.exception.__notes__)
 
         # Test ValueError for unrecognized ventilation type in extract flow adjustment
         with patch.object(self.__mechvent, "_MechanicalVentilation__vent_type") as mock_vent_type:
@@ -1438,7 +1438,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             with patch.object(
                 self.__mechvent, "calc_req_ODA_flow_rates_at_ATDs", return_value=(55.0, -55.0)
             ):
-                with self.assertRaises(ValueError) as context:
+                with self.assertRaises(KeyError) as context:
                     self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                         u_site=4.135012577787589,
                         wind_direction=140,
@@ -1449,7 +1449,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                         p_z_ref=1.0,
                         time_step=1,
                     )
-                self.assertEqual(str(context.exception), "Unrecognised ventilation system type")
+                self.assertIn("Unrecognised ventilation system type", context.exception.__notes__)
 
     def test_calc_req_ODA_flow_rates_at_ATDs_PIV(self):
         """Test calc_req_ODA_flow_rates_at_ATDs for Positive Input Ventilation (uncovered line 1066)"""
@@ -1637,7 +1637,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             with patch.object(
                 self.__mechvent, "calc_req_ODA_flow_rates_at_ATDs", return_value=(55.0, -55.0)
             ):
-                with self.assertRaises(ValueError) as context:
+                with self.assertRaises(KeyError) as context:
                     self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                         u_site=4.135012577787589,
                         wind_direction=140,
@@ -1648,7 +1648,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                         p_z_ref=1.0,
                         time_step=1,
                     )
-                self.assertEqual(str(context.exception), "Unrecognised ventilation system type")
+                self.assertIn("Unrecognised ventilation system type", context.exception.__notes__)
 
         # Test ValueError for unrecognized ventilation type in extract flow adjustment
         with patch.object(self.__mechvent, "_MechanicalVentilation__vent_type") as mock_vent_type:
