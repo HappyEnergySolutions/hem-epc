@@ -35,6 +35,7 @@ from hem_core.input_output.input_allowing_future_homes_standard_input import (
 )
 from hem_core.input_output.output import Output, OutputHotWaterSystems, OutputStatic, OutputZoneData
 
+
 # Ensure numpy errors get raised properly
 # np.seterr('raise')
 
@@ -151,13 +152,15 @@ def read_input_file(
 def run_project(
     project_dict: dict,
     project_input: InputPermissive | InputRestrictive,
-    external_conditions_dict: dict = {},
+    external_conditions_dict: dict | None = None,
     heat_balance=False,
     detailed_output_heating_cooling=False,
     use_fast_solver=True,
     tariff_data_filename=None,
     display_progress=False,
 ):
+    if external_conditions_dict is None:
+        external_conditions_dict = {}
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
@@ -332,10 +335,10 @@ def write_heat_balance_output_file(
                 headings_annual.append(z_name + ": total " + heat_loss_gain_name)
                 units_annual.append("[kWh]")
 
-        for t_idx, timestep in enumerate(timestep_array):
+        for t_idx in range(len(timestep_array)):
             row = [t_idx]
             annual_totals_index = 1
-            for z_name, heat_loss_gain_dict in heat_balance_dict.items():
+            for heat_loss_gain_dict in heat_balance_dict.values():
                 for heat_loss_gain_name in heat_loss_gain_dict.keys():
                     row.append(heat_loss_gain_dict[heat_loss_gain_name][t_idx])
                     annual_totals[annual_totals_index] += (
@@ -442,7 +445,7 @@ def write_emitters_detailed_output_file(
             ]
             writer.writerow(headings)
             writer.writerow(units_row)
-            for timestep, emitter_results in emitter_output.items():
+            for emitter_results in emitter_output.values():
                 writer.writerow((emitter_results))
 
 
@@ -481,7 +484,7 @@ def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_
             ]
             writer.writerow(headings)
             writer.writerow(units_row)
-            for timestep, esh_results in esh_output.items():
+            for esh_results in esh_output.values():
                 writer.writerow((esh_results))
 
 
@@ -591,7 +594,8 @@ def write_core_output_file(
             # Column order determined by field order on OutputHotWaterSystems
             if field_info.alias is None:
                 warnings.warn(
-                    f"OutputHotWaterSystems field {field_name} does not define an alias for the output file column heading! Falling back on the field name."
+                    f"OutputHotWaterSystems field {field_name} does not define an alias for the output file column heading! Falling back on the field name.",
+                    stacklevel=2,
                 )
                 field_info.alias = field_name
             headings.append(field_info.alias)
@@ -599,7 +603,10 @@ def write_core_output_file(
                 units_row.append(unitsDict.get(field_info.alias))
             else:
                 this_filename = os.path.basename(__file__)
-                warnings.warn(f"Unit for {field_name} ({field_info.alias}) not found in unitsDict")
+                warnings.warn(
+                    f"Unit for {field_name} ({field_info.alias}) not found in unitsDict",
+                    stacklevel=2,
+                )
                 units_row.append("Unit not defined (add to unitsDict " + this_filename + ")")
 
         headings.append("Ventilation: Ductwork gains")
@@ -692,7 +699,7 @@ def write_core_output_file(
         writer.writerow(headings)
         writer.writerow(units_row)
 
-        for t_idx, timestep in enumerate(output.core.timestep_array):
+        for t_idx in range(len(output.core.timestep_array)):
             energy_use_row = []
             zone_row = []
             hc_system_row = []
@@ -1091,7 +1098,7 @@ def run(
             print(f"Worker failed with error: {e}\n ")
             if fail_fast:
                 print(
-                    f"--fail-fast option is set, all workers will be terminated so other input files may not be completed."
+                    "--fail-fast option is set, all workers will be terminated so other input files may not be completed."
                 )
                 pool.terminate()  # Stop all workers immediately
 
