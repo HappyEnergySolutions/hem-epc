@@ -148,7 +148,6 @@ exclude = [
     "./test/unit_tests/hem_core/energy_supply/test_energy_supply.py",
     "./test/unit_tests/hem_core/energy_supply/test_tariff_data.py",
     "./test/unit_tests/hem_core/heating_systems/test_buffer_tank.py",
-    "./test/unit_tests/hem_core/heating_systems/test_heat_battery.py",
     "./test/unit_tests/hem_core/heating_systems/test_point_of_use.py",
     "./test/unit_tests/hem_core/heating_systems/test_storage_tank_with_solar_thermal.py",
     "./test/unit_tests/hem_core/space_heat_demand/test_internal_gains.py",

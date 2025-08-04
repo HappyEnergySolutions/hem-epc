@@ -10,11 +10,17 @@ import re
 import pytest
 from unittest.mock import patch, MagicMock
 
+from hem_core.heating_systems.heat_battery import (
+    HeatBatteryServiceBase,
+    HeatBatteryServiceWaterRegular,
+    HeatBatteryServiceSpace,
+    HeatBattery,
+    HeatBatteryOperationMode,
+)
+
 # Local imports
 from hem_core.schedule import expand_schedule
-from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import ExternalConditions
-from hem_core.heating_systems.heat_battery import *
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.controls.time_control import SetpointTimeControl, ChargeControl
 from hem_core.heating_systems.enums import HeatingServiceType
@@ -22,6 +28,7 @@ from hem_core.input_output.enums import (
     FuelType,
     ControlLogicType,
 )
+from hem_core.simulation_time import SimulationTime
 
 
 def contains_value(dicts, key, value):
@@ -176,10 +183,9 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     def test_demand_energy(self, mock_is_on):
         """Test demand energy with service on"""
         energy_demand = 10.0
-        temp_flow = 45.0
         temp_return = 40.0
         # Call the method under test
-        result = self.heat_battery_service.demand_energy(energy_demand, temp_return)
+        self.heat_battery_service.demand_energy(energy_demand, temp_return)
         # Check if the heat battery's demand_energy method was called correctly
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
             self.service_name,
@@ -195,10 +201,9 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     def test_demand_energy_service_off(self, mock_is_on):
         """Test demand energy with service off"""
         energy_demand = 10.0
-        temp_flow = 50.0
         temp_return = 40.0
         # Call the method under test
-        result = self.heat_battery_service.demand_energy(energy_demand, temp_return)
+        self.heat_battery_service.demand_energy(energy_demand, temp_return)
         # Check if the heat battery's demand_energy method was called with zero energy demand
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
             self.service_name,
@@ -266,7 +271,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
         time_start = 0.1
         update_heat_source_state = True
 
-        result = self.heat_battery_space.demand_energy(
+        self.heat_battery_space.demand_energy(
             energy_demand, temp_flow, temp_return, time_start, update_heat_source_state
         )
 
@@ -320,9 +325,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
         temp_return_feed = 40
         time_start = 0.1
 
-        result = self.heat_battery_space.energy_output_max(
-            temp_output, temp_return_feed, time_start
-        )
+        self.heat_battery_space.energy_output_max(temp_output, temp_return_feed, time_start)
 
         self.heat_battery_space._heat_battery._HeatBattery__energy_output_max.assert_called_once_with(
             temp_output, time_start
@@ -1347,7 +1350,7 @@ class TestHeatBattery(unittest.TestCase):
             MagicMock(), service_name, MagicMock(), self.ctrl, self.ctrl
         )
 
-        for t_idx, _, _ in self.simtime:
+        for _ in self.simtime:
             self.heatbattery._HeatBattery__demand_energy(
                 service_name,
                 HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
@@ -1495,7 +1498,7 @@ class TestHeatBattery(unittest.TestCase):
             MagicMock(), service_name, MagicMock(), self.ctrl, self.ctrl
         )
 
-        for t_idx, _, _ in self.simtime:
+        for _ in self.simtime:
             self.heatbattery._HeatBattery__demand_energy(
                 service_name,
                 HeatingServiceType.SPACE,
@@ -1552,7 +1555,7 @@ class TestHeatBattery(unittest.TestCase):
 
         # Very small energy demand that will be satisfied in first loop iteration
         # But will need to continue running to meet minimum time
-        result = self.heatbattery._HeatBattery__demand_energy(
+        self.heatbattery._HeatBattery__demand_energy(
             "test_service",
             HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             0.1,  # Tiny energy demand
