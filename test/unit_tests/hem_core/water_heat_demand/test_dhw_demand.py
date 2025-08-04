@@ -6,11 +6,11 @@ This module contains unit tests for the shower module
 
 # Standard library imports
 import unittest
-from unittest.mock import MagicMock, Mock, call
+from unittest.mock import MagicMock, call
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous, delta_T_shower
+from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.dhw_demand import DHWDemand
@@ -150,14 +150,6 @@ class TestDHWDemand(unittest.TestCase):
         )
 
     def test_hot_water_demand(self):
-        energy_supply_unmet_demand_conn = MagicMock()
-
-        class HotWaterSourceMock:
-            def get_temp_hot_water(self, volume_req_cumulative):
-                return [(55.0, volume_req_cumulative)]
-
-        hotwatersource = HotWaterSourceMock()
-
         expected_results = [
             (0.0, 0.0, 0.0, 0.0, []),
             (0.0, 0.0, 0.0, 0.0, []),
