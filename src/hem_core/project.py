@@ -53,7 +53,7 @@ from hem_core.heating_systems.storage_tank import (
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
-from hem_core.heating_systems.heat_battery import HeatBattery, HeatBatteryServiceWaterRegular
+from hem_core.heating_systems.heat_battery import HeatBattery
 from hem_core.heating_systems.heat_network import HeatNetwork
 from hem_core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
 from hem_core.space_heat_demand.building_element import (
@@ -429,11 +429,6 @@ def calc_HTC_HLP(proj_dict: dict):
         return thermal_bridging
 
     def calc_HTC(proj_dict_zone: dict):
-        total_fabric_heat_loss = 0.0
-        tb_heat_trans_coeff = 0.0
-        total_vent_heat_loss = 0.0
-        total_floor_area = 0.0
-
         wind_speed = external_conditions.wind_speed_annual()
         wind_direction = external_conditions.wind_direction_annual()
         temp_int_air = proj_dict["temp_internal_air_static_calcs"]
@@ -567,7 +562,7 @@ class Project:
 
         # Loop trough zones to sum up volume to avoid infiltration redundant input.
         total_volume = 0
-        for zones, zone_data in proj_dict["Zone"].items():
+        for zone_data in proj_dict["Zone"].values():
             total_volume += zone_data["volume"]
 
         self.__cold_water_sources = {}
@@ -1044,7 +1039,7 @@ class Project:
             thermal_bridging = dict_to_thermal_bridging(data["ThermalBridging"])
 
             # Default setpoint basis to 'operative' if not provided in input
-            if not "temp_setpnt_basis" in data:
+            if "temp_setpnt_basis" not in data:
                 data["temp_setpnt_basis"] = "operative"
 
             return Zone(
@@ -1520,7 +1515,7 @@ class Project:
 
                 heat_source_dict = {}
                 heat_source_names_dict = {}
-                for heat_source_name, heat_source_data in data["HeatSource"].items():
+                for heat_source_data in data["HeatSource"].values():
                     # heat exchanger area
                     if "HeatPump_HWOnly" in heat_source_data["type"]:
                         heat_exchanger_surface_area = data["heat_exchanger_surface_area"]
@@ -2014,7 +2009,7 @@ class Project:
         total_heat_capacity = 0
 
         # Calculate the total heat capacity and total zone area
-        for z_name, zone in self.__zones.items():
+        for zone in self.__zones.values():
             total_heat_capacity += zone.total_heat_capacity()
 
         # Calculate the thermal mass parameter, in kJ / m2 K
@@ -2026,7 +2021,7 @@ class Project:
         """Calculate the heat loss form factor, defined as exposed area / floor area"""
 
         total_heat_loss_area = 0
-        for z_name, zone in self.__zones.items():
+        for zone in self.__zones.values():
             total_heat_loss_area += zone.total_heat_loss_area()
         HLFF = total_heat_loss_area / self.__total_floor_area
         return HLFF
@@ -2040,7 +2035,7 @@ class Project:
         internal_air_temperature = 0
 
         # TODO here we are treating overall indoor temperature as average of all zones
-        for z_name, zone in self.__zones.items():
+        for zone in self.__zones.values():
             internal_air_temperature += zone.temp_internal_air() * zone.volume()
 
         internal_air_temperature /= self.__total_volume  # average internal temperature
@@ -2146,7 +2141,7 @@ class Project:
             * zone.area()
             / self.__total_floor_area
         )
-        for internal_gains_name, internal_gains_object in self.__internal_gains.items():
+        for internal_gains_object in self.__internal_gains.values():
             gains_internal_zone += internal_gains_object.total_internal_gain(zone.area())
 
         # Add gains from ventilation fans (also calculates elec demand from fans)
@@ -2550,7 +2545,6 @@ class Project:
             }
             h_idx = 0
             c_idx = 0
-            space_heat_running_time_cumulative = 0.0
             while h_idx < len(h_name_list_sorted_zone[z_name]) and c_idx < len(
                 c_name_list_sorted_zone[z_name]
             ):
@@ -3014,11 +3008,11 @@ class Project:
             for hb_name in heat_balance_all_dict.keys():
                 heat_balance_all_dict[hb_name][z_name] = {}
 
-        for z_name, z_h_names in self.__heat_system_name_for_zone.items():
+        for z_h_names in self.__heat_system_name_for_zone.values():
             for h_name in z_h_names:
                 space_heat_provided_dict[h_name] = []
 
-        for z_name, z_c_names in self.__cool_system_name_for_zone.items():
+        for z_c_names in self.__cool_system_name_for_zone.values():
             for c_name in z_c_names:
                 space_cool_provided_dict[c_name] = []
 
@@ -3050,7 +3044,7 @@ class Project:
 
             # Running heat sources of pre-heated tanks and updating thermal losses, etc.
             if self.__pre_heated_water_sources is not None:
-                for name, storage_tank in self.__pre_heated_water_sources.items():
+                for storage_tank in self.__pre_heated_water_sources.values():
                     hw_energy_output = storage_tank.demand_hot_water(None)
 
             # TODO Remove hard-coding of hot water source name
@@ -3100,7 +3094,7 @@ class Project:
                 gains_internal_dhw += self.__hot_water_sources["hw cylinder"].internal_gains()
 
             # loop through on-site energy generation
-            for g_name, gen in self.__on_site_generation.items():
+            for g_name in self.__on_site_generation.keys():
                 pv = self.__on_site_generation[g_name]
                 # Get energy produced for the current timestep
                 energy_produced, energy_lost = pv.produce_energy()
@@ -3410,7 +3404,7 @@ class Project:
         for key in output_core.results_end_user.keys():
             elec_generated = 0
             elec_consumed = 0
-            for end_use, arr in output_core.results_end_user[key].items():
+            for arr in output_core.results_end_user[key].values():
                 sum_arr = sum(arr)
                 if sum_arr < 0:
                     elec_generated += abs(sum_arr)
