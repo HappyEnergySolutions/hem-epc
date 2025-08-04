@@ -7,8 +7,7 @@ This module provides objects to model showers of different types.
 # Local imports
 import hem_core.units as units
 from hem_core.material_properties import WATER
-from hem_core.water_heat_demand.misc import frac_hot_water, volume_hot_water_required
-import hem_core.heating_systems.wwhrs as wwhrs
+from hem_core.water_heat_demand.misc import volume_hot_water_required
 
 
 class MixerShower:
@@ -75,7 +74,10 @@ class MixerShower:
 
             # Calculate hot water demand based on WWHRS configuration
             if self.__wwhrs_configuration == "B":
-                func_temp_cold_water = lambda v: [(wwhrs_return_temperature, v)]
+
+                def func_temp_cold_water(v):
+                    return [(wwhrs_return_temperature, v)]
+
                 # return the required volume of hot water once the recovered heat has been accounted for.
                 vol_hot_water = volume_hot_water_required(
                     vol_warm_water, temp_target, func_temp_hot_water, func_temp_cold_water
