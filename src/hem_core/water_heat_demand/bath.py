@@ -5,8 +5,6 @@ This module provides objects to model showers of different types.
 """
 
 # Local imports
-import hem_core.units as units
-from hem_core.material_properties import WATER
 from hem_core.water_heat_demand.misc import volume_hot_water_required
 
 
