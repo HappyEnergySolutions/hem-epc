@@ -135,7 +135,6 @@ exclude = [
     "./test/batch_running_tool/batch_tool.py",
     "./test/unit_tests/hem_core/energy_supply/test_tariff_data.py",
     "./test/unit_tests/hem_core/heating_systems/test_buffer_tank.py",
-    "./test/unit_tests/hem_core/heating_systems/test_point_of_use.py",
     "./test/unit_tests/hem_core/heating_systems/test_storage_tank_with_solar_thermal.py",
     "./tools/add_min_temp_and_setpoint_temps.py",
     "./tools/add_water_heater_and_thermostat_positions.py",
