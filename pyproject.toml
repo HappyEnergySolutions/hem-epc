@@ -215,7 +215,6 @@ exclude = [
   "./src/hem_core/project.py",
   "./src/hem_core/schedule.py",
   "./src/hem_core/schema_utils.py",
-  "./src/hem_core/simulation_time.py",
   "./src/hem_core/tools/read_CIBSE_weather_file.py",
   "./src/hem_core/tools/read_weather_file.py",
   "./src/hem_core/units.py",
