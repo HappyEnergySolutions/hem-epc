@@ -25,7 +25,7 @@ class SimulationTime:
     #      (e.g. seconds, minutes or hours)
     # TODO Account for GMT/BST switchover
 
-    def __init__(self, starttime, endtime, step):
+    def __init__(self, starttime: float, endtime: float, step: float):
         """Construct a SimulationTime object
 
         Arguments:
@@ -79,20 +79,20 @@ class SimulationTime:
         self.__idx = 0
         self.__first = True
 
-    def current(self):
+    def current(self) -> float:
         """Return current simulation time"""
         return self.__current
 
-    def index(self):
+    def index(self) -> int:
         """Return ordinal enumeration of current timestep"""
         return self.__idx
 
-    def current_hour(self):
+    def current_hour(self) -> int:
         """Return current hour"""
         # Round down to remove fractions of hour
         return int(math.floor(self.__current))
 
-    def hour_of_day(self):
+    def hour_of_day(self) -> int:
         """Return hour of day (00:00-01:00 is hour zero)"""
         # TODO Assumes that self.__current == 0 is midnight - make this more flexible
         # Remainder from division by hours in day gives time relative to start of day
@@ -100,20 +100,22 @@ class SimulationTime:
         # Round down to remove fractions of hour
         return int(math.floor(time_of_day))
 
-    def current_day(self):
+    def current_day(self) -> int:
         """Return current day (day 0 is 1st Jan)"""
         # Divide current time in hours by hours in day and round down to get current day
         # TODO Assumes that day 0 is 0 <= self.__current < 24 - make this more flexible
         return int(math.floor(self.__current / units.hours_per_day))
 
-    def time_series_idx(self, start_day, time_series_step):
+    def time_series_idx(self, start_day: int, time_series_step: float) -> int:
         """Calculate array lookup index"""
         # Index in array of time-series data is current hour (relative to start
         # of year) adjusted for the time-series step (in hours) and for the start day
         # (relative to start of year) of time-series data
         return math.floor((self.current() - start_day * units.hours_per_day) / time_series_step)
 
-    def time_series_idx_days(self, start_day, time_series_step, charge_calc_time: float = 21):
+    def time_series_idx_days(
+        self, start_day: int, time_series_step: float, charge_calc_time: float = 21
+    ) -> int:
         """Calculate array lookup index"""
         # Index in array of time-series data is current day (relative to start
         # of year) adjusted for the time-series step (in days) and for the start day
@@ -124,22 +126,22 @@ class SimulationTime:
         else:
             return math.floor(self.current_day() - start_day)
 
-    def total_steps(self):
+    def total_steps(self) -> int:
         """Return the total number of timesteps in simulation"""
         return self.__total
 
-    def timestep(self):
+    def timestep(self) -> float:
         """Return the length of the current timestep, in hours"""
         return self.__step
 
-    def current_month(self):
+    def current_month(self) -> int:
         """Return current month (0 for January, 11 for December)"""
         start_time = datetime.datetime(2023, 1, 1)  # Assuming a non-leap year (2023)
         time_delta = datetime.timedelta(hours=self.current_hour())
         result_time = start_time + time_delta
         return result_time.month - 1
 
-    def current_month_start_end_hour(self):
+    def current_month_start_end_hour(self) -> tuple[int, int]:
         """Return the hours upon which the current month starts and ends"""
         month = self.current_month()
         # Calculate the start hour
@@ -151,5 +153,7 @@ class SimulationTime:
 
 def create_simulation_time(simulation_time_dict: dict):
     return SimulationTime(
-        simulation_time_dict["start"], simulation_time_dict["end"], simulation_time_dict["step"]
+        starttime=simulation_time_dict["start"],
+        endtime=simulation_time_dict["end"],
+        step=simulation_time_dict["step"],
     )
