@@ -6,11 +6,24 @@ and built from sub-schedules (e.g. construct a weekly schedule from daily
 schedules) in input files.
 """
 
+from typing import Any
+
 # Standard library imports
 from math import floor
 
+ScheduleEntry = bool | float | int | str | dict[str, Any] | None
 
-def expand_schedule(sched_type, sched_dict, sched_main, nullable):
+EventSchedule = dict[int, Any]
+
+Schedule = list[bool | float | int | None]
+
+
+def expand_schedule(
+    sched_type: type[bool | float | int],
+    sched_dict: dict[str, list[ScheduleEntry]],
+    sched_main: str,
+    nullable: bool,
+) -> Schedule:
     """Construct a schedule from direct entries or sub-schedules.
 
     Arguments:
@@ -33,15 +46,15 @@ def expand_schedule(sched_type, sched_dict, sched_main, nullable):
         raise ValueError("Schedule type cannot be dict or string")
         # TODO Exit just the current case instead of whole program entirely?
 
-    def process_schedule_entry(sched_entry):
+    def process_schedule_entry(sched_entry: ScheduleEntry) -> Schedule:
         """Process a single schedule entry"""
         if isinstance(sched_entry, str):
             # If entry is a string, look up sub-schedule with name given by the string
-            return process_schedule_entries(sched_dict[sched_entry])
+            return process_schedule_entries(sched=sched_dict[sched_entry])
         elif isinstance(sched_entry, dict):
             # If entry is a dict, repeat 'value' element number of times given in 'repeat' element
             # Note that the variable val below is a list
-            val = process_schedule_entry(sched_entry["value"])
+            val = process_schedule_entry(sched_entry=sched_entry["value"])
             return val * sched_entry["repeat"]
         elif (
             isinstance(sched_entry, sched_type)
@@ -56,17 +69,24 @@ def expand_schedule(sched_type, sched_dict, sched_main, nullable):
                 f"Invalid type ({type(sched_entry)}) in schedule entry. Expected {sched_type})"
             )
 
-    def process_schedule_entries(sched):
+    def process_schedule_entries(sched: list[ScheduleEntry]) -> Schedule:
         """Process all entries in a schedule (list)"""
         sched_expanded = []
         for sched_entry in sched:
-            sched_expanded.extend(process_schedule_entry(sched_entry))
+            sched_expanded.extend(process_schedule_entry(sched_entry=sched_entry))
         return sched_expanded
 
-    return process_schedule_entries(sched_dict[sched_main])
+    return process_schedule_entries(sched=sched_dict[sched_main])
 
 
-def expand_events(event_list, sim_timestep, tot_timesteps, name, event_type, schedule):
+def expand_events(
+    event_list: list[dict[str, Any]],
+    sim_timestep: int | float,
+    tot_timesteps: int,
+    name: str,
+    event_type: str,
+    schedule: EventSchedule,
+) -> EventSchedule:
     """Construct or update a schedule from a list of events, appending the event type to each event and
         ensuring events are ordered by 'start' time within each timestep.
 
@@ -82,22 +102,24 @@ def expand_events(event_list, sim_timestep, tot_timesteps, name, event_type, sch
     for event in event_list:
         starting_timestep = floor(event["start"] / sim_timestep)
 
-        if starting_timestep >= 0 and starting_timestep < tot_timesteps:
+        if 0 <= starting_timestep < tot_timesteps:
             event_with_type_name = event.copy()
             event_with_type_name["type"] = event_type
             event_with_type_name["name"] = name
 
-            if not schedule[starting_timestep]:
+            existing_events = schedule.get(starting_timestep)
+
+            if not existing_events:
                 schedule[starting_timestep] = [event_with_type_name]
             else:
                 # Insert the event into the correct position to maintain order by 'start' time
                 inserted = False
-                for i, existing_event in enumerate(schedule[starting_timestep]):
+                for i, existing_event in enumerate(existing_events):
                     if existing_event["start"] > event_with_type_name["start"]:
-                        schedule[starting_timestep].insert(i, event_with_type_name)
+                        existing_events.insert(i, event_with_type_name)
                         inserted = True
                         break
                 if not inserted:
-                    schedule[starting_timestep].append(event_with_type_name)
+                    existing_events.append(event_with_type_name)
 
     return schedule
