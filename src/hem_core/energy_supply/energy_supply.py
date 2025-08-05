@@ -6,9 +6,7 @@ mains electricity or other fuels (e.g. LPG, wood pellets).
 """
 
 # Standard library inputs
-import sys
 import numpy as np
-from enum import Enum, auto
 
 # Local library inputs
 from hem_core.energy_supply.tariff_data import TariffData
@@ -205,7 +203,7 @@ class EnergySupply:
 
         all_results_by_end_user = {}
         for demand, energy_out in zip(
-            self.__demand_by_end_user.items(), self.__energy_out_by_end_user.items()
+            self.__demand_by_end_user.items(), self.__energy_out_by_end_user.items(), strict=False
         ):
             if demand[0] == energy_out[0]:
                 user_name = demand[
