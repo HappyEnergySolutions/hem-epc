@@ -109,7 +109,7 @@ class TestMixerShower(unittest.TestCase):
             system_a_efficiencies,
             self.coldwatersource,
             0.7,
-            system_c_efficiency_factor=0.87,
+            system_c_efficiency_factor=0.88,
         )
         self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs, "C")
 

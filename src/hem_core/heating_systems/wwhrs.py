@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import scipy.interpolate
+import math
 
 """
 This module provides objects to model waste water heat recovery systems of different types.
@@ -29,7 +30,7 @@ class WWHRS_Instantaneous:
         system_c_efficiencies=None,
         system_c_utilisation_factor=None,
         system_b_efficiency_factor=0.81,
-        system_c_efficiency_factor=0.87,
+        system_c_efficiency_factor=0.88,
     ):
         """
         Initialize the WWHRS with efficiency data for all system types.
@@ -44,7 +45,7 @@ class WWHRS_Instantaneous:
             system_c_efficiencies: Efficiencies for System C (optional, will use reduction factor if not provided)
             system_c_utilisation_factor: Utilisation factor for System C
             system_b_efficiency_factor: Reduction factor for System B (default 0.81)
-            system_c_efficiency_factor: Reduction factor for System C (default 0.87)
+            system_c_efficiency_factor: Reduction factor for System C (default 0.88)
         """
         self.__cold_water_source = cold_water_source
         self.__flow_rates = flow_rates
@@ -85,7 +86,7 @@ class WWHRS_Instantaneous:
         self.__last_used_time = None
 
     def calculate_performance(
-        self, system_type, temp_target, flowrate_waste_water, volume_cold_water, temp_hot=None
+        self, system_type, temp_target, flowrate_waste_water, volume_cold_water, temp_hot
     ):
         """
         Calculate WWHRS performance based on system type.
@@ -104,7 +105,9 @@ class WWHRS_Instantaneous:
                 - m_hot: Hot water flow rate (if calculable)
         """
         if system_type.upper() == "A":
-            return self._calculate_system_a(temp_target, flowrate_waste_water, volume_cold_water)
+            return self._calculate_system_a(
+                temp_target, flowrate_waste_water, volume_cold_water, temp_hot
+            )
         elif system_type.upper() == "B":
             return self._calculate_system_b(
                 temp_target, flowrate_waste_water, volume_cold_water, temp_hot
@@ -116,7 +119,7 @@ class WWHRS_Instantaneous:
         else:
             raise ValueError(f"Invalid system type: {system_type}. Must be 'A', 'B', or 'C'")
 
-    def _calculate_system_a(self, temp_target, flowrate_waste_water, volume_cold_water):
+    def _calculate_system_a(self, temp_target, flowrate_waste_water, volume_cold_water, temp_hot):
         """Calculate performance for System A configuration."""
         list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
         temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
@@ -131,11 +134,16 @@ class WWHRS_Instantaneous:
         # For System A: T_pre_A = T_main + η × U_F × (T_drain - T_main)
         temp_pre = temp_main + eta_uf * (temp_drain - temp_main)
 
+        # For System A: m_hot = flowrate_waste_water * (T_target - T_pre_A) / (temp_hot - T_pre_A)
+        if math.isclose(temp_hot, temp_pre, abs_tol=1e-10):
+            flowrate_hot = None
+        else:
+            flowrate_hot = flowrate_waste_water * (temp_target - temp_pre) / (temp_hot - temp_pre)
+
         # For System A, both shower and cylinder are fed with pre-heated water
         return {
-            "T_pre": temp_pre,
             "T_cyl_feed": temp_pre,
-            "m_hot": None,  # Can be calculated by shower object if needed
+            "flowrate_hot": flowrate_hot,
         }
 
     def _calculate_system_b(self, temp_target, flowrate_waste_water, volume_cold_water, temp_hot):
@@ -164,17 +172,22 @@ class WWHRS_Instantaneous:
         temp_drain = temp_target - delta_T_shower
 
         # Implement algebraic solution from Technical Recommendations
-        if abs(temp_hot - temp_target) < 0.001:
+        if math.isclose(temp_hot, temp_target, abs_tol=1e-10):
             temp_pre = temp_main
         else:
             temp = eta_uf * (temp_drain - temp_main) / (temp_hot - temp_target)
             temp_pre = (temp_main + temp_hot * temp) / (1 + temp)
 
+        # For System B: m_hot = flowrate_waste_water * (T_target - T_pre_B) / (temp_hot - T_pre_B)
+        if math.isclose(temp_hot, temp_pre, abs_tol=1e-10):
+            flowrate_hot = None
+        else:
+            flowrate_hot = flowrate_waste_water * (temp_target - temp_pre) / (temp_hot - temp_pre)
+
         # For System B, only shower is fed with pre-heated water
         return {
-            "T_pre": temp_pre,
             "T_cyl_feed": temp_main,  # Cylinder still gets mains water
-            "m_hot": None,
+            "flowrate_hot": flowrate_hot,
         }
 
     def _calculate_system_c(self, temp_target, flowrate_waste_water, volume_cold_water, temp_hot):
@@ -203,18 +216,23 @@ class WWHRS_Instantaneous:
         temp_drain = temp_target - delta_T_shower
 
         # Direct calculation for System C
-        if abs(temp_target - temp_main) < 0.001:
+        if math.isclose(temp_target, temp_main, abs_tol=1e-10):
             temp_pre = temp_main
         else:
             temp_pre = temp_main + eta_uf * (temp_drain - temp_main) * (temp_hot - temp_main) / (
                 temp_target - temp_main
             )
 
+        # For System C: m_hot = flowrate_waste_water * (T_target - T_main) / (temp_hot - T_main)
+        if math.isclose(temp_hot, temp_main, abs_tol=1e-10):
+            flowrate_hot = None
+        else:
+            flowrate_hot = flowrate_waste_water * (temp_target - temp_main) / (temp_hot - temp_main)
+
         # For System C, only cylinder is fed with pre-heated water
         return {
-            "T_pre": temp_pre,
             "T_cyl_feed": temp_pre,  # Cylinder gets pre-heated water
-            "m_hot": None,
+            "flowrate_hot": flowrate_hot,
         }
 
     def get_efficiency_from_flowrate(self, flowrate, system_type="A"):

@@ -47,7 +47,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_c_efficiencies=system_c_efficiencies,
             system_c_utilisation_factor=system_c_utilisation_factor,
             system_b_efficiency_factor=0.81,
-            system_c_efficiency_factor=0.87,
+            system_c_efficiency_factor=0.88,
         )
 
         # Test that all values are set correctly
@@ -83,22 +83,15 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             temp_target=35.0,
             flowrate_waste_water=8.0,
             volume_cold_water=8.0,
+            temp_hot=55.0,
         )
 
         # Check result structure
-        self.assertIn("T_pre", result)
         self.assertIn("T_cyl_feed", result)
-        self.assertIn("m_hot", result)
+        self.assertIn("flowrate_hot", result)
 
         # For System A, cylinder is not fed pre-heated water
         self.assertEqual(result["T_cyl_feed"], 20.1038)  # Same as cold water
-
-        # Calculate expected T_pre
-        # Efficiency at 8 L/min ≈ 36.95% (interpolated)
-        # With utilisation factor: 36.95 * 0.7 = 25.865%
-        # T_drain = 35 - 6 = 29°C
-        # T_pre = 17 + 0.25865 * (29 - 17) = 20.1038°C
-        self.assertAlmostEqual(result["T_pre"], 20.1038, places=2)
 
     def test_calculate_performance_system_b(self):
         """Test System B performance calculation"""
@@ -119,35 +112,14 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         )
 
         # Check result structure
-        self.assertIn("T_pre", result)
         self.assertIn("T_cyl_feed", result)
-        self.assertIn("m_hot", result)
+        self.assertIn("flowrate_hot", result)
 
         # For System B, both shower and cylinder get pre-heated water
-        self.assertEqual(result["T_pre"], 21.243343387190897)
+        self.assertEqual(result["T_cyl_feed"], 17.0)
 
-        # Check m_hot calculation
-        self.assertIsNone(result["m_hot"])
-
-    def test_calculate_performance_system_b_without_temp_hot(self):
-        """Test System B calculation without temp_hot raises error"""
-        wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
-        )
-
-        with self.assertRaises(ValueError) as context:
-            wwhrs.calculate_performance(
-                system_type="B",
-                temp_target=35.0,
-                flowrate_waste_water=8.0,
-                volume_cold_water=8.0,
-            )
-        self.assertEqual(
-            str(context.exception), "temp_hot must be provided for System B calculation"
-        )
+        # Check flowrate_hot calculation
+        self.assertIsNotNone(result["flowrate_hot"])
 
     def test_calculate_performance_system_b_division_by_zero(self):
         """Test System B with temp_hot = temp_target (division by zero protection)"""
@@ -166,9 +138,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             temp_hot=35.0,  # Same as temp_target
         )
 
-        # Should return temp_main when division by zero would occur
-        self.assertEqual(result["T_pre"], 17.0)
-        self.assertEqual(result["m_hot"], None)  # Equal to flowrate_waste_water
+        self.assertEqual(result["flowrate_hot"], 8.0)  # Equal to flowrate_waste_water
 
     def test_calculate_performance_system_c(self):
         """Test System C performance calculation"""
@@ -177,7 +147,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             self.system_a_efficiencies,
             self.cold_water_source,
             self.system_a_utilisation_factor,
-            system_c_efficiency_factor=0.87,
+            system_c_efficiency_factor=0.88,
         )
 
         result = wwhrs.calculate_performance(
@@ -189,33 +159,12 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         )
 
         # Check result structure
-        self.assertIn("T_pre", result)
         self.assertIn("T_cyl_feed", result)
-        self.assertIn("m_hot", result)
+        self.assertIn("flowrate_hot", result)
 
         # For System C, only cylinder gets pre-heated water
-        self.assertEqual(result["T_pre"], result["T_cyl_feed"])
-        self.assertIsNone(result["m_hot"])  # m_hot not used in System C
-
-    def test_calculate_performance_system_c_without_temp_hot(self):
-        """Test System C calculation without temp_hot raises error"""
-        wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
-        )
-
-        with self.assertRaises(ValueError) as context:
-            wwhrs.calculate_performance(
-                system_type="C",
-                temp_target=35.0,
-                flowrate_waste_water=8.0,
-                volume_cold_water=8.0,
-            )
-        self.assertEqual(
-            str(context.exception), "temp_hot must be provided for System C calculation"
-        )
+        self.assertEqual(result["T_cyl_feed"], 22.766170666666667)
+        self.assertIsNotNone(result["flowrate_hot"])
 
     def test_calculate_performance_system_c_division_by_zero(self):
         """Test System C with temp_target = temp_main (division by zero protection)"""
@@ -243,7 +192,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         )
 
         # Should return temp_main when division by zero would occur
-        self.assertEqual(result["T_pre"], 35.0)
+        self.assertEqual(result["T_cyl_feed"], 35.0)
 
     def test_calculate_performance_invalid_system_type(self):
         """Test that invalid system type raises error"""
@@ -260,6 +209,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
                 temp_target=35.0,
                 flowrate_waste_water=8.0,
                 volume_cold_water=8.0,
+                temp_hot=60.0,
             )
         self.assertIn("Invalid system type", str(context.exception))
 
@@ -422,12 +372,6 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             self.system_a_utilisation_factor,
         )
 
-        # System A ignores flowrate_cold_water
-        result_a = wwhrs.calculate_performance(
-            system_type="A", temp_target=35.0, flowrate_waste_water=8.0, volume_cold_water=5.0
-        )
-        self.assertIsNotNone(result_a["T_pre"])
-
         # System B uses flowrate_cold_water if provided
         result_b = wwhrs.calculate_performance(
             system_type="B",
@@ -436,7 +380,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             temp_hot=55.0,
             volume_cold_water=6.0,
         )
-        self.assertEqual(result_b["m_hot"], None)  # Should use provided value
+        self.assertEqual(result_b["flowrate_hot"], 3.2601941052631576)  # Should use provided value
 
     def test_module_constant(self):
         """Test module-level constant"""
@@ -482,23 +426,18 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
                 temp_target=shower_temp,
                 flowrate_waste_water=shower_flow,
                 volume_cold_water=8.0,
-                temp_hot=hot_water_temp if system in ["B", "C"] else None,
+                temp_hot=hot_water_temp,
             )
 
-        # System A should have lowest pre-heat temperature (no hot water influence)
-        # System B should have moderate pre-heat
-        # System C should have highest pre-heat (most efficient configuration)
-        self.assertLess(results["A"]["T_pre"], results["B"]["T_pre"])
-        self.assertLess(results["A"]["T_pre"], results["C"]["T_pre"])
-
-        # Only System B calculates m_hot
-        self.assertIsNone(results["A"]["m_hot"])
-        self.assertIsNone(results["B"]["m_hot"])
-        self.assertIsNone(results["C"]["m_hot"])
+        self.assertIsNotNone(results["A"]["flowrate_hot"])
+        self.assertIsNotNone(results["B"]["flowrate_hot"])
+        self.assertIsNotNone(results["C"]["flowrate_hot"])
 
     def test_extreme_conditions(self):
         """Test WWHRS under extreme conditions"""
-        wwhrs = WWHRS_Instantaneous(self.flow_rates, self.efficiencies, self.cold_water_source, 0.7)
+        wwhrs = WWHRS_Instantaneous(
+            self.flow_rates, self.efficiencies, self.cold_water_source, 0.7, 55.0
+        )
 
         # Very high flow rate
         result_high_flow = wwhrs.calculate_performance(
@@ -506,8 +445,9 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
             temp_target=40.0,
             volume_cold_water=8.0,
             flowrate_waste_water=20.0,  # Beyond test range
+            temp_hot=55.0,
         )
-        self.assertIsNotNone(result_high_flow["T_pre"])
+        self.assertIsNotNone(result_high_flow["T_cyl_feed"])
 
         # Very low temperature difference
         cold_water_source_warm = ColdWaterSource(
@@ -525,9 +465,10 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
             temp_target=36.0,  # Only 1°C above cold water
             flowrate_waste_water=8.0,
             volume_cold_water=8.0,
+            temp_hot=55.0,
         )
         # Should still calculate but effect will be minimal
-        self.assertAlmostEqual(result_low_diff["T_pre"], 33.70675, delta=0.5)
+        self.assertAlmostEqual(result_low_diff["T_cyl_feed"], 33.70675, delta=0.5)
 
 
 if __name__ == "__main__":

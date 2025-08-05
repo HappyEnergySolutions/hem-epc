@@ -4992,16 +4992,16 @@ class TestWasteWaterHeatRecoverySystem1:
             system_b_efficiencies=[40, 44, 48, 52, 56],
             system_b_utilisation_factor=0.85,
             system_c_efficiencies=[45, 49, 53, 57, 61],
-            system_c_utilisation_factor=0.87,
+            system_c_utilisation_factor=0.88,
             system_b_efficiency_factor=0.81,
-            system_c_efficiency_factor=0.87,
+            system_c_efficiency_factor=0.88,
         )
 
         # Test that all values are stored correctly
         assert wwhrs.system_b_efficiencies == [40, 44, 48, 52, 56]
         assert wwhrs.system_c_efficiencies == [45, 49, 53, 57, 61]
         assert wwhrs.system_b_utilisation_factor == 0.85
-        assert wwhrs.system_c_utilisation_factor == 0.87
+        assert wwhrs.system_c_utilisation_factor == 0.88
 
     def test_validation_flow_rates_and_efficiencies_length_match(self):
         """Test that flow_rates and efficiencies must have the same length."""
