@@ -34,12 +34,12 @@ class SimulationTime:
         step      -- The time increment for each step of the calculation, in hours
 
         Other variables:
-        current   -- The current simulation time, in hours from the same
-                     arbitrary zero point as starttime
-        total     -- Number of timesteps in simulation
-        idx       -- Number of timesteps already run (i.e. zero-based ordinal
-                     enumeration of current timestep)
-        first     -- True if there have been no iterations yet, False otherwise
+        current             -- The current simulation time, in hours from the same
+                            arbitrary zero point as starttime
+        total_steps         -- Number of timesteps in simulation
+        index               -- Number of timesteps already run (i.e. zero-based ordinal
+                            enumeration of current timestep)
+        first_iteration     -- True if there have been no iterations yet, False otherwise
         """
 
         self.__step = step
@@ -47,10 +47,10 @@ class SimulationTime:
         self.__current = starttime
         self.__starttime = starttime
 
-        self.__total = math.ceil((endtime - starttime) / step)
-        self.__idx = 0
+        self.__total_steps = math.ceil((endtime - starttime) / step)
+        self.__index = 0
 
-        self.__first = True
+        self.__first_iteration = True
 
     def __iter__(self):
         """Return a reference to this object when an iterator is required"""
@@ -58,26 +58,26 @@ class SimulationTime:
 
     def __next__(self):
         """Increment simulation timestep"""
-        if self.__first:
+        if self.__first_iteration:
             # If we are on the first iteration, don't increment counters, but
             # set flag to False for next iteration
-            self.__first = False
+            self.__first_iteration = False
         else:
             # Increment counters
-            self.__idx = self.__idx + 1
+            self.__index = self.__index + 1
             self.__current = self.__current + self.__step
 
         if self.__current >= self.__end:
             # If we have reached the end of the simulation, stop iteration
             raise StopIteration
 
-        return self.__idx, self.__current, self.timestep()
+        return self.__index, self.__current, self.timestep()
 
     def reset(self):
         """Reset the simulation time to the start time"""
         self.__current = self.__starttime
-        self.__idx = 0
-        self.__first = True
+        self.__index = 0
+        self.__first_iteration = True
 
     def current(self) -> float:
         """Return current simulation time"""
@@ -85,7 +85,7 @@ class SimulationTime:
 
     def index(self) -> int:
         """Return ordinal enumeration of current timestep"""
-        return self.__idx
+        return self.__index
 
     def current_hour(self) -> int:
         """Return current hour"""
@@ -128,7 +128,7 @@ class SimulationTime:
 
     def total_steps(self) -> int:
         """Return the total number of timesteps in simulation"""
-        return self.__total
+        return self.__total_steps
 
     def timestep(self) -> float:
         """Return the length of the current timestep, in hours"""
