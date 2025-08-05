@@ -9,9 +9,11 @@ based on BS EN ISO 52010-1:2017.
 """
 
 # Standard library imports
+import time
 from math import cos, sin, tan, pi, asin, acos, radians, degrees, sqrt, floor, atan2, atan
 from itertools import product
 from copy import deepcopy
+from typing import Any, cast
 
 # Third-party imports
 import numpy as np
@@ -28,12 +30,12 @@ class ExternalConditions:
 
     def __init__(
         self,
-        simulation_time,
+        simulation_time: SimulationTime,
         air_temps: list[float],
         wind_speeds: list[float],
         wind_directions: list[float],
-        diffuse_horizontal_radiation: list[float],
-        direct_beam_radiation: list[float],
+        diffuse_horizontal_radiation: list[int],
+        direct_beam_radiation: list[int],
         solar_reflectivity_of_ground: list[float],
         latitude: float,
         longitude: float,
@@ -41,11 +43,11 @@ class ExternalConditions:
         start_day: int,
         end_day: int,
         time_series_step: float,
-        january_first: int,
-        daylight_savings,
-        leap_day_included: bool,
+        january_first: int | None,
+        daylight_savings: str | None,
+        leap_day_included: bool | None,
         direct_beam_conversion_needed: bool,
-        shading_segments=None,
+        shading_segments: list[dict[str, Any]] | None = None,
     ):
         """Construct an ExternalConditions object
 
@@ -223,13 +225,10 @@ class ExternalConditions:
             for t_idx, _, _ in simtime
         ]
 
-    def testoutput_setup(self, tilt, orientation):
+    def testoutput_setup(self, tilt: float, orientation: float) -> None:
         """print output to a file for analysis"""
 
         # call this function once at the start of the calculation to test outputs
-
-        import time
-
         readable = time.ctime()
         with open("test_sunpath.txt", "a") as o:
             o.write("\n")
@@ -252,7 +251,7 @@ class ExternalConditions:
                 "sim hour,solar time,s declination,s hour angle,s altitude,s azimuth,air mass,sun surface azimuth,direct irad,solar angle of incidence,ET irad,F1,F2,E,delta,a over b,diffuse irad,ground reflect irad,circumsolar,final diffuse,final direct"
             )
 
-    def testoutput(self, tilt, orientation):
+    def testoutput(self, tilt: float, orientation: float) -> None:
         """print output to a file for analysis"""
 
         # call this function once during every timestep to test outputs
@@ -305,7 +304,7 @@ class ExternalConditions:
             o.write(",")
             o.write(str(self.calculated_direct_irradiance(tilt, orientation)))
 
-    def air_temp(self, idx_offset=0):
+    def air_temp(self, idx_offset: int = 0) -> float:
         """Return the external air temperature for the current timestep"""
         idx = (
             self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
@@ -315,12 +314,12 @@ class ExternalConditions:
             idx = idx - len(self.__air_temps)
         return self.__air_temps[idx]
 
-    def air_temp_annual(self):
+    def air_temp_annual(self) -> float:
         """Return the average air temperature for the year"""
         assert len(self.__air_temps) == 8760  # Only works if data for whole year has been provided
         return sum(self.__air_temps) / len(self.__air_temps)
 
-    def air_temp_monthly(self):
+    def air_temp_monthly(self) -> float:
         """Return the average air temperature for the current month"""
         # Get start and end hours for current month
         idx_start, idx_end = self.__simulation_time.current_month_start_end_hour()
@@ -343,13 +342,13 @@ class ExternalConditions:
             )
         return min(daily_averages)
 
-    def wind_speed(self):
+    def wind_speed(self) -> float:
         """Return the wind speed for the current timestep"""
         return self.__wind_speeds[
             self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
         ]
 
-    def wind_speed_annual(self):
+    def wind_speed_annual(self) -> float:
         """Return the average wind speed for the year"""
         # Only works if data for whole year has been provided, so assert this is true
         assert (
@@ -358,7 +357,7 @@ class ExternalConditions:
         )
         return sum(self.__wind_speeds) / len(self.__wind_speeds)
 
-    def wind_direction(self):
+    def wind_direction(self) -> float:
         """Return the wind direction for the current timestep"""
         return self.__wind_directions[
             self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
@@ -381,19 +380,19 @@ class ExternalConditions:
         wind_direction_average = degrees(atan2(y_average, x_average))
         return wind_direction_average % 360
 
-    def diffuse_horizontal_radiation(self):
+    def diffuse_horizontal_radiation(self) -> float:
         """Return the diffuse_horizontal_radiation for the current timestep"""
         return self.__diffuse_horizontal_radiation[self.__simulation_time.index()]
 
-    def direct_beam_radiation(self):
+    def direct_beam_radiation(self) -> float:
         """Return the direct_beam_radiation for the current timestep"""
         return self.__direct_beam_radiation[self.__simulation_time.index()]
 
-    def orientation360(self, orientation):
+    def orientation360(self, orientation: float) -> float:
         """Return clockwise 0/360 orientation anagle from anti-clockwise -180/+180 basis"""
         return 180.0 - orientation
 
-    def __init_direct_beam_radiation(self, raw_value, solar_altitude):
+    def __init_direct_beam_radiation(self, raw_value: float, solar_altitude: float) -> float:
         # if the climate data to only provide direct horizontal (rather than normal:
         # If only direct (beam) solar irradiance at horizontal plane is available in the climatic data set,
         # it shall be converted to normal incidence by dividing the value by the sine of the solar altitude.
@@ -414,54 +413,54 @@ class ExternalConditions:
             # prevent division by zero error. if sin_asol = 0 then the sun is lower than the
             # horizon and there will be no direct radiation to convert
             if sin_asol > 0:
-                Gsol_b = raw_value / sin_asol
+                direct_beam_radiation = raw_value / sin_asol
             else:
-                Gsol_b = raw_value  # TODO should this be zero?
+                direct_beam_radiation = raw_value  # TODO should this be zero?
         else:
-            Gsol_b = raw_value
+            direct_beam_radiation = raw_value
 
-        return Gsol_b
+        return direct_beam_radiation
 
-    def solar_reflectivity_of_ground(self):
+    def solar_reflectivity_of_ground(self) -> float:
         """Return the solar_reflectivity_of_ground for the current timestep"""
         return self.__solar_reflectivity_of_ground[
             self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
         ]
 
-    def latitude(self):
+    def latitude(self) -> float:
         """Return the latitude"""
         return self.__latitude
 
-    def longitude(self):
+    def longitude(self) -> float:
         """Return the longitude"""
         return self.__longitude
 
-    def timezone(self):
+    def timezone(self) -> int:
         """Return the timezone"""
         return self.__timezone
 
-    def start_day(self):
+    def start_day(self) -> int:
         """Return the start_day"""
         return self.__start_day
         # TODO possibly this input sits better within simulation_time
         # but included here until final form decided
         # currently used as the current day value
 
-    def end_day(self):
+    def end_day(self) -> int:
         """Return the end_day"""
         return self.__end_day
         # TODO possibly this input sits better within simulation_time
         # but included here until final form decided
         # not current used
 
-    def january_first(self):
+    def january_first(self) -> int | None:
         """Return the january_first"""
         return self.__january_first
         # TODO possibly this input sits better within simulation_time
         # but included here until final form decided
         # not current used
 
-    def daylight_savings(self):
+    def daylight_savings(self) -> str | None:
         """Return the daylight_savings"""
         return self.__daylight_savings
         # TODO possibly this input sits better within simulation_time
@@ -470,7 +469,7 @@ class ExternalConditions:
         # or a statement of the contents of the weather data file
         # not current used
 
-    def leap_day_included(self):
+    def leap_day_included(self) -> bool | None:
         """Return the leap_day_included"""
         return self.__leap_day_included
         # TODO possibly this input sits better within simulation_time
@@ -479,37 +478,37 @@ class ExternalConditions:
         # or a statement of the contents of the weather data file
         # not current used
 
-    def __init_earth_orbit_deviation(self, current_day):
-        """Calculate Rdc, the earth orbit deviation, as a function of the day, in degrees"""
+    def __init_earth_orbit_deviation(self, current_day: int) -> float:
+        """Calculate the earth orbit deviation (Rdc), as a function of the day, in degrees"""
 
         nday = current_day + 1
         # nday is the day of the year, from 1 to 365 or 366 (leap year)
         # Note that current_day function returns days numbered 0 to 364 or 365,
         # so we need to add 1 above
 
-        Rdc = (360 / 365) * nday
+        rdc = (360 / 365) * nday
 
-        return Rdc
+        return rdc
 
-    def __init_solar_declination(self, earth_orbit_deviation):
+    def __init_solar_declination(self, earth_orbit_deviation: float) -> float:
         """Calculate solar declination in degrees"""
 
-        Rdc = radians(earth_orbit_deviation)
+        rdc = radians(earth_orbit_deviation)
         # note we convert to radians for the python cos & sin inputs in formula below
 
         solar_declination = (
             0.33281
-            - 22.984 * cos(Rdc)
-            - 0.3499 * cos(2 * Rdc)
-            - 0.1398 * cos(3 * Rdc)
-            + 3.7872 * sin(Rdc)
-            + 0.03205 * sin(2 * Rdc)
-            + 0.07187 * sin(3 * Rdc)
+            - 22.984 * cos(rdc)
+            - 0.3499 * cos(2 * rdc)
+            - 0.1398 * cos(3 * rdc)
+            + 3.7872 * sin(rdc)
+            + 0.03205 * sin(2 * rdc)
+            + 0.07187 * sin(3 * rdc)
         )
 
         return solar_declination
 
-    def __init_equation_of_time(self, current_day):
+    def __init_equation_of_time(self, current_day: int) -> float:
         """Calculate the equation of time"""
 
         """ 
@@ -541,7 +540,7 @@ class ExternalConditions:
 
         return teq
 
-    def __init_time_shift(self):
+    def __init_time_shift(self) -> float:
         """Calculate the time shift, in hours, resulting from the fact that the
         longitude and the path of the sun are not equal
 
@@ -551,31 +550,31 @@ class ExternalConditions:
         tshift = self.timezone() - self.longitude() / 15
         return tshift
 
-    def __init_solar_time(self, hour_of_day, equation_of_time, time_shift):
+    def __init_solar_time(
+        self, hour_of_day: int, equation_of_time: float, time_shift: float
+    ) -> float:
         """Calculate the solar time, tsol, as a function of the equation of time,
         the time shift and the hour of the day"""
 
         """ 
-        tsol is the solar time, in h
+        solar time, in h
         nhour is the actual (clock) time for the location, the hour of the day, in h
         """
         nhour = hour_of_day + 1
         # note we +1 here because the simulation hour of day starts at 0
         # while the sun path standard hour of day starts at 1 (hour 0 to 1)
-        tsol = nhour - (equation_of_time / 60) - time_shift
+        solar_time = nhour - (equation_of_time / 60) - time_shift
 
-        return tsol
+        return solar_time
 
-    def __init_solar_hour_angle(self, solar_time):
-        """Calculate the solar hour angle, in the middle of the
+    def __init_solar_hour_angle(self, solar_time: float) -> float:
+        """Calculate the solar hour angle (in degrees), in the middle of the
         current hour as a function of the solar time"""
 
         # TODO How is this to be adjusted for timesteps that are not hourly?
         # would allowing solar_time to be a decimal be all that is needed?
 
         """ 
-        w is the solar hour angle, in degrees
-
         Notes from ISO 52020 6.4.1.5
         NOTE 1 The limitation of angles ranging between -180 and +180 degrees is 
         needed to determine which shading objects are in the direction of the sun; 
@@ -586,16 +585,16 @@ class ExternalConditions:
         at (solar) time = (N -0,5) h of the (solar) day.
         """
 
-        w = (180 / 12) * (12.5 - solar_time)
+        solar_angle = (180 / 12) * (12.5 - solar_time)
 
-        if w > 180:
-            w = w - 360
-        elif w < -180:
-            w = w + 360
+        if solar_angle > 180:
+            solar_angle = solar_angle - 360
+        elif solar_angle < -180:
+            solar_angle = solar_angle + 360
 
-        return w
+        return solar_angle
 
-    def __init_solar_altitude(self, solar_declination, solar_hour_angle):
+    def __init_solar_altitude(self, solar_declination: float, solar_hour_angle: float) -> float:
         """the angle between the solar beam and the horizontal surface, determined
         in the middle of the current hour as a function of the solar hour angle,
         the solar declination and the latitude"""
@@ -604,33 +603,35 @@ class ExternalConditions:
         # would allowing solar_time to be a decimal be all that is needed?
 
         """ 
-        asol is the solar altitude angle, the angle between the solar beam 
+        The solar altitude angle is the angle between the solar beam 
         and the horizontal surface, in degrees;
         """
 
         # note that we convert to radians for the sin & cos python functions and then
         # we need to convert the result back to degrees after the arcsin transformation
 
-        asol = asin(
+        solar_altitude_angle = asin(
             sin(radians(solar_declination)) * sin(radians(self.latitude()))
             + cos(radians(solar_declination))
             * cos(radians(self.latitude()))
             * cos(radians(solar_hour_angle))
         )
 
-        if degrees(asol) < 0.0001:
+        if degrees(solar_altitude_angle) < 0.0001:
             return 0
 
-        return degrees(asol)
+        return degrees(solar_altitude_angle)
 
-    def __init_solar_zenith_angle(self, solar_altitude):
+    def __init_solar_zenith_angle(self, solar_altitude: float) -> float:
         """the complementary angle of the solar altitude"""
 
         zenith = 90 - solar_altitude
 
         return zenith
 
-    def __init_solar_azimuth_angle(self, solar_declination, solar_hour_angle, solar_altitude):
+    def __init_solar_azimuth_angle(
+        self, solar_declination: float, solar_hour_angle: float, solar_altitude: float
+    ) -> float:
         """calculates the solar azimuth angle,
         angle from South, eastwards positive, westwards negative, in degrees"""
 
@@ -663,20 +664,20 @@ class ExternalConditions:
 
         return solar_azimuth
 
-    def __init_air_mass(self, solar_altitude):
+    def __init_air_mass(self, solar_altitude: float) -> float:
         """calculates the air mass, m, the distance the solar beam travels through the earth atmosphere.
         The air mass is determined as a function of the sine of the solar altitude angle"""
 
-        sa = solar_altitude
-
-        if sa >= 10:
-            m = 1 / sin(radians(sa))
+        if solar_altitude >= 10:
+            air_mass = 1 / sin(radians(solar_altitude))
         else:
-            m = 1 / (sin(radians(sa)) + 0.15 * (sa + 3.885) ** -1.253)
+            air_mass = 1 / (
+                sin(radians(solar_altitude)) + 0.15 * (solar_altitude + 3.885) ** -1.253
+            )
 
-        return m
+        return air_mass
 
-    def solar_angle_of_incidence(self, tilt, orientation):
+    def solar_angle_of_incidence(self, tilt: float, orientation: float) -> float:
         """calculates the solar angle of incidence, which is the angle of incidence of the
         solar beam on an inclined surface and is determined as function of the solar hour angle
         and solar declination
@@ -692,30 +693,30 @@ class ExternalConditions:
         # set up the parameters first just to make the very long equation slightly more readable
         current_day = self.__simulation_time.current_day()
         solar_declination = self.__solar_declination[current_day]
-        sin_dec = sin(radians(solar_declination))
-        cos_dec = cos(radians(solar_declination))
+        sin_declination = sin(radians(solar_declination))
+        cos_declination = cos(radians(solar_declination))
         sin_lat = sin(radians(self.latitude()))
         cos_lat = cos(radians(self.latitude()))
-        sin_t = sin(radians(tilt))
-        cos_t = cos(radians(tilt))
-        sin_o = sin(radians(orientation))
-        cos_o = cos(radians(orientation))
+        sin_tilt = sin(radians(tilt))
+        cos_tilt = cos(radians(tilt))
+        sin_orientation = sin(radians(orientation))
+        cos_orientation = cos(radians(orientation))
         current_hour = self.__simulation_time.current_hour()
         solar_hour_angle = self.__solar_hour_angle[current_hour]
         sin_sha = sin(radians(solar_hour_angle))
         cos_sha = cos(radians(solar_hour_angle))
 
         solar_angle_of_incidence = acos(
-            sin_dec * sin_lat * cos_t
-            - sin_dec * cos_lat * sin_t * cos_o
-            + cos_dec * cos_lat * cos_t * cos_sha
-            + cos_dec * sin_lat * sin_t * cos_o * cos_sha
-            + cos_dec * sin_t * sin_o * sin_sha
+            sin_declination * sin_lat * cos_tilt
+            - sin_declination * cos_lat * sin_tilt * cos_orientation
+            + cos_declination * cos_lat * cos_tilt * cos_sha
+            + cos_declination * sin_lat * sin_tilt * cos_orientation * cos_sha
+            + cos_declination * sin_tilt * sin_orientation * sin_sha
         )
 
         return degrees(solar_angle_of_incidence)
 
-    def sun_surface_azimuth(self, orientation):
+    def sun_surface_azimuth(self, orientation: float) -> float:
         """calculates the azimuth angle between sun and the inclined surface,
         needed as input for the calculation of the irradiance in case of solar shading by objects
 
@@ -738,7 +739,7 @@ class ExternalConditions:
 
         return azimuth
 
-    def sun_surface_tilt(self, tilt):
+    def sun_surface_tilt(self, tilt: float) -> float:
         """calculates the tilt angle between sun and the inclined surface,
         needed as input for the calculation of the irradiance in case of solar shading by objects
 
@@ -772,7 +773,7 @@ class ExternalConditions:
     # from a climatic dataset that contains them, basing the values on ground surface material,
     # or ground cover such as snow. This can be implemented in a preprocess rather than the core.
 
-    def direct_irradiance(self, tilt, orientation):
+    def direct_irradiance(self, tilt: float, orientation: float) -> float:
         """calculates the direct irradiance on the inclined surface, determined as function
         of cosine of the solar angle of incidence and the direct normal (beam) solar irradiance
         NOTE The solar beam irradiance is defined as falling on an surface normal to the solar beam.
@@ -795,16 +796,12 @@ class ExternalConditions:
 
         return direct_irradiance
 
-    def __init_extra_terrestrial_radiation(self, earth_orbit_deviation):
+    def __init_extra_terrestrial_radiation(self, earth_orbit_deviation: float) -> float:
         """calculates the extra terrestrial radiation, the normal irradiance out of the atmosphere
         as a function of the day
 
         Arguments:
-        tilt           -- is the tilt angle of the inclined surface from horizontal, measured
-                          upwards facing, 0 to 180, in degrees;
-        orientation    -- is the orientation angle of the inclined surface, expressed as the
-                          geographical azimuth angle of the horizontal projection of the inclined
-                          surface normal, -180 to 180, in degrees;
+        earth_orbit_devation    --
 
         """
 
@@ -817,7 +814,7 @@ class ExternalConditions:
 
         return extra_terrestrial_radiation
 
-    def brightness_coefficient(self, E, Fij):
+    def brightness_coefficient(self, E: float, Fij: str) -> float:
         """returns brightness coefficient as a look up from Table 8 in ISO 52010
 
         Arguments:
@@ -909,7 +906,7 @@ class ExternalConditions:
 
         return brightness_coeff_dict[index][Fij]
 
-    def __init_F1(self, E, delta, solar_zenith_angle):
+    def __init_F1(self, E: float, delta: float, solar_zenith_angle: float) -> float:
         """returns the circumsolar brightness coefficient, F1
 
         Arguments:
@@ -925,11 +922,11 @@ class ExternalConditions:
         # The formulation of F1 is made so as to avoid non-physical negative values
         # that may occur and result in unacceptable distortions if the model is used
         # for very low solar elevation angles
-        F1 = max(0, f11 + f12 * delta + f13 * (pi * solar_zenith_angle / 180))
+        f1 = max(0, f11 + f12 * delta + f13 * (pi * solar_zenith_angle / 180))
 
-        return F1
+        return f1
 
-    def __init_F2(self, E, delta, solar_zenith_angle):
+    def __init_F2(self, E: float, delta: float, solar_zenith_angle: float) -> float:
         """returns the horizontal brightness coefficient, F2
 
         Arguments:
@@ -950,11 +947,13 @@ class ExternalConditions:
         # away from the horizon. For overcast skies the horizon brightening has a
         # negative value since for such skies the sky radiance increases rather than
         # decreases away from the horizon.
-        F2 = f21 + f22 * delta + f23 * (pi * solar_zenith_angle / 180)
+        f2 = f21 + f22 * delta + f23 * (pi * solar_zenith_angle / 180)
 
-        return F2
+        return f2
 
-    def __init_dimensionless_clearness_parameter(self, Gsol_d, Gsol_b, asol):
+    def __init_dimensionless_clearness_parameter(
+        self, Gsol_d: float, Gsol_b: float, asol: float
+    ) -> float:
         """returns the dimensionless clearness parameter, E, anisotropic sky conditions (Perez model)
 
         Arguments:
@@ -977,10 +976,10 @@ class ExternalConditions:
 
     def __init_dimensionless_sky_brightness_parameter(
         self,
-        air_mass,
-        diffuse_horizontal_radiation,
-        extra_terrestrial_radiation,
-    ):
+        air_mass: float,
+        diffuse_horizontal_radiation: float,
+        extra_terrestrial_radiation: float,
+    ) -> float:
         """calculates the dimensionless sky brightness parameter, delta
 
         Arguments:
@@ -993,7 +992,7 @@ class ExternalConditions:
 
         return delta
 
-    def a_over_b(self, tilt, orientation):
+    def a_over_b(self, tilt: float, orientation: float) -> float:
         """calculates the ratio of the parameters a and b
 
         Arguments:
@@ -1013,7 +1012,9 @@ class ExternalConditions:
 
         return a / b
 
-    def diffuse_irradiance(self, tilt, orientation):
+    def diffuse_irradiance(
+        self, tilt: float, orientation: float
+    ) -> tuple[float, float, float, float]:
         """calculates the diffuse part of the irradiance on the surface (without ground reflection)
 
         Arguments:
@@ -1026,19 +1027,19 @@ class ExternalConditions:
 
         # first set up parameters needed for the calculation
         Gsol_d = self.diffuse_horizontal_radiation()
-        F1 = self.__F1[self.__simulation_time.index()]
-        F2 = self.__F2[self.__simulation_time.index()]
+        f1 = self.__F1[self.__simulation_time.index()]
+        f2 = self.__F2[self.__simulation_time.index()]
 
         # Calculate components of diffuse radiation
-        diffuse_irr_sky = Gsol_d * (1 - F1) * ((1 + cos(radians(tilt))) / 2)
+        diffuse_irr_sky = Gsol_d * (1 - f1) * ((1 + cos(radians(tilt))) / 2)
         diffuse_irr_circumsolar = self.circumsolar_irradiance(tilt, orientation)
-        diffuse_irr_horiz = Gsol_d * F2 * sin(radians(tilt))
+        diffuse_irr_horiz = Gsol_d * f2 * sin(radians(tilt))
 
         diffuse_irr_total = diffuse_irr_sky + diffuse_irr_circumsolar + diffuse_irr_horiz
 
         return diffuse_irr_total, diffuse_irr_sky, diffuse_irr_circumsolar, diffuse_irr_horiz
 
-    def ground_reflection_irradiance(self, tilt):
+    def ground_reflection_irradiance(self, tilt: float) -> float:
         """calculates the contribution of the ground reflection to the irradiance on the inclined surface,
         determined as function of global horizontal irradiance, which in this case is calculated from the solar
         altitude, diffuse and beam solar irradiance and the solar reflectivity of the ground
@@ -1062,7 +1063,7 @@ class ExternalConditions:
 
         return ground_reflection_irradiance
 
-    def circumsolar_irradiance(self, tilt, orientation):
+    def circumsolar_irradiance(self, tilt: float, orientation: float) -> float:
         """calculates the circumsolar_irradiance
 
         Arguments:
@@ -1074,14 +1075,14 @@ class ExternalConditions:
         """
 
         Gsol_d = self.diffuse_horizontal_radiation()
-        F1 = self.__F1[self.__simulation_time.index()]
+        f1 = self.__F1[self.__simulation_time.index()]
         a_over_b = self.a_over_b(tilt, orientation)
 
-        circumsolar_irradiance = Gsol_d * F1 * a_over_b
+        circumsolar_irradiance = Gsol_d * f1 * a_over_b
 
         return circumsolar_irradiance
 
-    def calculated_direct_irradiance(self, tilt, orientation):
+    def calculated_direct_irradiance(self, tilt: float, orientation: float) -> float:
         """calculates the total direct irradiance on an inclined surface including circumsolar
 
         Arguments:
@@ -1092,13 +1093,13 @@ class ExternalConditions:
                           surface normal, -180 to 180, in degrees;
         """
 
-        calculated_direct = self.direct_irradiance(tilt, orientation) + self.circumsolar_irradiance(
+        calculated_direct_irradiance = self.direct_irradiance(
             tilt, orientation
-        )
+        ) + self.circumsolar_irradiance(tilt, orientation)
 
-        return calculated_direct
+        return calculated_direct_irradiance
 
-    def calculated_diffuse_irradiance(self, tilt, orientation):
+    def calculated_diffuse_irradiance(self, tilt: float, orientation: float) -> float:
         """calculates the total diffuse irradiance on an inclined surface excluding circumsolar
         and including ground reflected irradiance
 
@@ -1120,7 +1121,7 @@ class ExternalConditions:
 
         return calculated_diffuse
 
-    def calculated_total_solar_irradiance(self, tilt, orientation):
+    def calculated_total_solar_irradiance(self, tilt: float, orientation: float) -> float:
         """calculates the hemispherical or total solar irradiance on the inclined surface
         without the effect of shading
 
@@ -1140,8 +1141,8 @@ class ExternalConditions:
         return total_irradiance
 
     def calculated_direct_diffuse_total_irradiance(
-        self, tilt, orientation, diffuse_breakdown=False
-    ):
+        self, tilt: float, orientation: float, diffuse_breakdown: bool = False
+    ) -> tuple[float, float, float, dict[str, float]] | tuple[float, float, float]:
         t_idx = self.__simulation_time.index()
         if t_idx != self.__cached_timestep:
             # If we have moved on to a new timestep, then clear the cached results
@@ -1191,7 +1192,7 @@ class ExternalConditions:
     # end of sun path calculations from ISO 52010
     # below are overshading calculations from ISO 52016
 
-    def outside_solar_beam(self, tilt, orientation):
+    def outside_solar_beam(self, tilt: float, orientation: float) -> float:
         """checks if the shaded surface is in the view of the solar beam.
         if not, then shading is complete, total direct rad = 0 and no further
         shading calculation needed for this object for this time step. returns
@@ -1221,7 +1222,7 @@ class ExternalConditions:
             # surface inside solar beam
             return 0
 
-    def get_segment(self):
+    def get_segment(self) -> dict[str, Any] | None:
         """for complex (environment) shading objects, we need to know which
         segment the azimuth of the sun occupies at each timestep
 
@@ -1246,14 +1247,14 @@ class ExternalConditions:
             # is some sort of error
             raise ValueError("Solar segment not found. Check shading inputs.")
 
-    def obstacle_shading_height(self, Hkbase, Hobst, Lkobst):
+    def obstacle_shading_height(self, Hkbase: float, Hobst: float, Lkobst: float) -> float:
         """calculates the height of the shading on the shaded surface (k),
         from the shading obstacle in segment i at time t. Note that "obstacle"
         has a specific meaning in ISO 52016 Annex F
 
         Arguments:
-        Hkbase        -- is the base height of the shaded surface k, in m
-        Hobst         -- is the height of the shading obstacle, p, in segment i, in m
+        surface_base_height     -- is the base height of the shaded surface k, in m
+        shading_obstacle_height -- is the height of the shading obstacle, p, in segment i, in m
         Lkobst        -- is the horizontal distance between the shaded surface k, in m
                          and the shading obstacle p in segment i, in m
         """
@@ -1262,7 +1263,7 @@ class ExternalConditions:
         Hshade = max(0, Hobst - Hkbase - Lkobst * tan(radians(self.__solar_altitude[current_hour])))
         return Hshade
 
-    def overhang_shading_height(self, Hk, Hkbase, Hovh, Lkovh):
+    def overhang_shading_height(self, Hk: float, Hkbase: float, Hovh: float, Lkovh: float) -> float:
         """calculates the height of the shading on the shaded surface (k),
         from the shading overhang in segment i at time t. Note that "overhang"
         has a specific meaning in ISO 52016 Annex F
@@ -1276,14 +1277,19 @@ class ExternalConditions:
         """
 
         current_hour = self.__simulation_time.current_hour()
-        Hshade = max(
+        shading_height = max(
             0, Hk + Hkbase - Hovh + Lkovh * tan(radians(self.__solar_altitude[current_hour]))
         )
-        return Hshade
+        return shading_height
 
     def direct_shading_reduction_factor(
-        self, base_height, height, width, orientation, window_shading
-    ):
+        self,
+        base_height: float,
+        height: float,
+        width: float,
+        orientation: float,
+        window_shading: list[dict[str, Any]],
+    ) -> float:
         """calculates the shading factor of direct radiation due to external
         shading objects
 
@@ -1309,6 +1315,9 @@ class ExternalConditions:
 
         # get the shading segment we are currently in
         segment = self.get_segment()
+        # Assert segment is not None for pyright
+        assert segment is not None
+
         # check for any shading objects in this segment
         if "shading" in segment.keys():
             for shade_obj in segment["shading"]:
@@ -1415,19 +1424,21 @@ class ExternalConditions:
 
     def diffuse_shading_reduction_factor(
         self,
-        diffuse_breakdown,
-        tilt,
-        height,
-        base_height,
-        width,
-        orientation,
-        window_shading,
-        f_sky,
-    ):
+        diffuse_breakdown: dict[str, Any],
+        tilt: float,
+        height: float,
+        base_height: float,
+        width: float,
+        orientation: float,
+        window_shading: list[dict[str, Any]],
+        f_sky: float,
+    ) -> float:
         """calculates the shading factor of diffuse radiation due to external
         shading objects
 
         Arguments:
+        diffuse_breakdown --
+        tilt           --
         height         -- is the height of the shaded surface (if surface is tilted then
                           this must be the vertical projection of the height), in m
         base_height    -- is the base height of the shaded surface k, in m
@@ -1437,6 +1448,7 @@ class ExternalConditions:
                           inclined surface normal, -180 to 180, in degrees;
         window_shading -- data on overhangs and side fins associated to this building element
                           includes the shading object type, depth, and distance from element
+        f_sky          --
         """
         # Note: Shading factor for circumsolar radiation is same as for direct.
         #       As circumsolar radiation will be subtracted from diffuse and
@@ -1464,11 +1476,13 @@ class ExternalConditions:
         # shading angle to the sky is taken from the midpoint of the section of element
         # below the obstruction.
 
-        def interval_intersect(a, b):
+        def interval_intersect(a: list[float], b: list[float]) -> float:
             """Returns intersection between element shaded arc and shading segment"""
             return max(0, min(a[1], b[1]) - max(a[0], b[0]))
 
-        def arc_angle(arc_srt, arc_fsh):
+        def arc_angle(
+            arc_srt: float, arc_fsh: float
+        ) -> tuple[list[list[float]], list[list[float]], float]:
             """Returns angle ranges included in element shaded arc with 0/360 crossover"""
             """ split if required plus total angle of arc """
             # Define front arc as single arc and split rear arc either side of 0/360 boundary
@@ -1491,7 +1505,7 @@ class ExternalConditions:
 
             return arc_ang, rarc_ang, deg_arc
 
-        def seg_angle(seg_srt, seg_fsh):
+        def seg_angle(seg_srt: float, seg_fsh: float) -> tuple[list[list[float]], float]:
             """Returns angle ranges included in shading segment with 0/360 crossover"""
             """ split if required plus total angle of segment """
             if seg_srt < seg_fsh:
@@ -1510,6 +1524,10 @@ class ExternalConditions:
         # Determine start and end orientations for potential forward shading arc by remote obstacles
         # 180deg arc assumed unless horizontal
 
+        # Default arc values
+        arc_srt = 0.0
+        arc_fsh = 360.0
+
         if tilt > 0.0:  # All non-horizontal elements
             orient360 = self.orientation360(orientation)
             if orient360 >= 90.0 and orient360 <= 270.0:
@@ -1521,10 +1539,6 @@ class ExternalConditions:
             elif orient360 > 270.0:
                 arc_srt = orient360 - 90.0
                 arc_fsh = orient360 - 270.0
-
-        else:
-            arc_srt = 0.0
-            arc_fsh = 360.0
 
         # Define arcs to the front and rear of element
         arc_ang, rarc_ang, deg_arc = arc_angle(arc_srt, arc_fsh)
@@ -1573,6 +1587,7 @@ class ExternalConditions:
                     f_sky_seg_front = arc_prop * min(0.5, f_sky)
 
                 # For tilted surface, segment f_sky contribution in rear direction
+                f_sky_seg_rear = 0.0  # default
                 if tilt > 0.0 and tilt < 90.0:
                     f_sky_seg_rear = rarc_prop * max(0.0, (f_sky - 0.5))
                 elif tilt == 0.0 or tilt >= 90.0:
@@ -1788,6 +1803,8 @@ class ExternalConditions:
                 obs_H_L_ls.pop(0)
 
             # perform the diff shading calculation for each comination of overhangs, fins and obstacles
+            F_sh_dif = 0
+            F_sh_ref = 0
             for ovh_D_L, finR_D_L, finL_D_L, obs_H_L in product(
                 ovh_D_L_ls, finR_D_L_ls, finL_D_L_ls, obs_H_L_ls
             ):
@@ -1896,6 +1913,7 @@ class ExternalConditions:
                 # covered by 52016-1 or -2, therefore derived from first principles and general
                 # method basis.
                 net_shade_height = H_obs - base_height
+                F_sh_dif_obs = 0
                 if view_factor_sky_no_obstacles == 0 or net_shade_height <= 0.0:
                     # Shading makes no difference if sky not visible (avoid divide-by-zero)
                     F_sh_dif_obs = 1.0
@@ -1951,13 +1969,13 @@ class ExternalConditions:
 
     def shading_reduction_factor_direct_diffuse(
         self,
-        base_height,
-        height,
-        width,
-        tilt,
-        orientation,
-        window_shading,
-    ):
+        base_height: float,
+        height: float,
+        width: float,
+        tilt: float,
+        orientation: float,
+        window_shading: list[dict[str, Any]],
+    ) -> tuple[float, float]:
         """calculates the direct and diffuse shading factors due to external
         shading objects
 
@@ -1977,9 +1995,13 @@ class ExternalConditions:
         # first chceck if there is any radiation. This is needed to prevent a potential
         # divide by zero error in the final step, but also, if there is no radiation
         # then shading is irrelevant and we can skip the whole calculation
-        direct, diffuse, _, diffuse_breakdown = self.calculated_direct_diffuse_total_irradiance(
-            tilt, orientation, True
+
+        # Explicitly cast output types for pyright
+        direct, diffuse, _, diffuse_breakdown = cast(
+            tuple[float, float, float, dict[str, float]],
+            self.calculated_direct_diffuse_total_irradiance(tilt, orientation, True),
         )
+
         if direct + diffuse == 0:
             return 0.0, 0.0
 
@@ -2063,14 +2085,19 @@ class ExternalConditions:
 
     def surface_irradiance(
         self,
-        base_height,
-        projected_height,
-        width,
-        tilt,
-        orientation,
-        window_shading,
-    ):
-        i_sol_dir, i_sol_dif, _ = self.calculated_direct_diffuse_total_irradiance(tilt, orientation)
+        base_height: float,
+        projected_height: float,
+        width: float,
+        tilt: float,
+        orientation: float,
+        window_shading: list[dict[str, Any]],
+    ) -> float:
+        # Explicitly cast output types for pyright
+        i_sol_dir, i_sol_dif, _ = cast(
+            tuple[float, float, float],
+            self.calculated_direct_diffuse_total_irradiance(tilt, orientation),
+        )
+
         f_sh_dir, f_sh_dif = self.shading_reduction_factor_direct_diffuse(
             base_height,
             projected_height,
@@ -2086,18 +2113,20 @@ class ExternalConditions:
         return solar_angle < 90.0
 
 
-def init_orientation(orientation360):
+def init_orientation(orientation360: float) -> float:
     """Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise)"""
     return 180 - orientation360
 
 
-def create_external_conditions(external_conditions_dict: dict, simtime: SimulationTime):
+def create_external_conditions(
+    external_conditions: dict, simtime: SimulationTime
+) -> ExternalConditions:
     # TODO Some inputs are not currently used, so set to None here rather
     #      than requiring them in input file.
     # TODO Read timezone from input file. For now, set timezone to 0 (GMT)
     # Let direct beam conversion input be optional, this will be set if comes from weather file.
-    if external_conditions_dict["direct_beam_conversion_needed"]:
-        dir_beam_conversion = external_conditions_dict["direct_beam_conversion_needed"]
+    if external_conditions["direct_beam_conversion_needed"]:
+        dir_beam_conversion = external_conditions["direct_beam_conversion_needed"]
     else:
         dir_beam_conversion = False
 
@@ -2109,24 +2138,24 @@ def create_external_conditions(external_conditions_dict: dict, simtime: Simulati
         return shading_segments
 
     return ExternalConditions(
-        simtime,
-        external_conditions_dict["air_temperatures"],
-        external_conditions_dict["wind_speeds"],
-        external_conditions_dict["wind_directions"],
-        external_conditions_dict["diffuse_horizontal_radiation"],
-        external_conditions_dict["direct_beam_radiation"],
-        external_conditions_dict["solar_reflectivity_of_ground"],
-        external_conditions_dict["latitude"],
-        external_conditions_dict["longitude"],
-        0,  # external_conditions_dict['timezone'],
-        0,  # external_conditions_dict['start_day'],
-        365,  # external_conditions_dict['end_day'],
-        1,  # external_conditions_dict['time_series_step'],
-        None,  # external_conditions_dict['january_first'],
-        None,  # external_conditions_dict['daylight_savings'],
-        None,  # external_conditions_dict['leap_day_included'],
-        dir_beam_conversion,
-        convert_shading(external_conditions_dict["shading_segments"])
-        if "shading_segments" in external_conditions_dict
+        simulation_time=simtime,
+        air_temps=external_conditions["air_temperatures"],
+        wind_speeds=external_conditions["wind_speeds"],
+        wind_directions=external_conditions["wind_directions"],
+        diffuse_horizontal_radiation=external_conditions["diffuse_horizontal_radiation"],
+        direct_beam_radiation=external_conditions["direct_beam_radiation"],
+        solar_reflectivity_of_ground=external_conditions["solar_reflectivity_of_ground"],
+        latitude=external_conditions["latitude"],
+        longitude=external_conditions["longitude"],
+        timezone=0,  # external_conditions['timezone'],
+        start_day=0,  # external_conditions['start_day'],
+        end_day=365,  # external_conditions['end_day'],
+        time_series_step=1,  # external_conditions['time_series_step'],
+        january_first=None,  # external_conditions['january_first'],
+        daylight_savings=None,  # external_conditions['daylight_savings'],
+        leap_day_included=None,  # external_conditions['leap_day_included'],
+        direct_beam_conversion_needed=dir_beam_conversion,
+        shading_segments=convert_shading(external_conditions["shading_segments"])
+        if "shading_segments" in external_conditions
         else None,
     )
