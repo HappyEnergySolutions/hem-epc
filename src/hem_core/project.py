@@ -650,7 +650,7 @@ class Project:
 
                 # Efficiency reduction factors (use defaults if not specified)
                 system_b_efficiency_factor = data.get("system_b_efficiency_factor", 0.81)
-                system_c_efficiency_factor = data.get("system_c_efficiency_factor", 0.87)
+                system_c_efficiency_factor = data.get("system_c_efficiency_factor", 0.88)
 
                 the_wwhrs = wwhrs.WWHRS_Instantaneous(
                     flow_rates=data["flow_rates"],

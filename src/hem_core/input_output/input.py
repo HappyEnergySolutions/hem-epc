@@ -2704,9 +2704,9 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
     system_c_efficiency_factor: Annotated[
         FloatBetween0and1,
         Field(
-            description="Reduction factor for System C efficiency (default 0.87)",
+            description="Reduction factor for System C efficiency (default 0.88)",
         ),
-    ] = 0.87
+    ] = 0.88
 
     @model_validator(mode="after")
     def validate_flow_rates_and_efficiencies_length(self) -> Self:

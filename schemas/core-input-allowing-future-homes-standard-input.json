@@ -8374,8 +8374,8 @@
           "type": "number"
         },
         "system_c_efficiency_factor": {
-          "default": 0.87,
-          "description": "Reduction factor for System C efficiency (default 0.87)",
+          "default": 0.88,
+          "description": "Reduction factor for System C efficiency (default 0.88)",
           "maximum": 1,
           "minimum": 0,
           "title": "System C Efficiency Factor",
