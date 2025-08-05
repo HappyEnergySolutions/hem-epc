@@ -16,7 +16,7 @@ class MaterialProperties:
     #      transfer fluid, heat conductor etc.) so that not everything has to
     #      be defined (or made optional, adding complexity to the code)
 
-    def __init__(self, density=None, specific_heat_capacity=None):
+    def __init__(self, density: float, specific_heat_capacity: float) -> None:
         """Construct a MaterialProperties object
 
         Arguments:
@@ -30,26 +30,26 @@ class MaterialProperties:
         self.__specific_heat_capacity = specific_heat_capacity
         self.__volumetric_heat_capacity = specific_heat_capacity * density
 
-    def density(self):
+    def density(self) -> float:
         """Return density of the material, in kg / litre"""
         return self.__density
 
-    def density_kg_per_m3(self):
+    def density_kg_per_m3(self) -> float:
         return self.__density * units.litres_per_cubic_metre
 
-    def specific_heat_capacity(self):
+    def specific_heat_capacity(self) -> float:
         """Return specific heat capacity, in J / (kg.K)"""
         return self.__specific_heat_capacity
 
-    def specific_heat_capacity_kWh(self):
+    def specific_heat_capacity_kWh(self) -> float:
         """Return specific heat capacity, in kWh / (kg.K)"""
         return self.__specific_heat_capacity / units.J_per_kWh
 
-    def volumetric_heat_capacity(self):
+    def volumetric_heat_capacity(self) -> float:
         """Return volumetric heat capacity, in J / (litre.K)"""
         return self.__volumetric_heat_capacity
 
-    def volumetric_energy_content_J_per_litre(self, temp_high, temp_base):
+    def volumetric_energy_content_J_per_litre(self, temp_high: float, temp_base: float) -> float:
         """Return energy content of material, in J / litre
 
         Arguments:
@@ -58,7 +58,7 @@ class MaterialProperties:
         """
         return (temp_high - temp_base) * self.__volumetric_heat_capacity
 
-    def volumetric_energy_content_kWh_per_litre(self, temp_high, temp_base):
+    def volumetric_energy_content_kWh_per_litre(self, temp_high: float, temp_base: float) -> float:
         """Return energy content of material, in kWh / litre
 
         Arguments:
@@ -69,7 +69,7 @@ class MaterialProperties:
 
 
 # Define materials
-WATER = MaterialProperties(density=1.0, specific_heat_capacity=4184)
+WATER: MaterialProperties = MaterialProperties(density=1.0, specific_heat_capacity=4184)
 # TODO Check the figures above. Use more precise ones?
 
 # Density of a fluid mixture between 25% glycol (volume) and 75% water (volume) at 20C and
@@ -77,6 +77,6 @@ WATER = MaterialProperties(density=1.0, specific_heat_capacity=4184)
 # that this mix would be likely to give antifreeze protection to -10 Celsius for either
 # ethylene glycol or propylene glycol:
 # https://assets.publishing.service.gov.uk/media/5a8204a3e5274a2e8ab57110/DECC_RHPP_160404_Note_on_bias_errors_v9.pdf
-GLYCOL25 = MaterialProperties(density=1.0, specific_heat_capacity=3757)
+GLYCOL25: MaterialProperties = MaterialProperties(density=1.0, specific_heat_capacity=3757)
 
-AIR = MaterialProperties(density=0.001204, specific_heat_capacity=1006.0)
+AIR: MaterialProperties = MaterialProperties(density=0.001204, specific_heat_capacity=1006.0)
