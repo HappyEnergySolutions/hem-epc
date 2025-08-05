@@ -113,9 +113,7 @@ class SimulationTime:
         # (relative to start of year) of time-series data
         return math.floor((self.current() - start_day * units.hours_per_day) / time_series_step)
 
-    def time_series_idx_days(
-        self, start_day: int, time_series_step: float, charge_calc_time: float = 21
-    ) -> int:
+    def time_series_idx_days(self, start_day: int, charge_calc_time: float = 21) -> int:
         """Calculate array lookup index"""
         # Index in array of time-series data is current day (relative to start
         # of year) adjusted for the time-series step (in days) and for the start day

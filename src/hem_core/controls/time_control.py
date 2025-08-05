@@ -170,7 +170,7 @@ class ChargeControl:
         if self.is_on():
             target_charge_nominal = self.__charge_level[
                 self.__simulation_time.time_series_idx_days(
-                    self.__start_day, self.__time_series_step, self.__charge_calc_time
+                    self.__start_day, self.__charge_calc_time
                 )
             ]
         else:
