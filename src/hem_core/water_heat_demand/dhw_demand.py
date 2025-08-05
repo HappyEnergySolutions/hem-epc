@@ -5,7 +5,6 @@ This module contains the hot water demand calculations.
 """
 
 # Standard library imports
-import sys
 from functools import partial
 
 # Local imports
