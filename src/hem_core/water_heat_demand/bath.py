@@ -4,7 +4,7 @@
 This module provides objects to model showers of different types.
 """
 
-from typing import Any
+from typing import Any, Callable
 
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
@@ -38,7 +38,7 @@ class Bath:
         return self.__flowrate
 
     def hot_water_demand(
-        self, temp_target: float, func_temp_hot_water: float, vol_warm_water: float
+        self, temp_target: float, func_temp_hot_water: Callable, vol_warm_water: float
     ) -> tuple[Any | None, float]:
         """Calculate volume of hot water required
 
