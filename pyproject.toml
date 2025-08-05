@@ -258,7 +258,6 @@ exclude = [
   "./test/unit_tests/hem_core/water_heat_demand/test_shower.py",
   "./test/unit_tests/hem_core/test_ductwork.py",
   "./test/unit_tests/hem_core/test_external_conditions.py",
-  "./test/unit_tests/hem_core/test_material_properties.py",
   "./test/unit_tests/hem_core/test_pipework.py",
   "./test/unit_tests/hem_core/test_schedule.py",
   "./test/unit_tests/hem_core/test_simulation_time.py",
