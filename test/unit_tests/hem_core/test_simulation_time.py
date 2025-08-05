@@ -101,7 +101,7 @@ class TestSimulationTime(unittest.TestCase):
         for i in range(24 * 2):
             with self.subTest(i=i):
                 next(simtime)
-                self.assertEqual(simtime.time_series_idx_days(0, 1), 1 if i < 21 * 2 else 2)
+                self.assertEqual(simtime.time_series_idx_days(0), 1 if i < 21 * 2 else 2)
 
     def test_create_simulation_time(self):
         """Test that a simulation time object is created correctly from a dict"""
