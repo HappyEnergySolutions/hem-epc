@@ -46,8 +46,8 @@ class HeatStorageDryCore(ABC):
         n_units: int,
         simulation_time: SimulationTime,
         charge_control: ChargeControl,
-        dry_core_min_output: float,
-        dry_core_max_output: float,
+        dry_core_min_output: list[list[float]],
+        dry_core_max_output: list[list[float]],
         state_of_charge_init: float,
     ):
         """Construct a HeatStorageDryCore object
@@ -128,7 +128,7 @@ class HeatStorageDryCore(ABC):
             self.__soc_max_array,
             self.__power_max_array,
             kind="linear",
-            fill_value="extrapolate",
+            fill_value="extrapolate",  # type: ignore
             bounds_error=False,
             assume_sorted=True,
         )(fine_soc)
@@ -136,7 +136,7 @@ class HeatStorageDryCore(ABC):
             self.__soc_min_array,
             self.__power_min_array,
             kind="linear",
-            fill_value=(0, 0),  # Ensures SOC outside bounds returns 0 power
+            fill_value=(0, 0),  # Ensures SOC outside bounds returns 0 power # type: ignore
             bounds_error=False,  # No errors for SOC values outside the bounds
             assume_sorted=True,  # Assume the SOC array is sorted
         )(fine_soc)
@@ -151,7 +151,7 @@ class HeatStorageDryCore(ABC):
             self.__soc_max_array,
             self.__power_max_array,
             kind="linear",
-            fill_value=(self.__power_max_array[0], self.__power_max_array[-1]),
+            fill_value=(self.__power_max_array[0], self.__power_max_array[-1]),  # type: ignore[reportArgumentType]
             bounds_error=False,
             assume_sorted=True,
         )
@@ -160,7 +160,7 @@ class HeatStorageDryCore(ABC):
             self.__soc_min_array,
             self.__power_min_array,
             kind="linear",
-            fill_value=(self.__power_min_array[0], self.__power_min_array[-1]),
+            fill_value=(self.__power_min_array[0], self.__power_min_array[-1]),  # type: ignore[reportArgumentType]
             bounds_error=False,
             assume_sorted=True,
         )
@@ -204,7 +204,7 @@ class HeatStorageDryCore(ABC):
             soc_array,
             power_func(soc_array),  # Ensure power_func(soc_array) is correct
             kind="linear",
-            fill_value="extrapolate",  # We still use extrapolate, but let's check the bounds
+            fill_value="extrapolate",  # We still use extrapolate, but let's check the bounds # type: ignore
             bounds_error=False,
             assume_sorted=True,
         )
@@ -264,7 +264,7 @@ class HeatStorageDryCore(ABC):
             soc_array,
             power_func(soc_array),  # Ensure power_func(soc_array) is correct
             kind="linear",
-            fill_value="extrapolate",
+            fill_value="extrapolate",  # type: ignore
             bounds_error=False,
             assume_sorted=True,
         )
@@ -310,8 +310,10 @@ class HeatStorageDryCore(ABC):
             return soc  # This will trigger when soc reaches 0
 
         # Set the event to terminate the integration when SOC reaches 0
-        soc_zero_event.terminal = True
-        soc_zero_event.direction = -1  # Detects when SOC is decreasing and crosses zero
+        soc_zero_event.terminal = True  # type: ignore
+        soc_zero_event.direction = (  # type: ignore
+            -1
+        )  # Detects when SOC is decreasing and crosses zero
 
         # NEW: Event function to stop when target energy is delivered
         def target_energy_event(t, y):
@@ -633,7 +635,7 @@ class HeatStorageDryCore(ABC):
         return target_charge
 
     @abstractmethod
-    def _get_temp_for_charge_control(self) -> float:
+    def _get_temp_for_charge_control(self) -> float | None:
         """Get temperature for charge control calculations.
 
         Subclasses should override this to provide appropriate temperature
@@ -746,8 +748,8 @@ class ElecStorageHeater(HeatStorageDryCore):
         simulation_time: SimulationTime,
         control: SetpointTimeControl,
         charge_control: ChargeControl,
-        dry_core_min_output: float,
-        dry_core_max_output: float,
+        dry_core_min_output: list[list[float]],
+        dry_core_max_output: list[list[float]],
         state_of_charge_init: float,
         output_detailed_results=False,
     ):
@@ -835,7 +837,7 @@ class ElecStorageHeater(HeatStorageDryCore):
     def frac_convective(self):
         return self.__frac_convective
 
-    def _get_temp_for_charge_control(self) -> float:
+    def _get_temp_for_charge_control(self) -> float | None:
         """Get temperature for charge control calculations."""
         return self.__zone.temp_internal_air()
 
@@ -861,6 +863,7 @@ class ElecStorageHeater(HeatStorageDryCore):
 
         # Calculate minimum energy that can be delivered
         q_released_min, __, self.__energy_charged, final_soc = self._energy_output(OutputMode.MIN)
+        q_released_max = None
 
         if q_released_min > energy_demand:
             # Deliver at least the minimum energy
@@ -909,7 +912,7 @@ class ElecStorageHeater(HeatStorageDryCore):
         # Ensure energy_delivered does not exceed q_released_max
         self.__energy_delivered = min(
             self.__energy_delivered,
-            q_released_max if "q_released_max" in locals() else q_released_min,
+            q_released_max if q_released_max is not None else q_released_min,
         )
 
         # Update state of charge using the final SOC from the differential equation solver
@@ -944,7 +947,8 @@ class ElecStorageHeater(HeatStorageDryCore):
                 time_used_max,
             ]
 
-            self.__esh_detailed_results[self._get_simulation_time().index()] = dr_list
+            if self.__esh_detailed_results is not None:
+                self.__esh_detailed_results[self._get_simulation_time().index()] = dr_list
 
         # Return total net energy delivered (discharged + instant heat + fan energy)
         return self._get_n_units() * (self.__energy_delivered + self.__energy_instant)
@@ -1135,10 +1139,10 @@ class HeatBatteryDryCoreServiceSpace(HeatBatteryDryCoreService):
         super().__init__(heat_battery, service_name, control)
 
     def temp_setpnt(self):
-        return self._control.setpnt()
+        return self._control.setpnt() if self._control is not None else None
 
     def in_required_period(self):
-        return self._control.in_required_period()
+        return self._control.in_required_period() if self._control is not None else None
 
     def demand_energy(
         self, energy_demand, temp_flow, temp_return, time_start=0.0, update_heat_source_state=True
@@ -1258,7 +1262,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         else:
             self.__detailed_results = None
 
-    def _get_temp_for_charge_control(self) -> float:
+    def _get_temp_for_charge_control(self) -> float | None:
         """Get temperature for charge control calculations."""
         # For heat batteries, return None as they don't have direct zone temperature sensing
         return None
@@ -1533,7 +1537,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         max_power_kw = self._get_power_max_func()(self._get_state_of_charge())
 
         flow_rate_kg_per_s = (
-            volume / self._HeatStorageDryCore__simulation_time.timestep()
+            volume / self._HeatStorageDryCore__simulation_time.timestep()  # type: ignore
         ) * WATER.density()
         # Calculate maximum temperature rise using heat transfer equation
         # Q = ṁ × c_p × ΔT
@@ -1685,7 +1689,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         # Report auxiliary parameters (not specific to a service)
         for parameter, param_unit, _ in aux_parameters:
             results_per_timestep["auxiliary"][(parameter, param_unit)] = []
-            for timestep_data in self.__detailed_results:
+            for timestep_data in self.__detailed_results or []:
                 # For dry core, auxiliary data is stored directly in the timestep dict
                 if parameter in timestep_data:
                     result = timestep_data[parameter]
@@ -1702,7 +1706,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             for parameter, param_unit, _ in output_parameters:
                 results_per_timestep[service_name][(parameter, param_unit)] = []
                 # Look up value of required parameter in each timestep
-                for timestep_data in self.__detailed_results:
+                for timestep_data in self.__detailed_results or []:
                     services_list = timestep_data["services"]
                     # Find the service data for this service
                     service_data = None
