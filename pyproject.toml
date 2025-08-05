@@ -118,7 +118,6 @@ exclude = [
 
     # Verbose list of existing files.
     # As we fix linting issues, delete each file from this list until we have no more ignores.
-    "setup.py",
     "./src/hem_core/input_output/read_CIBSE_weather_file.py",
     "./src/hem_core/input_output/read_weather_file.py",
     "./src/hem_core/cooling_systems/air_conditioning.py",
