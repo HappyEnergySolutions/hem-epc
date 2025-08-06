@@ -314,7 +314,9 @@ class ChargeControl:
 
     def __get_limit_factor(self, external_temp: float) -> float:
         if not self.__external_sensor:
-            raise ValueError("External sensor data is required for limit factor calculation.")
+            raise ValueError(
+                "External sensor data is required for limit factor calculation."
+            )  # pragma: no cover
 
         correlation = self.__external_sensor["correlation"]
 
