@@ -1766,6 +1766,15 @@ class TestCombinationTimeControl(unittest.TestCase):
                     [True, False, True, True, True, False, True, True][t_idx],
                 )
 
+        self.combination_control_req._CombinationTimeControl__combination = {
+            "main": {"operation": "AND", "controls": []},
+        }
+
+        with self.assertRaises(ValueError):
+            self.combination_control_req._CombinationTimeControl__evaluate_combination_in_req_period(
+                "main"
+            )
+
     def test_evaluate_combination_in_req_period_invalid(self):
         """Test that evaluate_combination_in_req_period throws on invalid control combinations"""
 
