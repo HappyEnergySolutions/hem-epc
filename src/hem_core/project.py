@@ -214,8 +214,6 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             charge_level=charge_level,
             temp_charge_cut=data.get("temp_charge_cut"),
             temp_charge_cut_delta=temp_charge_cut_delta,
-            min_target_charge_factor=data.get("min_target_charge_factor"),
-            full_charge_temp_diff=data.get("full_charge_temp_diff"),
             extcond=extcond,
             external_sensor=data.get("external_sensor"),
             charge_calc_time=data.get("charge_calc_time", 21),
