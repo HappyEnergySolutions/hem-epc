@@ -271,15 +271,17 @@ class EnergySupply:
         #       Seasonal threshold - Improve approach for charge threshold to cut grid charging when more PV available
         t_idx = self.__simulation_time.index()
         month = self.__simulation_time.current_month()
-        threshold_charge = self.__threshold_charges[month]
-        threshold_price = self.__threshold_prices[month]
+        threshold_charge = self.__threshold_charges[month] if self.__threshold_charges else None
+        threshold_price = self.__threshold_prices[month] if self.__threshold_prices else None
         # For tariff selected look up price, etc, and decide whether to charge
         elec_price = self.__tariff_data.get_price(self.__tariff, t_idx)
-        current_charge = self.__elec_battery.get_state_of_charge()
-        charge_discharge_efficiency = self.__elec_battery.get_charge_discharge_efficiency()
+        current_charge = self.__elec_battery.get_state_of_charge() if self.__elec_battery else None
+        charge_discharge_efficiency = (
+            self.__elec_battery.get_charge_discharge_efficiency() if self.__elec_battery else None
+        )
 
         if elec_price / charge_discharge_efficiency < threshold_price:
-            if current_charge < threshold_charge:
+            if threshold_charge is not None and current_charge < threshold_charge:
                 # return parameters are:
                 # charging_condition      -- charging condition combining the price and charge thresholds criteria
                 # threshold_charge        -- threshold charge for current timestep
