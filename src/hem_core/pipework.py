@@ -1,21 +1,15 @@
 #!/usr/bin/env python3
 
-"""
-This module provides object(s) to represent pipework
-"""
-
-# Standard library imports
 from math import pi, log
-
-# Local imports
 import hem_core.units as units
 import hem_core.material_properties as material_properties
 from hem_core.input_output.enums import PipeworkContents, WaterPipeworkLocation
 from hem_core.material_properties import WATER
 
-# Set default values for the heat transfer coefficients inside the pipe, in W / m^2 K
+# Set default values for heat transfer coefficients inside pipework, in W / m^2 K
 INTERNAL_HTC_WATER = 1500.0  # CIBSE Guide C, Table 3.32 #Note, consider changing to 1478.4
 INTERNAL_HTC_GLYCOL25 = INTERNAL_HTC_WATER
+
 # TODO In the absence of a specific figure, use same value for water/glycol mix as for water.
 #      Given the figure is relatively high (meaning little resistance to heat flow
 #      between the fluid and the inside surface of the pipe) this is unlikely to
@@ -28,7 +22,7 @@ EXTERNAL_NONREFLECTIVE_HTC = (
 )
 
 
-class Pipework_Simple:
+class PipeworkSimple:
     """An object to represent heat loss from pipework after flow has stopped"""
 
     def __init__(
@@ -38,189 +32,298 @@ class Pipework_Simple:
         length: float,
         contents: PipeworkContents,
     ):
-        """Construct a Pipework_Simple object
+        """Construct a PipeworkSimple object
 
-        Arguments:
-        location              -- location of the pipework
-        internal_diameter     -- internal diameter of the pipe, in m
-        length                -- length of pipe, in m
-        contents              -- whether the pipe is carrying water or glycol(25%)/water(75%)
+        Args:
+            location: Location of pipework
+            internal_diameter: Internal diameter of pipe, metres
+            length: Length of pipe, metres
+            contents: Pipe contains water or glycol(25%)/water(75%)
         """
         self.__location: WaterPipeworkLocation = location
         self.__length: float = length
         self.__internal_diameter: float = internal_diameter
-        self.__volume_litres: float = (
-            pi
-            * (self.__internal_diameter / 2)
-            * (self.__internal_diameter / 2)
-            * self.__length
-            * units.litres_per_cubic_metre
-        )
+        self.__volume: float = self._calculate_volume()
 
-        if contents == PipeworkContents.WATER:
-            self.__contents_properties: material_properties.MaterialProperties = (
-                material_properties.WATER
-            )
-        elif contents == PipeworkContents.GLYCOL25:
-            self.__contents_properties: material_properties.MaterialProperties = (
-                material_properties.GLYCOL25
-            )
-        else:
+        contents_mapping = {
+            PipeworkContents.WATER: material_properties.WATER,
+            PipeworkContents.GLYCOL25: material_properties.GLYCOL25,
+        }
+
+        if contents not in contents_mapping:
             raise ValueError(
                 f"No properties available for specified pipe content: {str(contents)}."
             )
 
-    def get_location(self):
+        self.__contents_properties: material_properties.MaterialProperties = contents_mapping[
+            contents
+        ]
+
+    def _calculate_volume(self) -> float:
+        """Calculate pipework volume in litres"""
+        radius = self.__internal_diameter / 2
+        return pi * radius * radius * self.__length * units.litres_per_cubic_metre
+
+    @property
+    def location(self) -> WaterPipeworkLocation:
         return self.__location
 
-    def volume_litres(self):
-        return self.__volume_litres
+    @property
+    def length(self) -> float:
+        return self.__length
 
-    def cool_down_loss(self, inside_temp, outside_temp):
-        """Calculates the total heat loss from a full pipe from demand temp to ambient
-        temp in kWh
+    @property
+    def volume(self) -> float:
+        return self.__volume
 
-        Arguments:
-        inside_temp   -- temperature of water inside the pipe, in degrees C
-        outside_temp  -- temperature outside the pipe, in degrees C
+    @property
+    def contents_properties(self) -> material_properties.MaterialProperties:
+        return self.__contents_properties
+
+    def calculate_cool_down_loss(self, inside_temp: float, outside_temp: float) -> float:
+        """Calculates total heat loss from a full pipe from demand temp to ambient temp in kWh
+
+        Args:
+            inside_temp: Temperature of water inside the pipe, in degrees C
+            outside_temp: Temperature outside the pipe, in degrees C
+
+        Returns:
+            Heat loss in kWh
         """
-        cool_down_loss: float = (
+        return (
             self.__contents_properties.volumetric_energy_content_kWh_per_litre(
-                inside_temp,
-                outside_temp,
+                temp_high=inside_temp, temp_base=outside_temp
             )
-            * self.__volume_litres
+            * self.__volume
         )
 
-        return cool_down_loss  # returns kWh
 
-
-class Pipework(Pipework_Simple):
+class Pipework(PipeworkSimple):
     """An object to represent steady state heat transfer in a hollow cyclinder (pipe)
-    with radial heat flow. Method taken from 2021 ASHRAE Handbook, Section 4.4.2"""
+    with radial heat flow. Method taken from 2021 ASHRAE Handbook, Section 4.4.2
+    """
 
     def __init__(
         self,
         location: WaterPipeworkLocation,
-        internal_diameter,
-        external_diameter,
-        length,
-        k_insulation,
-        thickness_insulation,
-        reflective,
+        internal_diameter: float,
+        external_diameter: float,
+        length: float,
+        insulation_thermal_conductivity: float,
+        insulation_thickness: float,
+        reflective: bool,
         contents: PipeworkContents,
     ):
         """Construct a Pipework object
 
-        Arguments:
-        location              -- location of the pipework
-        internal_diameter     -- internal diameter of the pipe, in m
-        external_diameter     -- external diameter of the pipe, in m
-        length                -- length of pipe, in m
-        k_insulation          -- thermal conductivity of the insulation, in W / m K
-        thickness_insulation  -- thickness of the pipe insulation, in m
-        reflective            -- whether the surface is reflective or not (boolean input)
-        contents              -- whether the pipe is carrying water or glycol(25%)/water(75%)
+        Args:
+            location: Location of pipework
+            internal_diameter: Internal diameter of pipe, metres
+            external_diameter: External diameter of pipe, metres
+            length: Length of pipe, metres
+            insulation_thermal_conductivity: Thermal conductivity of insulation, W/mK
+            insulation_thickness: Thickness of pipe insulation, metres
+            reflective: Pipe surface is reflective
+            contents: Pipe contains water or glycol(25%)/water(75%)
         """
         if external_diameter <= internal_diameter:
             raise ValueError("Pipework: External diameter must be greater than internal diameter.")
 
-        super().__init__(location, internal_diameter, length, contents)
+        super().__init__(
+            location=location, internal_diameter=internal_diameter, length=length, contents=contents
+        )
 
-        """ Set the heat transfer coefficient inside the pipe, in W / m^2 K """
-        if contents == PipeworkContents.WATER:
-            internal_htc = INTERNAL_HTC_WATER
-        elif contents == PipeworkContents.GLYCOL25:
-            internal_htc = INTERNAL_HTC_GLYCOL25
-        else:
-            raise ValueError("Invalid pipe contents.")
+        # Set the heat transfer coefficient (htc) inside and outside the pipe, in W/m^2K (watts per square meter per kelvin)
+        internal_htc = self._get_internal_heat_transfer_coefficient(contents=contents)
+        external_htc = self._get_external_heat_transfer_coefficient(reflective=reflective)
 
         self.__external_diameter = external_diameter
 
-        """ Set the heat transfer coefficient at the outer surface, in W / m^2 K """
-        if reflective:
-            external_htc = EXTERNAL_REFLECTIVE_HTC
-        else:
-            external_htc = EXTERNAL_NONREFLECTIVE_HTC
-
-        """ Calculate the diameter of the pipe including the insulation (D_insulation), in m"""
-        self.__D_insulation = external_diameter + (2.0 * thickness_insulation)
-
-        """ Calculate the interior surface resistance, in K m / W  """
-        self.__interior_surface_resistance = 1.0 / (internal_htc * pi * internal_diameter)
-
-        """ Calculate the insulation resistance, in K m / W  """
-        self.__insulation_resistance = log(self.__D_insulation / external_diameter) / (
-            2.0 * pi * k_insulation
+        self.__D_insulation = self._calculate_insulated_diameter(
+            external_diameter=external_diameter, thickness_insulation=insulation_thickness
         )
 
-        """ Calculate the external surface resistance, in K m / W  """
-        self.__external_surface_resistance = 1.0 / (external_htc * pi * self.__D_insulation)
+        self.__interior_surface_resistance = self._calculate_interior_surface_resistance(
+            internal_htc=internal_htc, internal_diameter=internal_diameter
+        )
 
-        """ Calculate total thermal resistance, in K m / W """
+        self.__insulation_resistance = self._calculate_insulation_resistance(
+            insulation_thermal_conductivity=insulation_thermal_conductivity,
+            external_diameter=external_diameter,
+        )
+
+        self.__external_surface_resistance = self._calculate_external_surface_resistance(
+            external_htc=external_htc, D_insulation=self.__D_insulation
+        )
+
         self.__total_resistance = (
             self.__interior_surface_resistance
             + self.__insulation_resistance
             + self.__external_surface_resistance
         )
 
-        """ Calculate the linear thermal transmittance (non embedded), in W / m K """
+        # Calculate linear thermal transmittance (non embedded), W/mK (watts per metre per kelvin)
         self.__linear_thermal_transmittance = 1 / self.__total_resistance
 
+    def _get_internal_heat_transfer_coefficient(self, contents: PipeworkContents) -> float:
+        """Get the internal heat transfer coefficient based on pipe contents.
+
+        Args:
+            contents: The contents of the pipe (water or glycol)
+
+        Returns:
+            Heat transfer coefficient in W/m²K
+
+        Raises:
+            ValueError: If contents is not supported
+        """
+        if contents == PipeworkContents.WATER:
+            return INTERNAL_HTC_WATER
+        elif contents == PipeworkContents.GLYCOL25:
+            return INTERNAL_HTC_GLYCOL25
+        else:
+            raise ValueError("Invalid pipe contents.")
+
+    def _get_external_heat_transfer_coefficient(self, reflective: bool) -> float:
+        """Get the external heat transfer coefficient based on pipe reflective surface.
+
+        Args:
+            reflective: Whether the surface is reflective
+
+        Returns:
+            Heat transfer coefficient in W/m^2K
+        """
+        return EXTERNAL_REFLECTIVE_HTC if reflective else EXTERNAL_NONREFLECTIVE_HTC
+
+    def _calculate_insulated_diameter(
+        self, external_diameter: float, thickness_insulation: float
+    ) -> float:
+        """Calculate the total outer diameter including insulation (D_insulation).
+
+        Args:
+            external_diameter: Outer diameter of the bare pipe, in metres
+            thickness_insulation: Thickness of insulation layer, in metres
+
+        Returns:S
+            Total outer diameter including insulation, in metres
+        """
+        return external_diameter + (2.0 * thickness_insulation)
+
+    def _calculate_interior_surface_resistance(
+        self, internal_htc: float, internal_diameter: float
+    ) -> float:
+        """Calculate the interior surface resistance.
+
+        Args:
+            internal_htc: Heat transfer coefficient inside the pipe, in W/m^2K
+            internal_diameter: Internal diameter of the pipe, in metres
+
+        Returns:
+            Interior surface resistance, in Km/W
+        """
+        return 1.0 / (internal_htc * pi * internal_diameter)
+
+    def _calculate_insulation_resistance(
+        self, insulation_thermal_conductivity: float, external_diameter: float
+    ) -> float:
+        """Calculate the insulation resistance.
+
+        Args:
+            insulation_thermal_conductivity: Thermal conductivity of insulation, in W/mK
+            thickness_insulation: Thickness of insulation layer, in metres
+
+        Returns:
+            Insulation resistance, in Km/W
+        """
+        return log(self.__D_insulation / external_diameter) / (
+            2.0 * pi * insulation_thermal_conductivity
+        )
+
+    def _calculate_external_surface_resistance(
+        self, external_htc: float, D_insulation: float
+    ) -> float:
+        """Calculate the external surface resistance.
+
+        Args:
+            external_htc: Heat transfer coefficient outside the pipe, in W/m^2K
+            D_insulation: Diameter of the pipe including insulation, in metres
+
+        Returns:
+            External surface resistance, in Km/W
+        """
+        return 1.0 / (external_htc * pi * D_insulation)
+
     def c_n_equivalence(self):
-        """ " Return the c and n value equivalent and thermal mass for the pipework as if working like a emitter"""
+        """Return the c and n value equivalent and thermal mass for the pipework as if working like a emitter"""
         # Calculate c and n values needed to give the same heat loss predicted by CIBSE Guide C
         # using equations 3.101, 3.107 and 3.108. The following equations give a good fit through
         # the data over the realistic working range of temperatures and pipework thicknesses used
         # in dwellings derived from the more detailed CIBSE equations,
         # outputting in the c and n format needed here.
-        c = self._Pipework_Simple__length * 0.02716 * (self.__external_diameter**0.8254)
+        c = self.length * 0.02716 * (self.__external_diameter**0.8254)
 
         n = -0.001793 * log(self.__external_diameter) + 1.245135
 
-        thermal_mass = (
-            self._Pipework_Simple__volume_litres * WATER.specific_heat_capacity() / units.J_per_kWh
-        )
+        thermal_mass = self.volume * WATER.specific_heat_capacity() / units.J_per_kWh
         # TODO: Add thermal mass of pipe itself
 
         return c, n, thermal_mass
 
-    def heat_loss(self, inside_temp, outside_temp):
-        """ " Return the heat loss from the pipe for the current timestep
+    def calculate_steady_state_heat_loss(self, inside_temp: float, outside_temp: float) -> float:
+        """Return the heat loss from the pipe for the current timestep
 
-        Arguments:
-        inside_temp    -- temperature of water inside the pipe, in degrees C
-        outside_temp   -- temperature outside the pipe, in degrees C
+        Args:
+            inside_temp    -- temperature of water inside the pipe, in degrees C
+            outside_temp   -- temperature outside the pipe, in degrees C
+
+        Returns:
+            Heat loss in W
         """
-        # Calculate the heat loss for the current timestep, in W
-        heat_loss = (
-            (inside_temp - outside_temp) / (self.__total_resistance) * self._Pipework_Simple__length
+        return (inside_temp - outside_temp) / (self.__total_resistance) * self.length
+
+    def calculate_temperature_drop(self, inside_temp: float, outside_temp: float) -> float:
+        """Calculate temperature drop of water in pipe over one timestep.
+
+        Args:
+            inside_temp: Temperature of water inside the pipe, in degrees C
+            outside_temp: Temperature outside the pipe, in degrees C
+
+        Returns:
+            Temperature drop in degrees C (cannot exceed inside_temp - outside_temp)
+        """
+        heat_loss_kwh = self._convert_heat_loss_to_kwh(
+            inside_temp=inside_temp, outside_temp=outside_temp
         )
+        temp_drop = self._calculate_temperature_drop_from_heat_loss(heat_loss_kwh=heat_loss_kwh)
+        max_possible_drop = inside_temp - outside_temp
 
-        return heat_loss
+        return min(temp_drop, max_possible_drop)
 
-    def temperature_drop(self, inside_temp, outside_temp):
-        """Calculates by how much the temperature of water in a full pipe will fall
-        over the timestep.
+    def _convert_heat_loss_to_kwh(self, inside_temp: float, outside_temp: float) -> float:
+        """Convert steady state heat loss from watts to kilowatt-hours for one timestep.
 
-        Arguments:
-        inside_temp   -- temperature of water inside the pipe, in degrees C
-        outside_temp  -- temperature outside the pipe, in degrees C
+        Args:
+            inside_temp: Temperature of water inside the pipe, in degrees C
+            outside_temp: Temperature outside the pipe, in degrees C
+
+        Returns:
+            Heat loss in kWh for one hour timestep
         """
-        heat_loss_kWh = (
-            units.seconds_per_hour * self.heat_loss(inside_temp, outside_temp)
-        ) / units.W_per_kW  # heat loss for the one hour timestep in kWh
+        heat_loss_watts = self.calculate_steady_state_heat_loss(
+            inside_temp=inside_temp, outside_temp=outside_temp
+        )
+        return (units.seconds_per_hour * heat_loss_watts) / units.W_per_kW
 
-        temp_drop: float = min(
-            (
-                (heat_loss_kWh * units.J_per_kWh)
-                / (
-                    self._Pipework_Simple__contents_properties.volumetric_heat_capacity()
-                    * self.volume_litres()
-                )
-            ),
-            inside_temp - outside_temp,
-        )  # Q = C m ∆t
-        # temperature cannot drop below outside temperature
+    def _calculate_temperature_drop_from_heat_loss(self, heat_loss_kwh: float) -> float:
+        """Calculate temperature drop from heat loss using Q = C * m * ΔT.
 
-        return temp_drop  # returns DegC
+        Args:
+            heat_loss_kwh: Heat loss in kWh
+
+        Returns:
+            Temperature drop in degrees C
+        """
+        volumetric_heat_capacity = self.contents_properties.volumetric_heat_capacity()
+        volume = self.volume
+        # ΔT = Q / (C * m)
+        return (heat_loss_kwh * units.J_per_kWh) / (volumetric_heat_capacity * volume)
