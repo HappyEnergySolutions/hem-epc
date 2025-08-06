@@ -800,9 +800,6 @@ class ExternalConditions:
         """calculates the extra terrestrial radiation, the normal irradiance out of the atmosphere
         as a function of the day
 
-        Arguments:
-        earth_orbit_devation    --
-
         """
 
         # NOTE the ISO 52010 has an error in this formula.
@@ -952,27 +949,34 @@ class ExternalConditions:
         return f2
 
     def __init_dimensionless_clearness_parameter(
-        self, Gsol_d: float, Gsol_b: float, asol: float
+        self,
+        diffuse_horizontal_radiation: float,
+        direct_beam_radiation: float,
+        solar_altitude: float,
     ) -> float:
         """returns the dimensionless clearness parameter, E, anisotropic sky conditions (Perez model)
 
         Arguments:
-        Gsol_d -- diffuse horizontal radiation
-        Gsol_b -- direct beam radiation
-        asol -- solar altitude for the current hour
+        diffuse_horizontal_radiation -- diffuse horizontal radiation
+        direct_beam_radiation   -- direct beam radiation
+        solar_altitude          -- solar altitude for the current hour
         """
 
         # constant parameter for the clearness formula, K, in rad^-3 from table 9 of ISO 52010
         K = 1.014
 
-        if Gsol_d == 0:
-            E = 999
+        if diffuse_horizontal_radiation == 0:
+            clearness_parameter = 999
         else:
-            E = (((Gsol_d + Gsol_b) / Gsol_d) + K * (pi / 180 * asol) ** 3) / (
-                1 + K * (pi / 180 * asol) ** 3
-            )
+            clearness_parameter = (
+                (
+                    (diffuse_horizontal_radiation + direct_beam_radiation)
+                    / diffuse_horizontal_radiation
+                )
+                + K * (pi / 180 * solar_altitude) ** 3
+            ) / (1 + K * (pi / 180 * solar_altitude) ** 3)
 
-        return E
+        return clearness_parameter
 
     def __init_dimensionless_sky_brightness_parameter(
         self,
@@ -1026,14 +1030,14 @@ class ExternalConditions:
         """
 
         # first set up parameters needed for the calculation
-        Gsol_d = self.diffuse_horizontal_radiation()
+        diffuse_horizontal_radiation = self.diffuse_horizontal_radiation()
         f1 = self.__F1[self.__simulation_time.index()]
         f2 = self.__F2[self.__simulation_time.index()]
 
         # Calculate components of diffuse radiation
-        diffuse_irr_sky = Gsol_d * (1 - f1) * ((1 + cos(radians(tilt))) / 2)
+        diffuse_irr_sky = diffuse_horizontal_radiation * (1 - f1) * ((1 + cos(radians(tilt))) / 2)
         diffuse_irr_circumsolar = self.circumsolar_irradiance(tilt, orientation)
-        diffuse_irr_horiz = Gsol_d * f2 * sin(radians(tilt))
+        diffuse_irr_horiz = diffuse_horizontal_radiation * f2 * sin(radians(tilt))
 
         diffuse_irr_total = diffuse_irr_sky + diffuse_irr_circumsolar + diffuse_irr_horiz
 
@@ -1051,12 +1055,12 @@ class ExternalConditions:
 
         # first set up parameters needed for the calculation
         current_hour = self.__simulation_time.current_hour()
-        Gsol_d = self.diffuse_horizontal_radiation()
-        Gsol_b = self.direct_beam_radiation()
-        asol = radians(self.__solar_altitude[current_hour])
+        diffuse_horizontal_radiation = self.diffuse_horizontal_radiation()
+        direct_beam_radiation = self.direct_beam_radiation()
+        solar_altitude = radians(self.__solar_altitude[current_hour])
 
         ground_reflection_irradiance = (
-            (Gsol_d + Gsol_b * sin(asol))
+            (diffuse_horizontal_radiation + direct_beam_radiation * sin(solar_altitude))
             * self.solar_reflectivity_of_ground()
             * ((1 - cos(radians(tilt))) / 2)
         )
@@ -1074,11 +1078,11 @@ class ExternalConditions:
                           surface normal, -180 to 180, in degrees;
         """
 
-        Gsol_d = self.diffuse_horizontal_radiation()
+        diffuse_horizontal_radiation = self.diffuse_horizontal_radiation()
         f1 = self.__F1[self.__simulation_time.index()]
         a_over_b = self.a_over_b(tilt, orientation)
 
-        circumsolar_irradiance = Gsol_d * f1 * a_over_b
+        circumsolar_irradiance = diffuse_horizontal_radiation * f1 * a_over_b
 
         return circumsolar_irradiance
 
@@ -1455,7 +1459,8 @@ class ExternalConditions:
 
         Arguments:
         diffuse_breakdown --
-        tilt           --
+        tilt           -- is the tilt angle of the inclined surface from horizontal, measured
+                          upwards facing, 0 to 180, in degrees;
         height         -- is the height of the shaded surface (if surface is tilted then
                           this must be the vertical projection of the height), in m
         base_height    -- is the base height of the shaded surface k, in m

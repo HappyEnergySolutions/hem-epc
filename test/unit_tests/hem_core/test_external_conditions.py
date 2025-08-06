@@ -966,14 +966,14 @@ class TestExternalConditions(unittest.TestCase):
     def test_init_dimensionless_clearness_parameter(self):
         self.assertAlmostEqual(
             self.extcond._ExternalConditions__init_dimensionless_clearness_parameter(
-                Gsol_d=0, Gsol_b=5, asol=15
+                diffuse_horizontal_radiation=0, direct_beam_radiation=5, solar_altitude=15
             ),
             999,
         )
 
         self.assertAlmostEqual(
             self.extcond._ExternalConditions__init_dimensionless_clearness_parameter(
-                Gsol_d=1, Gsol_b=5, asol=15
+                diffuse_horizontal_radiation=1, direct_beam_radiation=5, solar_altitude=15
             ),
             5.910652372233723,
         )
