@@ -128,6 +128,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             self.system_a_efficiencies,
             self.cold_water_source,
             self.system_a_utilisation_factor,
+            system_b_efficiency_factor=0.81,
         )
 
         result = wwhrs.calculate_performance(
@@ -181,6 +182,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             self.system_a_efficiencies,
             cold_water_source,
             self.system_a_utilisation_factor,
+            system_c_efficiency_factor=0.88,
         )
 
         result = wwhrs.calculate_performance(
@@ -370,6 +372,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             self.system_a_efficiencies,
             self.cold_water_source,
             self.system_a_utilisation_factor,
+            system_b_efficiency_factor=0.81,
         )
 
         # System B uses flowrate_cold_water if provided
@@ -434,6 +437,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             self.system_a_efficiencies,
             self.cold_water_source,
             self.system_a_utilisation_factor,
+            system_b_efficiency_factor=0.81,
         )
 
         # Patch math.isclose to return True for the second call (line 182)
@@ -487,6 +491,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             self.system_a_efficiencies,
             cold_water_source,
             self.system_a_utilisation_factor,
+            system_c_efficiency_factor=0.88,
         )
 
         result = wwhrs.calculate_performance(
@@ -544,6 +549,8 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
             0.7,  # 70% utilisation
             system_b_utilisation_factor=0.65,
             system_c_utilisation_factor=0.68,
+            system_b_efficiency_factor=0.81,
+            system_c_efficiency_factor=0.88,
         )
 
         # Typical shower parameters

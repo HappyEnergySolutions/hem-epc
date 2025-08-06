@@ -29,8 +29,8 @@ class WWHRS_Instantaneous:
         system_b_utilisation_factor=None,
         system_c_efficiencies=None,
         system_c_utilisation_factor=None,
-        system_b_efficiency_factor=0.81,
-        system_c_efficiency_factor=0.88,
+        system_b_efficiency_factor=None,
+        system_c_efficiency_factor=None,
     ):
         """
         Initialize the WWHRS with efficiency data for all system types.
