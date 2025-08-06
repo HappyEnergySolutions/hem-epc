@@ -26,7 +26,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
     def setUp(self):
         """Create PhotovoltaicSystem object to be tested"""
         # simulation time: start, end, step
-        self.simtime = SimulationTime(0, 8, 1)
+        self.simtime = SimulationTime(starttime=0, endtime=8, step=1)
         proj_dict = {
             "ExternalConditions": {
                 "air_temperatures": [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0],
@@ -78,68 +78,80 @@ class TestPhotovoltaicSystem(unittest.TestCase):
             }
         }
         self.__external_conditions = ExternalConditions(
-            self.simtime,
-            proj_dict["ExternalConditions"]["air_temperatures"],
-            proj_dict["ExternalConditions"]["wind_speeds"],
-            proj_dict["ExternalConditions"]["wind_directions"],
-            proj_dict["ExternalConditions"]["diffuse_horizontal_radiation"],
-            proj_dict["ExternalConditions"]["direct_beam_radiation"],
-            proj_dict["ExternalConditions"]["solar_reflectivity_of_ground"],
-            proj_dict["ExternalConditions"]["latitude"],
-            proj_dict["ExternalConditions"]["longitude"],
-            proj_dict["ExternalConditions"]["timezone"],
-            proj_dict["ExternalConditions"]["start_day"],
-            proj_dict["ExternalConditions"]["end_day"],
-            proj_dict["ExternalConditions"]["time_series_step"],
-            proj_dict["ExternalConditions"]["january_first"],
-            proj_dict["ExternalConditions"]["daylight_savings"],
-            proj_dict["ExternalConditions"]["leap_day_included"],
-            proj_dict["ExternalConditions"]["direct_beam_conversion_needed"],
-            proj_dict["ExternalConditions"]["shading_segments"],
+            simulation_time=self.simtime,
+            air_temps=proj_dict["ExternalConditions"]["air_temperatures"],
+            wind_speeds=proj_dict["ExternalConditions"]["wind_speeds"],
+            wind_directions=proj_dict["ExternalConditions"]["wind_directions"],
+            diffuse_horizontal_radiation=proj_dict["ExternalConditions"][
+                "diffuse_horizontal_radiation"
+            ],
+            direct_beam_radiation=proj_dict["ExternalConditions"]["direct_beam_radiation"],
+            solar_reflectivity_of_ground=proj_dict["ExternalConditions"][
+                "solar_reflectivity_of_ground"
+            ],
+            latitude=proj_dict["ExternalConditions"]["latitude"],
+            longitude=proj_dict["ExternalConditions"]["longitude"],
+            timezone=proj_dict["ExternalConditions"]["timezone"],
+            start_day=proj_dict["ExternalConditions"]["start_day"],
+            end_day=proj_dict["ExternalConditions"]["end_day"],
+            time_series_step=proj_dict["ExternalConditions"]["time_series_step"],
+            january_first=proj_dict["ExternalConditions"]["january_first"],
+            daylight_savings=proj_dict["ExternalConditions"]["daylight_savings"],
+            leap_day_included=proj_dict["ExternalConditions"]["leap_day_included"],
+            direct_beam_conversion_needed=proj_dict["ExternalConditions"][
+                "direct_beam_conversion_needed"
+            ],
+            shading_segments=proj_dict["ExternalConditions"]["shading_segments"],
         )
-        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
-        self.energysupplyconn = self.energysupply.connection("pv generation without shading")
+        self.energysupply = EnergySupply(
+            fuel_type=FuelType.ELECTRICITY, simulation_time=self.simtime
+        )
+        self.energysupplyconn = self.energysupply.connection(
+            end_user_name="pv generation without shading"
+        )
         self.pv_system = PhotovoltaicSystem(
-            self.__external_conditions,
-            self.energysupplyconn,
-            self.simtime,
-            2.5,
-            0.05,
-            False,
-            InverterType.OPTIMISED_INVERTER,
-            [
+            ext_cond=self.__external_conditions,
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            inverter_peak_power_dc=2.5,
+            inverter_peak_power_ac=0.05,
+            inverter_is_inside=False,
+            inverter_type=InverterType.OPTIMISED_INVERTER,
+            panels=[
                 PhotovoltaicPanel(
-                    2.5,
-                    "moderately_ventilated",
-                    30,
-                    0,
-                    10,
-                    2,
-                    3,
-                    [],
+                    peak_power=2.5,
+                    ventilation_strategy="moderately_ventilated",
+                    pitch=30,
+                    orientation=0,
+                    base_height=10,
+                    height=2,
+                    width=3,
+                    shading=[],
                 )
             ],
         )
 
-        self.energysupplyconn = self.energysupply.connection("pv generation with shading")
+        self.energysupplyconn = self.energysupply.connection(
+            end_user_name="pv generation with shading"
+        )
         self.pv_system_with_shading = PhotovoltaicSystem(
-            self.__external_conditions,
-            self.energysupplyconn,
-            self.simtime,
-            2.5,
-            0.02,
-            True,
-            InverterType.STRING_INVERTER,
-            [
+            ext_cond=self.__external_conditions,
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            inverter_peak_power_dc=2.5,
+            inverter_peak_power_ac=0.02,
+            inverter_is_inside=True,
+            inverter_type=InverterType.STRING_INVERTER,
+            panels=[
                 PhotovoltaicPanel(
-                    2.5,
-                    "moderately_ventilated",
-                    30,
-                    0,
-                    10,
-                    2,
-                    3,
-                    [
+                    peak_power=2.5,
+                    ventilation_strategy="moderately_ventilated",
+                    pitch=30,
+                    orientation=0,
+                    base_height=10,
+                    height=2,
+                    width=3,
+                    shading=[
                         {"type": "overhang", "depth": 0.5, "distance": 0.5},
                         {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
                         {"type": "sidefinright", "depth": 0.25, "distance": 0.1},
@@ -179,36 +191,38 @@ class TestPhotovoltaicSystem(unittest.TestCase):
     def test_produce_energy_multiple_panels(self):
         """Test that PhotovoltaicSystem object with multiple panels returns correct electricity generated kWh
         Note: produced energy stored as a negative demand"""
-        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
-        self.energysupplyconn = self.energysupply.connection("pv generation")
+        self.energysupply = EnergySupply(
+            fuel_type=FuelType.ELECTRICITY, simulation_time=self.simtime
+        )
+        self.energysupplyconn = self.energysupply.connection(end_user_name="pv generation")
         self.pv_system = PhotovoltaicSystem(
-            self.__external_conditions,
-            self.energysupplyconn,
-            self.simtime,
-            2.5,
-            0.05,
-            False,
-            InverterType.OPTIMISED_INVERTER,
-            [
+            ext_cond=self.__external_conditions,
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            inverter_peak_power_dc=2.5,
+            inverter_peak_power_ac=0.05,
+            inverter_is_inside=False,
+            inverter_type=InverterType.OPTIMISED_INVERTER,
+            panels=[
                 PhotovoltaicPanel(
-                    2.5,
-                    "moderately_ventilated",
-                    30,
-                    0,
-                    10,
-                    2,
-                    3,
-                    [],
+                    peak_power=2.5,
+                    ventilation_strategy="moderately_ventilated",
+                    pitch=30,
+                    orientation=0,
+                    base_height=10,
+                    height=2,
+                    width=3,
+                    shading=[],
                 ),
                 PhotovoltaicPanel(
-                    3.5,
-                    "moderately_ventilated",
-                    32,
-                    0,
-                    12,
-                    2,
-                    3,
-                    [],
+                    peak_power=3.5,
+                    ventilation_strategy="moderately_ventilated",
+                    pitch=32,
+                    orientation=0,
+                    base_height=12,
+                    height=2,
+                    width=3,
+                    shading=[],
                 ),
             ],
         )
@@ -297,18 +311,22 @@ class TestPhotovoltaicSystem(unittest.TestCase):
     def test_inverter_efficiency_lookup(self):
         """Test that each combination of inverter efficiency types are correct below and above thresholds"""
         self.pv_system._PhotovoltaicSystem__inverter_type = InverterType.STRING_INVERTER
-        self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(0.9), 0.8613180000000007)
-        self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(0.5), 0.7419000000000002)
+        self.assertAlmostEqual(
+            self.pv_system.inverter_efficiency_lookup(f_sh_dir=0.9), 0.8613180000000007
+        )
+        self.assertAlmostEqual(
+            self.pv_system.inverter_efficiency_lookup(f_sh_dir=0.5), 0.7419000000000002
+        )
 
         self.pv_system._PhotovoltaicSystem__inverter_type = InverterType.OPTIMISED_INVERTER
-        self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(0.9), 0.993716)
-        self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(0.3), 1)
+        self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(f_sh_dir=0.9), 0.993716)
+        self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(f_sh_dir=0.3), 1)
 
     def test_inverter_efficiency_lookup_invalid_type(self):
         """Test that an invalid inverter efficiency returns None from inverter_efficiency_lookup"""
         self.pv_system._PhotovoltaicSystem__inverter_type = "invalid"
         with self.assertRaises(ValueError):
-            self.pv_system.inverter_efficiency_lookup(0.5)
+            self.pv_system.inverter_efficiency_lookup(f_sh_dir=0.5)
 
     def test_produce_energy_invalid_inverter_type(self):
         """Test that an invalid inverter efficiency throws from produce_energy"""
