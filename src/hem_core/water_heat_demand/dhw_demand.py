@@ -8,7 +8,7 @@ This module contains the hot water demand calculations.
 from functools import partial
 
 # Local imports
-from hem_core.pipework import Pipework_Simple
+from hem_core.pipework import PipeworkSimple
 import hem_core.units as units
 import hem_core.water_heat_demand.misc as misc
 from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
@@ -116,11 +116,11 @@ class DHWDemand:
         def dict_to_water_distribution_system(data: dict):
             # Calculate average length of pipework between HW system and tapping point
             length_average = data["length"] / total_no_of_hot_water_tapping_points
-            pipework = Pipework_Simple(
-                WaterPipeworkLocation(data["location"]),
-                data["internal_diameter_mm"] / units.mm_per_m,
-                length_average,
-                PipeworkContents.WATER,
+            pipework = PipeworkSimple(
+                location=WaterPipeworkLocation(data["location"]),
+                internal_diameter=data["internal_diameter_mm"] / units.mm_per_m,
+                length=length_average,
+                contents=PipeworkContents.WATER,
             )
 
             return pipework
@@ -160,7 +160,7 @@ class DHWDemand:
         # none_overlapping_events = 0.0
         vol_hot_water_left_in_pipework = 0.0
         for pipework in self.__hw_distribution_pipework:
-            vol_hot_water_left_in_pipework += pipework.volume_litres()
+            vol_hot_water_left_in_pipework += pipework.volume
 
         """
         Events have been organised now so that they are structured by timple step t_idx and 
@@ -374,19 +374,17 @@ class DHWDemand:
         cool_down_loss_external = 0
 
         for pipework in self.__hw_distribution_pipework:
-            if pipework.get_location() == WaterPipeworkLocation.INTERNAL:
-                cool_down_loss_internal += pipework.cool_down_loss(
+            if pipework.location == WaterPipeworkLocation.INTERNAL:
+                cool_down_loss_internal += pipework.calculate_cool_down_loss(
                     demand_water_temperature, internal_air_temperature
                 )
-            elif pipework.get_location() == WaterPipeworkLocation.EXTERNAL:
-                cool_down_loss_external += pipework.cool_down_loss(
+            elif pipework.location == WaterPipeworkLocation.EXTERNAL:
+                cool_down_loss_external += pipework.calculate_cool_down_loss(
                     demand_water_temperature, external_air_temperature
                 )
             else:
                 # fallback else block with a failed exception
-                raise ValueError(
-                    f"Unexpected location value: {pipework._Pipework_Simple__location}"
-                )
+                raise ValueError(f"Unexpected location value: {pipework.location}")
 
         pipework_heat_loss_internal = no_of_hw_events * cool_down_loss_internal
 

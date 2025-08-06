@@ -1,10 +1,7 @@
-#!/usr/bin/env python3
-
 from math import pi, log
 import hem_core.units as units
-import hem_core.material_properties as material_properties
 from hem_core.input_output.enums import PipeworkContents, WaterPipeworkLocation
-from hem_core.material_properties import WATER
+from hem_core.material_properties import WATER, GLYCOL25, MaterialProperties
 
 # Set default values for heat transfer coefficients inside pipework, in W / m^2 K
 INTERNAL_HTC_WATER = 1500.0  # CIBSE Guide C, Table 3.32 #Note, consider changing to 1478.4
@@ -20,6 +17,11 @@ EXTERNAL_REFLECTIVE_HTC = 5.7  # low emissivity reflective surface, CIBSE Guide 
 EXTERNAL_NONREFLECTIVE_HTC = (
     10.0  # high emissivity non-reflective surface, CIBSE Guide C, Table 3.25
 )
+
+C_N_CALCULATION_FACTOR = 0.02716  # CIBSE Guide C empirical factor
+C_N_EXPONENT = 0.8254  # CIBSE Guide C empirical exponent
+N_CALCULATION_FACTOR = -0.001793  # CIBSE Guide C empirical factor
+N_OFFSET = 1.245135  # CIBSE Guide C empirical offset
 
 
 class PipeworkSimple:
@@ -40,14 +42,14 @@ class PipeworkSimple:
             length: Length of pipe, metres
             contents: Pipe contains water or glycol(25%)/water(75%)
         """
-        self.__location: WaterPipeworkLocation = location
-        self.__length: float = length
-        self.__internal_diameter: float = internal_diameter
-        self.__volume: float = self._calculate_volume()
+        self.__location = location
+        self.__length = length
+        self.__internal_diameter = internal_diameter
+        self.__volume = self._calculate_volume()
 
         contents_mapping = {
-            PipeworkContents.WATER: material_properties.WATER,
-            PipeworkContents.GLYCOL25: material_properties.GLYCOL25,
+            PipeworkContents.WATER: WATER,
+            PipeworkContents.GLYCOL25: GLYCOL25,
         }
 
         if contents not in contents_mapping:
@@ -55,9 +57,7 @@ class PipeworkSimple:
                 f"No properties available for specified pipe content: {str(contents)}."
             )
 
-        self.__contents_properties: material_properties.MaterialProperties = contents_mapping[
-            contents
-        ]
+        self.__contents_properties: MaterialProperties = contents_mapping[contents]
 
     def _calculate_volume(self) -> float:
         """Calculate pipework volume in litres"""
@@ -77,7 +77,7 @@ class PipeworkSimple:
         return self.__volume
 
     @property
-    def contents_properties(self) -> material_properties.MaterialProperties:
+    def contents_properties(self) -> MaterialProperties:
         return self.__contents_properties
 
     def calculate_cool_down_loss(self, inside_temp: float, outside_temp: float) -> float:
@@ -204,7 +204,7 @@ class Pipework(PipeworkSimple):
             external_diameter: Outer diameter of the bare pipe, in metres
             thickness_insulation: Thickness of insulation layer, in metres
 
-        Returns:S
+        Returns:
             Total outer diameter including insulation, in metres
         """
         return external_diameter + (2.0 * thickness_insulation)
@@ -230,7 +230,7 @@ class Pipework(PipeworkSimple):
 
         Args:
             insulation_thermal_conductivity: Thermal conductivity of insulation, in W/mK
-            thickness_insulation: Thickness of insulation layer, in metres
+            external_diameter: External diameter of the pipe, in metres
 
         Returns:
             Insulation resistance, in Km/W
@@ -253,18 +253,21 @@ class Pipework(PipeworkSimple):
         """
         return 1.0 / (external_htc * pi * D_insulation)
 
-    def c_n_equivalence(self):
+    def c_n_equivalence(self) -> tuple[float, float, float]:
         """Return the c and n value equivalent and thermal mass for the pipework as if working like a emitter"""
+
         # Calculate c and n values needed to give the same heat loss predicted by CIBSE Guide C
         # using equations 3.101, 3.107 and 3.108. The following equations give a good fit through
         # the data over the realistic working range of temperatures and pipework thicknesses used
         # in dwellings derived from the more detailed CIBSE equations,
         # outputting in the c and n format needed here.
-        c = self.length * 0.02716 * (self.__external_diameter**0.8254)
 
-        n = -0.001793 * log(self.__external_diameter) + 1.245135
+        c = self.length * C_N_CALCULATION_FACTOR * (self.__external_diameter**C_N_EXPONENT)
+
+        n = N_CALCULATION_FACTOR * log(self.__external_diameter) + N_OFFSET
 
         thermal_mass = self.volume * WATER.specific_heat_capacity() / units.J_per_kWh
+
         # TODO: Add thermal mass of pipe itself
 
         return c, n, thermal_mass
