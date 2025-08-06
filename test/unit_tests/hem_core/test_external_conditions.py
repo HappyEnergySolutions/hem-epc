@@ -7,6 +7,7 @@ This module contains unit tests for the external_conditions module
 # Standard library imports
 import unittest
 from unittest.mock import mock_open, patch
+from typing import cast
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
@@ -1585,9 +1586,9 @@ class TestExternalConditions(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
+                actual_result = cast(tuple[float, float, float], self.extcond.calculated_direct_diffuse_total_irradiance(
                     tilt=0, orientation=0, diffuse_breakdown=False
-                )
+                ))
                 expected_result = [
                     (0.0, 0.0, 0.0),
                     (48.25135602737004, 4.4661579795645, 52.71751400693454),
@@ -1602,18 +1603,14 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    if isinstance(actual_value, dict) and isinstance(expected_value, dict):
-                        for key in expected_value:
-                            self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
-                        self.assertAlmostEqual(actual_value, expected_value)
+                    self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
+                actual_result = cast(tuple[float, float, float], self.extcond.calculated_direct_diffuse_total_irradiance(
                     tilt=90, orientation=180, diffuse_breakdown=False
-                )
+                ))
                 expected_result = [
                     (0.0, 0.0, 0.0),
                     (0.0, 0.5643265491231517, 0.5643265491231517),
@@ -1628,17 +1625,13 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    if isinstance(actual_value, dict) and isinstance(expected_value, dict):
-                        for key in expected_value:
-                            self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
-                        self.assertAlmostEqual(actual_value, expected_value)
+                    self.assertAlmostEqual(actual_value, expected_value)
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
+                actual_result = cast(tuple[float, float, float], self.extcond.calculated_direct_diffuse_total_irradiance(
                     tilt=180, orientation=-180, diffuse_breakdown=False
-                )
+                ))
                 expected_result = [
                     (0.0, 0.0, 0.0),
                     (0.0, 27.53336795286497, 27.53336795286497),
@@ -1653,11 +1646,7 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    if isinstance(actual_value, dict) and isinstance(expected_value, dict):
-                        for key in expected_value:
-                            self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
-                        self.assertAlmostEqual(actual_value, expected_value)
+                    self.assertAlmostEqual(actual_value, expected_value)
 
     def test_outside_solar_beam(self):
         for t_idx, _, _ in self.simtime:
