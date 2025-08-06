@@ -2735,7 +2735,7 @@ class HeatPump:
                         Kelvin2Celcius(temp_output),
                         Kelvin2Celcius(temp_return_feed),
                         time_start=time_start,
-                        hybrid_service_bool=hybrid_service_bool,
+                        hybrid_service=hybrid_service_bool,
                         time_elapsed_hp=time_elapsed_hp,
                         update_heat_source_state=update_heat_source_state,
                     )
