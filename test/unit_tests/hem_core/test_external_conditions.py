@@ -1822,7 +1822,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond_Jan.obstacle_shading_height(Hkbase=3, Hobst=5, Lkobst=1),
+                    self.extcond_Jan.obstacle_shading_height(
+                        base_height=3, shading_obstacle_height=5, surface_obstacle_distance=1
+                    ),
                     [
                         2.0,
                         1.9691178812624324,
@@ -1876,7 +1878,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond_Jul.obstacle_shading_height(Hkbase=3, Hobst=5, Lkobst=1),
+                    self.extcond_Jul.obstacle_shading_height(
+                        base_height=3, shading_obstacle_height=5, surface_obstacle_distance=1
+                    ),
                     [
                         0.5367256982895989,
                         0.240221480766996,
@@ -1893,7 +1897,12 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.overhang_shading_height(Hk=5, Hkbase=1, Hovh=3, Lkovh=2),
+                    self.extcond.overhang_shading_height(
+                        shaded_surface_height=5,
+                        base_height=1,
+                        overhang_lowest_height=3,
+                        surface_overhang_distance=2,
+                    ),
                     [
                         3.0,
                         3.0617642374751353,

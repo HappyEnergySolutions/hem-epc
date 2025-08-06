@@ -1247,38 +1247,55 @@ class ExternalConditions:
             # is some sort of error
             raise ValueError("Solar segment not found. Check shading inputs.")
 
-    def obstacle_shading_height(self, Hkbase: float, Hobst: float, Lkobst: float) -> float:
+    def obstacle_shading_height(
+        self, base_height: float, shading_obstacle_height: float, surface_obstacle_distance: float
+    ) -> float:
         """calculates the height of the shading on the shaded surface (k),
         from the shading obstacle in segment i at time t. Note that "obstacle"
         has a specific meaning in ISO 52016 Annex F
 
         Arguments:
-        surface_base_height     -- is the base height of the shaded surface k, in m
-        shading_obstacle_height -- is the height of the shading obstacle, p, in segment i, in m
-        Lkobst        -- is the horizontal distance between the shaded surface k, in m
+        base_height               -- is the base height of the shaded surface k, in m
+        shading_obstacle_height   -- is the height of the shading obstacle, p, in segment i, in m
+        surface_obstacle_distance -- is the horizontal distance between the shaded surface k, in m
                          and the shading obstacle p in segment i, in m
         """
 
         current_hour = self.__simulation_time.current_hour()
-        Hshade = max(0, Hobst - Hkbase - Lkobst * tan(radians(self.__solar_altitude[current_hour])))
-        return Hshade
+        shading_height = max(
+            0,
+            shading_obstacle_height
+            - base_height
+            - surface_obstacle_distance * tan(radians(self.__solar_altitude[current_hour])),
+        )
+        return shading_height
 
-    def overhang_shading_height(self, Hk: float, Hkbase: float, Hovh: float, Lkovh: float) -> float:
+    def overhang_shading_height(
+        self,
+        shaded_surface_height: float,
+        base_height: float,
+        overhang_lowest_height: float,
+        surface_overhang_distance: float,
+    ) -> float:
         """calculates the height of the shading on the shaded surface (k),
         from the shading overhang in segment i at time t. Note that "overhang"
         has a specific meaning in ISO 52016 Annex F
 
         Arguments:
-        Hk            -- is the height of the shaded surface, k, in m
-        Hkbase        -- is the base height of the shaded surface k, in m
-        Hovh          -- is the lowest height of the overhang q, in segment i, in m
-        Lkovh         -- is the horizontal distance between the shaded surface k
+        shaded_surface_height     -- is the height of the shaded surface, k, in m
+        base_height               -- is the base height of the shaded surface k, in m
+        overhang_lowest_height    -- is the lowest height of the overhang q, in segment i, in m
+        surface_overhang_distance -- is the horizontal distance between the shaded surface k
                          and the shading overhang, q, in segment i, in m
         """
 
         current_hour = self.__simulation_time.current_hour()
         shading_height = max(
-            0, Hk + Hkbase - Hovh + Lkovh * tan(radians(self.__solar_altitude[current_hour]))
+            0,
+            shaded_surface_height
+            + base_height
+            - overhang_lowest_height
+            + surface_overhang_distance * tan(radians(self.__solar_altitude[current_hour])),
         )
         return shading_height
 
