@@ -270,19 +270,19 @@ class TestSchedule(unittest.TestCase):
         simulation_timestep = 0.5
         total_timesteps = 10
         schedule = {
-            0: None,
-            1: None,
-            2: None,
-            3: None,
+            0: [],
+            1: [],
+            2: [],
+            3: [],
             4: [
                 {"start": 2, "duration": 6, "type": "event_type", "name": "name"},
                 {"start": 2.1, "duration": 6, "type": "event_type", "name": "name"},
             ],
-            5: None,
+            5: [],
             6: [{"start": 3, "duration": 6, "type": "event_type", "name": "name"}],
-            7: None,
-            8: None,
-            9: None,
+            7: [],
+            8: [],
+            9: [],
         }
         # Run the list of events through the expand_events function and check it
         # matches the event schedule expected
