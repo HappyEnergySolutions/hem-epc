@@ -128,7 +128,7 @@ class HeatStorageDryCore(ABC):
             self.__soc_max_array,
             self.__power_max_array,
             kind="linear",
-            fill_value="extrapolate",  # type: ignore
+            fill_value="extrapolate",
             bounds_error=False,
             assume_sorted=True,
         )(fine_soc)
@@ -136,7 +136,7 @@ class HeatStorageDryCore(ABC):
             self.__soc_min_array,
             self.__power_min_array,
             kind="linear",
-            fill_value=(0, 0),  # Ensures SOC outside bounds returns 0 power # type: ignore
+            fill_value=(0, 0),  # Ensures SOC outside bounds returns 0 power
             bounds_error=False,  # No errors for SOC values outside the bounds
             assume_sorted=True,  # Assume the SOC array is sorted
         )(fine_soc)
@@ -151,7 +151,7 @@ class HeatStorageDryCore(ABC):
             self.__soc_max_array,
             self.__power_max_array,
             kind="linear",
-            fill_value=(self.__power_max_array[0], self.__power_max_array[-1]),  # type: ignore[reportArgumentType]
+            fill_value=(self.__power_max_array[0], self.__power_max_array[-1]),
             bounds_error=False,
             assume_sorted=True,
         )
@@ -160,7 +160,7 @@ class HeatStorageDryCore(ABC):
             self.__soc_min_array,
             self.__power_min_array,
             kind="linear",
-            fill_value=(self.__power_min_array[0], self.__power_min_array[-1]),  # type: ignore[reportArgumentType]
+            fill_value=(self.__power_min_array[0], self.__power_min_array[-1]),
             bounds_error=False,
             assume_sorted=True,
         )
@@ -198,13 +198,15 @@ class HeatStorageDryCore(ABC):
         # Select the SOC and power arrays for OutputMode.MIN
         soc_array = self.__soc_min_array
         power_func = self.__power_min_func
+        power_values = power_func(soc_array)
+        power_values = np.asarray(power_values, dtype=float)
 
         # Set up interpolation function for Power vs SOC
         power_interp = interp1d(
             soc_array,
-            power_func(soc_array),  # Ensure power_func(soc_array) is correct
+            power_values,  # Ensure power_func(soc_array) is correct
             kind="linear",
-            fill_value="extrapolate",  # We still use extrapolate, but let's check the bounds # type: ignore
+            fill_value="extrapolate",  # We still use extrapolate, but let's check the bounds
             bounds_error=False,
             assume_sorted=True,
         )
@@ -224,7 +226,7 @@ class HeatStorageDryCore(ABC):
             # SOC rate of change (discharging), divided by storage capacity
             dsoc_dt = -ddelivered_dt / self.__storage_capacity
 
-            return [dsoc_dt]
+            return np.array([dsoc_dt])
 
         # Solve the ODE for SOC and cumulative energy delivered
         sol = solve_ivp(
@@ -259,12 +261,15 @@ class HeatStorageDryCore(ABC):
         else:
             raise ValueError("Invalid mode. Choose Mode.MIN or Mode.MAX.")
 
+        power_values = power_func(soc_array)
+        power_values = np.asarray(power_values, dtype=float)
+
         # Set up interpolation function for Power vs SOC
         power_interp = interp1d(
             soc_array,
-            power_func(soc_array),  # Ensure power_func(soc_array) is correct
+            power_values,  # Ensure power_func(soc_array) is correct
             kind="linear",
-            fill_value="extrapolate",  # type: ignore
+            fill_value="extrapolate",
             bounds_error=False,
             assume_sorted=True,
         )
@@ -302,7 +307,7 @@ class HeatStorageDryCore(ABC):
 
             # Net SOC rate of change (discharge + charge), divided by storage capacity
             dsoc_dt = (-ddelivered_dt + dcharged_dt) / self.__storage_capacity
-            return [dsoc_dt, dcharged_dt, ddelivered_dt]
+            return np.array([dsoc_dt, dcharged_dt, ddelivered_dt])
 
         # Event function to stop the solver when SOC reaches 0
         def soc_zero_event(t, y):
