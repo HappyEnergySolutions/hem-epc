@@ -177,7 +177,6 @@ exclude = [
     # Verbose list of existing files.
     # As we fix type-hinting in each file, delete it from this list until we have no more ignores.
   "./src/hem_core/hem.py",
-  "./src/hem_core/controls/time_control.py",
   "./src/hem_core/energy_supply/elec_battery.py",
   "./src/hem_core/energy_supply/energy_supply.py",
   "./src/hem_core/energy_supply/pv.py",

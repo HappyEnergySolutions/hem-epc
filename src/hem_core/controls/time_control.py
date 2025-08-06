@@ -6,12 +6,15 @@ This module provides objects to model time controls.
 
 # Standard library imports
 from heapq import nsmallest
+from typing import Any
+
 from math import ceil, floor
 from collections import deque
 from collections.abc import Mapping
 
 # Local imports
 from hem_core import units
+from hem_core.external_conditions import ExternalConditions
 from hem_core.simulation_time import SimulationTime
 from hem_core.input_output.enums import (
     ControlLogicType,
@@ -26,7 +29,13 @@ type TimeControl = (
 class OnOffTimeControl:
     """An object to model a time-only control with on/off (not modulating) operation"""
 
-    def __init__(self, schedule, simulation_time, start_day, time_series_step):
+    def __init__(
+        self,
+        schedule: list[bool],
+        simulation_time: SimulationTime,
+        start_day: int,
+        time_series_step: float,
+    ):
         """Construct an OnOffTimeControl object
 
         Arguments:
@@ -43,7 +52,9 @@ class OnOffTimeControl:
     def is_on(self):
         """Return true if control will allow system to run"""
         return self.__schedule[
-            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+            self.__simulation_time.time_series_idx(
+                start_day=self.__start_day, time_series_step=self.__time_series_step
+            )
         ]
 
 
@@ -54,17 +65,15 @@ class ChargeControl:
     def __init__(
         self,
         logic_type: ControlLogicType,
-        schedule,
-        simulation_time,
-        start_day,
-        time_series_step,
-        charge_level,
-        temp_charge_cut=None,  # Make optional with default None
-        temp_charge_cut_delta=None,  # Make optional with default None
-        min_target_charge_factor=None,
-        full_charge_temp_diff=None,
-        extcond=None,
-        external_sensor=None,
+        schedule: list[bool],
+        simulation_time: SimulationTime,
+        start_day: int,
+        time_series_step: float,
+        charge_level: list[float],
+        temp_charge_cut: float | None = None,
+        temp_charge_cut_delta: list[float] | None = None,
+        extcond: ExternalConditions | None = None,
+        external_sensor: dict[str, Any] | None = None,
         charge_calc_time: float = 21,
     ):
         """Construct a ChargeControl object
@@ -82,8 +91,6 @@ class ChargeControl:
                                  to the nominal internal air temperature above which the control stops
                                  charging the device with heat.
                                  (Optional for AUTOMATIC, CELECT, and HHRSH logic types)
-        min_target_charge_factor -- Minimum target charge factor (for HHRSH and HEAT_BATTERY logic)
-        full_charge_temp_diff -- Full charge temperature difference (for HHRSH and HEAT_BATTERY logic)
         extcond               -- reference to ExternalConditions object (for HHRSH and HEAT_BATTERY logic)
         external_sensor       -- external weather sensor that acts as a limiting device to prevent storage
                                  heaters from overcharging (for AUTOMATIC and CELECT logic)
@@ -98,8 +105,6 @@ class ChargeControl:
         self.__charge_level = charge_level
         self.__temp_charge_cut = temp_charge_cut
         self.__temp_charge_cut_delta = temp_charge_cut_delta
-        self.__min_target_charge_factor = min_target_charge_factor
-        self.__full_charge_temp_diff = full_charge_temp_diff
         self.__charge_calc_time = charge_calc_time
 
         self.__external_conditions = extcond
@@ -127,11 +132,15 @@ class ChargeControl:
                 raise ValueError("hhrsh ChargeControl definition is missing external conditions.")
             # Initialize HHRSH-specific attributes
             self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
-            self.__demand = deque([None] * self.__steps_day, maxlen=self.__steps_day)
-            self.__past_ext_temp = deque([None] * self.__steps_day, maxlen=self.__steps_day)
-            self.__future_ext_temp = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+            self.__demand: deque[float] = deque(maxlen=self.__steps_day)
+            self.__past_ext_temp: deque[float | None] = deque(
+                [None] * self.__steps_day, maxlen=self.__steps_day
+            )
+            self.__future_ext_temp: deque[float | None] = deque(
+                [0.0] * self.__steps_day, maxlen=self.__steps_day
+            )
             for i in range(self.__steps_day):
-                self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
+                self.__future_ext_temp.append(self.__external_conditions.air_temp(idx_offset=i))
             self.__energy_to_store = 0.0
 
             # TODO: Consider adding solar data for HHRSH logic in addition to heating degree hours.
@@ -143,11 +152,15 @@ class ChargeControl:
                 )
             # Initialize heat battery-specific attributes
             self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
-            self.__demand = deque([None] * self.__steps_day, maxlen=self.__steps_day)
-            self.__past_ext_temp = deque([None] * self.__steps_day, maxlen=self.__steps_day)
-            self.__future_ext_temp = deque([0.0] * self.__steps_day, maxlen=self.__steps_day)
+            self.__demand: deque[float] = deque(maxlen=self.__steps_day)
+            self.__past_ext_temp: deque[float | None] = deque(
+                [None] * self.__steps_day, maxlen=self.__steps_day
+            )
+            self.__future_ext_temp: deque[float | None] = deque(
+                [0.0] * self.__steps_day, maxlen=self.__steps_day
+            )
             for i in range(self.__steps_day):
-                self.__future_ext_temp.append(self.__external_conditions.air_temp(i))
+                self.__future_ext_temp.append(self.__external_conditions.air_temp(idx_offset=i))
             self.__energy_to_store = 0.0
 
         else:
@@ -157,33 +170,36 @@ class ChargeControl:
         """Return the logic type for this control"""
         return self.__logic_type
 
-    def is_on(self):
+    def is_on(self) -> bool:
         """Return true if control will allow system to run"""
         return self.__schedule[
-            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+            self.__simulation_time.time_series_idx(
+                start_day=self.__start_day, time_series_step=self.__time_series_step
+            )
         ]
 
-    def target_charge(self, temp_air=None):
+    def target_charge(self, temp_air: float | None = None) -> float:
         """Return the charge level value from the list given in inputs; one value per day"""
 
         # Calculate target charge nominal when unit is on
         if self.is_on():
             target_charge_nominal = self.__charge_level[
                 self.__simulation_time.time_series_idx_days(
-                    self.__start_day, self.__charge_calc_time
+                    start_day=self.__start_day, charge_calc_time=self.__charge_calc_time
                 )
             ]
         else:
             # If unit is off send 0.0 for target charge
             target_charge_nominal = 0.0
 
+        target_charge = target_charge_nominal
         if self.__logic_type == ControlLogicType.MANUAL:
             target_charge = target_charge_nominal
         else:
             """ automatic, celect and hhrsh control include temperature charge cut logic """
             temp_charge_cut = self.temp_charge_cut_corr()
 
-            if temp_air is not None and temp_air >= temp_charge_cut:
+            if temp_charge_cut is not None and temp_air is not None and temp_air >= temp_charge_cut:
                 # Control logic cut when temp_air is over temp_charge cut
                 target_charge_nominal = 0.0
 
@@ -193,7 +209,7 @@ class ChargeControl:
 
             # Controls can also be supplemented by an external weather sensor,
             # which tends to act as a limiting device to prevent the storage heaters from overcharging.
-            if self.__external_sensor is not None:
+            if self.__external_sensor is not None and self.__external_conditions is not None:
                 limit = self.__get_limit_factor(self.__external_conditions.air_temp())
                 target_charge = target_charge_nominal * limit
             else:
@@ -210,7 +226,7 @@ class ChargeControl:
 
             # Controls can also be supplemented by an external weather sensor,
             # which tends to act as a limiting device to prevent the storage heaters from overcharging.
-            if self.__external_sensor is not None:
+            if self.__external_sensor is not None and self.__external_conditions is not None:
                 limit = self.__get_limit_factor(self.__external_conditions.air_temp())
                 target_charge = target_charge_nominal * limit
             else:
@@ -227,16 +243,23 @@ class ChargeControl:
 
         return target_charge
 
-    def energy_to_store(self, energy_demand, base_temp):
+    def energy_to_store(self, energy_demand: float, base_temp: float) -> float | None:
         """
         Returns energy estimated to be stored for HHRSH in each timestep
         """
         self.__demand.append(energy_demand)
-        self.__future_ext_temp.append(self.__external_conditions.air_temp(self.__steps_day))
-        self.__past_ext_temp.append(self.__external_conditions.air_temp())
+        if self.__external_conditions:
+            self.__future_ext_temp.append(
+                self.__external_conditions.air_temp(idx_offset=self.__steps_day)
+            )
+            self.__past_ext_temp.append(self.__external_conditions.air_temp())
 
-        future_hdh = self.__calculate_heating_degree_hours(self.__future_ext_temp, base_temp)
-        past_hdh = self.__calculate_heating_degree_hours(self.__past_ext_temp, base_temp)
+        future_hdh = self.__calculate_heating_degree_hours(
+            temps=self.__future_ext_temp, base_temp=base_temp
+        )
+        past_hdh = self.__calculate_heating_degree_hours(
+            temps=self.__past_ext_temp, base_temp=base_temp
+        )
 
         if future_hdh is None or past_hdh is None:
             self.__energy_to_store = None
@@ -266,7 +289,9 @@ class ChargeControl:
 
         if self.__temp_charge_cut_delta is not None:
             temp_charge_cut_delta = self.__temp_charge_cut_delta[
-                self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+                self.__simulation_time.time_series_idx(
+                    start_day=self.__start_day, time_series_step=self.__time_series_step
+                )
             ]
         else:
             temp_charge_cut_delta = 0.0
@@ -275,7 +300,9 @@ class ChargeControl:
 
         return temp_charge_cut
 
-    def __calculate_heating_degree_hours(self, temps, base_temp):
+    def __calculate_heating_degree_hours(
+        self, temps: deque[float | None], base_temp: float
+    ) -> float | None:
         total_hdh = 0
         for temp in temps:
             if temp is None:
@@ -285,7 +312,10 @@ class ChargeControl:
             total_hdh += hdh
         return total_hdh
 
-    def __get_limit_factor(self, external_temp):
+    def __get_limit_factor(self, external_temp: float) -> float:
+        if not self.__external_sensor:
+            raise ValueError("External sensor data is required for limit factor calculation.")
+
         correlation = self.__external_sensor["correlation"]
 
         # Edge cases: If temperature is below the first point or above the last point
@@ -315,11 +345,11 @@ class ChargeControl:
 class OnOffCostMinimisingTimeControl:
     def __init__(
         self,
-        schedule,
-        simulation_time,
-        start_day,
-        time_series_step,
-        time_on_daily,
+        schedule: list[float],
+        simulation_time: SimulationTime,
+        start_day: int,
+        time_series_step: float,
+        time_on_daily: float,
     ):
         """Construct an OnOffCostMinimisingControl object
 
@@ -369,10 +399,12 @@ class OnOffCostMinimisingTimeControl:
             # Add day of schedule to overall
             self.__schedule.extend(schedule_onoff_day)
 
-    def is_on(self):
+    def is_on(self) -> bool:
         """Return true if control will allow system to run"""
         return self.__schedule[
-            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+            self.__simulation_time.time_series_idx(
+                start_day=self.__start_day, time_series_step=self.__time_series_step
+            )
         ]
 
 
@@ -381,14 +413,14 @@ class SetpointTimeControl:
 
     def __init__(
         self,
-        schedule,
-        simulation_time,
-        start_day,
-        time_series_step,
-        setpoint_min=None,
-        setpoint_max=None,
-        default_to_max=None,
-        duration_advanced_start=0.0,
+        schedule: list[float],
+        simulation_time: SimulationTime,
+        start_day: int,
+        time_series_step: float,
+        setpoint_min: float | None = None,
+        setpoint_max: float | None = None,
+        default_to_max: bool | None = None,
+        duration_advanced_start: float = 0.0,
     ):
         """Construct a SetpointTimeControl object
 
@@ -415,24 +447,24 @@ class SetpointTimeControl:
             duration_advanced_start / self.__simulation_time.timestep()
         )
 
-    def in_required_period(self):
+    def in_required_period(self) -> bool:
         """Return true if current time is inside specified time for heating/cooling
 
         (not including timesteps where system is only on due to min or max
         setpoint or advanced start)
         """
         schedule_idx = self.__simulation_time.time_series_idx(
-            self.__start_day,
-            self.__time_series_step,
+            start_day=self.__start_day,
+            time_series_step=self.__time_series_step,
         )
         setpnt = self.__schedule[schedule_idx]
         return setpnt is not None
 
-    def is_on(self):
+    def is_on(self) -> bool:
         """Return true if control will allow system to run"""
         schedule_idx = self.__simulation_time.time_series_idx(
-            self.__start_day,
-            self.__time_series_step,
+            start_day=self.__start_day,
+            time_series_step=self.__time_series_step,
         )
         setpnt = self.__schedule[schedule_idx]
 
@@ -454,7 +486,7 @@ class SetpointTimeControl:
         else:
             return True
 
-    def setpnt(self):
+    def setpnt(self) -> float | None:
         """Return setpoint for the current timestep"""
         schedule_idx = self.__simulation_time.time_series_idx(
             self.__start_day,
@@ -508,13 +540,13 @@ class SmartApplianceControl:
 
     def __init__(
         self,
-        power_timeseries,
-        timeseries_step,
-        simulation_time,
-        non_appliance_demand_24hr,
-        battery_24hr,
-        energysupplies,
-        appliances,
+        power_timeseries: dict[str, list[float]],
+        timeseries_step: float,
+        simulation_time: SimulationTime,
+        non_appliance_demand_24hr: dict[str, list[float]],
+        battery_24hr: dict[str, dict[str, list[float]]],
+        energysupplies: dict[str, Any],
+        appliances: list[str],
     ):
         """Construct a SmartApplianceControl object
 
@@ -563,11 +595,11 @@ class SmartApplianceControl:
         self.__non_appliance_demand_24hr = non_appliance_demand_24hr
         self.__buffer_length = len(list(non_appliance_demand_24hr.values())[0])
 
-    def ts_step(self, t_idx):
+    def ts_step(self, t_idx: int) -> int:
         # converts index of simulation time to index of demand or weight timeseries
         return floor(self.__ts_step_ratio * t_idx)
 
-    def get_ts_demand(self, energysupply, t_idx):
+    def get_ts_demand(self, energysupply: str, t_idx: int) -> float:
         # returns average energy demand from powerts over the current simulation timestep
         return (
             self.__ts_power[energysupply][self.ts_step(t_idx)]
@@ -575,13 +607,13 @@ class SmartApplianceControl:
             * self.__simulation_time.timestep()
         )
 
-    def get_demand(self, t_idx, energysupply):
+    def get_demand(self, t_idx: int, energysupply: str) -> float:
         # returns the sum of the anticipated appliance demand,
         # the demand buffer, and the (negative) battery charge
 
         idx_24hr = t_idx % self.__buffer_length
         demand = (
-            self.get_ts_demand(energysupply, t_idx)
+            self.get_ts_demand(energysupply=energysupply, t_idx=t_idx)
             + self.__non_appliance_demand_24hr[energysupply][idx_24hr]
         )
 
@@ -589,7 +621,7 @@ class SmartApplianceControl:
             return demand - self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]
         return demand
 
-    def add_appliance_demand(self, t_idx, demand, energysupply):
+    def add_appliance_demand(self, t_idx: int, demand: float, energysupply: str) -> None:
         # convert demand from appliance usage event to average power over the demand series timestep
         # and add it to the series
         self.__ts_power[energysupply][self.ts_step(t_idx)] += (
@@ -606,7 +638,7 @@ class SmartApplianceControl:
             # so divide and then multiply by max capacity in case of future changes
             maxdischarge = (
                 -self.__energy_supplies[energysupply].get_battery_max_discharge(
-                    self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]
+                    charge=self.__batteries[energysupply]["battery_state_of_charge"][idx_24hr]
                     / max_capacity
                 )
                 * max_capacity
@@ -626,7 +658,7 @@ class SmartApplianceControl:
                 for charge in self.__batteries[energysupply]["battery_state_of_charge"]
             ]
 
-    def update_demand_buffer(self, t_idx):
+    def update_demand_buffer(self, t_idx: int) -> None:
         idx_24hr = t_idx % self.__buffer_length
         for name, supply in self.__energy_supplies.items():
             # total up results for this energy supply but exclude demand from appliances
@@ -705,7 +737,7 @@ class CombinationTimeControl:
                 result = self.__evaluate_combination_is_on(combination_name=control)
             else:
                 # Otherwise, evaluate a single control
-                result = self.__evaluate_control_is_on(control)
+                result = self.__evaluate_control_is_on(control_name=control)
             results.append(result)
 
         if operation in {
@@ -762,7 +794,7 @@ class CombinationTimeControl:
 
         for control in controls:
             if control in self.__combination:
-                result = self.__evaluate_combination_in_req_period(control)
+                result = self.__evaluate_combination_in_req_period(combination_name=control)
             else:
                 # Track the types of controls for logic enforcement
                 control_instance = self.__controls[control]
@@ -774,7 +806,7 @@ class CombinationTimeControl:
                     has_onoff = True
                 if isinstance(control_instance, SetpointTimeControl):
                     has_setpoint = True
-                result = self.__evaluate_control_in_req_period(control)
+                result = self.__evaluate_control_in_req_period(control_name=control)
 
             results.append(result)
         # Ensure valid combinations
@@ -834,7 +866,7 @@ class CombinationTimeControl:
 
         for control in controls:
             if control in self.__combination:
-                result = self.__evaluate_combination_setpnt(control)
+                result = self.__evaluate_combination_setpnt(combination_name=control)
             else:
                 # Track the types of controls for logic enforcement
                 control_instance = self.__controls[control]
@@ -846,7 +878,7 @@ class CombinationTimeControl:
                     has_onoff = True
                 if isinstance(control_instance, SetpointTimeControl):
                     has_setpoint = True
-                result = self.__evaluate_control_setpnt(control)
+                result = self.__evaluate_control_setpnt(control_name=control)
             results.append(result)
         # Check a setpnt result is available from previous combination
         if any(
@@ -884,10 +916,12 @@ class CombinationTimeControl:
             else:
                 raise ValueError(f"Unsupported operation: {operation}")
 
-    def __evaluate_control_target_charge(self, control_name, temp_air):
+    def __evaluate_control_target_charge(
+        self, control_name: str, temp_air: float | None
+    ) -> float | None:
         control = self.__controls[control_name]
         if isinstance(control, ChargeControl):
-            return control.target_charge(temp_air)
+            return control.target_charge(temp_air=temp_air)
         else:
             return None
 
