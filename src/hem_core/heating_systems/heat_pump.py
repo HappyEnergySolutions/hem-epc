@@ -256,6 +256,13 @@ class BufferTank:
     # Taken from Storage tank module: Method A from BS EN 15316-5:2017
     __f_sto_m = 0.75
 
+    # Reference conditions for buffer tank thermal loss calculations
+    __TEMP_SET_REF = 65  # Reference temperature setpoint in °C
+    __TEMP_AMB_REF = 20  # Reference ambient temperature in °C
+
+    # Temperature split factor for flow/return calculations
+    __TEMP_SPLIT_FACTOR = 0.5
+
     def __init__(
         self,
         daily_losses,
@@ -320,14 +327,15 @@ class BufferTank:
 
     def thermal_losses(self, temp_ave_buffer, temp_rm_prev):
         """Thermal losses are calculated with respect to the impact of the temperature set point"""
-        temp_set_ref = 65
-        temp_amb_ref = 20
-        H_buffer_ls = (1000 * self.__daily_losses) / (
-            24 * (temp_set_ref - temp_amb_ref)
+        H_buffer_ls = (W_per_kW * self.__daily_losses) / (
+            hours_per_day * (self.__TEMP_SET_REF - self.__TEMP_AMB_REF)
         )  # Specific loss in W/K
         heat_loss_buffer_W = (temp_ave_buffer - temp_rm_prev) * H_buffer_ls  # Absolute loss in W
         heat_loss_buffer_kWh = (
-            heat_loss_buffer_W / 1000 * self.__simulation_time.timestep() / self.__number_of_zones
+            heat_loss_buffer_W
+            / W_per_kW
+            * self.__simulation_time.timestep()
+            / self.__number_of_zones
         )
         # TODO: update when zoning sorted out. Hopefully then there will be no need to divide by the number of zones.
 
@@ -362,8 +370,8 @@ class BufferTank:
                 / (self.__pump_fixed_flow_rate / seconds_per_minute)
             ) / (self.__Cp * self.__rho * kJ_per_kWh)
 
-            buffer_flow_temp = temp_emitter_req + 0.5 * deltaT_buffer
-            buffer_return_temp = temp_emitter_req - 0.5 * deltaT_buffer
+            buffer_flow_temp = temp_emitter_req + self.__TEMP_SPLIT_FACTOR * deltaT_buffer
+            buffer_return_temp = temp_emitter_req - self.__TEMP_SPLIT_FACTOR * deltaT_buffer
             theoretical_hp_return_temp = buffer_return_temp
 
             flag = True
