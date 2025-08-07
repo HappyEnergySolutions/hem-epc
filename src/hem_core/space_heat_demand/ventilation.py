@@ -382,6 +382,8 @@ def get_C_p_path(
             )
         else:
             facade_direction = get_facade_direction(f_cross, orientation, pitch, wind_direction)
+
+    C_p = {"Windward": 0.05, "Leeward": -0.05, "Neither": 0.0, "Roof": 0}
     if f_cross:
         if z < 15:
             if shield_class == "Open":
@@ -449,8 +451,6 @@ def get_C_p_path(
                     "Roof10_30": -0.60,
                     "Roof30": -0.20,
                 }
-    else:
-        C_p = {"Windward": 0.05, "Leeward": -0.05, "Neither": 0.0, "Roof": 0}
     return C_p[facade_direction]
 
 
@@ -1235,8 +1235,12 @@ class MechanicalVentilation:
     def __f_op_v(self):
         """Returns the fraction of the timestep for which the ventilation is running"""
         if self.__vent_type.is_intermittent():
-            f_op_V = self.__ctrl_intermittent_MEV.setpnt()
-            if not 0 <= f_op_V <= 1:
+            f_op_V = (
+                self.__ctrl_intermittent_MEV.setpnt()
+                if self.__ctrl_intermittent_MEV is not None
+                else None
+            )
+            if f_op_V is None or not 0 <= f_op_V <= 1:
                 raise ValueError("Error f_op_V is not between 0 and 1.")
         elif self.__vent_type.is_continuous():
             # Assumed to operate continuously
@@ -1554,6 +1558,7 @@ class InfiltrationVentilation:
         h_path5 = leak["ventilation_zone_height"]
         h_path_list = [h_path1_2, h_path1_2, h_path3_4, h_path3_4, h_path5]
 
+        roof_pitch = "Roof"
         if self.__f_cross:
             if average_roof_pitch < 10:
                 roof_pitch = "Roof10"
@@ -1561,8 +1566,6 @@ class InfiltrationVentilation:
                 roof_pitch = "Roof10_30"
             elif average_roof_pitch < 60:
                 roof_pitch = "Roof30"
-        else:
-            roof_pitch = "Roof"
 
         facade_direction = ["Windward", "Leeward", "Windward", "Leeward", roof_pitch]
 
@@ -1644,10 +1647,10 @@ class InfiltrationVentilation:
                             R_w_arg,
                         ),
                         method="brentq",
-                        bracket=[
+                        bracket=(
                             initial_p_z_ref_guess - interval_expansion,
                             initial_p_z_ref_guess + interval_expansion,
-                        ],
+                        ),
                     )
                 p_z_ref = sol.root
                 return p_z_ref
@@ -2008,7 +2011,7 @@ class InfiltrationVentilation:
         R_w_arg: float,
         initial_p_z_ref_guess: float,
         reporting_flag,
-    ) -> float:
+    ) -> float | None:
         """
         Determines the optimal vent position (R_v_arg) to achieve a desired air
         changes per hour (ACH) within specified bounds.
@@ -2112,12 +2115,13 @@ class InfiltrationVentilation:
                     method="bounded",
                     options={"xatol": 1e-10},
                 )
-            R_v_arg_solution = max(0.0, min(1.0, result.x))
+            R_v_arg_solution = max(0.0, min(1.0, float(result.x)))
 
             return R_v_arg_solution
 
         except Exception as e:
             print("Vent opening ratio solver failed:" + str(e))
+            return None
 
 
 def create_infiltration_ventilation(
