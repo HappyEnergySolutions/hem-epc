@@ -96,7 +96,16 @@ class TestElectricBattery(unittest.TestCase):
 
         """ Create ElectricBattery object to be tested """
         self.elec_battery = ElectricBattery(
-            2, 0.8, 3, 0.001, 1.5, 1.5, "outside", False, self.simtime, self.__external_conditions
+            2,
+            0.8,
+            3,
+            0.001,
+            1.5,
+            1.5,
+            BatteryLocation.OUTSIDE,
+            False,
+            self.simtime,
+            self.__external_conditions,
         )
 
     def test_get_charge_efficiency(self):
@@ -117,38 +126,39 @@ class TestElectricBattery(unittest.TestCase):
 
     def test_timestep_end(self):
         """Test that variables are reset at the end of the timestep"""
-        self.elec_battery._ElectricBattery__total_time_charging_current_timestep = 10
+        self.elec_battery._ElectricBattery__total_time_charging_current_timestep = 10  # type: ignore[reportAttributeAccessIssue]
 
         self.elec_battery.timestep_end()
         self.assertEqual(
-            self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 0
+            self.elec_battery._ElectricBattery__total_time_charging_current_timestep,  # type: ignore[reportAttributeAccessIssue]
+            0,
         )
 
     def test_limit_capacity_due_to_temp(self):
         """Test that __limit_capacity_due_to_temp returns the correct values based on battery location"""
-        self.elec_battery._ElectricBattery__battery_location = BatteryLocation.OUTSIDE
-        self.assertEqual(self.elec_battery._ElectricBattery__limit_capacity_due_to_temp(), 0.8496)
+        self.elec_battery._ElectricBattery__battery_location = BatteryLocation.OUTSIDE  # type: ignore[reportAttributeAccessIssue]
+        self.assertEqual(self.elec_battery._ElectricBattery__limit_capacity_due_to_temp(), 0.8496)  # type: ignore[reportAttributeAccessIssue]
 
-        self.elec_battery._ElectricBattery__battery_location = BatteryLocation.INSIDE
-        self.assertEqual(self.elec_battery._ElectricBattery__limit_capacity_due_to_temp(), 1)
+        self.elec_battery._ElectricBattery__battery_location = BatteryLocation.INSIDE  # type: ignore[reportAttributeAccessIssue]
+        self.assertEqual(self.elec_battery._ElectricBattery__limit_capacity_due_to_temp(), 1)  # type: ignore[reportAttributeAccessIssue]
 
     def test_limit_capacity_due_to_temp_invalid_location(self):
         """Test that __limit_capacity_due_to_temp throws for an invalid battery location"""
         invalid_battery_location = "invalid-location"
-        self.elec_battery._ElectricBattery__battery_location = invalid_battery_location
+        self.elec_battery._ElectricBattery__battery_location = invalid_battery_location  # type: ignore[reportAttributeAccessIssue]
 
         expected_options = [loc.value for loc in BatteryLocation]
         expected_message = f"Invalid battery location: {invalid_battery_location}. Valid options are: {expected_options}"
 
         with pytest.raises(ValueError, match=re.escape(expected_message)):
-            self.elec_battery._ElectricBattery__limit_capacity_due_to_temp()
+            self.elec_battery._ElectricBattery__limit_capacity_due_to_temp()  # type: ignore[reportAttributeAccessIssue]
 
     def test_capacity_temp_equ(self):
         """test that __capacity_temp_equ returns the correct values"""
-        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(5), 0.9043)
-        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(10), 0.9476)
-        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(20), 1.0)
-        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(30), 1.0)
+        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(5), 0.9043)  # type: ignore[reportAttributeAccessIssue]
+        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(10), 0.9476)  # type: ignore[reportAttributeAccessIssue]
+        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(20), 1.0)  # type: ignore[reportAttributeAccessIssue]
+        self.assertAlmostEqual(self.elec_battery._ElectricBattery__capacity_temp_equ(30), 1.0)  # type: ignore[reportAttributeAccessIssue]
 
     def test_charge_discharge_battery(self):
         """Test the charge_discharge_battery function including for
@@ -184,7 +194,7 @@ class TestElectricBattery(unittest.TestCase):
 
     def test_charge_discharge_battery_below_minimum_chart_rate(self):
         """Test that the battery is not charged when below the minimum charge rate"""
-        self.elec_battery._ElectricBattery__minimum_charge_rate = 20
+        self.elec_battery._ElectricBattery__minimum_charge_rate = 20  # type: ignore[reportAttributeAccessIssue]
         self.elec_battery.charge_discharge_battery(-10)
         self.assertEqual(self.elec_battery.charge_discharge_battery(10), 0)
 
@@ -202,33 +212,39 @@ class TestElectricBattery(unittest.TestCase):
         """Test that total_time_charging_current_timestep updated by charge_discharge_battery"""
         self.elec_battery.charge_discharge_battery(1)
         self.assertEqual(
-            self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 0.0
+            self.elec_battery._ElectricBattery__total_time_charging_current_timestep,  # type: ignore[reportAttributeAccessIssue]
+            0.0,
         )
 
         self.elec_battery.charge_discharge_battery(-1)
         self.assertEqual(
-            self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 2 / 3.0
+            self.elec_battery._ElectricBattery__total_time_charging_current_timestep,  # type: ignore[reportAttributeAccessIssue]
+            2 / 3.0,
         )
         self.elec_battery.charge_discharge_battery(1)
         self.assertEqual(
-            self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 2 / 3.0
+            self.elec_battery._ElectricBattery__total_time_charging_current_timestep,  # type: ignore[reportAttributeAccessIssue]
+            2 / 3.0,
         )
 
     def test_charge_discharge_battery_total_time_no_charge(self):
         """Test that total_time_charging_current_timestep is 0 when below minimum charge rate"""
-        self.elec_battery._ElectricBattery__minimum_charge_rate = 20
+        self.elec_battery._ElectricBattery__minimum_charge_rate = 20  # type: ignore[reportAttributeAccessIssue]
 
         self.elec_battery.charge_discharge_battery(1)
         self.assertEqual(
-            self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 0.0
+            self.elec_battery._ElectricBattery__total_time_charging_current_timestep,  # type: ignore[reportAttributeAccessIssue]
+            0.0,
         )
 
         self.elec_battery.charge_discharge_battery(-1)
         self.assertEqual(
-            self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 0
+            self.elec_battery._ElectricBattery__total_time_charging_current_timestep,  # type: ignore[reportAttributeAccessIssue]
+            0,
         )
 
         self.elec_battery.charge_discharge_battery(1)
         self.assertEqual(
-            self.elec_battery._ElectricBattery__total_time_charging_current_timestep, 0
+            self.elec_battery._ElectricBattery__total_time_charging_current_timestep,  # type: ignore[reportAttributeAccessIssue]
+            0,
         )
