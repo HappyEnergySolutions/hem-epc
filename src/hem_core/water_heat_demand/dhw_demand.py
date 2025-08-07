@@ -16,6 +16,10 @@ from hem_core.water_heat_demand.bath import Bath
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
 from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents, ShowerType
 
+# Fraction of domestic hot water energy that becomes internal gains
+# This applies to both hot water usage and combi boiler losses
+FRAC_DHW_ENERGY_INTERNAL_GAINS = 0.25
+
 
 class DHWDemand:
     # TODO    Enhance analysis for overlapping events

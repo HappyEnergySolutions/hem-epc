@@ -24,6 +24,7 @@ from hem_core.input_output.enums import (
     FuelType,
 )
 import hem_core.water_heat_demand.misc as misc
+from hem_core.water_heat_demand.dhw_demand import FRAC_DHW_ENERGY_INTERNAL_GAINS
 
 
 class BoilerService:
@@ -204,12 +205,8 @@ class BoilerServiceWaterCombi(BoilerService):
         return combi_loss
 
     def internal_gains(self):
-        # TODO Fraction of hot water energy resulting in internal gains should
-        #      ideally be defined in one place, but it is duplicated here and in
-        #      main hot water demand calculation for now.
-        frac_dhw_energy_internal_gains = 0.25
         gain_internal = (
-            frac_dhw_energy_internal_gains
+            FRAC_DHW_ENERGY_INTERNAL_GAINS
             * self.__combi_loss
             * units.W_per_kW
             / self.__simulation_time.timestep()
