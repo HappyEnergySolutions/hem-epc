@@ -67,7 +67,6 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
     def __init__(
         self,
         heat_battery,
-        heat_battery_data,
         service_name,
         cold_feed,
         simulation_time,
@@ -78,7 +77,6 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
 
         Arguments:
         heat_battery       -- reference to the Heat Battery object providing the service
-        heat_battery_data  -- regular heat battery heating properties
         service_name       -- name of the service demanding energy from the heat_battery_data
         cold_feed          -- reference to ColdWaterSource object
         simulation_time    -- reference to SimulationTime object
@@ -99,77 +97,6 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
         """Return setpoint (not necessarily temperature)"""
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
-    def get_cold_water_source(self):
-        return self.__cold_feed
-
-    def get_temp_hot_water(self, volume_req):
-        if math.isclose(volume_req, 0.0, abs_tol=1e-10):
-            return [(None, volume_req)]
-        list_temp_vol = self.__cold_feed.get_temp_cold_water(volume_req)
-        inlet_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
-
-        temp_hot_water = self._heat_battery._HeatBattery__get_temp_hot_water(
-            inlet_temp,
-            volume_req,
-        )
-        return [(temp_hot_water, volume_req)]
-
-    def demand_hot_water(self, usage_events):
-        """Demand volume from boiler. Currently combi only"""
-        timestep = self.__simulation_time.timestep()
-
-        energy_demand = 0.0
-        self.__temp_hot_water = 0.0
-        list_temp_vol_events = []
-
-        if usage_events is not None:
-            # Filtering out IES events that don't get added a 'warm_volume' when processing
-            # the dhw_demand calculation
-            # TODO Consolidate this, either by doing this before call to
-            #      HotWaterSource object or by doing it in a common base class
-            filtered_events = filter(
-                lambda e: "warm_volume" in e and "temperature" in e, usage_events
-            )
-            for event in filtered_events:
-                warm_temp = event["temperature"]
-                warm_volume = event["warm_volume"]
-
-                if math.isclose(warm_volume, 0.0, abs_tol=1e-10):
-                    continue
-
-                if warm_temp > self.__temp_hot_water:
-                    self.__temp_hot_water = warm_temp
-
-                list_temp_vol = self.__cold_feed.draw_off_water(event["hot_volume"])
-                cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
-                list_temp_vol_events.append((cold_temp, event["hot_volume"]))
-
-                energy_content_kWh_per_litre = WATER.volumetric_energy_content_kWh_per_litre(
-                    warm_temp,
-                    cold_temp,
-                )
-                energy_demand += warm_volume * energy_content_kWh_per_litre
-
-        service_on = self.is_on()
-        if not service_on:
-            energy_demand = 0.0
-
-        if math.isclose(sum(v for _, v in list_temp_vol_events), 0.0, abs_tol=1e-10):
-            # TODO Replace arbitrary volume with something more meaningful
-            list_temp_vol_events = self.__cold_feed.get_temp_cold_water(1.0)
-        cold_temp_average = sum(t * v for t, v in list_temp_vol_events) / sum(
-            v for _, v in list_temp_vol_events
-        )
-
-        return self._heat_battery._HeatBattery__demand_energy(
-            self.__service_name,
-            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
-            energy_demand,
-            cold_temp_average,
-            self.__temp_hot_water,
-            service_on,
-            update_heat_source_state=True,
-        )
 
     def demand_energy(self, energy_demand, temp_return, update_heat_source_state=True):
         """Demand energy (in kWh) from the heat_battery"""
@@ -205,6 +132,7 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
     def __init__(
         self,
         heat_battery,
+        heat_battery_data,
         service_name,
         setpoint_temp,
         cold_feed,
@@ -214,6 +142,7 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
         
         Arguments:
         heat_battery    -- reference to the HeatBattery object providing the service
+        heat_battery_data  -- regular heat battery heating properties
         service_name    -- name of the service demanding energy from the heat battery
         setpoint_temp   -- temperature of hot water to be provided, in deg C
         cold_feed       -- reference to ColdWaterSource object
@@ -285,6 +214,15 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
             service_on,
             update_heat_source_state=True,
         )
+
+    def energy_output_max(self, temp_flow):
+        """Calculate the maximum energy output of the heat_battery"""
+        service_on = self.is_on()
+        if not service_on:
+            return 0.0
+
+        return self._heat_battery._HeatBattery__energy_output_max(temp_flow)
+
 
 class HeatBatteryServiceSpace(HeatBatteryServiceBase):
     """An object to represent a space heating service provided by a heat_battery to e.g. radiators.
@@ -520,6 +458,7 @@ class HeatBattery:
 
     def create_service_hot_water_direct(
         self,
+        heat_battery_data,
         service_name: str,
         setpoint_temp: float,
         cold_feed,
@@ -534,6 +473,7 @@ class HeatBattery:
         self.__create_service_connection(service_name)
         return HeatBatteryServiceWaterDirect(
             self,
+            heat_battery_data,
             service_name,
             setpoint_temp,
             cold_feed,

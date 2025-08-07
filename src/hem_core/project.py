@@ -1437,7 +1437,7 @@ class Project:
                     )
                 elif isinstance(heat_source_wet, HeatBattery):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
-                        data, energy_supply_conn_name, cold_water_source, ctrlmin, ctrlmax
+                        energy_supply_conn_name, cold_water_source, ctrlmin, ctrlmax
                     )
                 else:
                     raise ValueError(
@@ -1513,8 +1513,8 @@ class Project:
                 else:
                     primary_pipework_lst = []
 
-                heat_source_dict = {}
-                heat_source_names_dict = {}
+                heat_source_dict = {}  # Should this be here? They are defined again a few lines below
+                heat_source_names_dict = {}  # Should this be here? They are defined again a few lines below
                 for heat_source_data in data["HeatSource"].values():
                     # heat exchanger area
                     if "HeatPump_HWOnly" in heat_source_data["type"]:
@@ -1654,18 +1654,14 @@ class Project:
                     data["setpoint_temp"],
                     cold_water_source,
                 )
-            elif hw_source_type == "HeatBattery":
+            elif hw_source_type == "HeatBatteryDirect":
                 energy_supply_conn_name = data["HeatSourceWet"] + "_water_heating"
                 energy_supply_conn_names.append(energy_supply_conn_name)
                 cold_water_source = self.__cold_water_sources[data["ColdWaterSource"]]
                 hw_source = self.__heat_sources_wet[
                     data["HeatSourceWet"]
                 ].create_service_hot_water_direct(
-                    energy_supply_conn_name,
-                    data["setpoint_temp"],
-                    cold_water_source,
-                    controlmin=None,
-                    controlmax=None,
+                    data, energy_supply_conn_name, data["setpoint_temp"], cold_water_source
                 )
             else:
                 raise ValueError(
