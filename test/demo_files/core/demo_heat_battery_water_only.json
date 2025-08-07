@@ -93,6 +93,7 @@
 		"hw cylinder": {
 			"type": "HeatBattery",
 			"ColdWaterSource": "mains water",
+			"setpoint_temp": 60.0,
 			"HeatSourceWet": "hb1"
 			}
 	},

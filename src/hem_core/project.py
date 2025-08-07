@@ -1660,9 +1660,9 @@ class Project:
                 cold_water_source = self.__cold_water_sources[data["ColdWaterSource"]]
                 hw_source = self.__heat_sources_wet[
                     data["HeatSourceWet"]
-                ].create_service_hot_water_regular(
-                    data,
+                ].create_service_hot_water_direct(
                     energy_supply_conn_name,
+                    data["setpoint_temp"],
                     cold_water_source,
                     controlmin=None,
                     controlmax=None,

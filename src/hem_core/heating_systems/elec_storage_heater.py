@@ -893,6 +893,96 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
         )
 
 
+class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
+    """An object to represent a direct water heating service provided by a dry core heat battery.
+
+    This is similar to a combi boiler or HIU providing hot water on demand.
+    """
+
+    def __init__(
+        self,
+        heat_battery,
+        service_name,
+        setpoint_temp,
+        cold_feed,
+        simulation_time,
+    ):
+        """Construct a HeatBatteryDryCoreServiceWaterDirect object
+
+        Arguments:
+        heat_battery    -- reference to the HeatBatteryDryCore object providing the service
+        service_name    -- name of the service demanding energy from the heat battery
+        setpoint_temp   -- temperature of hot water to be provided, in deg C
+        cold_feed       -- reference to ColdWaterSource object
+        simulation_time -- reference to SimulationTime object
+        """
+        super().__init__(heat_battery, service_name, None)
+        self.__setpoint_temp = setpoint_temp
+        self.__cold_feed = cold_feed
+        self.__simulation_time = simulation_time
+        self.__service_name = service_name
+
+    def get_cold_water_source(self):
+        return self.__cold_feed
+
+    def get_temp_hot_water(self, volume_req):
+        """Return temperature of hot water at outlet"""
+        if math.isclose(volume_req, 0.0, abs_tol=1e-10):
+            return [(None, volume_req)]
+
+        # For direct hot water, return the setpoint temperature
+        return [(self.__setpoint_temp, volume_req)]
+
+    def demand_hot_water(self, usage_events):
+        """Process hot water demand directly from dry core heat battery"""
+        energy_demand = 0.0
+
+        # Get cold water temperature for return temperature
+        # Use a small volume to get the temperature without actually drawing water
+        cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(1.0)
+        cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(
+            v for _, v in cold_water_temp_vol
+        )
+
+        if usage_events is not None:
+            # Filter out events without required data
+            filtered_events = filter(
+                lambda e: "hot_volume" in e and "temperature" in e, usage_events
+            )
+
+            for event in filtered_events:
+                hot_volume = event["hot_volume"]
+                if math.isclose(hot_volume, 0.0, abs_tol=1e-10):
+                    continue
+
+                # Get cold water temperature for this specific volume
+                list_temp_vol = self.__cold_feed.draw_off_water(hot_volume)
+                cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+
+                # Calculate energy needed to heat water
+                energy_content = WATER.volumetric_energy_content_kWh_per_litre(
+                    self.__setpoint_temp,
+                    cold_temp,
+                )
+                energy_demand += hot_volume * energy_content
+
+        # Check if service is on
+        service_on = self.is_on()
+        if not service_on:
+            energy_demand = 0.0
+
+        # Demand energy from heat battery
+        return self._heat_battery._HeatBatteryDryCore__demand_energy(
+            self.__service_name,
+            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,  # Or DOMESTIC_HOT_WATER_DIRECT if that enum exists
+            energy_demand,
+            cold_water_temp,  # return temperature (cold water inlet)
+            self.__setpoint_temp,  # flow temperature (hot water outlet)
+            service_on,
+            update_heat_source_state=True,
+        )
+
+
 class HeatBatteryDryCoreServiceSpace(HeatBatteryDryCoreService):
     """Wrapper for space heating service from dry core heat battery."""
 
@@ -1046,6 +1136,28 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             self._get_simulation_time(),
             controlmin,
             controlmax,
+        )
+
+    def create_service_hot_water_direct(
+        self,
+        service_name: str,
+        setpoint_temp: float,
+        cold_feed,
+    ) -> HeatBatteryDryCoreServiceWaterDirect:
+        """Return a HeatBatteryDryCoreServiceWaterDirect object and create an EnergySupplyConnection for it
+
+        Arguments:
+        service_name  -- name of the service demanding energy from the heat battery
+        setpoint_temp -- temperature of hot water to be provided, in deg C
+        cold_feed     -- reference to ColdWaterSource object
+        """
+        self.__create_service_connection(service_name)
+        return HeatBatteryDryCoreServiceWaterDirect(
+            self,
+            service_name,
+            setpoint_temp,
+            cold_feed,
+            self._get_simulation_time(),
         )
 
     def create_service_space_heating(

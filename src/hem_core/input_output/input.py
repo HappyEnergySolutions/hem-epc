@@ -753,6 +753,10 @@ class HotWaterSourceHeatBattery(StrictBaseModel):
     type: Literal[HotWaterSourceType.HEAT_BATTERY]
     cold_water_source: ColdWaterSourceReference
     heat_source_wet: HeatSourceWetReference
+    setpoint_temp: Annotated[
+        DegreesCelsius,
+        Field(description="Temperature setpoint for the heat battery hot water output (unit: ˚C)"),
+    ]
 
 
 class MechanicalVentilationDuctwork(StrictBaseModel):

@@ -4633,12 +4633,19 @@
           "reference_to": "$.heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
+        },
+        "setpoint_temp": {
+          "description": "Temperature setpoint for the heat battery hot water output (unit: \u02daC)",
+          "minimum": -273.15,
+          "title": "Setpoint Temp",
+          "type": "number"
         }
       },
       "required": [
         "type",
         "ColdWaterSource",
-        "HeatSourceWet"
+        "HeatSourceWet",
+        "setpoint_temp"
       ],
       "title": "HotWaterSourceHeatBattery",
       "type": "object"
