@@ -187,7 +187,6 @@ exclude = [
   "./src/hem_core/heating_systems/heat_battery.py",
   "./src/hem_core/heating_systems/heat_network.py",
   "./src/hem_core/heating_systems/heat_pump.py",
-  "./src/hem_core/heating_systems/point_of_use.py",
   "./src/hem_core/heating_systems/storage_tank.py",
   "./src/hem_core/heating_systems/wwhrs.py",
   "./src/hem_core/input_output/input_allowing_future_homes_standard_input.py",
