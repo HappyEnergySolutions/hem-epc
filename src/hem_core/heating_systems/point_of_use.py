@@ -39,18 +39,18 @@ class PointOfUse:
     def get_cold_water_source(self) -> ColdWaterSource:
         return self.__cold_feed
 
-    def get_temp_hot_water(self, volume_req: float) -> list[tuple[float, float]]:
+    def get_temp_hot_water(self, volume_required: float) -> list[tuple[float, float]]:
         # Always supplies the whole volume at the same temperature, so list has a single element
-        return [(self.__temp_hot_water, volume_req)]
+        return [(self.__temp_hot_water, volume_required)]
 
     def demand_hot_water(self, usage_events: list[dict[str, float]]) -> float:
         water_energy_demand = 0.0
         for event in usage_events:
             if math.isclose(event["hot_volume"], 0.0, abs_tol=1e-10):
                 continue
-            list_temp_vol = self.__cold_feed.draw_off_water(volume_needed=event["hot_volume"])
-            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
-                v for _, v in list_temp_vol
+            list_temp_volume = self.__cold_feed.draw_off_water(volume_needed=event["hot_volume"])
+            temp_cold_water = sum(t * v for t, v in list_temp_volume) / sum(
+                v for _, v in list_temp_volume
             )
 
             water_energy_demand += misc.water_demand_to_kWh(
