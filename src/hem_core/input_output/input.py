@@ -2698,13 +2698,13 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
     system_b_efficiency_factor: Annotated[
         FloatBetween0and1,
         Field(
-            description="Reduction factor for System B efficiency (default 0.81)",
+            description="Reduction factor for System B efficiency",
         ),
     ] = 0.81
     system_c_efficiency_factor: Annotated[
         FloatBetween0and1,
         Field(
-            description="Reduction factor for System C efficiency (default 0.88)",
+            description="Reduction factor for System C efficiency)",
         ),
     ] = 0.88
 
