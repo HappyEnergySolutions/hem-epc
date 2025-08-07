@@ -1186,7 +1186,7 @@ class ExternalConditions:
         if diffuse_breakdown:
             return calculated_direct, calculated_diffuse, total_irradiance, diffuse_res_breakdown
         else:
-            return calculated_direct, calculated_diffuse, total_irradiance
+            return calculated_direct, calculated_diffuse, total_irradiance, None
 
     # end of sun path calculations from ISO 52010
     # below are overshading calculations from ISO 52016
@@ -2070,7 +2070,9 @@ class ExternalConditions:
         orientation,
         window_shading,
     ):
-        i_sol_dir, i_sol_dif, _ = self.calculated_direct_diffuse_total_irradiance(tilt, orientation)
+        i_sol_dir, i_sol_dif, _, _ = self.calculated_direct_diffuse_total_irradiance(
+            tilt, orientation
+        )
         f_sh_dir, f_sh_dif = self.shading_reduction_factor_direct_diffuse(
             base_height,
             projected_height,
