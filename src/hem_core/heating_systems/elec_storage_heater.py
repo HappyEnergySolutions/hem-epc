@@ -316,8 +316,8 @@ class HeatStorageDryCore(ABC):
             return soc  # This will trigger when soc reaches 0
 
         # Set the event to terminate the integration when SOC reaches 0
-        soc_zero_event.terminal = True  # type: ignore
-        soc_zero_event.direction = (  # type: ignore
+        soc_zero_event.terminal = True  # type: ignore[reportFunctionMemberAccess]
+        soc_zero_event.direction = (  # type: ignore[reportFunctionMemberAccess]
             -1
         )  # Detects when SOC is decreasing and crosses zero
 
@@ -961,7 +961,7 @@ class ElecStorageHeater(HeatStorageDryCore):
         # Return total net energy delivered (discharged + instant heat + fan energy)
         return self._get_n_units() * (self.__energy_delivered + self.__energy_instant)
 
-    def output_esh_results(self) -> dict | None:
+    def output_esh_results(self) -> dict[int, list[np.float64 | float | int]] | None:
         """Return the data dictionary containing detailed emitter results"""
         return self.__esh_detailed_results
 
@@ -1175,7 +1175,7 @@ class HeatBatteryDryCoreServiceSpace(HeatBatteryDryCoreService):
         if not service_on:
             energy_demand = 0.0
 
-        return self._heat_battery._HeatBatteryDryCore__demand_energy(  # type: ignore
+        return self._heat_battery._HeatBatteryDryCore__demand_energy(  # type: ignore[reportAttributeAccessIssue]
             service_name=self._service_name,
             service_type=HeatingServiceType.SPACE,
             energy_output_required=energy_demand,
@@ -1192,7 +1192,7 @@ class HeatBatteryDryCoreServiceSpace(HeatBatteryDryCoreService):
         if not self.is_on():
             return 0.0
 
-        return self._heat_battery._HeatBatteryDryCore__energy_output_max(  # type: ignore
+        return self._heat_battery._HeatBatteryDryCore__energy_output_max(  # type: ignore[reportAttributeAccessIssue]
             temp_output=temp_output, time_start=time_start
         )
 
@@ -1564,7 +1564,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         max_power_kw = self._get_power_max_func()(self._get_state_of_charge())
 
         flow_rate_kg_per_s = (
-            volume / self._HeatStorageDryCore__simulation_time.timestep()  # type: ignore
+            volume / self._HeatStorageDryCore__simulation_time.timestep()  # type: ignore[reportAttributeAccessIssue]
         ) * WATER.density()
         # Calculate maximum temperature rise using heat transfer equation
         # Q = ṁ × c_p × ΔT
@@ -1684,8 +1684,11 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         self.__flag_first_call = True
 
     def output_detailed_results(
-            self, hot_water_energy_output: list, hotwatersource_name_for_heatbatt_service
-    ) -> tuple[dict, dict]:
+            self, hot_water_energy_output: list[float | np.float64], hotwatersource_name_for_heatbatt_service
+    ) -> tuple[
+        dict[str, dict[tuple[str, str], list[float | np.float64 | int]]],
+        dict[str, dict[tuple[str, str], float | np.float64 | int]],
+    ]:
         """Output detailed results of heat battery calculation."""
         output_parameters = [
             ("service_name", None, False),
