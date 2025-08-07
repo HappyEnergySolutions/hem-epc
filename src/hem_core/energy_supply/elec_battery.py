@@ -127,11 +127,11 @@ class ElectricBattery:
         return self.__max_capacity
 
     def charge_discharge_battery(
-        self, elec_demand: float, charging_from_grid: bool = False
+        self, energy_flow: float, charging_from_grid: bool = False
     ) -> float:
         """
         Arguments:
-        elec_demand -- the supply (-ve) or demand (+ve) to/on the electric battery (kWh)
+        energy_flow -- the supply (-ve) or demand (+ve) to/on the electric battery (kWh)
         charging_from_grid        -- Charging from charging_from_grid, not PV.
 
         Other variables:
@@ -144,7 +144,7 @@ class ElectricBattery:
         """
         timestep = self.__simulation_time.timestep()
 
-        if timestep <= self.__total_time_charging_current_timestep and elec_demand < 0:
+        if timestep <= self.__total_time_charging_current_timestep and energy_flow < 0:
             # No more scope for charging
             return 0.0
 
@@ -160,21 +160,21 @@ class ElectricBattery:
         state_of_charge = min(state_of_charge, 1)
         state_of_charge = max(state_of_charge, 0)
 
-        # Convert elec_demand (in kWh) to a power (in kW) by dividing energy by timestep (in hours)
-        if elec_demand < 0:  # Charging battery
-            # Convert elec_demand (in kWh) to a power (in kW) by dividing energy by ime available for charging (in hours)
-            elec_demand_power = elec_demand / (
+        # Convert energy_flow (in kWh) to a power (in kW) by dividing energy by timestep (in hours)
+        if energy_flow < 0:  # Charging battery
+            # Convert energy_flow (in kWh) to a power (in kW) by dividing energy by ime available for charging (in hours)
+            energy_flow_power = energy_flow / (
                 timestep - self.__total_time_charging_current_timestep
             )
             # If supply is less than minimum charge rate, do not add charge to the battery
-            if not charging_from_grid and -elec_demand_power < self.__minimum_charge_rate:
+            if not charging_from_grid and -energy_flow_power < self.__minimum_charge_rate:
                 energy_available_to_charge_battery = 0
             else:
                 max_charge, max_charge_rate = self.__calculate_max_charge(
                     state_of_charge=state_of_charge
                 )
                 energy_available_to_charge_battery = min(
-                    -elec_demand
+                    -energy_flow
                     * self.__one_way_battery_efficiency
                     * self.__state_of_health
                     * air_temp_capacity_factor,
@@ -189,7 +189,7 @@ class ElectricBattery:
                     state_of_charge=state_of_charge
                 )  # max charge energy the battery can supply in the timestep
             energy_available_to_charge_battery = (
-                max(-elec_demand, max_discharge)
+                max(-energy_flow, max_discharge)
                 / self.__one_way_battery_efficiency
                 * self.__state_of_health
                 * air_temp_capacity_factor
@@ -207,7 +207,7 @@ class ElectricBattery:
         )
         energy_accepted_by_battery = self.__current_energy_stored - prev_energy_stored
         # Return the supply/demand energy the battery can accept (including charging/discharging losses)
-        if elec_demand < 0:  # Charging battery
+        if energy_flow < 0:  # Charging battery
             # Calculate charging time of battery
             if max_charge_rate is not None and max_charge_rate >= 0.0:
                 time_charging_current_load = min(
