@@ -258,7 +258,14 @@ class HeatBattery:
         hydraulic (with Heat Pump or solar thermal) is ready but not connected to the
         rest of the HEM code. 
     """
-
+    
+    # Default configuration constants
+    DEFAULT_N_ZONES = 8  # Number of zones in heat battery
+    DEFAULT_TIME_STEP_SECONDS = 20  # Time step for iterative calculations (seconds)
+    DEFAULT_MIN_RUN_TIME_SECONDS = 0  # Minimum time required for battery to deliver energy to services (seconds)
+    DEFAULT_INLET_TEMP_CELSIUS = 10  # Initial inlet temperature for Reynolds number calculation (°C)
+    DEFAULT_OUTLET_TEMP_CELSIUS = 53  # Estimated outlet temperature for Reynolds number calculation (°C)
+    
     def __init__(
         self,
         heat_battery_dict,
@@ -267,11 +274,11 @@ class HeatBattery:
         energy_supply_conn,
         simulation_time,
         ext_cond,
-        n_zones=8,
-        hb_time_step=20,
-        minimum_time_required_to_run=120,
-        initial_inlet_temp=10,
-        estimated_outlet_temp=53,
+        n_zones=DEFAULT_N_ZONES,
+        hb_time_step=DEFAULT_TIME_STEP_SECONDS,
+        minimum_time_required_to_run=DEFAULT_MIN_RUN_TIME_SECONDS,
+        initial_inlet_temp=DEFAULT_INLET_TEMP_CELSIUS,
+        estimated_outlet_temp=DEFAULT_OUTLET_TEMP_CELSIUS,
         output_detailed_results=False,
     ):
         """Construct a HeatBattery object
