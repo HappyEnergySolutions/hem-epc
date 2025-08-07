@@ -224,7 +224,9 @@ class TestSchedule(unittest.TestCase):
         # Run the concise schedule through the expand_schedule function and
         # check it matches the expanded schedule as expected
         self.assertEqual(
-            expand_schedule(bool, self.schedule, "main", False),
+            expand_schedule(
+                sched_type=bool, sched_dict=self.schedule, sched_main="main", nullable=False
+            ),
             self.schedule_expanded,
             "incorrect schedule expansion",
         )
@@ -232,20 +234,31 @@ class TestSchedule(unittest.TestCase):
     def test_expand_schedule_invalid_type(self):
         """Test that expand_schedule throws on an invalid schedule type"""
         with self.assertRaises(ValueError):
-            expand_schedule(dict, self.schedule, "main", False)
+            expand_schedule(
+                sched_type=dict, sched_dict=self.schedule, sched_main="main", nullable=False
+            )
         with self.assertRaises(ValueError):
-            expand_schedule(str, self.schedule, "main", False)
+            expand_schedule(
+                sched_type=str, sched_dict=self.schedule, sched_main="main", nullable=False
+            )
 
     def test_expand_schedule_with_nullable_allowed(self):
         """Test that Nones are allowed if nullable is True"""
         self.schedule["main"] = [{"value": None, "repeat": 2}]
-        self.assertEqual(expand_schedule(bool, self.schedule, "main", True), [None, None])
+        self.assertEqual(
+            expand_schedule(
+                sched_type=bool, sched_dict=self.schedule, sched_main="main", nullable=True
+            ),
+            [None, None],
+        )
 
     def test_expand_schedule_with_nullable_not_allowed(self):
         """Test that Nones are not allowed if nullable is False"""
         self.schedule["main"] = [{"value": None, "repeat": 2}]
         with self.assertRaises(ValueError):
-            expand_schedule(bool, self.schedule, "main", False)
+            expand_schedule(
+                sched_type=bool, sched_dict=self.schedule, sched_main="main", nullable=False
+            )
 
     def test_expand_events(self):
         """Test that list of events is expanded into schedule correctly"""
@@ -257,28 +270,33 @@ class TestSchedule(unittest.TestCase):
         simulation_timestep = 0.5
         total_timesteps = 10
         schedule = {
-            0: None,
-            1: None,
-            2: None,
-            3: None,
+            0: [],
+            1: [],
+            2: [],
+            3: [],
             4: [
                 {"start": 2, "duration": 6, "type": "event_type", "name": "name"},
                 {"start": 2.1, "duration": 6, "type": "event_type", "name": "name"},
             ],
-            5: None,
+            5: [],
             6: [{"start": 3, "duration": 6, "type": "event_type", "name": "name"}],
-            7: None,
-            8: None,
-            9: None,
+            7: [],
+            8: [],
+            9: [],
         }
         # Run the list of events through the expand_events function and check it
         # matches the event schedule expected
-        schedule_to_test = {t_idx: None for t_idx in range(total_timesteps)}
+        schedule_to_test = {t_idx: [] for t_idx in range(total_timesteps)}
         # schedule_to_test = expand_events(events, simulation_timestep, total_timesteps, "name", "event_type", schedule_to_test)
         # print(schedule_to_test)
         self.assertEqual(
             expand_events(
-                events, simulation_timestep, total_timesteps, "name", "event_type", schedule_to_test
+                event_list=events,
+                sim_timestep=simulation_timestep,
+                tot_timesteps=total_timesteps,
+                name="name",
+                event_type="event_type",
+                schedule=schedule_to_test,
             ),
             schedule,
             "incorrect expansion of event list to schedule",
