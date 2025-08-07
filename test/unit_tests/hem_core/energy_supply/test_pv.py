@@ -323,6 +323,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
             0.5,
             0.5,
             0.5,
+            None,
         )
         self.pv_system._PhotovoltaicSystem__inverter_type = invalid_inverter_type
 
