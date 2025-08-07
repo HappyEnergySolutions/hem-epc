@@ -261,7 +261,7 @@ class BufferTank:
     __TEMP_AMB_REF = 20  # Reference ambient temperature in °C
 
     # Temperature split factor for flow/return calculations
-    __TEMP_SPLIT_FACTOR = 0.5
+    __TEMP_SPLIT_FACTOR_FLOW = 0.5
 
     def __init__(
         self,
@@ -370,8 +370,10 @@ class BufferTank:
                 / (self.__pump_fixed_flow_rate / seconds_per_minute)
             ) / (self.__Cp * self.__rho * kJ_per_kWh)
 
-            buffer_flow_temp = temp_emitter_req + self.__TEMP_SPLIT_FACTOR * deltaT_buffer
-            buffer_return_temp = temp_emitter_req - self.__TEMP_SPLIT_FACTOR * deltaT_buffer
+            buffer_flow_temp = temp_emitter_req + self.__TEMP_SPLIT_FACTOR_FLOW * deltaT_buffer
+            buffer_return_temp = (
+                temp_emitter_req - (1.0 - self.__TEMP_SPLIT_FACTOR_FLOW) * deltaT_buffer
+            )
             theoretical_hp_return_temp = buffer_return_temp
 
             flag = True
