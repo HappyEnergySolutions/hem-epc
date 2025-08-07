@@ -19,21 +19,35 @@ from hem_core.input_output.enums import FuelType
 class TestAirConditioning(unittest.TestCase):
     """Unit tests for AirConditioning class"""
 
-    def setUp(self):
+    def setUp(self) -> None:
         """Create AirConditioning object to be tested"""
-        self.simtime = SimulationTime(0, 4, 1)
-        self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
-        energysupplyconn = self.energysupply.connection("aircon")
-        control = SetpointTimeControl([21.0, 21.0, None, 21.0], self.simtime, 0, 1.0)
-        self.aircon = AirConditioning(50, 2.0, 0.4, energysupplyconn, self.simtime, control)
+        self.simtime = SimulationTime(starttime=0, endtime=4, step=1)
+        self.energysupply = EnergySupply(
+            fuel_type=FuelType.ELECTRICITY, simulation_time=self.simtime
+        )
+        energysupplyconn = self.energysupply.connection(end_user_name="aircon")
+        control = SetpointTimeControl(
+            schedule=[21.0, 21.0, None, 21.0],
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1.0,
+        )
+        self.aircon = AirConditioning(
+            cooling_capacity=50,
+            efficiency=2.0,
+            frac_convective=0.4,
+            energy_supply_conn=energysupplyconn,
+            simulation_time=self.simtime,
+            control=control,
+        )
 
-    def test_demand_energy(self):
+    def test_demand_energy(self) -> None:
         """Test that AirConditioning object returns correct energy supplied"""
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 # Note: Cooling demands are negative by convention
                 self.assertEqual(
-                    self.aircon.demand_energy([-40.0, -100.0, -30.0, -20.0][t_idx]),
+                    self.aircon.demand_energy(cooling_demand=[-40.0, -100.0, -30.0, -20.0][t_idx]),
                     [-40.0, -50.0, 0.0, -20.0][t_idx],
                     "incorrect cooling energy supplied returned",
                 )
@@ -43,18 +57,18 @@ class TestAirConditioning(unittest.TestCase):
                     "incorrect delivered energy demand returned",
                 )
 
-    def test_energy_output_min(self):
+    def test_energy_output_min(self) -> None:
         self.assertEqual(self.aircon.energy_output_min(), 0.0)
 
-    def test_temp_setpnt(self):
+    def test_temp_setpnt(self) -> None:
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(self.aircon.temp_setpnt(), [21.0, 21.0, None, 21.0][t_idx])
 
-    def test_in_required_period(self):
+    def test_in_required_period(self) -> None:
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(self.aircon.in_required_period(), [True, True, False, True][t_idx])
 
-    def test_frac_convective(self):
+    def test_frac_convective(self) -> None:
         self.assertEqual(self.aircon.frac_convective(), 0.4)
