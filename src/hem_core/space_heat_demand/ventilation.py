@@ -7,6 +7,7 @@ The calculations are based on Method 1 of BS EN 16798-7.
 
 # Standard library imports
 import warnings
+from typing import NotRequired, TypedDict
 
 # Third-party imports
 import numpy as np
@@ -23,6 +24,7 @@ from hem_core.input_output.enums import (
     MechVentType,
     SupplyAirFlowRateControlType,
     SupplyAirTemperatureControlType,
+    VentilationShieldClass,
 )
 from hem_core.material_properties import AIR
 from hem_core.simulation_time import SimulationTime
@@ -62,6 +64,16 @@ FLOW_CHANGE_COEFFICIENTS = {
     MechVentType.INTERMITTENT_MEV: 0.5,
     MechVentType.POSITIVE_INPUT_VENTILATION: 0.1,
 }
+
+
+class PressureCoefficient(TypedDict):
+    Windward: float
+    Leeward: float
+    Neither: float
+    Roof: NotRequired[float]
+    Roof10: NotRequired[float]
+    Roof10_30: NotRequired[float]
+    Roof30: NotRequired[float]
 
 
 def calculate_pressure_difference_at_an_airflow_path(h_path, C_p_path, u_site, T_e, T_z, p_z_ref):
@@ -355,7 +367,77 @@ def get_facade_direction(f_cross: bool, orientation, pitch, wind_direction):
     return facade_direction
 
 
-def get_C_p_path(
+def get_pressure_coefficient(z: float, shield_class: VentilationShieldClass) -> PressureCoefficient:
+    if z < 15:
+        if shield_class == VentilationShieldClass.OPEN:
+            return {
+                "Windward": 0.50,
+                "Leeward": -0.70,
+                "Neither": 0.0,
+                "Roof10": -0.70,
+                "Roof10_30": -0.60,
+                "Roof30": -0.20,
+            }
+        elif shield_class == VentilationShieldClass.NORMAL:
+            return {
+                "Windward": 0.25,
+                "Leeward": -0.50,
+                "Neither": 0.0,
+                "Roof10": -0.60,
+                "Roof10_30": -0.50,
+                "Roof30": -0.20,
+            }
+        elif shield_class == VentilationShieldClass.SHIELDED:
+            return {
+                "Windward": 0.05,
+                "Leeward": -0.30,
+                "Neither": 0.0,
+                "Roof10": -0.50,
+                "Roof10_30": -0.40,
+                "Roof30": -0.20,
+            }
+    elif 15 <= z < 50:
+        if shield_class == VentilationShieldClass.OPEN:
+            return {
+                "Windward": 0.65,
+                "Leeward": -0.70,
+                "Neither": 0.0,
+                "Roof10": -0.70,
+                "Roof10_30": -0.60,
+                "Roof30": -0.20,
+            }
+        elif shield_class == VentilationShieldClass.NORMAL:
+            return {
+                "Windward": 0.45,
+                "Leeward": -0.50,
+                "Neither": 0.0,
+                "Roof10": -0.60,
+                "Roof10_30": -0.50,
+                "Roof30": -0.20,
+            }
+        elif shield_class == VentilationShieldClass.SHIELDED:
+            return {
+                "Windward": 0.25,
+                "Leeward": -0.30,
+                "Neither": 0.0,
+                "Roof10": -0.50,
+                "Roof10_30": -0.40,
+                "Roof30": -0.20,
+            }
+    elif z >= 50:
+        if shield_class == VentilationShieldClass.OPEN:
+            return {
+                "Windward": 0.80,
+                "Leeward": -0.70,
+                "Neither": 0.0,
+                "Roof10": -0.70,
+                "Roof10_30": -0.60,
+                "Roof30": -0.20,
+            }
+    raise ValueError(f"No pressure coefficient found for z ({z}) and shield_class {shield_class}")
+
+
+def get_pressure_coefficient_path(
     f_cross: bool,
     shield_class,
     z,
@@ -383,75 +465,18 @@ def get_C_p_path(
         else:
             facade_direction = get_facade_direction(f_cross, orientation, pitch, wind_direction)
 
-    C_p = {"Windward": 0.05, "Leeward": -0.05, "Neither": 0.0, "Roof": 0}
     if f_cross:
-        if z < 15:
-            if shield_class == "Open":
-                C_p = {
-                    "Windward": 0.50,
-                    "Leeward": -0.70,
-                    "Neither": 0.0,
-                    "Roof10": -0.70,
-                    "Roof10_30": -0.60,
-                    "Roof30": -0.20,
-                }
-            elif shield_class == "Normal":
-                C_p = {
-                    "Windward": 0.25,
-                    "Leeward": -0.50,
-                    "Neither": 0.0,
-                    "Roof10": -0.60,
-                    "Roof10_30": -0.50,
-                    "Roof30": -0.20,
-                }
-            elif shield_class == "Shielded":
-                C_p = {
-                    "Windward": 0.05,
-                    "Leeward": -0.30,
-                    "Neither": 0.0,
-                    "Roof10": -0.50,
-                    "Roof10_30": -0.40,
-                    "Roof30": -0.20,
-                }
-        elif 15 <= z < 50:
-            if shield_class == "Open":
-                C_p = {
-                    "Windward": 0.65,
-                    "Leeward": -0.70,
-                    "Neither": 0.0,
-                    "Roof10": -0.70,
-                    "Roof10_30": -0.60,
-                    "Roof30": -0.20,
-                }
-            elif shield_class == "Normal":
-                C_p = {
-                    "Windward": 0.45,
-                    "Leeward": -0.50,
-                    "Neither": 0.0,
-                    "Roof10": -0.60,
-                    "Roof10_30": -0.50,
-                    "Roof30": -0.20,
-                }
-            elif shield_class == "Shielded":
-                C_p = {
-                    "Windward": 0.25,
-                    "Leeward": -0.30,
-                    "Neither": 0.0,
-                    "Roof10": -0.50,
-                    "Roof10_30": -0.40,
-                    "Roof30": -0.20,
-                }
-        elif z >= 50:
-            if shield_class == "Open":
-                C_p = {
-                    "Windward": 0.80,
-                    "Leeward": -0.70,
-                    "Neither": 0.0,
-                    "Roof10": -0.70,
-                    "Roof10_30": -0.60,
-                    "Roof30": -0.20,
-                }
-    return C_p[facade_direction]
+        pressure_coefficient: PressureCoefficient = get_pressure_coefficient(
+            z=z, shield_class=shield_class
+        )
+    else:
+        pressure_coefficient: PressureCoefficient = {
+            "Windward": 0.05,
+            "Leeward": -0.05,
+            "Neither": 0.0,
+            "Roof": 0,
+        }
+    return pressure_coefficient[facade_direction]  # type: ignore[typeddict-item]
 
 
 class Window:
@@ -561,7 +586,7 @@ class Window:
             R_w_arg = 0
 
         # Wind pressure coefficient for the window
-        C_p_path = get_C_p_path(
+        pressure_coefficient_path = get_pressure_coefficient_path(
             f_cross,
             shield_class,
             self.__z,
@@ -583,7 +608,7 @@ class Window:
                 T_z,
                 C_w_path,
                 p_z_ref,
-                C_p_path,
+                pressure_coefficient_path,
             )
             if air_flow >= 0:
                 qv_in_through_window_opening += air_flow
@@ -770,7 +795,7 @@ class Vent:
         """
 
         # Wind pressure coefficient for the air flow path
-        C_p_path = get_C_p_path(
+        pressure_coefficient_path = get_pressure_coefficient_path(
             f_cross,
             shield_class,
             self.__z,
@@ -785,7 +810,7 @@ class Vent:
             T_e,
             T_z,
             C_vent_path,
-            C_p_path,
+            pressure_coefficient_path,
             p_z_ref,
         )
 
@@ -911,7 +936,7 @@ class Leaks:
         self, wind_direction, u_site, T_e, T_z, p_z_ref, f_cross, shield_class
     ):
         # Wind pressure coefficient for the air flow path
-        C_p_path = get_C_p_path(
+        pressure_coefficient_path = get_pressure_coefficient_path(
             f_cross,
             shield_class,
             self.__z,
@@ -927,7 +952,7 @@ class Leaks:
             u_site,
             T_e,
             T_z,
-            C_p_path,
+            pressure_coefficient_path,
             p_z_ref,
         )
 
@@ -1267,7 +1292,7 @@ class MechanicalVentilation:
         delta_p_exhaust = 0.0
         # Calculate pressure differences based on system type
         if self.__vent_type.has_supply():
-            C_p_intake = get_C_p_path(
+            pressure_coefficient_intake = get_pressure_coefficient_path(
                 f_cross,
                 shield_class,
                 self.__z_intake,
@@ -1278,7 +1303,7 @@ class MechanicalVentilation:
 
             delta_p_intake = calculate_pressure_difference_at_an_airflow_path(
                 self.__h_path_intake,
-                C_p_intake,
+                pressure_coefficient_intake,
                 u_site,
                 T_e,
                 T_z,
@@ -1286,7 +1311,7 @@ class MechanicalVentilation:
             )
 
         elif self.__vent_type.has_extract():
-            C_p_exhaust = get_C_p_path(
+            pressure_coefficient_exhaust = get_pressure_coefficient_path(
                 f_cross,
                 shield_class,
                 self.__z_exhaust,
@@ -1297,7 +1322,7 @@ class MechanicalVentilation:
 
             delta_p_exhaust = calculate_pressure_difference_at_an_airflow_path(
                 self.__h_path_exhaust,
-                C_p_exhaust,
+                pressure_coefficient_exhaust,
                 u_site,
                 T_e,
                 T_z,

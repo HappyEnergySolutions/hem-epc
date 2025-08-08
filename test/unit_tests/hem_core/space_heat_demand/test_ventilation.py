@@ -16,6 +16,7 @@ from hem_core.input_output.enums import (
     MechVentType,
     SupplyAirFlowRateControlType,
     SupplyAirTemperatureControlType,
+    VentilationShieldClass,
 )
 from hem_core.material_properties import AIR
 from hem_core.schedule import expand_schedule
@@ -38,9 +39,10 @@ from hem_core.space_heat_demand.ventilation import (
     convert_volume_flow_rate_to_mass_flow_rate,
     create_infiltration_ventilation,
     get_appliance_system_factor,
-    get_C_p_path,
     get_facade_direction,
     get_fuel_flow_factor,
+    get_pressure_coefficient,
+    get_pressure_coefficient_path,
     orientation_difference,
     ter_class_to_roughness_coeff,
     wind_speed_at_zone_level,
@@ -244,23 +246,50 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(get_facade_direction(False, 180, 70, 0), "Leeward")
         self.assertEqual(get_facade_direction(False, 270, 70, 0), "Neither")
 
-    def test_get_C_p_path(self):
-        self.assertAlmostEqual(get_C_p_path(True, "Open", 10, 0, orientation=0, pitch=70), 0.50)
-        self.assertAlmostEqual(get_C_p_path(True, "Normal", 10, 0, orientation=0, pitch=70), 0.25)
-        self.assertAlmostEqual(get_C_p_path(True, "Shielded", 10, 0, orientation=0, pitch=70), 0.05)
-        self.assertAlmostEqual(get_C_p_path(True, "Open", 30, 0, orientation=0, pitch=70), 0.65)
-        self.assertAlmostEqual(get_C_p_path(True, "Normal", 30, 0, orientation=0, pitch=70), 0.45)
-        self.assertAlmostEqual(get_C_p_path(True, "Shielded", 30, 0, orientation=0, pitch=70), 0.25)
-        self.assertAlmostEqual(get_C_p_path(True, "Open", 60, 0, orientation=0, pitch=70), 0.80)
-        self.assertAlmostEqual(get_C_p_path(True, "Normal", 30, 90, orientation=0, pitch=70), 0.00)
-        self.assertAlmostEqual(get_C_p_path(False, "Normal", 10, 0, orientation=0, pitch=70), 0.05)
-        self.assertAlmostEqual(get_C_p_path(False, "Normal", 10, 0, orientation=0, pitch=45), 0.00)
+    def test_get_pressure_coefficient_path(self):
         self.assertAlmostEqual(
-            get_C_p_path(False, "Normal", 15, 270, orientation=10, pitch=90), 0.00
+            get_pressure_coefficient_path(True, "Open", 10, 0, orientation=0, pitch=70), 0.50
+        )
+        self.assertAlmostEqual(
+            get_pressure_coefficient_path(True, "Normal", 10, 0, orientation=0, pitch=70), 0.25
+        )
+        self.assertAlmostEqual(
+            get_pressure_coefficient_path(True, "Shielded", 10, 0, orientation=0, pitch=70), 0.05
+        )
+        self.assertAlmostEqual(
+            get_pressure_coefficient_path(True, "Open", 30, 0, orientation=0, pitch=70), 0.65
+        )
+        self.assertAlmostEqual(
+            get_pressure_coefficient_path(True, "Normal", 30, 0, orientation=0, pitch=70), 0.45
+        )
+        self.assertAlmostEqual(
+            get_pressure_coefficient_path(True, "Shielded", 30, 0, orientation=0, pitch=70), 0.25
+        )
+        self.assertAlmostEqual(
+            get_pressure_coefficient_path(True, "Open", 60, 0, orientation=0, pitch=70), 0.80
+        )
+        self.assertAlmostEqual(
+            get_pressure_coefficient_path(True, "Normal", 30, 90, orientation=0, pitch=70), 0.00
+        )
+        self.assertAlmostEqual(
+            get_pressure_coefficient_path(False, "Normal", 10, 0, orientation=0, pitch=70), 0.05
+        )
+        self.assertAlmostEqual(
+            get_pressure_coefficient_path(False, "Normal", 10, 0, orientation=0, pitch=45), 0.00
+        )
+        self.assertAlmostEqual(
+            get_pressure_coefficient_path(False, "Normal", 15, 270, orientation=10, pitch=90), 0.00
         )
 
         with self.assertRaises(ValueError):
-            get_C_p_path(True, "Normal", 10, 0)
+            get_pressure_coefficient_path(True, "Normal", 10, 0)
+
+        with self.assertRaises(ValueError):
+            get_pressure_coefficient_path(True, "Normal", 51, 0)
+
+    def test_get_pressure_coefficient(self):
+        with self.assertRaises(ValueError):
+            get_pressure_coefficient(51, VentilationShieldClass.SHIELDED)
 
     def test_create_infiltration_ventilation(self):
         """Test that create_infiltration_ventilation creates an InfiltrationVentilation object"""
