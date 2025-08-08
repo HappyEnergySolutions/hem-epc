@@ -1312,7 +1312,6 @@ class Project:
                         energy_supply=energy_supply,
                         energy_supply_conn=energy_supply.connection(name),
                         simulation_time=self.__simtime,
-                        ext_cond=self.__external_conditions,
                         n_units=data.get("number_of_units", 1),
                         output_detailed_results=self.__detailed_output_heating_cooling,
                     )
@@ -1734,7 +1733,6 @@ class Project:
                     charge_control=charge_control,
                     dry_core_min_output=data["dry_core_min_output"],
                     dry_core_max_output=data["dry_core_max_output"],
-                    ext_cond=self.__external_conditions,
                     state_of_charge_init=data["state_of_charge_init"],
                     output_detailed_results=self.__detailed_output_heating_cooling,
                 )
