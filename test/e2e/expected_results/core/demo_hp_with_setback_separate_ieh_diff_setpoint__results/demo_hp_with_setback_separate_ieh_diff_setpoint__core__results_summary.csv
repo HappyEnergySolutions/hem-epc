@@ -34,7 +34,7 @@ zone 1 ieh,0.009777640629,0,0.009777640629
 zone 2 ieh,0.009777640629,0,0.009777640629
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,1.0,0.0,N/A
+hw cylinder,1.0,2.080842667,N/A
 
 Space heating system,Overall CoP
 zone 1 radiators,3.444674311

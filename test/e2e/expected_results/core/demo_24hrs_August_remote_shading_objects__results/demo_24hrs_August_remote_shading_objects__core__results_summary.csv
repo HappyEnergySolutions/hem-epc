@@ -32,7 +32,7 @@ main,0.04829931191,0,0.04829931191
 cooling system 1,0.0,0,0.0
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,0.7937861207,0.0,80.0
+hw cylinder,0.7937861207,3.850940131,80.0
 
 Space heating system,Overall CoP
 main,1.0

@@ -30,7 +30,7 @@ boiler_water_heating,0.04890953626,0,0,0,0.04890953626
 boiler_space_heating: main,0.2350631519,0,0,0,0.2350631519
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,0.8728240865,0.0,N/A
+hw cylinder,0.8728240865,3.108663573,N/A
 
 Space heating system,Overall CoP
 main,0.8153605508
