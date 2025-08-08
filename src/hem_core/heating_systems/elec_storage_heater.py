@@ -1313,7 +1313,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         cold_feed: ColdWaterSource,
         controlmin: SetpointTimeControl,
         controlmax: SetpointTimeControl,
-    ):
+    ) -> HeatBatteryDryCoreServiceWaterRegular:
         """Return a HeatBatteryDryCoreServiceWaterRegular object for DHW."""
         self.__create_service_connection(service_name)
 
@@ -1352,7 +1352,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         self,
         service_name: str,
         control: SetpointTimeControl,
-    ):
+    ) -> HeatBatteryDryCoreServiceSpace:
         """Return a HeatBatteryDryCoreServiceSpace object for space heating."""
         self.__create_service_connection(service_name=service_name)
 
