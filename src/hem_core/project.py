@@ -85,10 +85,7 @@ import hem_core.heating_systems.wwhrs as wwhrs
 from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.units import Kelvin2Celcius
 from hem_core.material_properties import WATER
-from hem_core.input_output.input import Input as InputRestrictive
-from hem_core.input_output.input_allowing_future_homes_standard_input import (
-    Input as InputPermissive,
-)
+from hem_core.input_output.input import Input
 from hem_core.input_output.output import (
     Output,
     OutputCore,
@@ -511,7 +508,7 @@ class Project:
     def __init__(
         self,
         proj_dict: dict,
-        project_input: InputPermissive | InputRestrictive,
+        project_input: Input,
         print_heat_balance: bool,
         detailed_output_heating_cooling: bool,
         use_fast_solver: bool,
@@ -549,7 +546,7 @@ class Project:
         # which will raise warning when called second time.
         self.__project_dict_original = deepcopy(proj_dict)
 
-        self.__project_input: InputPermissive | InputRestrictive = project_input
+        self.__project_input: Input = project_input
 
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
         self.__display_progress = display_progress
