@@ -99,6 +99,7 @@ from hem_core.input_output.output import (
     OutputSummaryEnergySupply,
     OutputHotWaterSystems,
 )
+from hem_core.water_heat_demand.dhw_demand import FRAC_DHW_ENERGY_INTERNAL_GAINS
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
@@ -500,10 +501,6 @@ def calc_HTC_HLP(proj_dict: dict):
 
 class Project:
     """An object to represent the overall model to be simulated"""
-
-    frac_dhw_energy_internal_gains = (
-        0.25  # used in two functions later for internal gains from pipework
-    )
 
     def __init__(
         self,
@@ -2061,13 +2058,10 @@ class Project:
                 pw_losses_internal += pw_losses_internal_i
                 pw_losses_external += pw_losses_external_i
             else:
-                gains_internal_dhw_use += (
-                    self.frac_dhw_energy_internal_gains
-                    * misc.water_demand_to_kWh(
-                        event["warm_volume"],
-                        event["temperature"],
-                        self.temp_internal_air_prev_timestep(),
-                    )
+                gains_internal_dhw_use += FRAC_DHW_ENERGY_INTERNAL_GAINS * misc.water_demand_to_kWh(
+                    event["warm_volume"],
+                    event["temperature"],
+                    self.temp_internal_air_prev_timestep(),
                 )
         return pw_losses_internal, pw_losses_external, gains_internal_dhw_use
 
