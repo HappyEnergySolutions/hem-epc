@@ -730,9 +730,9 @@ class TestWindow(unittest.TestCase):
 
         window_part_list = [{"mid_height_air_flow_path": 1.5}]
         self.__window = Window(
-            h_w_fa=1.6,
-            h_w_path=1.5,
-            A_w_max=3,
+            free_area_height=1.6,
+            midheight=1.5,
+            max_opening_area=3,
             window_part_list=window_part_list,
             orientation=0,
             pitch=90,
@@ -835,7 +835,11 @@ class TestWindowPart(unittest.TestCase):
     def setUp(self):
         # Initialize your WindowPart object here or mock if needed
         self.window_part = WindowPart(
-            h_w_path=1, h_w_fa=1.6, N_w_div=0, window_part_number=1, ventilation_zone_base_height=0
+            midheight=1,
+            free_area_height=1.6,
+            number_window_divisions=0,
+            window_part_number=1,
+            ventilation_zone_base_height=0,
         )
 
     def test_calculate_ventilation_through_windows_using_internal_p(self):
@@ -901,8 +905,8 @@ class TestVent(unittest.TestCase):
         ]
 
         self.__vent = Vent(
-            h_path=1,
-            A_vent=100.0,
+            midheight=1,
+            area=100.0,
             delta_p_vent_ref=20.0,
             orientation=0,
             pitch=90.0,
@@ -997,13 +1001,13 @@ class TestLeaks(unittest.TestCase):
         ]
 
         self.__leaks = Leaks(
-            h_path=1,
+            midheight=1,
             delta_p_leak_ref=50.0,
             qv_delta_p_leak_ref=1.2,
             facade_direction="Leeward",
-            A_roof=100.0,
-            A_facades=120.0,
-            A_leak=220.0,
+            area_roof=100.0,
+            area_facades=120.0,
+            area_leak=220.0,
             altitude=0,
             ventilation_zone_base_height=0,
         )
@@ -1135,7 +1139,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             altitude=0,
             orientation_exhaust=0,
             pitch_exhaust=90,
-            h_path_exhaust=2,
+            midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
             mvhr_eff=0.0,
@@ -1173,7 +1177,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             altitude=0,
             orientation_exhaust=90,
             pitch_exhaust=90,
-            h_path_exhaust=2.5,
+            midheight_exhaust=2.5,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
         )
@@ -1204,7 +1208,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                 altitude=0,
                 orientation_exhaust=0,
                 pitch_exhaust=90,
-                h_path_exhaust=2,
+                midheight_exhaust=2,
                 ventilation_zone_base_height=3,
                 ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
                 mvhr_eff=0.0,
@@ -1299,7 +1303,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             altitude=0,
             orientation_exhaust=180,
             pitch_exhaust=90,
-            h_path_exhaust=2,
+            midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
             mvhr_eff=0.0,
@@ -1312,7 +1316,7 @@ class TestMechanicalVentilation(unittest.TestCase):
         self.__mechvent._MechanicalVentilation__vent_type = MechVentType.CENTRALISED_CONTINUOUS_MEV
         self.assertAlmostEqual(self.__mechvent.fans(200, 2000), 0.0)
         self.energy_supply_conn.demand_energy.assert_has_calls(
-            [call(0.0), call(0.002291666666666667)]
+            [call(amount_demanded=0.0), call(amount_demanded=0.002291666666666667)]
         )
 
         self.energy_supply_conn.reset_mock()
@@ -1320,7 +1324,10 @@ class TestMechanicalVentilation(unittest.TestCase):
         self.__mechvent._MechanicalVentilation__vent_type = MechVentType.MVHR
         self.assertAlmostEqual(self.__mechvent.fans(200, 2000), 1.1458333333333335e-06)
         self.energy_supply_conn.demand_energy.assert_has_calls(
-            [call(0.0011458333333333336), call(0.0011458333333333336)]
+            [
+                call(amount_demanded=0.0011458333333333336),
+                call(amount_demanded=0.0011458333333333336),
+            ]
         )
 
         # Since MechVentType is an enum, it's impossible to have an invalid value in practice
@@ -1345,7 +1352,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             altitude=0,
             orientation_exhaust=180,
             pitch_exhaust=90,
-            h_path_exhaust=2,
+            midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
@@ -1391,7 +1398,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             altitude=0,
             orientation_exhaust=180,
             pitch_exhaust=90,
-            h_path_exhaust=2,
+            midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
         )
@@ -1434,7 +1441,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             altitude=0,
             orientation_exhaust=180,
             pitch_exhaust=90,
-            h_path_exhaust=2,
+            midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
@@ -1508,7 +1515,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             altitude=0,
             orientation_exhaust=180,
             pitch_exhaust=90,
-            h_path_exhaust=2,
+            midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
@@ -1546,7 +1553,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             altitude=0,
             orientation_exhaust=180,
             pitch_exhaust=90,
-            h_path_exhaust=2,
+            midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
@@ -1562,7 +1569,7 @@ class TestMechanicalVentilation(unittest.TestCase):
 
             with self.assertRaises(ValueError) as context:
                 self.__mechvent._MechanicalVentilation__f_op_v()
-            self.assertEqual(str(context.exception), "Unknown mechanical ventlation system type")
+            self.assertEqual(str(context.exception), "Unknown mechanical ventilation system type")
 
     def test_calc_mech_vent_air_flw_rates_req_to_supply_vent_zone_invalid_sup_air_flw_ctrl(self):
         """Test calc_mech_vent_air_flw_rates_req_to_supply_vent_zone with invalid supply air flow control"""
@@ -1581,7 +1588,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             altitude=0,
             orientation_exhaust=180,
             pitch_exhaust=90,
-            h_path_exhaust=2,
+            midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
@@ -1622,7 +1629,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                 altitude=0,
                 orientation_exhaust=None,
                 pitch_exhaust=None,
-                h_path_exhaust=None,
+                midheight_exhaust=None,
                 ventilation_zone_base_height=3,
                 ctrl_intermittent_MEV=None,
                 mvhr_eff=0.0,
@@ -1646,7 +1653,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             altitude=0,
             orientation_exhaust=180,
             pitch_exhaust=90,
-            h_path_exhaust=2,
+            midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
@@ -1729,7 +1736,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                 altitude=0,
                 orientation_exhaust=180,
                 pitch_exhaust=90,
-                h_path_exhaust=2,
+                midheight_exhaust=2,
                 ventilation_zone_base_height=3,
                 ctrl_intermittent_MEV=None,
             )
@@ -1772,9 +1779,9 @@ class TestInfiltrationVentilation(unittest.TestCase):
         )
         window_part_list = [{"mid_height_air_flow_path": 1.5}]
         self.window = Window(
-            h_w_fa=1.6,
-            h_w_path=1,
-            A_w_max=3,
+            free_area_height=1.6,
+            midheight=1,
+            max_opening_area=3,
             window_part_list=window_part_list,
             orientation=0,
             pitch=90,
@@ -1786,8 +1793,8 @@ class TestInfiltrationVentilation(unittest.TestCase):
         self.window_dict = {"window 0": self.window}
 
         self.vent = Vent(
-            h_path=1.5,
-            A_vent=100.0,
+            midheight=1.5,
+            area=100.0,
             delta_p_vent_ref=20.0,
             orientation=0.0,
             pitch=90.0,
@@ -1821,7 +1828,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             altitude=0,
             orientation_exhaust=180,
             pitch_exhaust=90,
-            h_path_exhaust=2,
+            midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
