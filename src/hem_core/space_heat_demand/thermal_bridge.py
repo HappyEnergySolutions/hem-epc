@@ -11,7 +11,7 @@ returns the heat transfer coefficient of the thermal bridge
 class ThermalBridgeLinear:
     """A class to represent linear thermal bridges"""
 
-    def __init__(self, linear_therm_trans, length):
+    def __init__(self, linear_therm_trans: float, length: float):
         """Construct a ThermalBridgeLinear object.
 
         Arguments:
@@ -22,7 +22,7 @@ class ThermalBridgeLinear:
         self.__linear_therm_trans = linear_therm_trans
         self.__length = length
 
-    def heat_trans_coeff(self):
+    def heat_trans_coeff(self) -> float:
         """Return the heat transfer coefficient for this thermal bridge."""
         return self.__linear_therm_trans * self.__length
 
@@ -30,7 +30,7 @@ class ThermalBridgeLinear:
 class ThermalBridgePoint:
     """A class to represent point thermal bridges"""
 
-    def __init__(self, heat_transfer_coeff):
+    def __init__(self, heat_transfer_coeff: float):
         """Construct a ThermalBridgePoint object.
 
         Arguments:
@@ -38,6 +38,6 @@ class ThermalBridgePoint:
         """
         self.__heat_trans_coeff = heat_transfer_coeff
 
-    def heat_trans_coeff(self):
+    def heat_trans_coeff(self) -> float:
         """Return the heat transfer coefficient for this thermal bridge."""
         return self.__heat_trans_coeff
