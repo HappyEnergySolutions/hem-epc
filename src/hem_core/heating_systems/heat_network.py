@@ -7,7 +7,8 @@ from __future__ import annotations
 
 # Standard library imports
 import math
-from typing import Protocol
+
+from hem_core.controls.time_control import ControlSetPoint, ControlSimple
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
@@ -15,18 +16,6 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.units import hours_per_day, W_per_kW
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 import hem_core.water_heat_demand.misc as misc
-
-
-class ControlSmall(Protocol):
-    def is_on(self) -> bool: ...
-
-
-class ControlBroad(Protocol):
-    def is_on(self) -> bool: ...
-
-    def setpnt(self) -> float | None: ...
-
-    def in_required_period(self) -> bool: ...
 
 
 class HeatNetworkService:
@@ -45,7 +34,7 @@ class HeatNetworkService:
     """
 
     def __init__(
-        self, heat_network: HeatNetwork, service_name: str, control: ControlSmall | None = None
+        self, heat_network: HeatNetwork, service_name: str, control: ControlSimple | None = None
     ):
         """Construct a HeatNetworkService object
 
@@ -137,8 +126,8 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
         self,
         heat_network: HeatNetwork,
         service_name: str,
-        controlmin: ControlBroad,
-        controlmax: ControlBroad,
+        controlmin: ControlSetPoint,
+        controlmax: ControlSetPoint,
     ):
         """Construct a HeatNetworkWaterStorage object
 
@@ -178,7 +167,7 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
         if not self.is_on():
             return 0.0
 
-        return self._heat_network._energy_output_max()
+        return self._heat_network.energy_output_max()
 
 
 class HeatNetworkServiceSpace(HeatNetworkService):
@@ -188,7 +177,7 @@ class HeatNetworkServiceSpace(HeatNetworkService):
     specific to providing space heating-.
     """
 
-    def __init__(self, heat_network: HeatNetwork, service_name: str, control: ControlBroad):
+    def __init__(self, heat_network: HeatNetwork, service_name: str, control: ControlSetPoint):
         """Construct a HeatNetworkSpace object
 
         Arguments:
@@ -227,7 +216,7 @@ class HeatNetworkServiceSpace(HeatNetworkService):
         if not self.is_on():
             return 0.0
 
-        return self._heat_network._energy_output_max(time_start=time_start)
+        return self._heat_network.energy_output_max(time_start=time_start)
 
     def temp_setpnt(self) -> float | None:
         return self.__control.setpnt()
@@ -325,7 +314,7 @@ class HeatNetwork:
         )
 
     def create_service_hot_water_storage(
-        self, service_name: str, controlmin: ControlBroad, controlmax: ControlBroad
+        self, service_name: str, controlmin: ControlSetPoint, controlmax: ControlSetPoint
     ) -> HeatNetworkServiceWaterStorage:
         """Return a HeatNetworkSeriviceWaterStorage object and create an EnergySupplyConnection for it
 
@@ -342,7 +331,7 @@ class HeatNetwork:
             self, service_name=service_name, controlmin=controlmin, controlmax=controlmax
         )
 
-    def create_service_space_heating(self, service_name: str, control: ControlBroad):
+    def create_service_space_heating(self, service_name: str, control: ControlSetPoint):
         """Return a HeatNetworkServiceSpace object and create an EnergySupplyConnection for it
 
         Arguments:
@@ -353,7 +342,7 @@ class HeatNetwork:
 
         return HeatNetworkServiceSpace(self, service_name=service_name, control=control)
 
-    def _energy_output_max(self, time_start: float = 0.0) -> float:
+    def energy_output_max(self, time_start: float = 0.0) -> float:
         """Calculate the maximum energy output of the heat network, accounting
             for time spent on higher-priority services.
 
@@ -381,7 +370,7 @@ class HeatNetwork:
         update_heat_source_state: bool = True,
     ) -> float:
         """Calculate energy required by heat network to satisfy demand for the service indicated."""
-        energy_output_max = self._energy_output_max()
+        energy_output_max = self.energy_output_max()
         if energy_output_max == 0.0:
             return 0.0
         energy_output_provided = max(0.0, min(energy_output_required, energy_output_max))
