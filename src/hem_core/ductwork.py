@@ -26,16 +26,16 @@ class Ductwork:
     def __init__(
         self,
         cross_section_shape: DuctShape,
-        duct_perimeter,
-        internal_diameter,
-        external_diameter,
-        length,
-        k_insulation,
-        thickness_insulation,
-        reflective,
+        duct_perimeter: float | None,
+        internal_diameter: float | None,
+        external_diameter: float | None,
+        length: float,
+        k_insulation: float,
+        thickness_insulation: float,
+        reflective: bool,
         duct_type: DuctType,
         MVHR_location: MVHRLocation,
-        mvhr_eff,
+        mvhr_eff: float,
     ):
         """Construct a ductwork object
         Arguments:
@@ -46,7 +46,7 @@ class Ductwork:
         length               -- length of duct, in m
         k_insulation         -- thermal conductivity of the insulation, in W / m K
         thickness_insulation -- thickness of the duct insulation, in m
-        reflective           -- whether the outer surface of the duct is reflective (true) or not (false) (boolean input)
+        reflective           -- whether the outer surface of the duct is reflective
         duct_type            -- intake, supply, extract or exhaust
         MVHR_location        -- location of the MVHR unit (inside or outside the thermal envelope)
         mvhr_eff             -- heat recovery efficiency of MVHR unit (0 to 1)
@@ -64,6 +64,10 @@ class Ductwork:
 
         if cross_section_shape == DuctShape.CIRCULAR:
             """ Calculate the diameter of the duct including the insulation (D_ins), in m"""
+            if internal_diameter is None or external_diameter is None:
+                raise ValueError(
+                    "For circular ducts, both internal and external diameters must be provided."
+                )  # pragma: no cover
             self.__D_ins = external_diameter + (2.0 * thickness_insulation)
 
             """ Calculate the interior linear surface resistance, in K m / W  """
@@ -80,6 +84,10 @@ class Ductwork:
         elif cross_section_shape == DuctShape.RECTANGULAR:
             """ Calculate the perimeter of the duct including the insulation, in m"""
             # the value 8 is specified in the standard ISO 12241:2022 and not assigned a description
+            if duct_perimeter is None:
+                raise ValueError(
+                    "For rectangular ducts, duct perimeter must be provided."
+                )  # pragma: no cover
             duct_perimeter_external = duct_perimeter + (8 * thickness_insulation)
 
             """ Calculate the interior linear surface resistance, in K m / W  """
@@ -95,10 +103,10 @@ class Ductwork:
         else:
             raise ValueError(f"Invalid DuctShape: {cross_section_shape}.")
 
-    def get_duct_type(self):
+    def get_duct_type(self) -> DuctType:
         return self.__duct_type
 
-    def duct_heat_loss(self, inside_temp, outside_temp):
+    def duct_heat_loss(self, inside_temp: float, outside_temp: float) -> float:
         """Return the heat loss for air inside the duct for the current timestep
         Arguments:
         inside_temp    -- temperature of air inside the duct, in degrees C
@@ -112,11 +120,11 @@ class Ductwork:
         )
 
         # Calculate the heat loss, in W
-        duct_heat_loss = (inside_temp - outside_temp) / (total_resistance) * self.__length
+        duct_heat_loss = (inside_temp - outside_temp) / total_resistance * self.__length
 
         return duct_heat_loss
 
-    def total_duct_heat_loss(self, temp_indoor_air, temp_outdoor_air):
+    def total_duct_heat_loss(self, temp_indoor_air: float, temp_outdoor_air: float) -> float:
         """Return the heat loss for air inside the duct for the current timestep
         Arguments:
         temp_indoor_air    -- temperature inside the duct, in degrees C
@@ -132,9 +140,14 @@ class Ductwork:
                 return 0.0
             elif self.__duct_type == DuctType.SUPPLY:
                 supply_duct_temp = temp_outdoor_air + (self.__mvhr_eff * temp_diff)
-                return self.duct_heat_loss(supply_duct_temp, temp_outdoor_air)
+                return self.duct_heat_loss(
+                    inside_temp=supply_duct_temp, outside_temp=temp_outdoor_air
+                )
             elif self.__duct_type == DuctType.EXTRACT:
-                return self.duct_heat_loss(temp_indoor_air, temp_outdoor_air) * self.__mvhr_eff
+                return (
+                    self.duct_heat_loss(inside_temp=temp_indoor_air, outside_temp=temp_outdoor_air)
+                    * self.__mvhr_eff
+                )
             else:
                 raise ValueError(
                     f"Invalid DuctType for an MVHR located {self.__MVHR_location}: {self.__duct_type}."
@@ -147,10 +160,15 @@ class Ductwork:
             if self.__duct_type in (DuctType.SUPPLY, DuctType.EXTRACT):
                 return 0.0
             elif self.__duct_type == DuctType.INTAKE:
-                return self.duct_heat_loss(temp_outdoor_air, temp_indoor_air) * self.__mvhr_eff
+                return (
+                    self.duct_heat_loss(inside_temp=temp_outdoor_air, outside_temp=temp_indoor_air)
+                    * self.__mvhr_eff
+                )
             elif self.__duct_type == DuctType.EXHAUST:
                 exhaust_duct_temp = temp_outdoor_air + ((1.0 - self.__mvhr_eff) * temp_diff)
-                return self.duct_heat_loss(exhaust_duct_temp, temp_indoor_air)
+                return self.duct_heat_loss(
+                    inside_temp=exhaust_duct_temp, outside_temp=temp_indoor_air
+                )
             else:
                 raise ValueError(
                     f"Invalid DuctType for an MVHR located {self.__MVHR_location}: {self.__duct_type}."

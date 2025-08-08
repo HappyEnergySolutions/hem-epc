@@ -204,7 +204,6 @@ exclude = [
   "./src/hem_core/water_heat_demand/misc.py",
   "./src/hem_core/water_heat_demand/other_hot_water_uses.py",
   "./src/hem_core/water_heat_demand/shower.py",
-  "./src/hem_core/ductwork.py",
   "./src/hem_core/external_conditions.py",
   "./src/hem_core/pipework.py",
   "./src/hem_core/project.py",
