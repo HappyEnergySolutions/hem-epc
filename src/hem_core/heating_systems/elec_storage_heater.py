@@ -509,7 +509,7 @@ class HeatStorageDryCore(ABC):
         """
         Calculates the minimum energy that must be delivered based on dry_core_min_output.
 
-        :return: Tuple containing (minimum energy deliverable in kWh, time used in hours).
+        :return: np.float64 (minimum energy deliverable in kWh * __n_units).
         """
         return (
             self.__energy_output(OutputMode.MIN)[0] * self.__n_units
