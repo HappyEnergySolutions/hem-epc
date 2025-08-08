@@ -1989,10 +1989,13 @@ class TestInfiltrationVentilation(unittest.TestCase):
         with patch(
             "hem_core.space_heat_demand.ventilation.root_scalar", side_effect=RuntimeWarning
         ):
-            self.assertEqual(
-                self.infil_vent.calculate_internal_reference_pressure(0, 10, 20, 20, 20, 1, 0.5),
-                None,
-            )
+            with self.assertRaises(RuntimeError):
+                self.assertEqual(
+                    self.infil_vent.calculate_internal_reference_pressure(
+                        0, 10, 20, 20, 20, 1, 0.5
+                    ),
+                    None,
+                )
 
     def test_calculate_internal_reference_pressure_exception(self):
         """Test that calculate_internal_reference_pressure throws on ValueError and Exception"""
