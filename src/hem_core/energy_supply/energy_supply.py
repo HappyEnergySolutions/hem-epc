@@ -76,7 +76,7 @@ class EnergySupply:
         tariff: str | None = None,
         threshold_charges: list[float] | None = None,
         threshold_prices: list[float] | None = None,
-        elec_battery: ElectricBattery | None = None,
+        electric_battery: ElectricBattery | None = None,
         priority: list[str] | None = None,
         is_export_capable: bool = True,
     ):
@@ -88,7 +88,7 @@ class EnergySupply:
         tariff             -- energy tariff
         threshold_charges  -- level of battery charge above which grid prohibited from charging battery (0 - 1)
         threshold_prices   -- grid price below which battery is permitted to charge from grid (p/kWh)
-        elec_battery       -- reference to an ElectricBattery object
+        electric_battery   -- reference to an ElectricBattery object
         is_export_capable  -- denotes that this Energy Supply can export its surplus supply
 
         Other variables:
@@ -101,7 +101,7 @@ class EnergySupply:
         self.__tariff = tariff
         self.__threshold_charges = threshold_charges
         self.__threshold_prices = threshold_prices
-        self.__elec_battery = elec_battery
+        self.__elec_battery = electric_battery
         self.__diverter = None
         self.__priority = priority
         self.__is_export_capable = is_export_capable
@@ -310,17 +310,13 @@ class EnergySupply:
         else:
             return False, threshold_charge, False
 
-    def calc_energy_import_from_grid_to_battery(self) -> float | None:
+    def calc_energy_import_from_grid_to_battery(self):
         if self.__elec_battery is not None:
             t_idx = self.__simulation_time.index()
             if self.__elec_battery.is_grid_charging_possible():
                 # Current conditions of the battery
                 current_charge = self.__elec_battery.get_state_of_charge()
                 max_capacity = self.__elec_battery.get_max_capacity()
-
-                # Initialising conditions
-                elec_demand = 0.0
-                energy_accepted = 0.0
 
                 charging_condition, threshold_charge, __ = self.is_charging_from_grid()
                 if charging_condition:
@@ -343,7 +339,6 @@ class EnergySupply:
                 # reset time charging, etc:
                 self.__elec_battery.timestep_end()
                 self.__battery_state_of_charge[t_idx] = self.__elec_battery.get_state_of_charge()
-                return energy_accepted
             self.__elec_battery.timestep_end()
             self.__battery_state_of_charge[t_idx] = self.__elec_battery.get_state_of_charge()
 

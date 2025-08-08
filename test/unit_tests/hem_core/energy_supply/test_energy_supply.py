@@ -126,7 +126,7 @@ class TestEnergySupply(unittest.TestCase):
                 FuelType.ELECTRICITY,
                 self.simtime,
                 tariff_path=None,
-                elec_battery=ElectricBattery(
+                electric_battery=ElectricBattery(
                     2,
                     0.8,
                     3,
@@ -408,7 +408,7 @@ class TestEnergySupply(unittest.TestCase):
             tariff="Variable Time of Day Tariff",
             threshold_charges=[0.8, 0.7, 0.7, 0.8, 0.6, 0.8, 0.7, 0.7, 0.8, 0.7, 0.8, 0.8],
             threshold_prices=[16, 16, 16, 20, 20, 20, 20, 20, 20, 20, 20, 20],
-            elec_battery=ElectricBattery(
+            electric_battery=ElectricBattery(
                 2,
                 0.8,
                 3,
@@ -474,10 +474,7 @@ class TestEnergySupply(unittest.TestCase):
                 self.assertEqual(
                     self.energysupply.is_charging_from_grid(), expected_charging_state[t_idx]
                 )
-                self.assertAlmostEqual(
-                    self.energysupply.calc_energy_import_from_grid_to_battery(),
-                    expected_energy_import_from_grid[t_idx],
-                )
+                self.energysupply.calc_energy_import_from_grid_to_battery()
 
                 # Test for calc_energy_import_export_betafactor when "ElectricBattery" in priority
                 self.energysupply.calc_energy_import_export_betafactor()
@@ -502,7 +499,7 @@ class TestEnergySupply(unittest.TestCase):
             tariff="Variable Time of Day Tariff",
             threshold_charges=[0.8, 0.7, 0.7, 0.8, 0.6, 0.8, 0.7, 0.7, 0.8, 0.7, 0.8, 0.8],
             threshold_prices=[16, 16, 16, 20, 20, 20, 20, 20, 20, 20, 20, 20],
-            elec_battery=ElectricBattery(
+            electric_battery=ElectricBattery(
                 2,
                 0.8,
                 3,
@@ -540,7 +537,7 @@ class TestEnergySupply(unittest.TestCase):
         self.energysupply = EnergySupply(
             FuelType.ELECTRICITY,
             self.simtime,
-            elec_battery=ElectricBattery(
+            electric_battery=ElectricBattery(
                 2,
                 0.8,
                 3,
@@ -580,7 +577,7 @@ class TestEnergySupply(unittest.TestCase):
             2, 0.8, 3, 0.001, 1.5, 1.5, "outside", False, self.simtime, self.__external_conditions
         )
         self.energysupply = EnergySupply(
-            FuelType.ELECTRICITY, self.simtime, elec_battery=self.elec_battery
+            FuelType.ELECTRICITY, self.simtime, electric_battery=self.elec_battery
         )
         self.energysupply.connection("shower")
         self.energysupply.connection("bath")
@@ -776,7 +773,7 @@ class TestEnergySupply(unittest.TestCase):
         self.energysupply = EnergySupply(
             FuelType.ELECTRICITY,
             self.simtime,
-            elec_battery=self.elec_battery,
+            electric_battery=self.elec_battery,
             priority=["diverter", "ElectricBattery"],
         )
         self.energysupply.connection("shower")
