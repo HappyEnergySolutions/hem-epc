@@ -19,7 +19,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
 
     def setUp(self):
         """Set up test fixtures"""
-        self.simtime = SimulationTime(0, 3, 1)
+        self.simtime = SimulationTime(starttime=0, endtime=3, step=1)
         self.cold_water_source = ColdWaterSource(
             cold_water_temps=[17.0, 17.0, 17.0],
             simulation_time=self.simtime,
@@ -38,10 +38,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         system_c_utilisation_factor = 0.68
 
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
             system_b_efficiencies=system_b_efficiencies,
             system_b_utilisation_factor=system_b_utilisation_factor,
             system_c_efficiencies=system_c_efficiencies,
@@ -58,10 +58,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_init_with_reduction_factors(self):
         """Test initialization using reduction factors for Systems B and C"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
         # System B and C should use System A efficiencies with reduction factors
@@ -72,10 +72,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_calculate_performance_system_a(self):
         """Test System A performance calculation"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
         result = wwhrs.calculate_performance(
@@ -96,10 +96,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_calculate_performance_system_b(self):
         """Test System B performance calculation"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
             system_b_efficiency_factor=0.81,
         )
 
@@ -124,10 +124,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_calculate_performance_system_b_division_by_zero(self):
         """Test System B with temp_hot = temp_target (division by zero protection)"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
             system_b_efficiency_factor=0.81,
         )
 
@@ -144,10 +144,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_calculate_performance_system_c(self):
         """Test System C performance calculation"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
             system_c_efficiency_factor=0.88,
         )
 
@@ -178,10 +178,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         )
 
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
             system_c_efficiency_factor=0.88,
         )
 
@@ -199,10 +199,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_calculate_performance_invalid_system_type(self):
         """Test that invalid system type raises error"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
         with self.assertRaises(ValueError) as context:
@@ -218,10 +218,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_get_efficiency_from_flowrate_interpolation(self):
         """Test efficiency interpolation for various flow rates"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
         # Test exact match
@@ -245,10 +245,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         system_c_efficiencies = [38.9, 34.0, 30.3, 27.3, 24.8]
 
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
             system_b_efficiencies=system_b_efficiencies,
             system_c_efficiencies=system_c_efficiencies,
         )
@@ -266,10 +266,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_get_efficiency_from_flowrate_invalid_system(self):
         """Test that invalid system type raises error"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
         with self.assertRaises(ValueError) as context:
@@ -279,10 +279,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_temperature_methods(self):
         """Test temperature getter and setter methods"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
         # Initial temperature should be from cold water source
@@ -295,10 +295,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_last_used_time_tracking(self):
         """Test last used time tracking functionality"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
         # Initially should be None
@@ -319,10 +319,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         system_b_efficiencies = [36.3, 31.7, 28.2, 25.4, 23.2]
 
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
             system_b_efficiencies=system_b_efficiencies,
             system_b_utilisation_factor=0.65,
         )
@@ -345,10 +345,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         system_c_efficiencies = [38.9, 34.0, 30.3, 27.3, 24.8]
 
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
             system_c_efficiencies=system_c_efficiencies,
             system_c_utilisation_factor=0.68,
         )
@@ -368,10 +368,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_edge_cases_flowrate_cold_water(self):
         """Test edge cases with flowrate_cold_water parameter"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
             system_b_efficiency_factor=0.81,
         )
 
@@ -392,10 +392,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_system_a_temp_hot_equals_temp_pre(self):
         """Test System A when temp_hot equals temp_pre (line 139)"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
         # Set up conditions where temp_hot will equal temp_pre
@@ -412,10 +412,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_system_b_missing_temp_hot(self):
         """Test System B with None temp_hot (line 152)"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
         with self.assertRaises(ValueError) as context:
@@ -433,10 +433,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         from unittest.mock import patch
 
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
             system_b_efficiency_factor=0.81,
         )
 
@@ -460,10 +460,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_system_c_missing_temp_hot(self):
         """Test System C with None temp_hot (line 196)"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
         with self.assertRaises(ValueError) as context:
@@ -487,10 +487,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         )
 
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
             system_c_efficiency_factor=0.88,
         )
 
@@ -507,10 +507,10 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
     def test_draw_off_water_method(self):
         """Test draw_off_water method (lines 265-266)"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.system_a_efficiencies,
-            self.cold_water_source,
-            self.system_a_utilisation_factor,
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
         # Test draw_off_water returns same as get_temp_cold_water
@@ -530,7 +530,7 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
 
     def setUp(self):
         """Set up test fixtures"""
-        self.simtime = SimulationTime(0, 3, 1)
+        self.simtime = SimulationTime(starttime=0, endtime=3, step=1)
         self.cold_water_source = ColdWaterSource(
             cold_water_temps=[5.0, 10.0, 15.0],  # Varying temperatures
             simulation_time=self.simtime,
@@ -543,10 +543,10 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
     def test_realistic_shower_scenario(self):
         """Test a realistic shower scenario with all system types"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates,
-            self.efficiencies,
-            self.cold_water_source,
-            0.7,  # 70% utilisation
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=0.7,
             system_b_utilisation_factor=0.65,
             system_c_utilisation_factor=0.68,
             system_b_efficiency_factor=0.81,
@@ -576,7 +576,10 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
     def test_extreme_conditions(self):
         """Test WWHRS under extreme conditions"""
         wwhrs = WWHRS_Instantaneous(
-            self.flow_rates, self.efficiencies, self.cold_water_source, 0.7, 55.0
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=0.7,
         )
 
         # Very high flow rate
@@ -597,7 +600,10 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
             time_series_step=1,
         )
         wwhrs_warm = WWHRS_Instantaneous(
-            self.flow_rates, self.efficiencies, cold_water_source_warm, 0.7
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.efficiencies,
+            cold_water_source=cold_water_source_warm,
+            system_a_utilisation_factor=0.7,
         )
 
         result_low_diff = wwhrs_warm.calculate_performance(
