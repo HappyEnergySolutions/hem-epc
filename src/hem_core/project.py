@@ -3054,7 +3054,16 @@ class Project:
             )
 
             # Convert from litres to kWh
+            # Find underlying cold water source, ignoring pre-heat tanks
             cold_water_source = self.__hot_water_sources["hw cylinder"].get_cold_water_source()
+            cold_water_source_found = False
+            while not cold_water_source_found:
+                if hasattr(cold_water_source, "get_cold_water_source") and callable(
+                    cold_water_source.get_cold_water_source
+                ):
+                    cold_water_source = cold_water_source.get_cold_water_source()
+                else:
+                    cold_water_source_found = True
             hw_energy_demand_incl_pipework_loss = 0.0
             for event in filtered_events:
                 if math.isclose(event["hot_volume"], 0.0, abs_tol=1e-10):
