@@ -3041,7 +3041,9 @@ class Project:
 
             # Filtering out IES events that don't get added a 'hot_volume' when processing
             # the dhw_demand calculation
-            filtered_events = filter(lambda e: "hot_volume" in e, usage_events)
+            # Note: Cast to list because we may need to loop over this more
+            #       than once, which cannot be done with iterator object
+            filtered_events = list(filter(lambda e: "hot_volume" in e, usage_events))
 
             hw_energy_output = self.__hot_water_sources["hw cylinder"].demand_hot_water(
                 filtered_events
