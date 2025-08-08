@@ -42,12 +42,13 @@ class CsvWriter:
         self.writer = csv.writer(f)
 
     def writerow(self, row: list):
-        def format(v):
+        def format_value(v):
             if type(v) in (float, np.float64):
-                return v if v else 0  # Avoids '0.0' being output in the .csv files
+                # Round any floating point numbers to 10 significant figures
+                v = float(f"{v:.10g}")
             return v
 
-        self.writer.writerow(map(format, row))
+        self.writer.writerow(map(format_value, row))
 
     def writerows(self, rows: List[list]):
         for row in rows:
