@@ -257,7 +257,6 @@ exclude = [
   "./test/unit_tests/hem_core/test_simulation_time.py",
   "./test/unit_tests/hem_core/test_units.py",
   "./test/unit_tests/common.py",
-  "./test/conftest.py",
   "./tools/add_min_temp_and_setpoint_temps.py",
   "./tools/add_water_heater_and_thermostat_positions.py",
   "./tools/add_weather_comp_curve.py",
