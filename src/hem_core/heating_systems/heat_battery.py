@@ -159,9 +159,11 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
         
-        # For direct hot water, check if heat battery can provide at setpoint
-        # This is simplified - in reality might need to check heat battery state
-        return [(self.__setpoint_temp, volume_req)]
+        cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(volume_req)
+        cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(v for _, v in cold_water_temp_vol)
+
+        hot_water_temp = self._heat_battery._HeatBattery__get_temp_hot_water(cold_water_temp, volume_req)
+        return [(hot_water_temp, volume_req)]
     
     def demand_hot_water(self, usage_events):
         """Process hot water demand directly from heat battery"""
@@ -196,9 +198,11 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
                     self.__setpoint_temp,
                     cold_temp,
                 )
-        
-        # Check if service is on (direct services don't typically have controls, so default to True)
-        service_on = True
+
+        # Check if service is on
+        service_on = self.is_on()
+        if not service_on:
+            energy_demand = 0.0
         
         # Demand energy from heat battery
         return self._heat_battery._HeatBattery__demand_energy(
@@ -1437,7 +1441,7 @@ class HeatBattery:
                     "service_type": service_type,
                     "service_on": service_on,
                     "energy_output_required": energy_output_required,
-                    "temp_output": temp_output,
+                    "temp_output": outlet_temp_C,
                     "temp_inlet": temp_return_feed,
                     "time_running": time_running_current_service,
                     "energy_left_in_pipe": self.__pipe_energy[service_name]["energy"],

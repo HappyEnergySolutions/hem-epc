@@ -16,6 +16,7 @@ import math
 
 # Local imports
 import hem_core.units as units
+import hem_core.water_heat_demand.misc as misc
 from hem_core.space_heat_demand.zone import Zone
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 from hem_core.simulation_time import SimulationTime
@@ -892,8 +893,15 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
 
-        # For direct hot water, return the setpoint temperature
-        return [(self.__setpoint_temp, volume_req)]
+        cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(volume_req)
+        cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(
+            v for _, v in cold_water_temp_vol
+        )
+
+        hot_water_temp = self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(
+            cold_water_temp, volume_req
+        )
+        return [(hot_water_temp, volume_req)]
 
     def demand_hot_water(self, usage_events):
         """Process hot water demand directly from dry core heat battery"""
@@ -922,11 +930,11 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
                 cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
                 # Calculate energy needed to heat water
-                energy_content = WATER.volumetric_energy_content_kWh_per_litre(
+                energy_demand += misc.water_demand_to_kWh(
+                    hot_volume,
                     self.__setpoint_temp,
                     cold_temp,
                 )
-                energy_demand += hot_volume * energy_content
 
         # Check if service is on
         service_on = self.is_on()

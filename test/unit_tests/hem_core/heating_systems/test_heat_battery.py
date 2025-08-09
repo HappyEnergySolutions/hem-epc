@@ -103,10 +103,10 @@ class TestHeatBatteryServiceWaterDirect(unittest.TestCase):
 
     def test_get_temp_hot_water(self):
         """Test that get_temp_hot_water returns the correct value based on the cold_feed temperature"""
-        self.mock_heat_battery._HeatBattery__get_temp_hot_water.return_value = 50
+        self.mock_heat_battery._HeatBattery__get_temp_hot_water.return_value = 60
         self.mock_cold_feed.get_temp_cold_water.return_value = [(25, 20.0)]
 
-        self.assertEqual(self.heat_battery_service.get_temp_hot_water(20.0), [(50, 20.0)])
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(20.0), [(60, 20.0)])
 
         self.assertEqual(
             self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][0], 25
@@ -1262,7 +1262,7 @@ class TestHeatBattery(unittest.TestCase):
                 ],
                 ("service_on", None): [True, True],
                 ("energy_output_required", "kWh"): [100, 100],
-                ("temp_output", "degC"): [55.0, 55.0],
+                ("temp_output", "degC"): [54.93016272211041, 53.72730524128755],
                 ("temp_inlet", "degC"): [40, 40],
                 ("time_running", "secs"): [2161, 1],
                 ("energy_left_in_pipe", "kWh"): [0.0, 0.0],
@@ -1317,7 +1317,7 @@ class TestHeatBattery(unittest.TestCase):
         }
 
         self.heatbattery.create_service_hot_water_regular(
-            MagicMock(), service_name, MagicMock(), self.ctrl, self.ctrl
+            service_name, MagicMock(), self.ctrl, self.ctrl
         )
 
         for _ in self.simtime:
@@ -1427,7 +1427,7 @@ class TestHeatBattery(unittest.TestCase):
                 ("service_on", None): [True, True],
                 ("service_type", None): [HeatingServiceType.SPACE, HeatingServiceType.SPACE],
                 ("temp_inlet", "degC"): [40, 40],
-                ("temp_output", "degC"): [55.0, 55.0],
+                ("temp_output", "degC"): [54.93016272211041, 53.72730524128755],
                 ("temperature_left_in_pipe", "degC"): [0.0, 0.0],
                 ("time_running", "secs"): [2161, 1],
             },
@@ -1465,7 +1465,7 @@ class TestHeatBattery(unittest.TestCase):
         }
 
         self.heatbattery.create_service_hot_water_regular(
-            MagicMock(), service_name, MagicMock(), self.ctrl, self.ctrl
+            service_name, MagicMock(), self.ctrl, self.ctrl
         )
 
         for _ in self.simtime:
