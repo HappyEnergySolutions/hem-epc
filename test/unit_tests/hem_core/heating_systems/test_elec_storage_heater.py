@@ -2419,15 +2419,15 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Create multiple services
         service1 = heat_battery.create_service_space_heating(
             service_name="space1",
-            control=self.control,
+            control=self.mock_control_space,
         )
 
         service2 = heat_battery.create_service_hot_water_regular(
             heat_battery_data=self.heat_battery_dict,
             service_name="dhw1",
             cold_feed=self.mock_cold_feed,  # Now this attribute exists
-            controlmin=self.control,
-            controlmax=self.control,
+            controlmin=self.mock_control_dhw,
+            controlmax=None,
         )
 
         # Test services work correctly
@@ -2534,7 +2534,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Create and use a service to generate some results
         service = heat_battery.create_service_space_heating(
             service_name="space",
-            control=self.control,
+            control=self.mock_control_space,
         )
 
         # Demand energy multiple times
