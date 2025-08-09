@@ -1969,7 +1969,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
     def test_dhw_service_demand_hot_water(self):
         """Test DHW service demand_hot_water method"""
-        service = self.heat_battery.create_service_hot_water_regular(
+        service = self.heat_battery.create_service_hot_water_direct(
             self.heat_battery_dict, "dhw_service", self.mock_cold_feed, self.mock_control_dhw, None
         )
 
@@ -1992,8 +1992,8 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Set high SOC to ensure temperature can be met
         self.heat_battery._set_state_of_charge(0.9)
 
-        # energy = service.demand_hot_water(usage_events)
-        # self.assertGreater(energy, 0)
+        energy = service.demand_hot_water(usage_events)
+        self.assertGreater(energy, 0)
 
         # Test with no usage events
         energy_no_usage = service.demand_hot_water(None)
@@ -2072,7 +2072,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
     def test_heat_battery_temperature_control(self):
         """Test heat battery temperature control for DHW"""
-        service = self.heat_battery.create_service_hot_water_regular(
+        service = self.heat_battery.create_service_hot_water_direct(
             self.heat_battery_dict, "dhw_service", self.mock_cold_feed, self.mock_control_dhw, None
         )
 
@@ -2138,7 +2138,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
     def test_output_detailed_results(self):
         """Test output_detailed_results method"""
         # Create services and run simulation
-        dhw_service = self.heat_battery.create_service_hot_water_regular(
+        dhw_service = self.heat_battery.create_service_hot_water_direct(
             self.heat_battery_dict, "dhw_service", self.mock_cold_feed, self.mock_control_dhw, None
         )
         self.mock_cold_feed.draw_off_water.return_value = [(10, 10)]
@@ -2648,45 +2648,3 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Verify all events were processed
         self.assertEqual(self.mock_cold_feed.draw_off_water.call_count, 3)
-
-    def test_heat_battery_dry_core_water_regular_missing_fields(self):
-        """Test HeatBatteryDryCoreServiceWaterRegular with events missing required fields"""
-        heat_battery = HeatBatteryDryCore(
-            heat_battery_dict=self.heat_battery_dict,
-            charge_control=self.charge_control,
-            energy_supply=self.energy_supply,
-            energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
-            n_units=1,
-            output_detailed_results=False,
-        )
-
-        service = heat_battery.create_service_hot_water_regular(
-            heat_battery_data=self.heat_battery_dict,
-            service_name="dhw_missing_fields",
-            cold_feed=self.mock_cold_feed,
-            controlmin=self.control,
-            controlmax=self.control,
-        )
-
-        # Test with events missing required fields
-        # The implementation directly accesses event["temperature"] and event["warm_volume"]
-        # without checking if they exist, so these will raise KeyError
-        events_missing_fields = [
-            {"temperature": 50.0},  # Missing warm_volume and hot_volume
-        ]
-
-        # This should raise KeyError
-        with self.assertRaises(KeyError) as context:
-            service.demand_hot_water(events_missing_fields)
-        self.assertEqual(str(context.exception), "'warm_volume'")
-
-        # Test with different missing field
-        events_missing_temp = [
-            {"warm_volume": 5.0, "hot_volume": 5.0},  # Missing temperature
-        ]
-
-        with self.assertRaises(KeyError) as context:
-            service.demand_hot_water(events_missing_temp)
-        self.assertEqual(str(context.exception), "'temperature'")

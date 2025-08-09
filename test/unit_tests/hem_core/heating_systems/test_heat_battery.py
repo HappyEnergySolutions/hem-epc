@@ -133,50 +133,6 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
 
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(0.0), [(None, 0.0)])
 
-    def test_demand_hot_water(self):
-        """Test that demand_hot_water returns the correct value and has the correct energy_demand"""
-        usage_events = [
-            {"temperature": 30, "warm_volume": 100, "hot_volume": 30.0},
-            {"temperature": 20, "warm_volume": 90, "hot_volume": 30.0},
-            {"temperature": 40, "warm_volume": 80, "hot_volume": 30.0},
-            {"temperature": 40, "warm_volume": 0.0, "hot_volume": 0.0},
-        ]
-
-        self.mock_cold_feed.draw_off_water.return_value = [(10, 30.0)]
-        self.mock_heat_battery._HeatBattery__demand_energy.return_value = 100
-
-        result = self.heat_battery_service.demand_hot_water(usage_events)
-
-        self.assertEqual(
-            self.mock_heat_battery._HeatBattery__demand_energy.call_args[0][2], 6.159777777777778
-        )
-
-        self.assertEqual(result, 100)
-
-    def test_demand_hot_water_off(self):
-        """Test that demand_hot_water uses an energy_demand of 0 if the control if off"""
-        self.controlmin = SetpointTimeControl([None], self.simtime, 0, 1)
-        self.mock_cold_feed.draw_off_water.return_value = [(10, 30.0)]
-
-        self.heat_battery_service = HeatBatteryServiceWaterRegular(
-            heat_battery=self.mock_heat_battery,
-            service_name=self.service_name,
-            cold_feed=self.mock_cold_feed,
-            simulation_time=self.simtime,
-            controlmin=self.controlmin,
-            controlmax=self.controlmax,
-        )
-
-        usage_events = [
-            {"temperature": 30, "warm_volume": 100, "hot_volume": 30.0},
-            {"temperature": 20, "warm_volume": 90, "hot_volume": 30.0},
-            {"temperature": 40, "warm_volume": 80, "hot_volume": 30.0},
-        ]
-
-        self.heat_battery_service.demand_hot_water(usage_events)
-
-        self.assertEqual(self.mock_heat_battery._HeatBattery__demand_energy.call_args[0][2], 0.0)
-
     @patch.object(HeatBatteryServiceWaterRegular, "is_on", return_value=True)
     def test_demand_energy(self, mock_is_on):
         """Test demand energy with service on"""
