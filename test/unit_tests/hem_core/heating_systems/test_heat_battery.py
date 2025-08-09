@@ -87,7 +87,6 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     def setUp(self):
         self.simtime = SimulationTime(0, 8, 1)
         self.mock_heat_battery = MagicMock()
-        self.mock_heat_battery_data = MagicMock()
         self.mock_cold_feed = MagicMock()
         self.mock_control = MagicMock()
         self.service_name = "WaterHeating"
@@ -99,7 +98,6 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         )
         self.heat_battery_service = HeatBatteryServiceWaterRegular(
             heat_battery=self.mock_heat_battery,
-            heat_battery_data=self.mock_heat_battery_data,
             service_name=self.service_name,
             cold_feed=self.mock_cold_feed,
             simulation_time=self.simtime,
@@ -162,7 +160,6 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
 
         self.heat_battery_service = HeatBatteryServiceWaterRegular(
             heat_battery=self.mock_heat_battery,
-            heat_battery_data=self.mock_heat_battery_data,
             service_name=self.service_name,
             cold_feed=self.mock_cold_feed,
             simulation_time=self.simtime,
@@ -1773,7 +1770,6 @@ class TestHeatBattery(unittest.TestCase):
 
         # Create first service - should succeed
         self.heatbattery.create_service_hot_water_regular(
-            heat_battery_data=self.heat_dict,  # Reordered parameters
             service_name=service_name,
             cold_feed=MagicMock(),
             controlmin=self.ctrl,  # Changed from control
@@ -1783,7 +1779,6 @@ class TestHeatBattery(unittest.TestCase):
         # Try to create another with same name - should raise ValueError
         with self.assertRaises(ValueError):
             self.heatbattery.create_service_hot_water_regular(
-                heat_battery_data=self.heat_dict,
                 service_name=service_name,
                 cold_feed=MagicMock(),
                 controlmin=self.ctrl,
@@ -1804,7 +1799,6 @@ class TestHeatBattery(unittest.TestCase):
 
         # Create service with correct parameters
         self.heatbattery.create_service_hot_water_regular(
-            heat_battery_data=self.heat_dict,
             service_name=service_name,
             cold_feed=MagicMock(),
             controlmin=self.ctrl,  # Fixed parameter
