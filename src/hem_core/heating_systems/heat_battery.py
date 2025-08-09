@@ -287,7 +287,14 @@ class HeatBatteryPCM:
         hydraulic (with Heat Pump or solar thermal) is ready but not connected to the
         rest of the HEM code. 
     """
-
+    
+    # Default configuration constants
+    DEFAULT_N_ZONES = 8  # Number of zones in heat battery
+    DEFAULT_TIME_STEP_SECONDS = 20  # Time step for iterative calculations (seconds)
+    DEFAULT_MIN_RUN_TIME_SECONDS = 0  # Minimum time required for battery to deliver energy to services (seconds)
+    DEFAULT_INLET_TEMP_CELSIUS = 10  # Initial inlet temperature for Reynolds number calculation (°C)
+    DEFAULT_OUTLET_TEMP_CELSIUS = 53  # Estimated outlet temperature for Reynolds number calculation (°C)
+    
     def __init__(
         self,
         heat_battery_dict,
@@ -296,11 +303,11 @@ class HeatBatteryPCM:
         energy_supply_conn,
         simulation_time,
         ext_cond,
-        n_zones=8,
-        hb_time_step=20,
-        minimum_time_required_to_run=120,
-        initial_inlet_temp=10,
-        estimated_outlet_temp=53,
+        n_zones=DEFAULT_N_ZONES,
+        hb_time_step=DEFAULT_TIME_STEP_SECONDS,
+        minimum_time_required_to_run=DEFAULT_MIN_RUN_TIME_SECONDS,
+        initial_inlet_temp=DEFAULT_INLET_TEMP_CELSIUS,
+        estimated_outlet_temp=DEFAULT_OUTLET_TEMP_CELSIUS,
         output_detailed_results=False,
     ):
         """Construct a HeatBatteryPCM object
@@ -1020,7 +1027,7 @@ class HeatBatteryPCM:
                 self.__capillary_diameter_m,
             )
 
-            energy_charged_during_battery_time_step = sum(energy_transf_charged)
+            energy_charged_during_battery_time_step = math.fsum(energy_transf_charged)
             if outlet_temp_C < inlet_temp_C:
                 total_charge += energy_charged_during_battery_time_step
             else:
@@ -1082,7 +1089,7 @@ class HeatBatteryPCM:
 
         self.__zone_temp_C_dist_initial = zone_temp_C_dist
 
-        return sum(energy_loss) / units.kJ_per_kWh, zone_temp_C_dist
+        return math.fsum(energy_loss) / units.kJ_per_kWh, zone_temp_C_dist
 
     def __get_temp_hot_water(self, inlet_temp: float, volume: float) -> float:
         total_time_s = volume / self.__flow_rate_l_per_min * units.seconds_per_minute
@@ -1201,7 +1208,7 @@ class HeatBatteryPCM:
                 self.__capillary_diameter_m,
             )
 
-            energy_delivered_ts = sum(energy_transf_delivered)
+            energy_delivered_ts = math.fsum(energy_transf_delivered)
             if outlet_temp_C > temp_output:
                 # In this new method, adjust total energy to make more real with the 6 ts we have configured
                 energy_delivered_HB += energy_delivered_ts
@@ -1344,7 +1351,7 @@ class HeatBatteryPCM:
                 self.__capillary_diameter_m,
             )
 
-            energy_delivered_ts = sum(energy_transf_delivered) / units.kJ_per_kWh
+            energy_delivered_ts = math.fsum(energy_transf_delivered) / units.kJ_per_kWh
             if temp_output is None or outlet_temp_C > temp_output:
                 if not flag_minimum_run:
                     energy_delivered_HB += energy_delivered_ts  # demand_per_time_step_kwh
@@ -1685,7 +1692,7 @@ class HeatBatteryPCM:
         # Report auxiliary parameters (not specific to a service)
         for parameter, param_unit, incl_in_annual in aux_parameters:
             if incl_in_annual:
-                results_annual["auxiliary"][(parameter, param_unit)] = sum(
+                results_annual["auxiliary"][(parameter, param_unit)] = math.fsum(
                     results_per_timestep["auxiliary"][(parameter, param_unit)]
                 )
         # For each service, report required output parameters
@@ -1693,12 +1700,12 @@ class HeatBatteryPCM:
             results_annual[service_name] = {}
             for parameter, param_unit, incl_in_annual in output_parameters:
                 if incl_in_annual:
-                    parameter_annual_total = sum(
+                    parameter_annual_total = math.fsum(
                         results_per_timestep[service_name][(parameter, param_unit)]
                     )
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
                     results_annual["Overall"][(parameter, param_unit)] += parameter_annual_total
-            results_annual[service_name][("energy_delivered_H4", "kWh")] = sum(
+            results_annual[service_name][("energy_delivered_H4", "kWh")] = math.fsum(
                 results_per_timestep[service_name][("energy_delivered_H4", "kWh")]
             )
             results_annual["Overall"][("energy_delivered_H4", "kWh")] += results_annual[

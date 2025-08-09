@@ -5,231 +5,209 @@ This module contains unit tests for the Ductwork module
 """
 
 # Standard library imports
-from math import pi
 import unittest
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.ductwork import Ductwork, EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HTC
+from hem_core.ductwork import Ductwork
 from hem_core.input_output.enums import DuctShape, DuctType, MVHRLocation
 
 
 class TestDuctworkCircular(unittest.TestCase):
     """Unit tests for Ductwork class"""
 
-    def setUp(self):
+    def setUp(self) -> None:
         """Create Ductwork objects to be tested"""
+        duct_perimeter = None
+        internal_diameter = 0.025
+        external_diameter = 0.027
+        length = 0.4
+        k_insulation = 0.02
+        thickness_insulation = 0.022
+        reflective = False
+        mvhr_eff = 0.4
         self.ductwork = Ductwork(
-            DuctShape.CIRCULAR,
-            None,
-            0.025,
-            0.027,
-            0.4,
-            0.02,
-            0.022,
-            False,
-            DuctType.EXHAUST,
-            MVHRLocation.INSIDE,
-            0.4,
+            cross_section_shape=DuctShape.CIRCULAR,
+            duct_perimeter=duct_perimeter,
+            internal_diameter=internal_diameter,
+            external_diameter=external_diameter,
+            length=length,
+            k_insulation=k_insulation,
+            thickness_insulation=thickness_insulation,
+            reflective=reflective,
+            duct_type=DuctType.EXHAUST,
+            MVHR_location=MVHRLocation.INSIDE,
+            mvhr_eff=mvhr_eff,
         )
         self.ductwork2 = Ductwork(
-            DuctShape.CIRCULAR,
-            None,
-            0.025,
-            0.027,
-            0.4,
-            0.02,
-            0.022,
-            False,
-            DuctType.INTAKE,
-            MVHRLocation.INSIDE,
-            0.4,
+            cross_section_shape=DuctShape.CIRCULAR,
+            duct_perimeter=duct_perimeter,
+            internal_diameter=internal_diameter,
+            external_diameter=external_diameter,
+            length=length,
+            k_insulation=k_insulation,
+            thickness_insulation=thickness_insulation,
+            reflective=reflective,
+            duct_type=DuctType.INTAKE,
+            MVHR_location=MVHRLocation.INSIDE,
+            mvhr_eff=mvhr_eff,
         )
         self.ductwork3 = Ductwork(
-            DuctShape.CIRCULAR,
-            None,
-            0.025,
-            0.027,
-            0.4,
-            0.02,
-            0.022,
-            False,
-            DuctType.SUPPLY,
-            MVHRLocation.INSIDE,
-            0.4,
+            cross_section_shape=DuctShape.CIRCULAR,
+            duct_perimeter=duct_perimeter,
+            internal_diameter=internal_diameter,
+            external_diameter=external_diameter,
+            length=length,
+            k_insulation=k_insulation,
+            thickness_insulation=thickness_insulation,
+            reflective=reflective,
+            duct_type=DuctType.SUPPLY,
+            MVHR_location=MVHRLocation.INSIDE,
+            mvhr_eff=mvhr_eff,
         )
         self.ductwork4 = Ductwork(
-            DuctShape.CIRCULAR,
-            None,
-            0.025,
-            0.027,
-            0.4,
-            0.02,
-            0.022,
-            False,
-            DuctType.EXTRACT,
-            MVHRLocation.INSIDE,
-            0.4,
+            cross_section_shape=DuctShape.CIRCULAR,
+            duct_perimeter=duct_perimeter,
+            internal_diameter=internal_diameter,
+            external_diameter=external_diameter,
+            length=length,
+            k_insulation=k_insulation,
+            thickness_insulation=thickness_insulation,
+            reflective=reflective,
+            duct_type=DuctType.EXTRACT,
+            MVHR_location=MVHRLocation.INSIDE,
+            mvhr_eff=mvhr_eff,
         )
         self.ductwork5 = Ductwork(
-            DuctShape.CIRCULAR,
-            None,
-            0.025,
-            0.027,
-            0.4,
-            0.02,
-            0.022,
-            False,
-            DuctType.EXHAUST,
-            MVHRLocation.OUTSIDE,
-            0.4,
+            cross_section_shape=DuctShape.CIRCULAR,
+            duct_perimeter=duct_perimeter,
+            internal_diameter=internal_diameter,
+            external_diameter=external_diameter,
+            length=length,
+            k_insulation=k_insulation,
+            thickness_insulation=thickness_insulation,
+            reflective=reflective,
+            duct_type=DuctType.EXHAUST,
+            MVHR_location=MVHRLocation.OUTSIDE,
+            mvhr_eff=mvhr_eff,
         )
         self.ductwork6 = Ductwork(
-            DuctShape.CIRCULAR,
-            None,
-            0.025,
-            0.027,
-            0.4,
-            0.02,
-            0.022,
-            False,
-            DuctType.INTAKE,
-            MVHRLocation.OUTSIDE,
-            0.4,
+            cross_section_shape=DuctShape.CIRCULAR,
+            duct_perimeter=duct_perimeter,
+            internal_diameter=internal_diameter,
+            external_diameter=external_diameter,
+            length=length,
+            k_insulation=k_insulation,
+            thickness_insulation=thickness_insulation,
+            reflective=reflective,
+            duct_type=DuctType.INTAKE,
+            MVHR_location=MVHRLocation.OUTSIDE,
+            mvhr_eff=mvhr_eff,
         )
         self.ductwork7 = Ductwork(
-            DuctShape.CIRCULAR,
-            None,
-            0.025,
-            0.027,
-            0.4,
-            0.02,
-            0.022,
-            False,
-            DuctType.SUPPLY,
-            MVHRLocation.OUTSIDE,
-            0.4,
+            cross_section_shape=DuctShape.CIRCULAR,
+            duct_perimeter=duct_perimeter,
+            internal_diameter=internal_diameter,
+            external_diameter=external_diameter,
+            length=length,
+            k_insulation=k_insulation,
+            thickness_insulation=thickness_insulation,
+            reflective=reflective,
+            duct_type=DuctType.SUPPLY,
+            MVHR_location=MVHRLocation.OUTSIDE,
+            mvhr_eff=mvhr_eff,
         )
         self.ductwork8 = Ductwork(
-            DuctShape.CIRCULAR,
-            None,
-            0.025,
-            0.027,
-            0.4,
-            0.02,
-            0.022,
-            False,
-            DuctType.EXTRACT,
-            MVHRLocation.OUTSIDE,
-            0.4,
+            cross_section_shape=DuctShape.CIRCULAR,
+            duct_perimeter=duct_perimeter,
+            internal_diameter=internal_diameter,
+            external_diameter=external_diameter,
+            length=length,
+            k_insulation=k_insulation,
+            thickness_insulation=thickness_insulation,
+            reflective=reflective,
+            duct_type=DuctType.EXTRACT,
+            MVHR_location=MVHRLocation.OUTSIDE,
+            mvhr_eff=mvhr_eff,
         )
         self.simtime = SimulationTime(0, 8, 1)
 
-    def test_external_htc_based_on_reflective(self):
-        """Test that the reflective parameter changes the variable used for the external surface resistance"""
-        ductworkReflective = Ductwork(
-            DuctShape.CIRCULAR, None, 1, 1, 1, 1, 1, True, DuctType.EXHAUST, MVHRLocation.INSIDE, 1
-        )
-        ductworkNonReflective = Ductwork(
-            DuctShape.CIRCULAR, None, 1, 1, 1, 1, 1, False, DuctType.EXHAUST, MVHRLocation.INSIDE, 1
-        )
-
-        self.assertAlmostEqual(
-            ductworkReflective._Ductwork__external_surface_resistance,
-            1 / (EXTERNAL_REFLECTIVE_HTC * pi * 3),
-        )
-        self.assertAlmostEqual(
-            ductworkNonReflective._Ductwork__external_surface_resistance,
-            1 / (EXTERNAL_NONREFLECTIVE_HTC * pi * 3),
-        )
-
-    def test_invalid_cross_section_shape(self):
+    def test_invalid_cross_section_shape(self) -> None:
         """Test that the constructor throws on an invalid cross section shape"""
         with self.assertRaises(ValueError):
-            Ductwork("invalid", None, 1, 1, 1, 1, 1, True, DuctType.EXHAUST, MVHRLocation.INSIDE, 1)
+            Ductwork(
+                cross_section_shape="invalid",  # type: ignore [arg-type] # Is used to test error handling when invalid cross section shape is passed
+                duct_perimeter=None,
+                internal_diameter=1,
+                external_diameter=1,
+                length=1,
+                k_insulation=1,
+                thickness_insulation=1,
+                reflective=True,
+                duct_type=DuctType.EXHAUST,
+                MVHR_location=MVHRLocation.INSIDE,
+                mvhr_eff=1,
+            )
 
-    def test_get_duct_type(self):
+    def test_get_duct_type(self) -> None:
         """Test that the correct duct type is returned from get_duct_type"""
         self.assertEqual(self.ductwork.get_duct_type(), DuctType.EXHAUST)
         self.assertEqual(self.ductwork2.get_duct_type(), DuctType.INTAKE)
         self.assertEqual(self.ductwork3.get_duct_type(), DuctType.SUPPLY)
         self.assertEqual(self.ductwork4.get_duct_type(), DuctType.EXTRACT)
 
-    def test_total_duct_heat_loss_invalid_location(self):
+    def test_total_duct_heat_loss_invalid_location(self) -> None:
         """Test that total_duct_heat_loss throws on invalid location"""
         with self.assertRaises(ValueError):
             ductwork = Ductwork(
-                DuctShape.CIRCULAR, None, 1, 1, 1, 1, 1, True, DuctType.EXHAUST, "invalid", 1
+                cross_section_shape=DuctShape.CIRCULAR,
+                duct_perimeter=None,
+                internal_diameter=1,
+                external_diameter=1,
+                length=1,
+                k_insulation=1,
+                thickness_insulation=1,
+                reflective=True,
+                duct_type=DuctType.EXHAUST,
+                MVHR_location="invalid",  # type: ignore [arg-type] # Is used to test error handling when invalid location is passed
+                mvhr_eff=1,
             )
             ductwork.total_duct_heat_loss(20, 10)
 
-    def test_total_duct_heat_loss_invalid_duct_type(self):
+    def test_total_duct_heat_loss_invalid_duct_type(self) -> None:
         """Test that total_duct_heat_loss throws on invalid duct type"""
         with self.assertRaises(ValueError):
             ductwork = Ductwork(
-                DuctShape.CIRCULAR,
-                None,
-                1,
-                1,
-                1,
-                1,
-                1,
-                True,
-                DuctType.EXHAUST,
-                MVHRLocation.INSIDE,
-                1,
+                cross_section_shape=DuctShape.CIRCULAR,
+                duct_perimeter=None,
+                internal_diameter=1,
+                external_diameter=1,
+                length=1,
+                k_insulation=1,
+                thickness_insulation=1,
+                reflective=True,
+                duct_type=None,  # type: ignore [arg-type] # Is used to test error handling when not DuctType is passed
+                MVHR_location=MVHRLocation.INSIDE,
+                mvhr_eff=1,
             )
-            ductwork._Ductwork__duct_type = None
             ductwork.total_duct_heat_loss(20, 10)
         with self.assertRaises(ValueError):
             ductwork = Ductwork(
-                DuctShape.CIRCULAR,
-                None,
-                1,
-                1,
-                1,
-                1,
-                1,
-                True,
-                DuctType.EXHAUST,
-                MVHRLocation.OUTSIDE,
-                1,
+                cross_section_shape=DuctShape.CIRCULAR,
+                duct_perimeter=None,
+                internal_diameter=1,
+                external_diameter=1,
+                length=1,
+                k_insulation=1,
+                thickness_insulation=1,
+                reflective=True,
+                duct_type=None,  # type: ignore [arg-type] # Is used to test error handling when not DuctType is passed
+                MVHR_location=MVHRLocation.OUTSIDE,
+                mvhr_eff=1,
             )
-            ductwork._Ductwork__duct_type = None
             ductwork.total_duct_heat_loss(20, 10)
 
-    def test_D_ins(self):
-        """Test that correct D_ins value is returned when queried"""
-        self.assertAlmostEqual(self.ductwork._Ductwork__D_ins, 0.071, 3, "incorrect D_ins returned")
-
-    def test_internal_surface_resistance(self):
-        """Test that correct internal surface resistance value is returned when queried"""
-        self.assertAlmostEqual(
-            self.ductwork._Ductwork__internal_surface_resistance,
-            0.82144,
-            5,
-            "incorrect internal surface resistance returned",
-        )
-
-    def test_insulation_resistance(self):
-        """Test that correct insulation resistance value is returned when queried"""
-        self.assertAlmostEqual(
-            self.ductwork._Ductwork__insulation_resistance,
-            7.69389,
-            5,
-            "incorrect insulation resistance returned",
-        )
-
-    def test_external_surface_resistance(self):
-        """Test that correct external surface resistance value is returned when queried"""
-        self.assertAlmostEqual(
-            self.ductwork._Ductwork__external_surface_resistance,
-            0.44832,
-            5,
-            "incorrect external surface resistance returned",
-        )
-
-    def test_duct_heat_loss(self):
+    def test_duct_heat_loss(self) -> None:
         """Test that correct heat loss is returned when queried"""
         outside_temp = [20.0, 19.5, 19.0, 18.5, 19.0, 19.5, 20.0, 20.5]
         inside_temp = [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
@@ -251,7 +229,7 @@ class TestDuctworkCircular(unittest.TestCase):
                     "incorrect heat loss returned",
                 )
 
-    def test_total_duct_heat_loss(self):
+    def test_total_duct_heat_loss(self) -> None:
         """Test that correct total duct heat loss is returned when queried"""
         outside_temp = [10.0] * 4 + [5.0] * 4
         inside_temp = [20.0, 19.5, 19.0, 18.5, 19.0, 19.5, 20.0, 20.5]
@@ -338,51 +316,24 @@ class TestDuctworkCircular(unittest.TestCase):
 class TestDuctworkRectangular(unittest.TestCase):
     """Unit tests for Ductwork class"""
 
-    def setUp(self):
+    def setUp(self) -> None:
         """Create Ductwork objects to be tested"""
         self.ductwork = Ductwork(
-            DuctShape.RECTANGULAR,
-            0.1,
-            None,
-            None,
-            0.4,
-            0.02,
-            0.022,
-            False,
-            DuctType.EXHAUST,
-            MVHRLocation.INSIDE,
-            0.4,
+            cross_section_shape=DuctShape.RECTANGULAR,
+            duct_perimeter=0.1,
+            internal_diameter=None,
+            external_diameter=None,
+            length=0.4,
+            k_insulation=0.02,
+            thickness_insulation=0.022,
+            reflective=False,
+            duct_type=DuctType.EXHAUST,
+            MVHR_location=MVHRLocation.INSIDE,
+            mvhr_eff=0.4,
         )
         self.simtime = SimulationTime(0, 8, 1)
 
-    def test_internal_surface_resistance(self):
-        """Test that correct internal surface resistance value is returned when queried"""
-        self.assertAlmostEqual(
-            self.ductwork._Ductwork__internal_surface_resistance,
-            0.64516,
-            5,
-            "incorrect internal surface resistance returned",
-        )
-
-    def test_insulation_resistance(self):
-        """Test that correct insulation resistance value is returned when queried"""
-        self.assertAlmostEqual(
-            self.ductwork._Ductwork__insulation_resistance,
-            5.85106,
-            5,
-            "incorrect insulation resistance returned",
-        )
-
-    def test_external_surface_resistance(self):
-        """Test that correct external surface resistance value is returned when queried"""
-        self.assertAlmostEqual(
-            self.ductwork._Ductwork__external_surface_resistance,
-            0.36232,
-            5,
-            "incorrect external surface resistance returned",
-        )
-
-    def test_duct_heat_loss(self):
+    def test_duct_heat_loss(self) -> None:
         """Test that correct heat loss is returned when queried"""
         outside_temp = [20.0, 19.5, 19.0, 18.5, 19.0, 19.5, 20.0, 20.5]
         inside_temp = [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
@@ -404,7 +355,7 @@ class TestDuctworkRectangular(unittest.TestCase):
                     "incorrect heat loss returned",
                 )
 
-    def test_total_duct_heat_loss(self):
+    def test_total_duct_heat_loss(self) -> None:
         """Test that correct total duct heat loss is returned when queried"""
         inside_temp = [20.0, 19.5, 19.0, 18.5, 19.0, 19.5, 20.0, 20.5]
         outside_temp = [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]

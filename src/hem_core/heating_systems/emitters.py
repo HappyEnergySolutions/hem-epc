@@ -269,14 +269,14 @@ class Emitters:
         for pipework in self.__pipework:
             if pipework["location"] == "internal":
                 pipework_emitter = Pipework(
-                    pipework["location"],
-                    pipework["internal_diameter_mm"] / units.mm_per_m,
-                    pipework["external_diameter_mm"] / units.mm_per_m,
-                    pipework["length"],
-                    pipework["insulation_thermal_conductivity"],
-                    pipework["insulation_thickness_mm"],
-                    pipework["surface_reflectivity"],
-                    pipework["pipe_contents"],
+                    location=pipework["location"],
+                    internal_diameter=pipework["internal_diameter_mm"] / units.mm_per_m,
+                    external_diameter=pipework["external_diameter_mm"] / units.mm_per_m,
+                    length=pipework["length"],
+                    insulation_thermal_conductivity=pipework["insulation_thermal_conductivity"],
+                    insulation_thickness=pipework["insulation_thickness_mm"],
+                    reflective=pipework["surface_reflectivity"],
+                    contents=pipework["pipe_contents"],
                 )
                 if self.__flag_fancoil:
                     self.__pipework_list.append(pipework_emitter)
@@ -1026,7 +1026,7 @@ class Emitters:
                 pw_heat_loss = 0.0
                 for pipework in self.__pipework_list:
                     pw_heat_loss += (
-                        pipework.heat_loss(temp_flow_target, temp_rm_prev)
+                        pipework.calculate_steady_state_heat_loss(temp_flow_target, temp_rm_prev)
                         * timestep
                         / units.W_per_kW
                     )

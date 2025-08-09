@@ -129,14 +129,16 @@ class StorageTank:
         if primary_pipework_lst:
             for pipework_data in primary_pipework_lst:
                 new_pipework = Pipework(
-                    WaterPipeworkLocation(pipework_data["location"]),
-                    pipework_data["internal_diameter"],
-                    pipework_data["external_diameter"],
-                    pipework_data["length"],
-                    pipework_data["insulation_thermal_conductivity"],
-                    pipework_data["insulation_thickness"],
-                    pipework_data["surface_reflectivity"],
-                    pipework_data["pipe_contents"],
+                    location=WaterPipeworkLocation(pipework_data["location"]),
+                    internal_diameter=pipework_data["internal_diameter"],
+                    external_diameter=pipework_data["external_diameter"],
+                    length=pipework_data["length"],
+                    insulation_thermal_conductivity=pipework_data[
+                        "insulation_thermal_conductivity"
+                    ],
+                    insulation_thickness=pipework_data["insulation_thickness"],
+                    reflective=pipework_data["surface_reflectivity"],
+                    contents=pipework_data["pipe_contents"],
                 )
                 self.__primary_pipework_lst.append(new_pipework)
 
@@ -790,7 +792,7 @@ class StorageTank:
         return setpntmax
 
     def temp_surrounding_primary_pipework(self, pipework_data):
-        location = pipework_data.get_location()
+        location = pipework_data.location
         if location == WaterPipeworkLocation.EXTERNAL:
             return self.__external_conditions.air_temp()
         elif location == WaterPipeworkLocation.INTERNAL:
@@ -1111,7 +1113,7 @@ class StorageTank:
         # Start of heating event
         if input_energy_adj > 0.0 and self.__input_energy_adj_prev_timestep == 0.0:
             for pipework_data in self.__primary_pipework_lst:
-                primary_pipework_losses_kWh += pipework_data.cool_down_loss(
+                primary_pipework_losses_kWh += pipework_data.calculate_cool_down_loss(
                     temp_flow, self.temp_surrounding_primary_pipework(pipework_data)
                 )
 
@@ -1119,11 +1121,11 @@ class StorageTank:
         if input_energy_adj > 0.0:
             for pipework_data in self.__primary_pipework_lst:
                 # Primary losses for the timestep calculated from temperature difference
-                primary_pipework_losses_W = pipework_data.heat_loss(
+                primary_pipework_losses_W = pipework_data.calculate_steady_state_heat_loss(
                     temp_flow, self.temp_surrounding_primary_pipework(pipework_data)
                 )
                 # Check if pipework location is internal
-                location = pipework_data.get_location()
+                location = pipework_data.location
                 if location == WaterPipeworkLocation.INTERNAL:
                     primary_gains_W += primary_pipework_losses_W
                 primary_pipework_losses_kWh += (
@@ -1133,10 +1135,10 @@ class StorageTank:
         # End of heating event
         if input_energy_adj == 0.0 and self.__input_energy_adj_prev_timestep > 0.0:
             for pipework_data in self.__primary_pipework_lst:
-                location = pipework_data.get_location()
+                location = pipework_data.location
                 if location == WaterPipeworkLocation.INTERNAL:
                     primary_gains_W += (
-                        pipework_data.cool_down_loss(
+                        pipework_data.calculate_cool_down_loss(
                             temp_flow, self.temp_surrounding_primary_pipework(pipework_data)
                         )
                         * units.W_per_kW
