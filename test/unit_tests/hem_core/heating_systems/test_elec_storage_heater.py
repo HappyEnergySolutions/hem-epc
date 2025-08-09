@@ -1941,7 +1941,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         self.assertIsInstance(service, HeatBatteryDryCoreServiceWaterRegular)
         self.assertEqual(service._service_name, "dhw_service")
-        self.assertEqual(service.get_cold_water_source(), self.mock_cold_feed)
 
     def test_create_service_space_heating(self):
         """Test creating space heating service"""

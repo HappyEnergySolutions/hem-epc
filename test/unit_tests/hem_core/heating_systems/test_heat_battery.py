@@ -83,6 +83,41 @@ class TestHeatBatteryService(unittest.TestCase):
         self.assertTrue(self.heat_battery_service_no_control.is_on())
 
 
+class TestHeatBatteryServiceWaterDirect(unittest.TestCase):
+    def setUp(self):
+        self.simtime = SimulationTime(0, 8, 1)
+        self.mock_heat_battery = MagicMock()
+        self.mock_cold_feed = MagicMock()
+        self.service_name = "WaterHeating"
+        self.heat_battery_service = HeatBatteryServiceWaterDirect(
+            heat_battery=self.mock_heat_battery,
+            service_name=self.service_name,
+            setpoint_temp=60.0,
+            cold_feed=self.mock_cold_feed,
+            simulation_time=self.simtime,
+        )
+
+    def test_get_cold_water_source(self):
+        """Test that get_cold_water_source returns the cold feed"""
+        self.assertEqual(self.heat_battery_service.get_cold_water_source(), self.mock_cold_feed)
+
+    def test_get_temp_hot_water(self):
+        """Test that get_temp_hot_water returns the correct value based on the cold_feed temperature"""
+        self.mock_heat_battery._HeatBattery__get_temp_hot_water.return_value = 50
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(25, 20.0)]
+
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(20.0), [(50, 20.0)])
+
+        self.assertEqual(
+            self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][0], 25
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][1], 20
+        )
+
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(0.0), [(None, 0.0)])
+
+
 class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     def setUp(self):
         self.simtime = SimulationTime(0, 8, 1)
@@ -112,26 +147,6 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
                 control_min, control_max = self.heat_battery_service.setpnt()
                 self.assertAlmostEqual(control_min, [52, None, None, None, 52, 52, 52, 52][t_idx])
                 self.assertAlmostEqual(control_max, [55, 55, 55, 55, 55, 55, 55, 55][t_idx])
-
-    def test_get_cold_water_source(self):
-        """Test that get_cold_water_source returns the cold feed"""
-        self.assertEqual(self.heat_battery_service.get_cold_water_source(), self.mock_cold_feed)
-
-    def test_get_temp_hot_water(self):
-        """Test that get_temp_hot_water returns the correct value based on the cold_feed temperature"""
-        self.mock_heat_battery._HeatBattery__get_temp_hot_water.return_value = 50
-        self.mock_cold_feed.get_temp_cold_water.return_value = [(25, 20.0)]
-
-        self.assertEqual(self.heat_battery_service.get_temp_hot_water(20.0), [(50, 20.0)])
-
-        self.assertEqual(
-            self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][0], 25
-        )
-        self.assertEqual(
-            self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][1], 20
-        )
-
-        self.assertEqual(self.heat_battery_service.get_temp_hot_water(0.0), [(None, 0.0)])
 
     @patch.object(HeatBatteryServiceWaterRegular, "is_on", return_value=True)
     def test_demand_energy(self, mock_is_on):
