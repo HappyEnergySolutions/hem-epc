@@ -1170,7 +1170,7 @@ class Project:
 
         def dict_to_heat_source_wet(
             name: str, data: dict
-        ) -> HeatPump | Boiler | HeatNetwork | HeatBattery:
+        ) -> HeatPump | Boiler | HeatNetwork | HeatBattery | HeatBatteryDryCore:
             heat_source_type = data["type"]
 
             if heat_source_type == enums.HeatSourceWetType.HEAT_PUMP:
@@ -1307,9 +1307,7 @@ class Project:
                 charge_control: ChargeControl = self.__controls[data["ControlCharge"]]
 
                 # Check battery type and create appropriate instance
-                battery_type = data.get(
-                    "battery_type", "pcm"
-                )  # Default to PCM for backward compatibility
+                battery_type = data["battery_type"]
 
                 if battery_type == "dry_core":
                     heat_source = HeatBatteryDryCore(
@@ -1322,7 +1320,7 @@ class Project:
                         n_units=data.get("number_of_units", 1),
                         output_detailed_results=self.__detailed_output_heating_cooling,
                     )
-                else:  # PCM or unspecified - use existing HeatBattery
+                elif battery_type == "pcm":
                     heat_source = HeatBattery(
                         heat_battery_dict=data,
                         charge_control=charge_control,
@@ -1336,6 +1334,10 @@ class Project:
                         initial_inlet_temp=10,
                         estimated_outlet_temp=53,
                         output_detailed_results=self.__detailed_output_heating_cooling,
+                    )
+                else:
+                    raise ValueError(
+                        f"Heat battery type: '{battery_type}' not recognised for heat battery: '{name}'"
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
@@ -1436,6 +1438,10 @@ class Project:
                         energy_supply_conn_name, ctrlmin, ctrlmax
                     )
                 elif isinstance(heat_source_wet, HeatBattery):
+                    heat_source = heat_source_wet.create_service_hot_water_regular(
+                        energy_supply_conn_name, cold_water_source, ctrlmin, ctrlmax
+                    )
+                elif isinstance(heat_source_wet, HeatBatteryDryCore):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
                         energy_supply_conn_name, cold_water_source, ctrlmin, ctrlmax
                     )
@@ -1654,14 +1660,14 @@ class Project:
                     data["setpoint_temp"],
                     cold_water_source,
                 )
-            elif hw_source_type == "HeatBatteryDirect":
+            elif hw_source_type == "HeatBattery":
                 energy_supply_conn_name = data["HeatSourceWet"] + "_water_heating"
                 energy_supply_conn_names.append(energy_supply_conn_name)
                 cold_water_source = self.__cold_water_sources[data["ColdWaterSource"]]
                 hw_source = self.__heat_sources_wet[
                     data["HeatSourceWet"]
                 ].create_service_hot_water_direct(
-                    data, energy_supply_conn_name, data["setpoint_temp"], cold_water_source
+                    energy_supply_conn_name, data["setpoint_temp"], cold_water_source
                 )
             else:
                 raise ValueError(

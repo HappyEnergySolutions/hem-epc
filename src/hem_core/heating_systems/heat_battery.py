@@ -97,7 +97,6 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
         """Return setpoint (not necessarily temperature)"""
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
-
     def demand_energy(self, energy_demand, temp_return, update_heat_source_state=True):
         """Demand energy (in kWh) from the heat_battery"""
         service_on = self.is_on()
@@ -132,7 +131,6 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
     def __init__(
         self,
         heat_battery,
-        heat_battery_data,
         service_name,
         setpoint_temp,
         cold_feed,
@@ -142,7 +140,6 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
         
         Arguments:
         heat_battery    -- reference to the HeatBattery object providing the service
-        heat_battery_data  -- regular heat battery heating properties
         service_name    -- name of the service demanding energy from the heat battery
         setpoint_temp   -- temperature of hot water to be provided, in deg C
         cold_feed       -- reference to ColdWaterSource object
@@ -168,7 +165,6 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
     
     def demand_hot_water(self, usage_events):
         """Process hot water demand directly from heat battery"""
-        timestep = self.__simulation_time.timestep()
         energy_demand = 0.0
         
         # Get cold water temperature for return temperature
@@ -426,7 +422,6 @@ class HeatBattery:
 
     def create_service_hot_water_regular(
         self,
-        heat_battery_data,
         service_name,
         cold_feed,
         controlmin,
@@ -435,7 +430,6 @@ class HeatBattery:
         """Return a HeatBatteryServiceWaterRegular object and create an EnergySupplyConnection for it
 
         Arguments:
-        heat_battery_data-- regular heat battery heating properties
         service_name     -- name of the service demanding energy from the heat battery
         temp_limit_upper -- upper operating limit for temperature, in deg C
         cold_feed        -- reference to ColdWaterSource object
@@ -448,7 +442,6 @@ class HeatBattery:
         self.__create_service_connection(service_name)
         return HeatBatteryServiceWaterRegular(
             self,
-            heat_battery_data,
             service_name,
             cold_feed,
             self.__simulation_time,
@@ -458,7 +451,6 @@ class HeatBattery:
 
     def create_service_hot_water_direct(
         self,
-        heat_battery_data,
         service_name: str,
         setpoint_temp: float,
         cold_feed,
@@ -473,7 +465,6 @@ class HeatBattery:
         self.__create_service_connection(service_name)
         return HeatBatteryServiceWaterDirect(
             self,
-            heat_battery_data,
             service_name,
             setpoint_temp,
             cold_feed,
