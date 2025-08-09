@@ -1969,7 +1969,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
     def test_dhw_service_demand_hot_water(self):
         """Test DHW service demand_hot_water method"""
         service = self.heat_battery.create_service_hot_water_direct(
-            self.heat_battery_dict, "dhw_service", self.mock_cold_feed, self.mock_control_dhw, None
+            service_name="dhw_complex",
+            setpoint_temp=65.0,  # High setpoint
+            cold_feed=self.mock_cold_feed,
         )
 
         # Test with usage events
@@ -2035,8 +2037,10 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
     def test_dhw_service_get_temp_hot_water(self):
         """Test DHW service get_temp_hot_water method"""
-        service = self.heat_battery.create_service_hot_water_regular(
-            self.heat_battery_dict, "dhw_service", self.mock_cold_feed, self.mock_control_dhw, None
+        service = self.heat_battery.create_service_hot_water_direct(
+            service_name="dhw_complex",
+            setpoint_temp=65.0,  # High setpoint
+            cold_feed=self.mock_cold_feed,
         )
         self.mock_cold_feed.get_temp_cold_water.return_value = [(20.0, 10.0)]
 
@@ -2072,7 +2076,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
     def test_heat_battery_temperature_control(self):
         """Test heat battery temperature control for DHW"""
         service = self.heat_battery.create_service_hot_water_direct(
-            self.heat_battery_dict, "dhw_service", self.mock_cold_feed, self.mock_control_dhw, None
+            service_name="dhw_complex",
+            setpoint_temp=65.0,  # High setpoint
+            cold_feed=self.mock_cold_feed,
         )
 
         # Set low state of charge where temperature cannot be met
@@ -2138,7 +2144,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         """Test output_detailed_results method"""
         # Create services and run simulation
         dhw_service = self.heat_battery.create_service_hot_water_direct(
-            self.heat_battery_dict, "dhw_service", self.mock_cold_feed, self.mock_control_dhw, None
+            service_name="dhw_complex",
+            setpoint_temp=65.0,  # High setpoint
+            cold_feed=self.mock_cold_feed,
         )
         self.mock_cold_feed.draw_off_water.return_value = [(10, 10)]
 
@@ -2361,12 +2369,10 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         )
 
         # Create DHW service
-        service = heat_battery.create_service_hot_water_regular(
-            heat_battery_data=self.heat_battery_dict,
-            service_name="test_dhw",
-            cold_feed=self.mock_cold_feed,  # Now this attribute exists
-            controlmin=self.control,
-            controlmax=self.control,
+        service = heat_battery.create_service_hot_water_direct(
+            service_name="dhw_complex",
+            setpoint_temp=65.0,  # High setpoint
+            cold_feed=self.mock_cold_feed,
         )
 
         # Test edge cases
@@ -2462,12 +2468,10 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         )
 
         # Test regular DHW service
-        service_regular = heat_battery.create_service_hot_water_regular(
-            heat_battery_data=self.heat_battery_dict,
-            service_name="dhw_temp_test",
+        service_regular = heat_battery.create_service_hot_water_direct(
+            service_name="dhw_complex",
+            setpoint_temp=65.0,  # High setpoint
             cold_feed=self.mock_cold_feed,
-            controlmin=self.control,
-            controlmax=self.control,
         )
 
         # Test with very small volume (close to zero but not exactly zero)
