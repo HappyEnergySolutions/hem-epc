@@ -19,13 +19,13 @@ from hem_core.material_properties import WATER
 from hem_core.heating_systems.enums import HeatingServiceType
 
 
-class HeatBatteryOperationMode(StrEnum):
+class HeatBatteryPCMOperationMode(StrEnum):
     NORMAL = "normal"
     ONLY_CHARGING = "only_charging"
     LOSSES = "losses"
 
 
-class HeatBatteryServiceBase:
+class HeatBatteryPCMServiceBase:
     """A base class for objects representing services (e.g. water heating) provided by a heat battery.
 
     This object encapsulates the name of the service, meaning that the system
@@ -38,7 +38,7 @@ class HeatBatteryServiceBase:
     """
 
     def __init__(self, heat_battery, service_name: str, control: TimeControl | None = None):
-        """Construct a HeatBatteryService object
+        """Construct a HeatBatteryPCMService object
 
         Arguments:
         heat_battery -- reference to the Heat Battery object providing the service
@@ -57,7 +57,7 @@ class HeatBatteryServiceBase:
         return service_on
 
 
-class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
+class HeatBatteryPCMServiceWaterRegular(HeatBatteryPCMServiceBase):
     """An object to represent a water heating service provided by a regular heat battery.
 
     This object contains the parts of the heat battery calculation that are
@@ -73,7 +73,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
         controlmin,
         controlmax,
     ):
-        """Construct a HeatBatteryServiceWaterRegular object
+        """Construct a HeatBatteryPCMServiceWaterRegular object
 
         Arguments:
         heat_battery       -- reference to the Heat Battery object providing the service
@@ -103,7 +103,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
         if not service_on:
             energy_demand = 0.0
 
-        return self._heat_battery._HeatBattery__demand_energy(
+        return self._heat_battery._HeatBatteryPCM__demand_energy(
             self.__service_name,
             HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
@@ -119,10 +119,10 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
         if not service_on:
             return 0.0
 
-        return self._heat_battery._HeatBattery__energy_output_max(temp_flow)
+        return self._heat_battery._HeatBatteryPCM__energy_output_max(temp_flow)
 
 
-class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
+class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
     """An object to represent a direct water heating service provided by a heat battery.
     
     This is similar to a combi boiler or HIU providing hot water on demand.
@@ -136,10 +136,10 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
         cold_feed,
         simulation_time,
     ):
-        """Construct a HeatBatteryServiceWaterDirect object
+        """Construct a HeatBatteryPCMServiceWaterDirect object
         
         Arguments:
-        heat_battery    -- reference to the HeatBattery object providing the service
+        heat_battery    -- reference to the HeatBatteryPCM object providing the service
         service_name    -- name of the service demanding energy from the heat battery
         setpoint_temp   -- temperature of hot water to be provided, in deg C
         cold_feed       -- reference to ColdWaterSource object
@@ -162,7 +162,7 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
         cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(volume_req)
         cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(v for _, v in cold_water_temp_vol)
 
-        hot_water_temp = self._heat_battery._HeatBattery__get_temp_hot_water(cold_water_temp, volume_req)
+        hot_water_temp = self._heat_battery._HeatBatteryPCM__get_temp_hot_water(cold_water_temp, volume_req)
         return [(hot_water_temp, volume_req)]
     
     def demand_hot_water(self, usage_events):
@@ -205,7 +205,7 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
             energy_demand = 0.0
         
         # Demand energy from heat battery
-        return self._heat_battery._HeatBattery__demand_energy(
+        return self._heat_battery._HeatBatteryPCM__demand_energy(
             self.__service_name,
             HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT,
             energy_demand,
@@ -221,10 +221,10 @@ class HeatBatteryServiceWaterDirect(HeatBatteryServiceBase):
         if not service_on:
             return 0.0
 
-        return self._heat_battery._HeatBattery__energy_output_max(temp_flow)
+        return self._heat_battery._HeatBatteryPCM__energy_output_max(temp_flow)
 
 
-class HeatBatteryServiceSpace(HeatBatteryServiceBase):
+class HeatBatteryPCMServiceSpace(HeatBatteryPCMServiceBase):
     """An object to represent a space heating service provided by a heat_battery to e.g. radiators.
 
     This object contains the parts of the heat battery calculation that are
@@ -232,7 +232,7 @@ class HeatBatteryServiceSpace(HeatBatteryServiceBase):
     """
 
     def __init__(self, heat_battery, service_name, control):
-        """Construct a HeatBatteryServiceSpace object
+        """Construct a HeatBatteryPCMServiceSpace object
 
         Arguments:
         heat_battery -- reference to the Heat Battery object providing the service
@@ -257,7 +257,7 @@ class HeatBatteryServiceSpace(HeatBatteryServiceBase):
         if not service_on:
             energy_demand = 0.0
 
-        return self._heat_battery._HeatBattery__demand_energy(
+        return self._heat_battery._HeatBatteryPCM__demand_energy(
             self.__service_name,
             HeatingServiceType.SPACE,
             energy_demand,
@@ -273,10 +273,10 @@ class HeatBatteryServiceSpace(HeatBatteryServiceBase):
         if not self.is_on():
             return 0.0
 
-        return self._heat_battery._HeatBattery__energy_output_max(temp_output, time_start)
+        return self._heat_battery._HeatBatteryPCM__energy_output_max(temp_output, time_start)
 
 
-class HeatBattery:
+class HeatBatteryPCM:
     """Class to represent hydronic Heat Batteries that are electrically charged"""
 
     """ This class has been introduced as a replacement for heat sources like boilers. 
@@ -303,7 +303,7 @@ class HeatBattery:
         estimated_outlet_temp=53,
         output_detailed_results=False,
     ):
-        """Construct a HeatBattery object
+        """Construct a HeatBatteryPCM object
 
         Arguments:
         n_units               -- number of units installed in zone
@@ -328,8 +328,8 @@ class HeatBattery:
         self.__minimum_time_required_to_run = minimum_time_required_to_run  # 120secs minimum time required for battery to deliver energy to services.
         # Number of zones in heat battery
         self.__n_zones = n_zones
-        self.__initial_inlet_temp = initial_inlet_temp  # initial inlet temperature to calculate first Reynolds in HeatBattery module
-        self.__estimated_outlet_temp = estimated_outlet_temp  # estimated outlet temperature to calculate first Reynolds in HeatBattery module
+        self.__initial_inlet_temp = initial_inlet_temp  # initial inlet temperature to calculate first Reynolds in HeatBatteryPCM module
+        self.__estimated_outlet_temp = estimated_outlet_temp  # estimated outlet temperature to calculate first Reynolds in HeatBatteryPCM module
 
         self.__energy_supply = energy_supply
         self.__energy_supply_conn = energy_supply_conn
@@ -430,8 +430,8 @@ class HeatBattery:
         cold_feed,
         controlmin,
         controlmax,
-    ) -> HeatBatteryServiceWaterRegular:
-        """Return a HeatBatteryServiceWaterRegular object and create an EnergySupplyConnection for it
+    ) -> HeatBatteryPCMServiceWaterRegular:
+        """Return a HeatBatteryPCMServiceWaterRegular object and create an EnergySupplyConnection for it
 
         Arguments:
         service_name     -- name of the service demanding energy from the heat battery
@@ -444,7 +444,7 @@ class HeatBattery:
         """
 
         self.__create_service_connection(service_name)
-        return HeatBatteryServiceWaterRegular(
+        return HeatBatteryPCMServiceWaterRegular(
             self,
             service_name,
             cold_feed,
@@ -458,8 +458,8 @@ class HeatBattery:
         service_name: str,
         setpoint_temp: float,
         cold_feed,
-    ) -> HeatBatteryServiceWaterDirect:
-        """Return a HeatBatteryServiceWaterDirect object and create an EnergySupplyConnection for it
+    ) -> HeatBatteryPCMServiceWaterDirect:
+        """Return a HeatBatteryPCMServiceWaterDirect object and create an EnergySupplyConnection for it
         
         Arguments:
         service_name  -- name of the service demanding energy from the heat battery
@@ -467,7 +467,7 @@ class HeatBattery:
         cold_feed     -- reference to ColdWaterSource object
         """
         self.__create_service_connection(service_name)
-        return HeatBatteryServiceWaterDirect(
+        return HeatBatteryPCMServiceWaterDirect(
             self,
             service_name,
             setpoint_temp,
@@ -479,15 +479,15 @@ class HeatBattery:
         self,
         service_name,
         control,
-    ) -> HeatBatteryServiceSpace:
-        """Return a HeatBatteryServiceSpace object and create an EnergySupplyConnection for it
+    ) -> HeatBatteryPCMServiceSpace:
+        """Return a HeatBatteryPCMServiceSpace object and create an EnergySupplyConnection for it
 
         Arguments:
         service_name -- name of the service demanding energy from the heat battery
         control      -- reference to a control object which must implement is_on() and setpnt() funcs
         """
         self.__create_service_connection(service_name)
-        return HeatBatteryServiceSpace(
+        return HeatBatteryPCMServiceSpace(
             self,
             service_name,
             control,
@@ -610,7 +610,7 @@ class HeatBattery:
     def __get_zone_properties(
         self,
         index,
-        mode: HeatBatteryOperationMode,
+        mode: HeatBatteryPCMOperationMode,
         zone_temp_C_dist,
         inlet_temp_C,
         inlet_temp_C_Zone,
@@ -620,11 +620,11 @@ class HeatBattery:
         time_step_s,
     ):
         outlet_temp_C = 0
-        if mode == HeatBatteryOperationMode.ONLY_CHARGING:
+        if mode == HeatBatteryPCMOperationMode.ONLY_CHARGING:
             zone_index = len(zone_temp_C_dist) - index - 1
             energy_transf = 0
             zone_temp_C_start = zone_temp_C_dist[zone_index]
-        elif mode == HeatBatteryOperationMode.LOSSES:
+        elif mode == HeatBatteryPCMOperationMode.LOSSES:
             zone_index = index
             zone_temp_C_start = zone_temp_C_dist[zone_index]
             if zone_temp_C_start > inlet_temp_C:
@@ -632,7 +632,7 @@ class HeatBattery:
             else:
                 energy_transf = 0
         elif (
-            mode == HeatBatteryOperationMode.NORMAL
+            mode == HeatBatteryPCMOperationMode.NORMAL
         ):  # NORMAL mode include battery primarily hydraulic charging or discharing with or without simultaneous electric charging.
             zone_index = index
             zone_temp_C_start = zone_temp_C_dist[zone_index]
@@ -923,7 +923,7 @@ class HeatBattery:
         time_step_s,
         reynold_number_at_1_l_per_min,
         pwr_in=0,
-        mode=HeatBatteryOperationMode.NORMAL,
+        mode=HeatBatteryPCMOperationMode.NORMAL,
     ):
         target_temp = self.__max_temp_of_charge * self.__charge_control.target_charge()
         energy_transf_delivered = self.__n_zones * [0]
@@ -1051,7 +1051,7 @@ class HeatBattery:
                 time_step_s=time_step_s,
                 reynold_number_at_1_l_per_min=0,
                 pwr_in=pwr_in,
-                mode=HeatBatteryOperationMode.ONLY_CHARGING,
+                mode=HeatBatteryPCMOperationMode.ONLY_CHARGING,
             )
         )
 
@@ -1077,7 +1077,7 @@ class HeatBattery:
             time_step_s=time_step_s,
             reynold_number_at_1_l_per_min=0,
             pwr_in=-self.__max_rated_losses,
-            mode=HeatBatteryOperationMode.LOSSES,
+            mode=HeatBatteryPCMOperationMode.LOSSES,
         )
 
         self.__zone_temp_C_dist_initial = zone_temp_C_dist

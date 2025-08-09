@@ -53,7 +53,7 @@ from hem_core.heating_systems.storage_tank import (
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
-from hem_core.heating_systems.heat_battery import HeatBattery
+from hem_core.heating_systems.heat_battery import HeatBatteryPCM
 from hem_core.heating_systems.heat_network import HeatNetwork
 from hem_core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
 from hem_core.space_heat_demand.building_element import (
@@ -1170,7 +1170,7 @@ class Project:
 
         def dict_to_heat_source_wet(
             name: str, data: dict
-        ) -> HeatPump | Boiler | HeatNetwork | HeatBattery | HeatBatteryDryCore:
+        ) -> HeatPump | Boiler | HeatNetwork | HeatBatteryPCM | HeatBatteryDryCore:
             heat_source_type = data["type"]
 
             if heat_source_type == enums.HeatSourceWetType.HEAT_PUMP:
@@ -1321,7 +1321,7 @@ class Project:
                         output_detailed_results=self.__detailed_output_heating_cooling,
                     )
                 elif battery_type == "pcm":
-                    heat_source = HeatBattery(
+                    heat_source = HeatBatteryPCM(
                         heat_battery_dict=data,
                         charge_control=charge_control,
                         energy_supply=energy_supply,
@@ -1437,7 +1437,7 @@ class Project:
                     heat_source = heat_source_wet.create_service_hot_water_storage(
                         energy_supply_conn_name, ctrlmin, ctrlmax
                     )
-                elif isinstance(heat_source_wet, HeatBattery):
+                elif isinstance(heat_source_wet, HeatBatteryPCM):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
                         energy_supply_conn_name, cold_water_source, ctrlmin, ctrlmax
                     )
@@ -1794,7 +1794,7 @@ class Project:
                         energy_supply_conn_name,
                         ctrl,
                     )
-                elif isinstance(heat_source, HeatBattery):
+                elif isinstance(heat_source, HeatBatteryPCM):
                     heat_source_service = heat_source.create_service_space_heating(
                         energy_supply_conn_name,
                         ctrl,
