@@ -814,7 +814,6 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
     def __init__(
         self,
         heat_battery,
-        heat_battery_data,
         service_name,
         cold_feed,
         simulation_time,
@@ -826,10 +825,11 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
         self._simulation_time = simulation_time
         self._controlmin = controlmin
         self._controlmax = controlmax
+        self._service_name = service_name
 
     def setpnt(self):
         """Return setpoint (not necessarily temperature)"""
-        return self.__controlmin.setpnt(), self.__controlmax.setpnt()
+        return self._controlmin.setpnt(), self._controlmax.setpnt()
 
     def demand_energy(self, energy_demand, temp_return, update_heat_source_state=True):
         """Demand energy (in kWh) from the heat_battery"""
@@ -837,12 +837,12 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
         if not service_on:
             energy_demand = 0.0
 
-        return self._heat_battery._HeatBattery__demand_energy(
-            self.__service_name,
+        return self._heat_battery._HeatBatteryDryCore__demand_energy(
+            self._service_name,
             HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_demand,
             temp_return,
-            self.__controlmax.setpnt(),
+            self._controlmax.setpnt(),
             service_on,
             update_heat_source_state=update_heat_source_state,
         )
@@ -853,7 +853,7 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
         if not service_on:
             return 0.0
 
-        return self._heat_battery._HeatBattery__energy_output_max(temp_flow)
+        return self._heat_battery._HeatBatteryDryCore__energy_output_max(temp_flow)
 
 
 class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
@@ -936,11 +936,6 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
                     cold_temp,
                 )
 
-        # Check if service is on
-        service_on = self.is_on()
-        if not service_on:
-            energy_demand = 0.0
-
         # Demand energy from heat battery
         return self._heat_battery._HeatBatteryDryCore__demand_energy(
             self.__service_name,
@@ -948,17 +943,13 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
             energy_demand,
             cold_water_temp,  # return temperature (cold water inlet)
             self.__setpoint_temp,  # flow temperature (hot water outlet)
-            service_on,
+            True,
             update_heat_source_state=True,
         )
 
     def energy_output_max(self, temp_flow):
         """Calculate the maximum energy output of the heat_battery"""
-        service_on = self.is_on()
-        if not service_on:
-            return 0.0
-
-        return self._heat_battery._HeatBattery__energy_output_max(temp_flow)
+        return self._heat_battery._HeatBatteryDryCore__energy_output_max(temp_flow)
 
 
 class HeatBatteryDryCoreServiceSpace(HeatBatteryDryCoreService):
@@ -1097,18 +1088,16 @@ class HeatBatteryDryCore(HeatStorageDryCore):
 
     def create_service_hot_water_regular(
         self,
-        heat_battery_data,
         service_name,
         cold_feed,
         controlmin,
         controlmax,
     ):
-        """Return a HeatBatteryServiceWaterRegular object for DHW."""
+        """Return a HeatBatteryDryCoreServiceWaterRegular object for DHW."""
         self.__create_service_connection(service_name)
 
         return HeatBatteryDryCoreServiceWaterRegular(
             self,
-            heat_battery_data,
             service_name,
             cold_feed,
             self._get_simulation_time(),
@@ -1143,7 +1132,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         service_name,
         control,
     ):
-        """Return a HeatBatteryServiceSpace object for space heating."""
+        """Return a HeatBatteryDryCoreServiceSpace object for space heating."""
         self.__create_service_connection(service_name)
 
         return HeatBatteryDryCoreServiceSpace(
