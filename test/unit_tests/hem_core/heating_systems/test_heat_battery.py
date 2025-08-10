@@ -8,7 +8,7 @@ This module contains unit tests for the heat_battery module
 import unittest
 import re
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import Mock, patch, MagicMock
 
 from hem_core.heating_systems.heat_battery import (
     HeatBatteryPCMServiceBase,
@@ -418,6 +418,17 @@ class TestHeatBatteryPCM(unittest.TestCase):
             hb_time_step=20,
             minimum_time_required_to_run=120,
         )
+
+        # Create mock cold feed
+        self.mock_cold_feed = Mock()
+        self.mock_cold_feed.temperature.return_value = 10.0
+
+        # Create mock controls
+        self.mock_control_dhw = Mock()
+        self.mock_control_dhw.is_on.return_value = True
+
+        self.mock_control_dhwOff = Mock()
+        self.mock_control_dhwOff.is_on.return_value = False
 
     def test_create_service_connection(self):
         """Test that create_service_connection creates a connection and throws when service name already exists"""
@@ -863,6 +874,41 @@ class TestHeatBatteryPCM(unittest.TestCase):
             ),
             0.08021138263537801,
         )
+
+    def test_dhw_service_demand_hot_water(self):
+        """Test DHW service demand_hot_water method"""
+        service = self.heatbattery.create_service_hot_water_direct(
+            service_name="dhw_complex",
+            setpoint_temp=65.0,  # High setpoint
+            cold_feed=self.mock_cold_feed,
+        )
+
+        self.assertEqual(service.get_cold_water_source(), self.mock_cold_feed)
+
+        # Test with usage events
+        usage_events = [
+            {
+                "temperature": 40.0,
+                "warm_volume": 50.0,
+                "hot_volume": 8.0,
+            },
+            {
+                "temperature": 35.0,
+                "warm_volume": 0.0,
+                "hot_volume": 0.0,
+            },
+        ]
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 10.0)]
+        self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
+
+        energy = service.demand_hot_water(usage_events)
+        self.assertEqual(energy, 0.5113777776161836)
+
+        # Test with no usage events
+        energy_max = service.energy_output_max(45)
+        self.assertEqual(energy_max, 30544.92553662681)
+        energy_no_usage = service.demand_hot_water(None)
+        self.assertEqual(energy_no_usage, 0.0)
 
     def test_calc_auxiliary_energy(self):
         """Check heat battery auxilary energy consumption"""

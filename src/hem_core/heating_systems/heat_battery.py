@@ -198,11 +198,6 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
                     self.__setpoint_temp,
                     cold_temp,
                 )
-
-        # Check if service is on
-        service_on = self.is_on()
-        if not service_on:
-            energy_demand = 0.0
         
         # Demand energy from heat battery
         return self._heat_battery._HeatBatteryPCM__demand_energy(
@@ -211,16 +206,12 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
             energy_demand,
             cold_water_temp,  # return temperature (cold water inlet)
             self.__setpoint_temp,  # flow temperature (hot water outlet)
-            service_on,
+            True,
             update_heat_source_state=True,
         )
 
     def energy_output_max(self, temp_flow):
         """Calculate the maximum energy output of the heat_battery"""
-        service_on = self.is_on()
-        if not service_on:
-            return 0.0
-
         return self._heat_battery._HeatBatteryPCM__energy_output_max(temp_flow)
 
 
