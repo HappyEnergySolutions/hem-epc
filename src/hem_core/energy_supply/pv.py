@@ -5,13 +5,17 @@ This module contains objects that represent photovoltaic systems.
 """
 
 # Standard library imports
+from __future__ import annotations
 import numpy as np
 
 # Local imports
-import sys
 import hem_core.units as units
 from hem_core.space_heat_demand.building_element import projected_height
 from hem_core.input_output.enums import InverterType
+from typing import Any
+from hem_core.external_conditions import ExternalConditions
+from hem_core.simulation_time import SimulationTime
+from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 
 
 class PhotovoltaicPanel:
@@ -43,15 +47,15 @@ class PhotovoltaicPanel:
 
     def __init__(
         self,
-        peak_power,
-        ventilation_strategy,
-        pitch,
-        orientation,
-        base_height,
-        height,
-        width,
-        shading,
-    ):
+        peak_power: float,
+        ventilation_strategy: str,
+        pitch: float,
+        orientation: float,
+        base_height: float,
+        height: float,
+        width: float,
+        shading: list[dict[str, Any]],
+    ) -> None:
         """Construct a PhotovoltaicPanel object
 
         Arguments:
@@ -89,7 +93,7 @@ class PhotovoltaicPanel:
         self.width = width
         self.shading = shading
 
-    def shading_factors_direct(self, external_conditions):
+    def shading_factors_direct(self, external_conditions: ExternalConditions) -> float:
         """return calculated shading factor"""
         return external_conditions.shading_reduction_factor_direct_diffuse(
             self.base_height,
@@ -100,32 +104,38 @@ class PhotovoltaicPanel:
             self.shading,
         )[0]
 
-    def shading_factors_diffuse(self, external_conditions):
+    def shading_factors_diffuse(self, external_conditions: ExternalConditions) -> float:
         """return calculated shading factor"""
         return external_conditions.shading_reduction_factor_direct_diffuse(
-            self.base_height,
-            self.projected_height,
-            self.width,
-            self.pitch,
-            self.orientation,
-            self.shading,
+            base_height=self.base_height,
+            height=self.projected_height,
+            width=self.width,
+            tilt=self.pitch,
+            orientation=self.orientation,
+            window_shading=self.shading,
         )[1]
 
-    def produce_energy(self, photovoltaicSystem, external_conditions, simulation_time, f_sh_dir):
+    def produce_energy(
+        self,
+        photovoltaicSystem: PhotovoltaicSystem,
+        external_conditions: ExternalConditions,
+        simulation_time: SimulationTime,
+        f_sh_dir: float,
+    ) -> float:
         # solar_irradiance in W/m2
-        i_sol_dir, i_sol_dif, _ = external_conditions.calculated_direct_diffuse_total_irradiance(
-            self.pitch, self.orientation
+        i_sol_dir, i_sol_dif, _, _ = external_conditions.calculated_direct_diffuse_total_irradiance(
+            tilt=self.pitch, orientation=self.orientation
         )
 
         # diffuse shading factor
-        f_sh_dif = self.shading_factors_diffuse(external_conditions)
+        f_sh_dif = self.shading_factors_diffuse(external_conditions=external_conditions)
 
         # Calculate the impact of direct shading on the panel/inverters ability to output energy,
         # i.e. where the shadow of an obstacle falls on the PV panel.
         # There is a lower impact if module level electronics ('optimised inverter') selected.
         # This factor is then applied in the energy_produced calculation later.
         if f_sh_dir < 1:
-            inv_shad_inefficiency = photovoltaicSystem.inverter_efficiency_lookup(f_sh_dir)
+            inv_shad_inefficiency = photovoltaicSystem.inverter_efficiency_lookup(f_sh_dir=f_sh_dir)
         else:
             inv_shad_inefficiency = 1
 
@@ -202,7 +212,7 @@ class PhotovoltaicSystem:
     because of the step change in behaviour when the 'lower limit' referred to in the source is reached.       
     """
 
-    def inverter_efficiency_lookup(self, f_sh_dir):
+    def inverter_efficiency_lookup(self, f_sh_dir: float) -> float:
         # Calculate inverter efficiency based on direct shading factor and inverter type
         x = f_sh_dir
 
@@ -236,18 +246,17 @@ class PhotovoltaicSystem:
                 f"Invalid inverter type: {self.__inverter_type}. Valid options are: {[inverter_type.value for inverter_type in InverterType]}"
             )
 
-    # TODO: Type hint all arguments
     def __init__(
         self,
-        ext_cond,
-        energy_supply_conn,
-        simulation_time,
-        inverter_peak_power_dc,
-        inverter_peak_power_ac,
-        inverter_is_inside,
-        inverter_type,
-        panels,
-    ):
+        ext_cond: ExternalConditions,
+        energy_supply_conn: EnergySupplyConnection,
+        simulation_time: SimulationTime,
+        inverter_peak_power_dc: float,
+        inverter_peak_power_ac: float,
+        inverter_is_inside: bool,
+        inverter_type: InverterType,
+        panels: list[PhotovoltaicPanel],
+    ) -> None:
         """Construct a PhotovoltaicSystem object
 
         Arguments:
@@ -270,11 +279,11 @@ class PhotovoltaicSystem:
 
         self.__panels = panels
 
-    def inverter_is_inside(self):
+    def inverter_is_inside(self) -> bool:
         """Return whether this unit is considered inside the building or not"""
         return self.__inverter_is_inside
 
-    def produce_energy(self):
+    def produce_energy(self) -> tuple[float, float]:
         """Produce electrical energy (in kWh) from the PV system
         according to BS EN 15316-4-3:2017"""
 
@@ -283,7 +292,7 @@ class PhotovoltaicSystem:
         total_unshaded_energy_produced = 0
         weighted_f_sh_dir = 0
         for panel in self.__panels:
-            energy_produced, _ = self.produce_energy_panel(panel, 1)
+            energy_produced, _ = self.produce_energy_panel(panel=panel, f_sh_dir=1)
             total_unshaded_energy_produced += energy_produced
             weighted_f_sh_dir += (
                 panel.shading_factors_direct(self.__external_conditions) * energy_produced
@@ -298,17 +307,21 @@ class PhotovoltaicSystem:
         total_energy_lost = 0
 
         for panel in self.__panels:
-            weighted_f_sh_dir = panel.shading_factors_direct(self.__external_conditions)
+            weighted_f_sh_dir = panel.shading_factors_direct(
+                external_conditions=self.__external_conditions
+            )
             energy_produced, energy_lost = self.produce_energy_panel(panel, weighted_f_sh_dir)
             total_energy_produced += energy_produced
             total_energy_lost += energy_lost
 
             # Add energy produced to the applicable energy supply connection (this will reduce demand)
-            self.__energy_supply_conn.supply_energy(energy_produced)
+            self.__energy_supply_conn.supply_energy(amount_produced=energy_produced)
 
         return total_energy_produced, total_energy_lost
 
-    def produce_energy_panel(self, panel, f_sh_dir):
+    def produce_energy_panel(
+        self, panel: PhotovoltaicPanel, f_sh_dir: float
+    ) -> tuple[float, float]:
         energy_input = panel.produce_energy(
             self, self.__external_conditions, self.__simulation_time, f_sh_dir
         )

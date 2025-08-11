@@ -32,8 +32,6 @@ from hem_core.input_output.enums import (
     MassDistributionClass,
     FloorType,
     WindShieldLocation,
-    WindowTreatmentType,
-    WindowTreatmentControl,
     EdgeInsulationDirection,
 )
 
@@ -1006,8 +1004,6 @@ class TestBuildingElementGround(unittest.TestCase):
     def test_h_re(self):
         """Test that correct h_re is returned when queried"""
         # Define increment between test cases
-        h_re_inc = 0.01
-
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
                 self.assertAlmostEqual(be.h_re(), 0.0, msg="incorrect h_re returned")

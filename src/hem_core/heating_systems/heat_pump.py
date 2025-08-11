@@ -160,7 +160,7 @@ def interpolate_exhaust_air_heat_pump_test_data(
 
     # Check that all lists have same combinations of design flow temp and test letter
     fixed_temps_and_test_letters = None
-    for air_flow_rate, test_data_record_list in test_data_by_air_flow_rate.items():
+    for test_data_record_list in test_data_by_air_flow_rate.values():
         # Find and save all the combinations of design flow temp and test letter
         # for this air flow rate
         fixed_temps_and_test_letters_this = []
@@ -256,6 +256,13 @@ class BufferTank:
     # Taken from Storage tank module: Method A from BS EN 15316-5:2017
     __f_sto_m = 0.75
 
+    # Reference conditions for buffer tank thermal loss calculations
+    __TEMP_SET_REF = 65  # Reference temperature setpoint in °C
+    __TEMP_AMB_REF = 20  # Reference ambient temperature in °C
+
+    # Temperature split factor for flow/return calculations
+    __TEMP_SPLIT_FACTOR_FLOW = 0.5
+
     def __init__(
         self,
         daily_losses,
@@ -320,14 +327,15 @@ class BufferTank:
 
     def thermal_losses(self, temp_ave_buffer, temp_rm_prev):
         """Thermal losses are calculated with respect to the impact of the temperature set point"""
-        temp_set_ref = 65
-        temp_amb_ref = 20
-        H_buffer_ls = (1000 * self.__daily_losses) / (
-            24 * (temp_set_ref - temp_amb_ref)
+        H_buffer_ls = (W_per_kW * self.__daily_losses) / (
+            hours_per_day * (self.__TEMP_SET_REF - self.__TEMP_AMB_REF)
         )  # Specific loss in W/K
         heat_loss_buffer_W = (temp_ave_buffer - temp_rm_prev) * H_buffer_ls  # Absolute loss in W
         heat_loss_buffer_kWh = (
-            heat_loss_buffer_W / 1000 * self.__simulation_time.timestep() / self.__number_of_zones
+            heat_loss_buffer_W
+            / W_per_kW
+            * self.__simulation_time.timestep()
+            / self.__number_of_zones
         )
         # TODO: update when zoning sorted out. Hopefully then there will be no need to divide by the number of zones.
 
@@ -362,8 +370,10 @@ class BufferTank:
                 / (self.__pump_fixed_flow_rate / seconds_per_minute)
             ) / (self.__Cp * self.__rho * kJ_per_kWh)
 
-            buffer_flow_temp = temp_emitter_req + 0.5 * deltaT_buffer
-            buffer_return_temp = temp_emitter_req - 0.5 * deltaT_buffer
+            buffer_flow_temp = temp_emitter_req + self.__TEMP_SPLIT_FACTOR_FLOW * deltaT_buffer
+            buffer_return_temp = (
+                temp_emitter_req - (1.0 - self.__TEMP_SPLIT_FACTOR_FLOW) * deltaT_buffer
+            )
             theoretical_hp_return_temp = buffer_return_temp
 
             flag = True
@@ -579,7 +589,7 @@ class HeatPumpTestData:
         self.__dsgn_flow_temps = sorted(self.__dsgn_flow_temps)
 
         # Sort the records in order of test temperature from low to high
-        for dsgn_flow_temp, data in self.__testdata.items():
+        for data in self.__testdata.values():
             data.sort(key=lambda sublist: sublist["temp_test"])
 
         # Calculate derived variables which are not time-dependent
@@ -979,7 +989,7 @@ class HeatPumpTestData:
         dsgn_flow_temp_op_cond -- design flow temperature of the heat pump as installed
         """
         temp_spread_correction_list = []
-        for i, dsgn_flow_temp in enumerate(self.__dsgn_flow_temps):
+        for i in range(len(self.__dsgn_flow_temps)):
             temp_spread_test_cond = self.__temp_spread_test_conditions[i]
             temp_spread_correction = 1.0 - ((temp_spread_test_cond - temp_spread_emitter) / 2.0) / (
                 temp_output
@@ -1698,7 +1708,7 @@ class HeatPump:
         temp_hot_water,
         cold_feed,
     ):
-        if self.__boiler == None:
+        if not self.__boiler:
             raise ValueError(
                 "Error: Missing Boiler object for hybrid heat pump. "
                 "Non-hybrid heat pumps cannot be used as an "
@@ -3069,7 +3079,7 @@ class HeatPump:
         # Report auxiliary parameters (not specific to a service)
         for parameter, param_unit, _ in aux_parameters:
             results_per_timestep["auxiliary"][(parameter, param_unit)] = []
-            for t_idx, service_results in enumerate(self.__detailed_results):
+            for service_results in self.__detailed_results:
                 result = service_results[-1][parameter]
                 results_per_timestep["auxiliary"][(parameter, param_unit)].append(result)
         # For each service, report required output parameters
@@ -3079,7 +3089,7 @@ class HeatPump:
             for parameter, param_unit, _ in output_parameters:
                 results_per_timestep[service_name][(parameter, param_unit)] = []
                 # Look up value of required parameter in each timestep
-                for t_idx, service_results in enumerate(self.__detailed_results):
+                for service_results in self.__detailed_results:
                     result = service_results[service_idx][parameter]
                     results_per_timestep[service_name][(parameter, param_unit)].append(result)
             # For water heating service, record hot water energy delivered from tank
@@ -3123,7 +3133,7 @@ class HeatPump:
                     results_per_timestep["auxiliary"][(parameter, param_unit)]
                 )
         # For each service, report required output parameters
-        for service_idx, service_name in enumerate(self.__energy_supply_connections.keys()):
+        for service_name in self.__energy_supply_connections.keys():
             results_annual[service_name] = {}
             for parameter, param_unit, incl_in_annual in output_parameters:
                 if incl_in_annual:

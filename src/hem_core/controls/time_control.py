@@ -170,7 +170,7 @@ class ChargeControl:
         if self.is_on():
             target_charge_nominal = self.__charge_level[
                 self.__simulation_time.time_series_idx_days(
-                    self.__start_day, self.__time_series_step, self.__charge_calc_time
+                    self.__start_day, self.__charge_calc_time
                 )
             ]
         else:
@@ -746,7 +746,7 @@ class CombinationTimeControl:
         else:
             raise ValueError(f"Unsupported control type for {control_name}")
 
-    def __evaluate_combination_in_req_period(self, combination_name: str) -> bool | None:
+    def __evaluate_combination_in_req_period(self, combination_name: str) -> bool:
         """
         This function processes a combination of control elements applying boolean logic (AND, OR, XOR, etc.) to their evaluation results.
         It checks the type of controls , validates allowed combinations and returns the evaluation result based on the specified operation.
@@ -778,35 +778,39 @@ class CombinationTimeControl:
 
             results.append(result)
         # Ensure valid combinations
-        if has_onoff and has_setpoint:
-            if operation != ControlCombinationOperation.AND_:
-                raise ValueError(
-                    "OnOff + Setpoint combination in_req_period() only supports the AND operation"
-                )
-            # Combine results using AND for OnOff + Setpoint combination
-            return all(results)
-
-        elif has_onoff and not has_setpoint:
-            raise ValueError(
-                "OnOff + OnOff combination is not applicable for in_req_period() operation"
-            )
-
-        elif has_setpoint and not has_onoff:
-            # Apply operations for Setpoint + Setpoint combinations based on the operation
-            if operation == ControlCombinationOperation.AND_:
+        if has_onoff:
+            if has_setpoint:
+                if operation != ControlCombinationOperation.AND_:
+                    raise ValueError(
+                        "OnOff + Setpoint combination in_req_period() only supports the AND operation"
+                    )
+                # Combine results using AND for OnOff + Setpoint combination
                 return all(results)
-            elif operation == ControlCombinationOperation.OR_:
-                return any(results)
-            elif operation == ControlCombinationOperation.XOR:
-                return sum(results) == 1  # XOR is true if exactly one result is True
-            elif operation == ControlCombinationOperation.MAX:
-                return max(results)
-            elif operation == ControlCombinationOperation.MIN:
-                return min(results)
-            elif operation == ControlCombinationOperation.MEAN:
-                return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
             else:
-                raise ValueError(f"Unsupported operation: {operation}")  # PRAGMA: nocover
+                raise ValueError(
+                    "OnOff + OnOff combination is not applicable for in_req_period() operation"
+                )
+        else:
+            if not has_setpoint:
+                raise ValueError("No OnOff or Setpoint in in_req_period()")
+            else:
+                # Apply operations for Setpoint + Setpoint combinations based on the operation
+                if operation == ControlCombinationOperation.AND_:
+                    return all(results)
+                elif operation == ControlCombinationOperation.OR_:
+                    return any(results)
+                elif operation == ControlCombinationOperation.XOR:
+                    return sum(results) == 1  # XOR is true if exactly one result is True
+                elif operation == ControlCombinationOperation.MAX:
+                    return max(results)
+                elif operation == ControlCombinationOperation.MIN:
+                    return min(results)
+                elif operation == ControlCombinationOperation.MEAN:
+                    return (
+                        sum(results) / len(results) > 0.5
+                    )  # Mean evaluates to True if average > 0.5
+                else:
+                    raise ValueError(f"Unsupported operation: {operation}")  # PRAGMA: nocover
 
     def __evaluate_control_setpnt(self, control_name: str) -> float | None:
         """Evaluate a single control"""
@@ -928,7 +932,7 @@ class CombinationTimeControl:
         """Evaluate if the overall control is active"""
         return self.__evaluate_combination_is_on(combination_name="main")
 
-    def in_required_period(self) -> bool | None:
+    def in_required_period(self) -> bool:
         """Evaluate if the overall control is active"""
         return self.__evaluate_combination_in_req_period(combination_name="main")
 

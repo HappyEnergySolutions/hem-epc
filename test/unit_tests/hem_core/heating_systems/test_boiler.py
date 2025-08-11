@@ -77,8 +77,8 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             "rejected_factor_3": 0,
             "daily_HW_usage": 132.5802,
         }
-        self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+        self.simtime = SimulationTime(starttime=0, endtime=2, step=1)
+        self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         self.usage_events_all_timesteps = [
             [
                 {"hot_volume": 34.93868988826640},
@@ -120,41 +120,50 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             {"number": 8, "start": -135, "end": -180},
         ]
         extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments,
         )
 
         self.boiler = Boiler(
-            boiler_dict, self.energysupply, energy_supply_conn_name_auxiliary, self.simtime, extcond
+            boiler_dict=boiler_dict,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=energy_supply_conn_name_auxiliary,
+            simulation_time=self.simtime,
+            ext_cond=extcond,
         )
-        self.boiler._Boiler__create_service_connection("boiler_test")
+        self.boiler._Boiler__create_service_connection(service_name="boiler_test")
 
         coldwatertemps = [1.0, 1.2]
-        self.coldfeed = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
+        self.coldfeed = ColdWaterSource(
+            cold_water_temps=coldwatertemps,
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1,
+        )
         return_temp = 60
         self.boiler_service_water = BoilerServiceWaterCombi(
-            self.boiler,
-            boilerservicewatercombi_dict,
-            "boiler_test",
-            return_temp,
-            self.coldfeed,
-            self.simtime,
+            boiler=self.boiler,
+            boiler_data=boilerservicewatercombi_dict,
+            service_name="boiler_test",
+            temp_hot_water=return_temp,
+            cold_feed=self.coldfeed,
+            simulation_time=self.simtime,
         )
 
     def test_init_separate_DHW_tests_ml(self):
@@ -171,7 +180,12 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
         }
 
         self.boiler_service_water = BoilerServiceWaterCombi(
-            self.boiler, boiler_data, "boiler_test", 20, self.coldfeed, self.simtime
+            boiler=self.boiler,
+            boiler_data=boiler_data,
+            service_name="boiler_test",
+            temp_hot_water=20,
+            cold_feed=self.coldfeed,
+            simulation_time=self.simtime,
         )
 
         self.assertAlmostEqual(
@@ -201,7 +215,12 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
         }
 
         self.boiler_service_water = BoilerServiceWaterCombi(
-            self.boiler, boiler_data, "boiler_test", 20, self.coldfeed, self.simtime
+            boiler=self.boiler,
+            boiler_data=boiler_data,
+            service_name="boiler_test",
+            temp_hot_water=20,
+            cold_feed=self.coldfeed,
+            simulation_time=self.simtime,
         )
 
         self.assertAlmostEqual(
@@ -316,7 +335,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
     def test_boiler_combi_loss_invalid_separate_dhw_tests(self):
         """Test that boiler_combi_loss throws on an invalid __separate_DHW_tests value"""
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = None
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler_service_water.boiler_combi_loss(200, 10)
 
 
@@ -340,10 +359,8 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             "electricity_standby": 0.0244,
         }
 
-        boilerservicewaterregular_dict = {"temp_return": 60}
-
-        self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+        self.simtime = SimulationTime(starttime=0, endtime=2, step=1)
+        self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         self.volume_demanded = [10, 2]
         self.temp_return_feed = [51.05, 60.00]
 
@@ -376,38 +393,55 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             {"number": 8, "start": -135, "end": -180},
         ]
         extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments,
         )
 
-        controlmin = SetpointTimeControl([52, 52], self.simtime, 0, 1)
-        controlmax = SetpointTimeControl([60, 60], self.simtime, 0, 1)
+        controlmin = SetpointTimeControl(
+            schedule=[52, 52], simulation_time=self.simtime, start_day=0, time_series_step=1
+        )
+        controlmax = SetpointTimeControl(
+            schedule=[60, 60], simulation_time=self.simtime, start_day=0, time_series_step=1
+        )
 
         self.boiler = Boiler(
-            boiler_dict, self.energysupply, energy_supply_conn_name_auxiliary, self.simtime, extcond
+            boiler_dict=boiler_dict,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=energy_supply_conn_name_auxiliary,
+            simulation_time=self.simtime,
+            ext_cond=extcond,
         )
-        self.boiler._Boiler__create_service_connection("boiler_test")
+        self.boiler._Boiler__create_service_connection(service_name="boiler_test")
         coldwatertemps = [1.0, 1.2]
-        coldfeed = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
-        return_temp = 60
+        coldfeed = ColdWaterSource(
+            cold_water_temps=coldwatertemps,
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1,
+        )
         self.boiler_service_water = BoilerServiceWaterRegular(
-            self.boiler, "boiler_test", coldfeed, self.simtime, controlmin, controlmax
+            boiler=self.boiler,
+            service_name="boiler_test",
+            cold_feed=coldfeed,
+            simulation_time=self.simtime,
+            controlmin=controlmin,
+            controlmax=controlmax,
         )
 
     def test_boiler_service_water(self):
@@ -444,24 +478,45 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
         control.is_on.return_value = False
         coldfeed = ColdWaterSource([1, 1.2], self.simtime, 0, 1)
         self.boiler_service_water = BoilerServiceWaterRegular(
-            self.boiler, "boiler_test", coldfeed, self.simtime, control, control
+            boiler=self.boiler,
+            service_name="boiler_test",
+            cold_feed=coldfeed,
+            simulation_time=self.simtime,
+            controlmin=control,
+            controlmax=control,
         )
 
-        self.assertEqual(self.boiler_service_water.demand_energy(100, 20, 20), 0)
+        self.assertEqual(
+            self.boiler_service_water.demand_energy(
+                energy_demand=100, temp_flow=20, temp_return=20
+            ),
+            0,
+        )
 
     def test_energy_output_max(self):
-        self.assertEqual(self.boiler_service_water.energy_output_max(20, 20), 24)
+        self.assertEqual(
+            self.boiler_service_water.energy_output_max(temp_flow=20, temp_return=20), 24
+        )
 
     def test_energy_output_max_with_control_off(self):
         """Test that zero energy max is returned when the control is off"""
         control = MagicMock()
         control.is_on.return_value = False
-        coldfeed = ColdWaterSource([1, 1.2], self.simtime, 0, 1)
+        coldfeed = ColdWaterSource(
+            cold_water_temps=[1, 1.2], simulation_time=self.simtime, start_day=0, time_series_step=1
+        )
         self.boiler_service_water = BoilerServiceWaterRegular(
-            self.boiler, "boiler_test", coldfeed, self.simtime, control, control
+            boiler=self.boiler,
+            service_name="boiler_test",
+            cold_feed=coldfeed,
+            simulation_time=self.simtime,
+            controlmin=control,
+            controlmax=control,
         )
 
-        self.assertEqual(self.boiler_service_water.energy_output_max(20, 20), 0)
+        self.assertEqual(
+            self.boiler_service_water.energy_output_max(temp_flow=20, temp_return=20), 0
+        )
 
 
 class TestBoilerServiceSpace(unittest.TestCase):
@@ -482,8 +537,8 @@ class TestBoilerServiceSpace(unittest.TestCase):
             "electricity_full_load": 0.0388,
             "electricity_standby": 0.0244,
         }
-        self.simtime = SimulationTime(0, 3, 1)
-        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+        self.simtime = SimulationTime(starttime=0, endtime=3, step=1)
+        self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         self.energy_demanded = [10.0, 2.0, 2.0]
         self.temp_flow = [55.0, 65.0, 65.0]
         self.temp_return_feed = [50.0, 60.0, 60.0]
@@ -516,36 +571,42 @@ class TestBoilerServiceSpace(unittest.TestCase):
             {"number": 8, "start": -135, "end": -180},
         ]
         extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments,
         )
         self.boiler = Boiler(
-            boiler_dict, self.energysupply, energy_supply_conn_name_auxiliary, self.simtime, extcond
+            boiler_dict=boiler_dict,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=energy_supply_conn_name_auxiliary,
+            simulation_time=self.simtime,
+            ext_cond=extcond,
         )
-        self.boiler._Boiler__create_service_connection("boiler_test")
+        self.boiler._Boiler__create_service_connection(service_name="boiler_test")
         ctrl = SetpointTimeControl(
-            [21.0, 21.0, None],
-            self.simtime,
-            0,  # start_day
-            1.0,  # time_series_step
+            schedule=[21.0, 21.0, None],
+            simulation_time=self.simtime,
+            start_day=0,  # start_day
+            time_series_step=1.0,  # time_series_step
         )
-        self.boiler_service_space = BoilerServiceSpace(self.boiler, "boiler_test", ctrl)
+        self.boiler_service_space = BoilerServiceSpace(
+            boiler=self.boiler, service_name="boiler_test", control=ctrl
+        )
 
     def test_boiler_service_space(self):
         """Test that Boiler object returns correct space heating energy demand"""
@@ -577,7 +638,10 @@ class TestBoilerServiceSpace(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(
-                    self.boiler_service_space.energy_output_max(20, 10, 0), [16.85, 16.85, 0][t_idx]
+                    self.boiler_service_space.energy_output_max(
+                        temp_output=20, temp_return_feed=10, time_start=0
+                    ),
+                    [16.85, 16.85, 0][t_idx],
                 )
 
 
@@ -632,32 +696,32 @@ class TestBoiler(unittest.TestCase):
             {"number": 8, "start": -135, "end": -180},
         ]
         self.extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments,
         )
 
         self.boiler = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_conn_auxiliary,
-            self.simtime,
-            self.extcond,
+            boiler_dict=self.boiler_dict,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=self.energy_supply_conn_auxiliary,
+            simulation_time=self.simtime,
+            ext_cond=self.extcond,
         )
 
     def test_create_service_connection(self):
@@ -666,18 +730,23 @@ class TestBoiler(unittest.TestCase):
         # Ensure the service name does not exist in __energy_supply_connections
         self.assertNotIn(self.service_name, self.boiler._Boiler__energy_supply_connections)
         # Call the method under test
-        self.boiler._Boiler__create_service_connection(self.service_name)
+        self.boiler._Boiler__create_service_connection(service_name=self.service_name)
         # Check that the service name was added to __energy_supply_connections
         self.assertIn(self.service_name, self.boiler._Boiler__energy_supply_connections)
         # Check system exit when connection is created with existing service name
         with self.assertRaises(ValueError):
-            self.boiler._Boiler__create_service_connection(self.service_name)
+            self.boiler._Boiler__create_service_connection(service_name=self.service_name)
 
     def test_create_service_hot_water_combi(self):
         """Check BoilerServiceWaterCombi object is created correctly"""
 
         self.service_name = "service_hot_water_combi"
-        self.coldfeed = ColdWaterSource([1.0, 1.2], self.simtime, 0, 1)
+        self.coldfeed = ColdWaterSource(
+            cold_water_temps=[1.0, 1.2],
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1,
+        )
         self.temp_hot_water = 50
         self.boiler_data = {
             "type": "CombiBoiler",
@@ -695,7 +764,10 @@ class TestBoiler(unittest.TestCase):
         }
 
         boiler_service_WaterCombi_obj = self.boiler.create_service_hot_water_combi(
-            self.boiler_data, self.service_name, self.temp_hot_water, self.coldfeed
+            boiler_data=self.boiler_data,
+            service_name=self.service_name,
+            temp_hot_water=self.temp_hot_water,
+            cold_feed=self.coldfeed,
         )
 
         self.assertTrue(isinstance(boiler_service_WaterCombi_obj, BoilerServiceWaterCombi))
@@ -709,10 +781,10 @@ class TestBoiler(unittest.TestCase):
         self.controlmin = SetpointTimeControl([None, None], self.simtime, 0, 1)
         self.controlmax = SetpointTimeControl([None, None], self.simtime, 0, 1)
         boiler_hotwater_regular = self.boiler.create_service_hot_water_regular(
-            self.service_name,
-            self.coldfeed,
-            self.controlmin,
-            self.controlmax,
+            service_name=self.service_name,
+            cold_feed=self.coldfeed,
+            controlmin=self.controlmin,
+            controlmax=self.controlmax,
         )
 
         self.assertTrue(isinstance(boiler_hotwater_regular, BoilerServiceWaterRegular))
@@ -759,11 +831,11 @@ class TestBoiler(unittest.TestCase):
             "electricity_standby": 0.0244,
         }
         self.boiler_external = Boiler(
-            self.boiler_dict_external,
-            self.energysupply,
-            self.energy_supply_conn_auxiliary,
-            self.simtime,
-            self.extcond,
+            boiler_dict=self.boiler_dict_external,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=self.energy_supply_conn_auxiliary,
+            simulation_time=self.simtime,
+            ext_cond=self.extcond,
         )
 
         self.assertAlmostEqual(
@@ -819,11 +891,11 @@ class TestBoiler(unittest.TestCase):
 
         energy_supply_conn_name_auxiliary = "Boiler_external"
         self.boiler_external = Boiler(
-            boiler_dict_external,
-            self.energysupply,
-            energy_supply_conn_name_auxiliary,
-            self.simtime,
-            self.extcond,
+            boiler_dict=boiler_dict_external,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=energy_supply_conn_name_auxiliary,
+            simulation_time=self.simtime,
+            ext_cond=self.extcond,
         )
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -842,11 +914,11 @@ class TestBoiler(unittest.TestCase):
         self.boiler_dict["boiler_location"] = "invalid"
         with self.assertRaises(ValueError):
             self.boiler = Boiler(
-                self.boiler_dict,
-                self.energysupply,
-                self.energy_supply_conn_auxiliary,
-                self.simtime,
-                self.extcond,
+                boiler_dict=self.boiler_dict,
+                energy_supply=self.energysupply,
+                energy_supply_conn_aux=self.energy_supply_conn_auxiliary,
+                simulation_time=self.simtime,
+                ext_cond=self.extcond,
             )
 
     def test_calc_energy_output_provided(self):
@@ -878,7 +950,7 @@ class TestBoiler(unittest.TestCase):
 
     def test_demand_energy(self):
         # Test with different values of  service types and hybrid_service_bool
-        self.boiler._Boiler__create_service_connection("boiler_demand_energy")
+        self.boiler._Boiler__create_service_connection(service_name="boiler_demand_energy")
 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -894,7 +966,9 @@ class TestBoiler(unittest.TestCase):
                     [10, 0.0][t_idx],
                 )
 
-        self.boiler._Boiler__create_service_connection("boiler_demand_energy_with_hybrid")
+        self.boiler._Boiler__create_service_connection(
+            service_name="boiler_demand_energy_with_hybrid"
+        )
 
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -912,7 +986,9 @@ class TestBoiler(unittest.TestCase):
                 )
 
         # Test with time_elapsed_hp
-        self.boiler._Boiler__create_service_connection("boiler_demand_energy_hybrid_time_elapsed")
+        self.boiler._Boiler__create_service_connection(
+            service_name="boiler_demand_energy_hybrid_time_elapsed"
+        )
 
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -1020,23 +1096,23 @@ class TestBoiler(unittest.TestCase):
         self.energy_supply_conn_auxiliary = self.energysupply_aux.connection("boiler_auxillary")
 
         self.boiler = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_conn_auxiliary,
-            self.simtime,
-            self.extcond,
+            boiler_dict=self.boiler_dict,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=self.energy_supply_conn_auxiliary,
+            simulation_time=self.simtime,
+            ext_cond=self.extcond,
         )
         # Check the function runs without throwing errors
         self.assertEqual(self.boiler._Boiler__calc_auxiliary_energy(1, 0), None)
 
         # Check the demand_energy() has been called once
-        self.energy_supply_connection_aux = MagicMock()
+        self.energy_supply_conn_auxiliary = MagicMock()
         self.boiler = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_connection_aux,
-            self.simtime,
-            self.extcond,
+            boiler_dict=self.boiler_dict,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=self.energy_supply_conn_auxiliary,
+            simulation_time=self.simtime,
+            ext_cond=self.extcond,
         )
         self.boiler._Boiler__calc_auxiliary_energy(1, 0.5)
         self.boiler._Boiler__energy_supply_connection_aux.demand_energy.assert_called_once()
@@ -1070,7 +1146,7 @@ class TestBoiler(unittest.TestCase):
         )
 
     def test_timestep_end(self):
-        self.boiler._Boiler__create_service_connection("boiler_demand_energy")
+        self.boiler._Boiler__create_service_connection(service_name="boiler_demand_energy")
 
         self.boiler._Boiler__demand_energy(
             service_name="boiler_demand_energy",
@@ -1106,74 +1182,82 @@ class TestBoiler(unittest.TestCase):
     def test_effvsreturntemp(self):
         """Check boiler efficiency returned at different return temperatures"""
         # test_mains_gas_efficiency_below_dewpoint
-        efficiency = self.boiler.effvsreturntemp(50, 0.5)
+        efficiency = self.boiler.effvsreturntemp(return_temp=50, offset=0.5)
         expected_efficiency = (-0.00007 * 50**2 + 0.0017 * 50 + 0.979) - 0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
         # test_mains_gas_efficiency_above_dewpoint
-        efficiency = self.boiler.effvsreturntemp(60, 0.5)
+        efficiency = self.boiler.effvsreturntemp(return_temp=60, offset=0.5)
         expected_efficiency = (-0.0006 * 60 + 0.9129) - 0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
         # test_lpg_efficiency_below_dewpoint
-        self.energysupply = EnergySupply(FuelType.LPG_BULK, self.simtime)
+        self.energysupply = EnergySupply(fuel_type=FuelType.LPG_BULK, simulation_time=self.simtime)
         self.energy_supply_connection_aux = MagicMock()
         self.boiler_lpg = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_connection_aux,
-            self.simtime,
-            self.extcond,
+            boiler_dict=self.boiler_dict,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=self.energy_supply_connection_aux,
+            simulation_time=self.simtime,
+            ext_cond=self.extcond,
         )
 
-        efficiency = self.boiler_lpg.effvsreturntemp(45, 0.5)
+        efficiency = self.boiler_lpg.effvsreturntemp(return_temp=45, offset=0.5)
         expected_efficiency = (-0.00006 * 45**2 + 0.0013 * 45 + 0.9859) - 0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
         # test_lpg_efficiency_above_dewpoint
-        efficiency = self.boiler_lpg.effvsreturntemp(50, 0.5)
+        efficiency = self.boiler_lpg.effvsreturntemp(return_temp=50, offset=0.5)
         expected_efficiency = (-0.0006 * 50 + 0.933) - 0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
         # test_efficiency_without_offset
-        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+        self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         self.boiler = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_connection_aux,
-            self.simtime,
-            self.extcond,
+            boiler_dict=self.boiler_dict,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=self.energy_supply_connection_aux,
+            simulation_time=self.simtime,
+            ext_cond=self.extcond,
         )
-        self.assertAlmostEqual(self.boiler.effvsreturntemp(50, 0), 0.889)
+        self.assertAlmostEqual(self.boiler.effvsreturntemp(return_temp=50, offset=0), 0.889)
 
     def test_effvsreturntemp_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = "invalid"
-        with self.assertRaises(SystemExit):
-            self.boiler.effvsreturntemp(50, 0)
+        with self.assertRaises(ValueError):
+            self.boiler.effvsreturntemp(return_temp=50, offset=0)
 
     def test_high_value_correction_part_load(self):
         """Check  a Boiler efficiency corrected for high values"""
         # Fuel Code Main_gas
-        self.assertAlmostEqual(self.boiler.high_value_correction_part_load(5), 1.08)
-        self.assertAlmostEqual(self.boiler.high_value_correction_part_load(1), 0.992758)
+        self.assertAlmostEqual(
+            self.boiler.high_value_correction_part_load(net_efficiency_part_load=5), 1.08
+        )
+        self.assertAlmostEqual(
+            self.boiler.high_value_correction_part_load(net_efficiency_part_load=1), 0.992758
+        )
 
         # Fuel Code LPG_Bulk
         self.energysupply = EnergySupply(FuelType.LPG_BULK, self.simtime)
         self.energy_supply_connection_aux = MagicMock()
         self.boiler_lpg = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_connection_aux,
-            self.simtime,
-            self.extcond,
+            boiler_dict=self.boiler_dict,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=self.energy_supply_connection_aux,
+            simulation_time=self.simtime,
+            ext_cond=self.extcond,
         )
-        self.assertAlmostEqual(self.boiler_lpg.high_value_correction_part_load(5), 1.06)
-        self.assertAlmostEqual(self.boiler_lpg.high_value_correction_part_load(1), 0.992758)
+        self.assertAlmostEqual(
+            self.boiler_lpg.high_value_correction_part_load(net_efficiency_part_load=5), 1.06
+        )
+        self.assertAlmostEqual(
+            self.boiler_lpg.high_value_correction_part_load(net_efficiency_part_load=1), 0.992758
+        )
 
     def test_high_value_correction_part_load_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = "invalid"
-        with self.assertRaises(SystemExit):
-            self.boiler.high_value_correction_part_load(5)
+        with self.assertRaises(ValueError):
+            self.boiler.high_value_correction_part_load(net_efficiency_part_load=5)
 
     def test_high_value_correction_full_load(self):
         self.assertAlmostEqual(
@@ -1189,15 +1273,15 @@ class TestBoiler(unittest.TestCase):
         self.energysupply = EnergySupply(FuelType.LPG_BULK, self.simtime)
         self.energy_supply_connection_aux = MagicMock()
         self.boiler_lpg = Boiler(
-            self.boiler_dict,
-            self.energysupply,
-            self.energy_supply_connection_aux,
-            self.simtime,
-            self.extcond,
+            boiler_dict=self.boiler_dict,
+            energy_supply=self.energysupply,
+            energy_supply_conn_aux=self.energy_supply_connection_aux,
+            simulation_time=self.simtime,
+            ext_cond=self.extcond,
         )
         self.assertAlmostEqual(self.boiler_lpg.net_to_gross(), 0.921)
 
     def test_net_to_gross_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = "invalid"
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(ValueError):
             self.boiler.net_to_gross()

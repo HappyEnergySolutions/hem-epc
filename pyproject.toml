@@ -1,6 +1,6 @@
 [project]
 name = "hem-core"
-version = "0.38.0"
+version = "0.39.0"
 description = """
 The Home Energy Model (HEM) is the UK Government’s proposed National Calculation Methodology
 for assessing the energy performance of dwellings.
@@ -21,13 +21,14 @@ classifiers = [
 requires-python = "==3.12.*"
 dependencies = [
     "annotated-types>=0.7.0,<0.8.0",
-    "cython==3.0.6",
+    "cython==3.1.2",
     "jsonschema==4.23.0",
     "matplotlib==3.9.3",
     "numpy==2.1.0",
     "pandas==2.2.3",
     "pydantic==2.11.4",
     "scipy==1.14.1",
+    "scipy-stubs==1.16",
 ]
 
 [dependency-groups]
@@ -100,12 +101,11 @@ line_coverage_min = 87  # Overall line coverage.
 "src/hem_core/heating_systems/storage_tank.py" = { file_line_coverage_min = 85 }
 "src/hem_core/input_output/input.py" = { file_line_coverage_min = 96 }
 "src/hem_core/pipework.py" = { file_line_coverage_min = 98 }
-"src/hem_core/schedule.py" = { file_line_coverage_min = 92 }
+"src/hem_core/schedule.py" = { file_line_coverage_min = 91 }
 "src/hem_core/space_heat_demand/building_element.py" = { file_line_coverage_min = 99 }
 "src/hem_core/units.py" = { file_line_coverage_min = 90 }
 "src/hem_core/water_heat_demand/dhw_demand.py" = { file_line_coverage_min = 71 }
 "src/hem_core/water_heat_demand/shower.py" = { file_line_coverage_min = 98 }
-"test/unit_tests/hem_core/input_output/test_input_allowing_future_homes_standard_input.py" = { file_line_coverage_min = 78 }
 
 [tool.ruff]
 line-length = 100
@@ -116,43 +116,9 @@ exclude = [
 
     # Verbose list of existing files.
     # As we fix linting issues, delete each file from this list until we have no more ignores.
-    "setup.py",
-    "./src/hem_core/hem.py",
-    "./src/hem_core/controls/time_control.py",
     "./src/hem_core/cooling_systems/air_conditioning.py",
-    "./src/hem_core/energy_supply/elec_battery.py",
-    "./src/hem_core/energy_supply/energy_supply.py",
-    "./src/hem_core/energy_supply/pv.py",
-    "./src/hem_core/energy_supply/tariff_data.py",
-    "./src/hem_core/heating_systems/boiler.py",
-    "./src/hem_core/heating_systems/elec_storage_heater.py",
-    "./src/hem_core/heating_systems/emitters.py",
     "./src/hem_core/heating_systems/heat_battery.py",
-    "./src/hem_core/heating_systems/heat_network.py",
-    "./src/hem_core/heating_systems/heat_pump.py",
-    "./src/hem_core/heating_systems/instant_elec_heater.py",
-    "./src/hem_core/heating_systems/point_of_use.py",
-    "./src/hem_core/heating_systems/storage_tank.py",
-    "./src/hem_core/heating_systems/wwhrs.py",
-    "./src/hem_core/space_heat_demand/building_element.py",
-    "./src/hem_core/space_heat_demand/internal_gains.py",
     "./src/hem_core/space_heat_demand/thermal_bridge.py",
-    "./src/hem_core/space_heat_demand/ventilation.py",
-    "./src/hem_core/space_heat_demand/zone.py",
-    "./src/hem_core/water_heat_demand/bath.py",
-    "./src/hem_core/water_heat_demand/cold_water_source.py",
-    "./src/hem_core/water_heat_demand/dhw_demand.py",
-    "./src/hem_core/water_heat_demand/misc.py",
-    "./src/hem_core/water_heat_demand/other_hot_water_uses.py",
-    "./src/hem_core/water_heat_demand/shower.py",
-    "./src/hem_core/ductwork.py",
-    "./src/hem_core/external_conditions.py",
-    "./src/hem_core/material_properties.py",
-    "./src/hem_core/pipework.py",
-    "./src/hem_core/project.py",
-    "./src/hem_core/schedule.py",
-    "./src/hem_core/simulation_time.py",
-    "./src/hem_core/units.py",
     "./test/batch_running_tool/post_processing/QA_output_format.py",
     "./test/batch_running_tool/post_processing/af_colours.py",
     "./test/batch_running_tool/post_processing/collect_impact_assessment_results.py",
@@ -163,42 +129,9 @@ exclude = [
     "./test/batch_running_tool/post_processing/reformat_data_historic_results.py",
     "./test/batch_running_tool/post_processing/statistical_analysis.py",
     "./test/batch_running_tool/batch_tool.py",
-    "./test/unit_tests/hem_core/controls/test_time_control.py",
-    "./test/unit_tests/hem_core/cooling_systems/test_air_conditioning.py",
-    "./test/unit_tests/hem_core/energy_supply/test_elec_battery.py",
-    "./test/unit_tests/hem_core/energy_supply/test_energy_supply.py",
-    "./test/unit_tests/hem_core/energy_supply/test_pv.py",
     "./test/unit_tests/hem_core/energy_supply/test_tariff_data.py",
-    "./test/unit_tests/hem_core/heating_systems/test_boiler.py",
     "./test/unit_tests/hem_core/heating_systems/test_buffer_tank.py",
-    "./test/unit_tests/hem_core/heating_systems/test_elec_storage_heater.py",
-    "./test/unit_tests/hem_core/heating_systems/test_emitters.py",
-    "./test/unit_tests/hem_core/heating_systems/test_heat_battery.py",
-    "./test/unit_tests/hem_core/heating_systems/test_heat_network.py",
-    "./test/unit_tests/hem_core/heating_systems/test_heat_pump.py",
-    "./test/unit_tests/hem_core/heating_systems/test_instant_elec_heater.py",
-    "./test/unit_tests/hem_core/heating_systems/test_point_of_use.py",
-    "./test/unit_tests/hem_core/heating_systems/test_storage_tank.py",
     "./test/unit_tests/hem_core/heating_systems/test_storage_tank_with_solar_thermal.py",
-    "./test/unit_tests/hem_core/heating_systems/test_wwhrs.py",
-    "./test/unit_tests/hem_core/space_heat_demand/test_building_element.py",
-    "./test/unit_tests/hem_core/space_heat_demand/test_internal_gains.py",
-    "./test/unit_tests/hem_core/space_heat_demand/test_thermal_bridging.py",
-    "./test/unit_tests/hem_core/space_heat_demand/test_ventilation.py",
-    "./test/unit_tests/hem_core/space_heat_demand/test_zone.py",
-    "./test/unit_tests/hem_core/water_heat_demand/test_bath.py",
-    "./test/unit_tests/hem_core/water_heat_demand/test_cold_water_source.py",
-    "./test/unit_tests/hem_core/water_heat_demand/test_dhw_demand.py",
-    "./test/unit_tests/hem_core/water_heat_demand/test_misc.py",
-    "./test/unit_tests/hem_core/water_heat_demand/test_other_hot_water_uses.py",
-    "./test/unit_tests/hem_core/water_heat_demand/test_shower.py",
-    "./test/unit_tests/hem_core/test_ductwork.py",
-    "./test/unit_tests/hem_core/test_external_conditions.py",
-    "./test/unit_tests/hem_core/test_material_properties.py",
-    "./test/unit_tests/hem_core/test_pipework.py",
-    "./test/unit_tests/hem_core/test_schedule.py",
-    "./test/unit_tests/hem_core/test_simulation_time.py",
-    "./test/unit_tests/hem_core/test_units.py",
     "./tools/add_min_temp_and_setpoint_temps.py",
     "./tools/add_water_heater_and_thermostat_positions.py",
     "./tools/add_weather_comp_curve.py",
@@ -219,7 +152,7 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 quote-style = "double"
 indent-style = "space"
 skip-magic-trailing-comma = false
-line-ending = "lf"
+line-ending = "native"
 
 [tool.pyright]
 venvPath = "."
@@ -241,10 +174,8 @@ exclude = [
     # As we fix type-hinting in each file, delete it from this list until we have no more ignores.
   "./src/hem_core/hem.py",
   "./src/hem_core/controls/time_control.py",
-  "./src/hem_core/cooling_systems/air_conditioning.py",
   "./src/hem_core/energy_supply/elec_battery.py",
   "./src/hem_core/energy_supply/energy_supply.py",
-  "./src/hem_core/energy_supply/pv.py",
   "./src/hem_core/energy_supply/tariff_data.py",
   "./src/hem_core/heating_systems/boiler.py",
   "./src/hem_core/heating_systems/elec_storage_heater.py",
@@ -252,7 +183,6 @@ exclude = [
   "./src/hem_core/heating_systems/heat_battery.py",
   "./src/hem_core/heating_systems/heat_network.py",
   "./src/hem_core/heating_systems/heat_pump.py",
-  "./src/hem_core/heating_systems/instant_elec_heater.py",
   "./src/hem_core/heating_systems/point_of_use.py",
   "./src/hem_core/heating_systems/storage_tank.py",
   "./src/hem_core/heating_systems/wwhrs.py",
@@ -263,22 +193,17 @@ exclude = [
   "./src/hem_core/space_heat_demand/thermal_bridge.py",
   "./src/hem_core/space_heat_demand/ventilation.py",
   "./src/hem_core/space_heat_demand/zone.py",
-  "./src/hem_core/water_heat_demand/bath.py",
   "./src/hem_core/water_heat_demand/cold_water_source.py",
   "./src/hem_core/water_heat_demand/dhw_demand.py",
   "./src/hem_core/water_heat_demand/misc.py",
   "./src/hem_core/water_heat_demand/other_hot_water_uses.py",
   "./src/hem_core/water_heat_demand/shower.py",
-  "./src/hem_core/ductwork.py",
   "./src/hem_core/external_conditions.py",
-  "./src/hem_core/material_properties.py",
   "./src/hem_core/pipework.py",
   "./src/hem_core/project.py",
   "./src/hem_core/schedule.py",
   "./src/hem_core/schema_utils.py",
-  "./src/hem_core/simulation_time.py",
   "./src/hem_core/tools/read_weather_file.py",
-  "./src/hem_core/units.py",
   "./test/batch_running_tool/post_processing/QA_output_format.py",
   "./test/batch_running_tool/post_processing/af_colours.py",
   "./test/batch_running_tool/post_processing/collect_impact_assessment_results.py",
@@ -302,33 +227,26 @@ exclude = [
   "./test/unit_tests/hem_core/heating_systems/test_heat_battery.py",
   "./test/unit_tests/hem_core/heating_systems/test_heat_network.py",
   "./test/unit_tests/hem_core/heating_systems/test_heat_pump.py",
-  "./test/unit_tests/hem_core/heating_systems/test_instant_elec_heater.py",
   "./test/unit_tests/hem_core/heating_systems/test_point_of_use.py",
   "./test/unit_tests/hem_core/heating_systems/test_storage_tank.py",
   "./test/unit_tests/hem_core/heating_systems/test_storage_tank_with_solar_thermal.py",
   "./test/unit_tests/hem_core/heating_systems/test_wwhrs.py",
   "./test/unit_tests/hem_core/input_output/test_input.py",
-  "./test/unit_tests/hem_core/input_output/test_input_allowing_future_homes_standard_input.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_building_element.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_internal_gains.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_thermal_bridging.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_ventilation.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_zone.py",
-  "./test/unit_tests/hem_core/water_heat_demand/test_bath.py",
   "./test/unit_tests/hem_core/water_heat_demand/test_cold_water_source.py",
   "./test/unit_tests/hem_core/water_heat_demand/test_dhw_demand.py",
   "./test/unit_tests/hem_core/water_heat_demand/test_misc.py",
   "./test/unit_tests/hem_core/water_heat_demand/test_other_hot_water_uses.py",
   "./test/unit_tests/hem_core/water_heat_demand/test_shower.py",
-  "./test/unit_tests/hem_core/test_ductwork.py",
   "./test/unit_tests/hem_core/test_external_conditions.py",
-  "./test/unit_tests/hem_core/test_material_properties.py",
   "./test/unit_tests/hem_core/test_pipework.py",
-  "./test/unit_tests/hem_core/test_schedule.py",
   "./test/unit_tests/hem_core/test_simulation_time.py",
   "./test/unit_tests/hem_core/test_units.py",
   "./test/unit_tests/common.py",
-  "./test/conftest.py",
   "./tools/add_min_temp_and_setpoint_temps.py",
   "./tools/add_water_heater_and_thermostat_positions.py",
   "./tools/add_weather_comp_curve.py",

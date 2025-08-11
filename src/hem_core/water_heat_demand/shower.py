@@ -4,11 +4,13 @@
 This module provides objects to model showers of different types.
 """
 
+# Standard library imports
+import math
+
 # Local imports
 import hem_core.units as units
 from hem_core.material_properties import WATER
-from hem_core.water_heat_demand.misc import frac_hot_water, volume_hot_water_required
-import hem_core.heating_systems.wwhrs as wwhrs
+from hem_core.water_heat_demand.misc import volume_hot_water_required
 
 
 class MixerShower:
@@ -57,6 +59,7 @@ class MixerShower:
         if vol_hot_water is None:
             # Unmet demand
             return None, vol_warm_water
+
         vol_cold_water = vol_warm_water - vol_hot_water
 
         if self.__wwhrs is not None:
@@ -70,30 +73,14 @@ class MixerShower:
                 volume_cold_water=vol_cold_water,
                 temp_hot=temp_hot_water,
             )
-            wwhrs_return_temperature = wwhrs_result["T_pre"]
             wwhrs_cyl_feed_temperature = wwhrs_result["T_cyl_feed"]
+            vol_hot_water = wwhrs_result["flowrate_hot"] * total_shower_duration
 
-            # Calculate hot water demand based on WWHRS configuration
+            # Set the actual return temperature given the temperature and flowrate of the waste water.
             if self.__wwhrs_configuration == "B":
-                func_temp_cold_water = lambda v: [(wwhrs_return_temperature, v)]
-                # return the required volume of hot water once the recovered heat has been accounted for.
-                vol_hot_water = volume_hot_water_required(
-                    vol_warm_water, temp_target, func_temp_hot_water, func_temp_cold_water
-                )
-
-            elif self.__wwhrs_configuration == "C":
-                # Set the actual return temperature given the temperature and flowrate of the waste water.
+                pass
+            elif self.__wwhrs_configuration == "C" or self.__wwhrs_configuration == "A":
                 self.__wwhrs.set_temperature_for_return(wwhrs_cyl_feed_temperature)
-
-            elif self.__wwhrs_configuration == "A":
-                # System A: both shower and cylinder get pre-heated water
-                self.__wwhrs.set_temperature_for_return(wwhrs_cyl_feed_temperature)
-                vol_hot_water = volume_hot_water_required(
-                    vol_warm_water,
-                    temp_target,
-                    func_temp_hot_water,
-                    self.__wwhrs.get_temp_cold_water,
-                )
             else:
                 raise ValueError(f"Invalid WWHRS configuration: {self.__wwhrs_configuration}")
 
@@ -150,7 +137,7 @@ class InstantElecShower:
         # ^^^ kWh = kW * hours
         vol_warm_water = total_shower_duration * 6.0
         vol_warm_water_prev = 0.0
-        while vol_warm_water != vol_warm_water_prev:
+        while not math.isclose(vol_warm_water, vol_warm_water_prev, abs_tol=1e-10):
             list_temp_vol = self.__cold_water_source.get_temp_cold_water(vol_warm_water)
             temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
             vol_warm_water_prev = vol_warm_water

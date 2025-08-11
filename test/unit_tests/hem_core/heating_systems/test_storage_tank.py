@@ -1016,7 +1016,9 @@ class Test_StorageTank(unittest.TestCase):
                 ][t_idx]
 
                 # Compare each element using assertAlmostEqual
-                for expected_value, actual_value in zip(expected_result, actual_result):
+                for expected_value, actual_value in zip(
+                    expected_result, actual_result, strict=False
+                ):
                     self.assertAlmostEqual(expected_value, actual_value, places=13)
 
         # With heat pump as a heat source
@@ -1361,18 +1363,18 @@ class Test_StorageTank(unittest.TestCase):
         storage_tank._StorageTank__input_energy_adj_prev_timestep = 3.0
 
         input_energy_adj = 0.0
-        original_cool_down_loss = Pipework.cool_down_loss
+        original_cool_down_loss = Pipework.calculate_cool_down_loss
 
         try:
             cool_down_loss_result = 0.05  # kWh
 
             def mock_cool_down_loss(self, inside_temp, outside_temp):
                 # Only return the mocked value for internal pipework
-                if self.get_location() == WaterPipeworkLocation.INTERNAL:
+                if self.location == WaterPipeworkLocation.INTERNAL:
                     return cool_down_loss_result
                 return 0.0  # pragma: no cover
 
-            Pipework.cool_down_loss = mock_cool_down_loss
+            Pipework.calculate_cool_down_loss = mock_cool_down_loss
 
             losses, gains = storage_tank._StorageTank__primary_pipework_losses(
                 input_energy_adj, setpnt_max
@@ -1388,7 +1390,7 @@ class Test_StorageTank(unittest.TestCase):
 
         finally:
             # Restore the original method
-            Pipework.cool_down_loss = original_cool_down_loss
+            Pipework.calculate_cool_down_loss = original_cool_down_loss
 
     def test_toreport(self):
         usage_event = get_usage_event()

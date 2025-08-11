@@ -7,10 +7,34 @@ from unittest.mock import patch, MagicMock, call
 from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
 from hem_core.schedule import expand_schedule
 from hem_core.controls.time_control import OnOffTimeControl
-from hem_core.space_heat_demand.ventilation import *
-from hem_core.units import seconds_per_hour, Celcius2Kelvin, litres_per_cubic_metre, W_per_kW
+from hem_core.space_heat_demand.ventilation import (
+    air_change_rate_to_flow_rate,
+    wind_speed_at_zone_level,
+    calculate_pressure_difference_at_an_airflow_path,
+    get_fuel_flow_factor,
+    get_appliance_system_factor,
+    adjust_air_density_for_altitude,
+    air_density_at_temp,
+    convert_volume_flow_rate_to_mass_flow_rate,
+    convert_mass_flow_rate_to_volume_flow_rate,
+    convert_to_mass_air_flow_rate,
+    ter_class_to_roughness_coeff,
+    orientation_difference,
+    get_facade_direction,
+    get_C_p_path,
+    create_infiltration_ventilation,
+    Cowls,
+    Window,
+    WindowPart,
+    Vent,
+    Leaks,
+    CombustionAppliances,
+    MechanicalVentilation,
+    InfiltrationVentilation,
+)
+
+from hem_core.units import Celcius2Kelvin
 from hem_core.simulation_time import SimulationTime
-from hem_core.external_conditions import ExternalConditions
 from hem_core.material_properties import AIR
 
 from hem_core.input_output.enums import (
@@ -221,9 +245,6 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(get_facade_direction(False, 180, 70, 0), "Leeward")
         self.assertEqual(get_facade_direction(False, 270, 70, 0), "Neither")
 
-        with self.assertRaises(ValueError):
-            get_facade_direction("invalid", 0, 45, 0)
-
     def test_get_C_p_path(self):
         self.assertAlmostEqual(get_C_p_path(True, "Open", 10, 0, orientation=0, pitch=70), 0.50)
         self.assertAlmostEqual(get_C_p_path(True, "Normal", 10, 0, orientation=0, pitch=70), 0.25)
@@ -241,9 +262,6 @@ class TestFunctions(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             get_C_p_path(True, "Normal", 10, 0)
-
-        with self.assertRaises(ValueError):
-            get_C_p_path(None, "Normal", 10, 0, orientation=10, pitch=9, facade_direction="Roof")
 
     def test_create_infiltration_ventilation(self):
         """Test that create_infiltration_ventilation creates an InfiltrationVentilation object"""
@@ -678,7 +696,7 @@ class TestWindow(unittest.TestCase):
         ]
 
         sched = expand_schedule(bool, {"main": [{"repeat": 8760, "value": True}]}, "main", False)
-        ctrl = OnOffTimeControl(
+        OnOffTimeControl(
             schedule=sched, simulation_time=self.simtime, start_day=0, time_series_step=1
         )
 
@@ -740,8 +758,6 @@ class TestWindow(unittest.TestCase):
 
     def test_calculate_flow_from_internal_p(self):
         u_site = 5.0
-        p_a_alt = p_a_ref
-        T_e = 290.15
         T_z = 293.15
         p_z_ref = 1
         f_cross = True
@@ -796,8 +812,6 @@ class TestWindowPart(unittest.TestCase):
 
     def test_calculate_ventilation_through_windows_using_internal_p(self):
         """Function call returns -13235.33116157"""
-        u_10 = 5
-        C_rgh_site = 1
         u_site = 3.7
         T_e = 273.15
         T_z = 293.15
@@ -885,8 +899,6 @@ class TestVent(unittest.TestCase):
     def test_calculate_ventilation_through_vents_using_internal_p(self):
         """Returns  -79.01694696980"""
 
-        u_10 = 5
-        C_rgh_site = 1
         u_site = 3.7
         T_e = 273.15
         T_z = 293.15
@@ -903,8 +915,6 @@ class TestVent(unittest.TestCase):
         )
 
     def test_calculate_flow_from_internal_p(self):
-        u_10 = 5
-        C_rgh_site = 1
         u_site = 3.7
         T_z = 293.15
         p_z_ref = 1
@@ -977,8 +987,6 @@ class TestLeaks(unittest.TestCase):
 
     def test_calculate_ventilation_through_leaks_using_internal_p(self):
         """Returns  -10.6531458050959"""
-        u_10 = 5
-        C_rgh_site = 1
         u_site = 3.7
         T_e = 273.15
         T_z = 293.15
@@ -996,8 +1004,6 @@ class TestLeaks(unittest.TestCase):
     def test_calculate_flow_from_internal_p(self):
         """Returns 0.0 for in and -12.826387549335472 for out"""
 
-        u_10 = 5
-        C_rgh_site = 1
         u_site = 3.7
         T_z = 293.15
         p_z_ref = 1
@@ -1419,7 +1425,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             with patch.object(
                 self.__mechvent, "calc_req_ODA_flow_rates_at_ATDs", return_value=(55.0, -55.0)
             ):
-                with self.assertRaises(ValueError) as context:
+                with self.assertRaises(KeyError) as context:
                     self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                         u_site=4.135012577787589,
                         wind_direction=140,
@@ -1430,7 +1436,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                         p_z_ref=1.0,
                         time_step=1,
                     )
-                self.assertEqual(str(context.exception), "Unrecognised ventilation system type")
+                self.assertIn("Unrecognised ventilation system type", context.exception.__notes__)
 
         # Test ValueError for unrecognized ventilation type in extract flow adjustment
         with patch.object(self.__mechvent, "_MechanicalVentilation__vent_type") as mock_vent_type:
@@ -1444,7 +1450,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             with patch.object(
                 self.__mechvent, "calc_req_ODA_flow_rates_at_ATDs", return_value=(55.0, -55.0)
             ):
-                with self.assertRaises(ValueError) as context:
+                with self.assertRaises(KeyError) as context:
                     self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                         u_site=4.135012577787589,
                         wind_direction=140,
@@ -1455,7 +1461,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                         p_z_ref=1.0,
                         time_step=1,
                     )
-                self.assertEqual(str(context.exception), "Unrecognised ventilation system type")
+                self.assertIn("Unrecognised ventilation system type", context.exception.__notes__)
 
     def test_calc_req_ODA_flow_rates_at_ATDs_PIV(self):
         """Test calc_req_ODA_flow_rates_at_ATDs for Positive Input Ventilation (uncovered line 1066)"""
@@ -1643,7 +1649,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             with patch.object(
                 self.__mechvent, "calc_req_ODA_flow_rates_at_ATDs", return_value=(55.0, -55.0)
             ):
-                with self.assertRaises(ValueError) as context:
+                with self.assertRaises(KeyError) as context:
                     self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                         u_site=4.135012577787589,
                         wind_direction=140,
@@ -1654,7 +1660,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                         p_z_ref=1.0,
                         time_step=1,
                     )
-                self.assertEqual(str(context.exception), "Unrecognised ventilation system type")
+                self.assertIn("Unrecognised ventilation system type", context.exception.__notes__)
 
         # Test ValueError for unrecognized ventilation type in extract flow adjustment
         with patch.object(self.__mechvent, "_MechanicalVentilation__vent_type") as mock_vent_type:

@@ -20,7 +20,7 @@ knots_per_m_per_sec = 1 / (1852 / 3600)
 mm_per_m = 1000
 
 
-def average_monthly_to_annual(list_monthly_averages):
+def average_monthly_to_annual(list_monthly_averages: list[float]) -> float:
     if len(list_monthly_averages) != 12:
         raise ValueError("list_monthly_averages should have a length of 12")
     return sum(
@@ -31,8 +31,8 @@ def average_monthly_to_annual(list_monthly_averages):
     ) / sum(days_in_month)
 
 
-def Celcius2Kelvin(temp_C, allow_none=False):
-    if allow_none and temp_C is None:
+def Celcius2Kelvin(temp_C: float | None, allow_none: bool = False):
+    if temp_C is None:
         return None
     if temp_C < -273.15:
         raise ValueError(
@@ -41,8 +41,8 @@ def Celcius2Kelvin(temp_C, allow_none=False):
     return temp_C + 273.15
 
 
-def Kelvin2Celcius(temp_K, allow_none=False):
-    if allow_none and temp_K is None:
+def Kelvin2Celcius(temp_K: float | None, allow_none: bool = False) -> float | None:
+    if temp_K is None:
         return None
     if temp_K < 0:
         raise ValueError(
@@ -51,7 +51,7 @@ def Kelvin2Celcius(temp_K, allow_none=False):
     return temp_K - 273.15
 
 
-def convert_profile_to_daily(original_profile, timestep):
+def convert_profile_to_daily(original_profile: list[float], timestep: float):
     """Convert profile from per-timestep figures to daily figures"""
     total_steps = len(original_profile)
     steps_per_day = int(hours_per_day / timestep)

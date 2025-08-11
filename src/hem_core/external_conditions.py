@@ -9,8 +9,7 @@ based on BS EN ISO 52010-1:2017.
 """
 
 # Standard library imports
-import sys
-from math import cos, sin, tan, pi, asin, acos, radians, degrees, exp, sqrt, floor, atan2, atan
+from math import cos, sin, tan, pi, asin, acos, radians, degrees, sqrt, floor, atan2, atan
 from itertools import product
 from copy import deepcopy
 
@@ -371,7 +370,9 @@ class ExternalConditions:
             len(self.__wind_speeds) == len(self.__wind_directions) == 8760
         )  # Only works if data for whole year has been provided
         x_total = y_total = 0
-        for wind_speed, wind_direction in zip(self.__wind_speeds, self.__wind_directions):
+        for wind_speed, wind_direction in zip(
+            self.__wind_speeds, self.__wind_directions, strict=False
+        ):
             x_total += wind_speed * cos(radians(wind_direction))
             y_total += wind_speed * sin(radians(wind_direction))
         # Take average of x and y for each timestep and then convert back to angle:
@@ -1185,7 +1186,7 @@ class ExternalConditions:
         if diffuse_breakdown:
             return calculated_direct, calculated_diffuse, total_irradiance, diffuse_res_breakdown
         else:
-            return calculated_direct, calculated_diffuse, total_irradiance
+            return calculated_direct, calculated_diffuse, total_irradiance, None
 
     # end of sun path calculations from ISO 52010
     # below are overshading calculations from ISO 52016
@@ -1232,7 +1233,7 @@ class ExternalConditions:
         previous_segment_end = None
         if self.__shading_segments:
             for segment in self.__shading_segments:
-                if previous_segment_end != None and previous_segment_end != segment["start"]:
+                if previous_segment_end is not None and previous_segment_end != segment["start"]:
                     raise ValueError("Gaps between segments not allowed.")
                 previous_segment_end = segment["end"]
                 if segment["end"] > segment["start"]:
@@ -1300,7 +1301,6 @@ class ExternalConditions:
 
         # start with default assumption of no shading
         Hshade_obst = 0
-        Hshade_trans = 0
         Hshade_ovh = 0
         WfinR = 0
         WfinL = 0
@@ -2070,7 +2070,9 @@ class ExternalConditions:
         orientation,
         window_shading,
     ):
-        i_sol_dir, i_sol_dif, _ = self.calculated_direct_diffuse_total_irradiance(tilt, orientation)
+        i_sol_dir, i_sol_dif, _, _ = self.calculated_direct_diffuse_total_irradiance(
+            tilt, orientation
+        )
         f_sh_dir, f_sh_dif = self.shading_reduction_factor_direct_diffuse(
             base_height,
             projected_height,

@@ -9,7 +9,7 @@ import unittest
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
+from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
 from hem_core.controls.time_control import SetpointTimeControl
 
@@ -21,11 +21,22 @@ class TestInstantElecHeater(unittest.TestCase):
 
     def setUp(self):
         """Create InstantElecHeater object to be tested"""
-        self.simtime = SimulationTime(0, 4, 1)
-        energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
-        energysupplyconn = energysupply.connection("shower")
-        control = SetpointTimeControl([21.0, 21.0, None, 21.0], self.simtime, 0, 1.0)
-        self.inselecheater = InstantElecHeater(50, 0.4, energysupplyconn, self.simtime, control)
+        self.simtime = SimulationTime(starttime=0, endtime=4, step=1)
+        energysupply = EnergySupply(fuel_type=FuelType.ELECTRICITY, simulation_time=self.simtime)
+        energysupplyconn = energysupply.connection(end_user_name="shower")
+        control = SetpointTimeControl(
+            schedule=[21.0, 21.0, None, 21.0],
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1.0,
+        )
+        self.inselecheater = InstantElecHeater(
+            rated_power=50,
+            frac_convective=0.4,
+            energy_supply_conn=energysupplyconn,
+            simulation_time=self.simtime,
+            control=control,
+        )
 
     def test_demand_energy(self):
         """Test that InstantElecHeater object returns correct energy supplied"""
@@ -34,7 +45,7 @@ class TestInstantElecHeater(unittest.TestCase):
                 self.assertEqual(
                     self.inselecheater.demand_energy([40.0, 100.0, 30.0, 20.0][t_idx]),
                     [40.0, 50.0, 0.0, 20.0][t_idx],
-                    "incorrect energy supplied returned",
+                    msg="incorrect energy supplied returned",
                 )
 
     def test_temp_setpnt(self):

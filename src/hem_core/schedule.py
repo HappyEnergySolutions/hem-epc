@@ -7,7 +7,6 @@ schedules) in input files.
 """
 
 # Standard library imports
-import sys
 from math import floor
 
 
@@ -29,7 +28,7 @@ def expand_schedule(sched_type, sched_dict, sched_main, nullable):
                   should start
     nullable -- flag denoting whether null values are allowed (True) or not (False)
     """
-    if sched_type == dict or sched_type == str:
+    if sched_type is dict or sched_type is str:
         # Exit with error if specified value type is dict or string, as these have special meanings
         raise ValueError("Schedule type cannot be dict or string")
         # TODO Exit just the current case instead of whole program entirely?
@@ -88,7 +87,7 @@ def expand_events(event_list, sim_timestep, tot_timesteps, name, event_type, sch
             event_with_type_name["type"] = event_type
             event_with_type_name["name"] = name
 
-            if schedule[starting_timestep] is None:
+            if not schedule[starting_timestep]:
                 schedule[starting_timestep] = [event_with_type_name]
             else:
                 # Insert the event into the correct position to maintain order by 'start' time

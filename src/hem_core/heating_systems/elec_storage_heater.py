@@ -10,7 +10,6 @@ that is shared between Electric Storage Heaters and Dry Core Heat Batteries.
 from enum import Enum
 from scipy.integrate import solve_ivp
 import numpy as np
-from copy import deepcopy
 from scipy.interpolate import interp1d
 from abc import ABC, abstractmethod
 import math
@@ -1091,7 +1090,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
     ):
         # Calculate how much energy can be delivered based on SOC
         timestep = self._get_simulation_time().timestep()
-        time_available = self.__time_available(time_start, timestep)
         energy_charged = 0
         energy_output_required = energy_output_required / self._get_n_units()
         self.__energy_instant: float = 0.0
@@ -1403,7 +1401,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
 
         # For each service, report required output parameters
         service_names = list(self.__energy_supply_connections.keys())
-        for service_idx, service_name in enumerate(service_names):
+        for _service_idx, service_name in enumerate(service_names):
             results_per_timestep[service_name] = {}
             # Look up each required parameter
             for parameter, param_unit, _ in output_parameters:
