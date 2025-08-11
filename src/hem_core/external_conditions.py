@@ -13,7 +13,7 @@ import time
 from math import cos, sin, tan, pi, asin, acos, radians, degrees, sqrt, floor, atan2, atan
 from itertools import product
 from copy import deepcopy
-from typing import Any, cast
+from typing import Any
 
 # Third-party imports
 import numpy as np
@@ -1146,7 +1146,7 @@ class ExternalConditions:
 
     def calculated_direct_diffuse_total_irradiance(
         self, tilt: float, orientation: float, diffuse_breakdown: bool = False
-    ) -> tuple[float, float, float, dict[str, float]] | tuple[float, float, float]:
+    ) -> tuple[float, float, float, dict[str, float] | None]:
         t_idx = self.__simulation_time.index()
         if t_idx != self.__cached_timestep:
             # If we have moved on to a new timestep, then clear the cached results
@@ -1191,7 +1191,7 @@ class ExternalConditions:
         if diffuse_breakdown:
             return calculated_direct, calculated_diffuse, total_irradiance, diffuse_res_breakdown
         else:
-            return calculated_direct, calculated_diffuse, total_irradiance
+            return calculated_direct, calculated_diffuse, total_irradiance, None
 
     # end of sun path calculations from ISO 52010
     # below are overshading calculations from ISO 52016
@@ -2019,9 +2019,8 @@ class ExternalConditions:
         # then shading is irrelevant and we can skip the whole calculation
 
         # Explicitly cast output types for pyright
-        direct, diffuse, _, diffuse_breakdown = cast(
-            tuple[float, float, float, dict[str, float]],
-            self.calculated_direct_diffuse_total_irradiance(tilt, orientation, True),
+        direct, diffuse, _, diffuse_breakdown = self.calculated_direct_diffuse_total_irradiance(
+            tilt, orientation, True
         )
 
         if direct + diffuse == 0:
@@ -2079,6 +2078,7 @@ class ExternalConditions:
                 base_height, height, width, orientation, window_shading_expanded
             )
 
+        assert diffuse_breakdown is not None
         f_sky = sky_view_factor(tilt)
         Fdiff = self.diffuse_shading_reduction_factor(
             diffuse_breakdown,
@@ -2115,9 +2115,8 @@ class ExternalConditions:
         window_shading: list[dict[str, Any]],
     ) -> float:
         # Explicitly cast output types for pyright
-        i_sol_dir, i_sol_dif, _ = cast(
-            tuple[float, float, float],
-            self.calculated_direct_diffuse_total_irradiance(tilt, orientation),
+        i_sol_dir, i_sol_dif, _, _ = self.calculated_direct_diffuse_total_irradiance(
+            tilt, orientation
         )
 
         f_sh_dir, f_sh_dif = self.shading_reduction_factor_direct_diffuse(

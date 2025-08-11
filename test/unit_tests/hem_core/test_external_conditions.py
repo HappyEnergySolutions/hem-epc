@@ -7,7 +7,6 @@ This module contains unit tests for the external_conditions module
 # Standard library imports
 import unittest
 from unittest.mock import mock_open, patch
-from typing import cast
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
@@ -1586,11 +1585,8 @@ class TestExternalConditions(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                actual_result = cast(
-                    tuple[float, float, float],
-                    self.extcond.calculated_direct_diffuse_total_irradiance(
-                        tilt=0, orientation=0, diffuse_breakdown=False
-                    ),
+                actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
+                    tilt=0, orientation=0, diffuse_breakdown=False
                 )
                 expected_result = [
                     (0.0, 0.0, 0.0),
@@ -1611,11 +1607,8 @@ class TestExternalConditions(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                actual_result = cast(
-                    tuple[float, float, float],
-                    self.extcond.calculated_direct_diffuse_total_irradiance(
-                        tilt=90, orientation=180, diffuse_breakdown=False
-                    ),
+                actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
+                    tilt=90, orientation=180, diffuse_breakdown=False
                 )
                 expected_result = [
                     (0.0, 0.0, 0.0),
@@ -1635,11 +1628,8 @@ class TestExternalConditions(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                actual_result = cast(
-                    tuple[float, float, float],
-                    self.extcond.calculated_direct_diffuse_total_irradiance(
-                        tilt=180, orientation=-180, diffuse_breakdown=False
-                    ),
+                actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
+                    tilt=180, orientation=-180, diffuse_breakdown=False
                 )
                 expected_result = [
                     (0.0, 0.0, 0.0),
