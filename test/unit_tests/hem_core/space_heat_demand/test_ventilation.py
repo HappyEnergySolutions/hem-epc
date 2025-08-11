@@ -23,7 +23,6 @@ from hem_core.schedule import expand_schedule
 from hem_core.simulation_time import SimulationTime
 from hem_core.space_heat_demand.ventilation import (
     CombustionAppliances,
-    Cowls,
     InfiltrationVentilation,
     Leaks,
     MechanicalVentilation,
@@ -44,7 +43,7 @@ from hem_core.space_heat_demand.ventilation import (
     get_pressure_coefficient,
     get_pressure_coefficient_path,
     orientation_difference,
-    ter_class_to_roughness_coeff,
+    terrain_class_to_roughness_coeff,
     wind_speed_at_zone_level,
 )
 from hem_core.units import Celcius2Kelvin
@@ -213,13 +212,13 @@ class TestFunctions(unittest.TestCase):
         """Test converting terrain class to roughness coefficient."""
         z = 2.5
 
-        self.assertAlmostEqual(ter_class_to_roughness_coeff("OpenWater", z), 0.9386483560365819)
-        self.assertAlmostEqual(ter_class_to_roughness_coeff("OpenField", z), 0.8325850605880374)
-        self.assertAlmostEqual(ter_class_to_roughness_coeff("Suburban", z), 0.7223511561212699)
-        self.assertAlmostEqual(ter_class_to_roughness_coeff("Urban", z), 0.6654212933375474)
+        self.assertAlmostEqual(terrain_class_to_roughness_coeff("OpenWater", z), 0.9386483560365819)
+        self.assertAlmostEqual(terrain_class_to_roughness_coeff("OpenField", z), 0.8325850605880374)
+        self.assertAlmostEqual(terrain_class_to_roughness_coeff("Suburban", z), 0.7223511561212699)
+        self.assertAlmostEqual(terrain_class_to_roughness_coeff("Urban", z), 0.6654212933375474)
 
         with self.assertRaises(ValueError):
-            ter_class_to_roughness_coeff("Invalid", z)
+            terrain_class_to_roughness_coeff("Invalid", z)
 
     def test_orientation_difference(self):
         # Test simple cases
@@ -683,14 +682,6 @@ class TestFunctions(unittest.TestCase):
 #             -5161.179698216733)
 #         self.assertAlmostEqual(AirTerminalDevices(0.9, 5).calculate_pressure_difference_atd(20),
 #             -6371.826787921896)
-
-
-class TestCowls(unittest.TestCase):
-    def test_get_delta_cowl_height(self):
-        """Test that get_delta_cowl_height returns the correct values"""
-        self.assertAlmostEqual(Cowls(0.5).get_delta_cowl_height(0.4), 0)
-        self.assertAlmostEqual(Cowls(0.6).get_delta_cowl_height(0.7), -0.1)
-        self.assertAlmostEqual(Cowls(0.7).get_delta_cowl_height(1.5), -0.2)
 
 
 class TestWindow(unittest.TestCase):
@@ -1921,14 +1912,11 @@ class TestInfiltrationVentilation(unittest.TestCase):
             ["Windward", "Leeward", "Windward", "Leeward", "Roof10_30"],
         )
 
-        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict, 40, 2.5)
-        self.assertEqual(
-            [leaks._Leaks__facade_direction for leaks in leaklist],
-            ["Windward", "Leeward", "Windward", "Leeward", "Roof30"],
-        )
+        with self.assertRaises(ValueError):
+            self.infil_vent.make_leak_objects(self.leaks_dict, 90, 2.5)
 
         self.infil_vent._InfiltrationVentilation__f_cross = False
-        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict, 40, 2.5)
+        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict, 15, 2.5)
         self.assertEqual(
             [leaks._Leaks__facade_direction for leaks in leaklist],
             ["Windward", "Leeward", "Windward", "Leeward", "Roof"],
@@ -2303,9 +2291,9 @@ class TestInfiltrationVentilation(unittest.TestCase):
         )
 
     def test_find_R_v_arg_within_bounds_warn_on_exception(self):
-        """Test that find_R_v_arg_within_bounds warns if there is an exception in minimize_scalar"""
+        """Test that find_R_v_arg_within_bounds throws a RuntimeError if there is an exception in minimize_scalar"""
         with patch("hem_core.space_heat_demand.ventilation.minimize_scalar", side_effect=Exception):
-            with patch("builtins.print") as mock_print:
+            with self.assertRaises(RuntimeError):
                 self.infil_vent.find_R_v_arg_within_bounds(
                     1,
                     2,
@@ -2318,7 +2306,6 @@ class TestInfiltrationVentilation(unittest.TestCase):
                     initial_p_z_ref_guess=0,
                     reporting_flag=None,
                 )
-                mock_print.assert_called_once_with("Vent opening ratio solver failed:")
 
     @patch.object(InfiltrationVentilation, "calc_air_changes_per_hour")
     def test_ach_within_bounds(self, mock_calc_ach):

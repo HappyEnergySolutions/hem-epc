@@ -208,13 +208,13 @@ def get_appliance_system_factor(
     return f_as
 
 
-def adjust_air_density_for_altitude(h_alt: float) -> float:
+def adjust_air_density_for_altitude(altitude: float) -> float:
     """Adjust air density for altitude above sea level.
 
     Arguments:
-    h_alt -- altitude above sea level (m)
+    altitude -- altitude above sea level (m)
     """
-    p_a_alt = p_a_ref * (1 - ((0.00651 * h_alt) / 293)) ** 4.255
+    p_a_alt = p_a_ref * (1 - ((0.00651 * altitude) / 293)) ** 4.255
     return p_a_alt
 
 
@@ -272,7 +272,7 @@ def convert_mass_flow_rate_to_volume_flow_rate(
     return qm / air_density_at_temp(temperature=temperature, air_density_adjusted_for_alt=p_a_alt)
 
 
-def ter_class_to_roughness_coeff(terrain_class: TerrainClass, z: float) -> float:
+def terrain_class_to_roughness_coeff(terrain_class: TerrainClass, z: float) -> float:
     """
     Retrieves the roughness parameters and calculates the roughness coefficient (CR)
     based on the terrain type and height of airflow path.
@@ -547,7 +547,7 @@ class Window:
         self.__N_w_div = max(len(window_part_list) - 1, 0)
         self.__on_off_ctrl_obj = on_off_ctrl_obj
         self.__altitude = altitude
-        self.__p_a_alt = adjust_air_density_for_altitude(h_alt=altitude)
+        self.__p_a_alt = adjust_air_density_for_altitude(altitude=altitude)
         self.__z = self.__h_w_path + ventilation_zone_base_height
 
         self.__window_parts = []
@@ -766,7 +766,7 @@ class Vent:
         self.__altitude = altitude
         self.__n_vent = 0.5  # Flow exponent for vents based on Section B.3.2.2 from BS EN 16798-7
         self.__C_D_vent = 0.6  # Discharge coefficient of vents based on B.3.2.1 from BS EN 16798-7
-        self.__p_a_alt = adjust_air_density_for_altitude(h_alt=altitude)
+        self.__p_a_alt = adjust_air_density_for_altitude(altitude=altitude)
         self.__z = self.__h_path + ventilation_zone_base_height
 
     def calculate_vent_opening_free_area(self, R_v_arg: float) -> float:
@@ -930,7 +930,7 @@ class Leaks:
         self.__altitude = altitude
         self.__n_leak = 0.667  # Flow exponent through leaks based on value in B.3.3.14
         self.__C_leak_path = self.calculate_flow_coeff_for_leak()
-        self.__p_a_alt = adjust_air_density_for_altitude(h_alt=altitude)
+        self.__p_a_alt = adjust_air_density_for_altitude(altitude=altitude)
         self.__z = self.__h_path + ventilation_zone_base_height
 
     def calculate_flow_coeff_for_leak(self) -> float:
@@ -1088,38 +1088,6 @@ class Leaks:
 #                     * (abs(qv_pdu)/self.__C_ATD_path) \
 #                     ** (1/self.__n_ATD)
 #         return delta_p_ATD
-
-
-class Cowls:
-    """An object to represent Cowls"""
-
-    def __init__(
-        self,
-        height: float,
-    ):
-        """
-        Construct a Cowls object
-
-        Arguments:
-        height - height Between the top of the roof and the roof outlet in m (m)
-        """
-        self.__C_p_cowl_roof = 0  # Default B.3.3.5
-        self.__delta_cowl_height = self.get_delta_cowl_height(height)
-
-    def get_delta_cowl_height(self, height: float) -> float:
-        """Interpreted Table B.9 from BS EN 16798-7
-        Get values for delta_C_cowl_height.
-
-        Arguments:
-        height - height Between the top of the roof and the roof outlet in m (m)
-        """
-        if height < 0.5:
-            delta_p_cowl_height = -0.0
-        elif height >= 0.5 and height <= 1.0:
-            delta_p_cowl_height = -0.1
-        else:
-            delta_p_cowl_height = -0.2
-        return delta_p_cowl_height
 
 
 class CombustionAppliances:
@@ -1298,7 +1266,7 @@ class MechanicalVentilation:
 
         # Calculated variables
         self.__qv_ODA_req_design = self.calculate_required_outdoor_air_flow_rate()
-        self.__p_a_alt = adjust_air_density_for_altitude(altitude)
+        self.__p_a_alt = adjust_air_density_for_altitude(altitude=altitude)
 
     def calculate_required_outdoor_air_flow_rate(self) -> float:
         """Calculate required outdoor ventilation air flow rates.
@@ -1592,7 +1560,7 @@ class InfiltrationVentilation:
         self.__shield_class = shield_class
         self.__ventilation_zone_base_height = ventilation_zone_base_height
         self.ventilation_zone_height = leaks["ventilation_zone_height"]
-        self.__C_rgh_site = ter_class_to_roughness_coeff(
+        self.__C_rgh_site = terrain_class_to_roughness_coeff(
             terrain_class=terrain_class,
             z=ventilation_zone_base_height + self.ventilation_zone_height / 2,
         )
@@ -1619,7 +1587,7 @@ class InfiltrationVentilation:
         #             self.__ATDs.append(ATD)
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
         self.__ventilation_detailed_results = []
-        self.__p_a_alt = adjust_air_density_for_altitude(h_alt=altitude)
+        self.__p_a_alt = adjust_air_density_for_altitude(altitude=altitude)
         self.total_volume = total_volume
 
     # def temp_supply(self):
@@ -1680,7 +1648,6 @@ class InfiltrationVentilation:
         h_path5 = leaks["ventilation_zone_height"]
         h_path_list = [h_path1_2, h_path1_2, h_path3_4, h_path3_4, h_path5]
 
-        roof_pitch = "Roof"
         if self.__f_cross:
             if average_roof_pitch < 10:
                 roof_pitch = "Roof10"
@@ -1688,6 +1655,10 @@ class InfiltrationVentilation:
                 roof_pitch = "Roof10_30"
             elif average_roof_pitch < 60:
                 roof_pitch = "Roof30"
+            else:
+                raise ValueError("Invalid roof pitch")
+        else:
+            roof_pitch = "Roof"
 
         facade_direction = ["Windward", "Leeward", "Windward", "Leeward", roof_pitch]
 
@@ -1796,7 +1767,7 @@ class InfiltrationVentilation:
         temp_ext_air: float,
         R_v_arg: float,
         R_w_arg_min_max: float,
-        flag: bool | None = None,
+        flag: str | None = None,
     ) -> np.float64 | float | int:
         """Used in calculate_internal_reference_pressure function for p_z_ref solve"""
         qm_in, qm_out, _ = self.__implicit_mass_balance_for_internal_reference_pressure_components(
@@ -1820,7 +1791,7 @@ class InfiltrationVentilation:
         temp_ext_air: float,
         R_v_arg: float,
         R_w_arg_min_max: float,
-        reporting_flag: bool | None = None,
+        reporting_flag: str | None = None,
         report_effective_flow_rate: bool = False,
     ) -> float | np.float64:
         """Calculate incoming air flow, in m3/hr, at specified conditions"""
@@ -1853,7 +1824,7 @@ class InfiltrationVentilation:
         temp_ext_air: float,
         R_v_arg: float,
         R_w_arg_min_max: float,
-        reporting_flag: bool | None = None,
+        reporting_flag: str | None = None,
     ) -> tuple[np.float64 | float | int, np.float64 | float | int, np.float64 | float | int]:
         """Implicit mass balance for calculation of the internal reference pressure
         Equation 67 from BS EN 16798-7.
@@ -2053,7 +2024,7 @@ class InfiltrationVentilation:
         R_v_arg: float,
         R_w_arg: float,
         initial_p_z_ref_guess: float,
-        reporting_flag: bool | None = None,
+        reporting_flag: str | None = None,
     ) -> float | np.float64:
         internal_reference_pressure = self.calculate_internal_reference_pressure(
             initial_p_z_ref_guess=initial_p_z_ref_guess,
@@ -2089,7 +2060,7 @@ class InfiltrationVentilation:
         ach_target: float,
         R_w_arg: float,
         initial_p_z_ref_guess: float,
-        reporting_flag: bool | None = None,
+        reporting_flag: str | None = None,
     ) -> float | np.float64:
         """
         Calculates the difference between the target air changes per hour (ACH) and the current ACH.
@@ -2139,7 +2110,7 @@ class InfiltrationVentilation:
         temp_ext_air: float,
         R_w_arg: float,
         initial_p_z_ref_guess: float,
-        reporting_flag,
+        reporting_flag: str | None = None,
     ) -> float:
         """
         Determines the optimal vent position (R_v_arg) to achieve a desired air
@@ -2249,7 +2220,7 @@ class InfiltrationVentilation:
             return R_v_arg_solution
 
         except Exception as e:
-            raise ValueError("Vent opening ratio solver failed:" + str(e)) from None
+            raise RuntimeError("Vent opening ratio solver failed:" + str(e)) from None
 
 
 def create_infiltration_ventilation(
