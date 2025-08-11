@@ -40,100 +40,43 @@ class DHWDemand:
         event_schedules,
     ):
         """Construct a DHWDemand object"""
+        self.__cold_water_sources = cold_water_sources
+        self.__wwhrs = wwhrs
+        self.__energy_supplies = energy_supplies
         self.__event_schedules = event_schedules
-
-        def dict_to_shower(name, data: dict):
-            """Parse dictionary of shower data and return appropriate shower object"""
-            cold_water_source = cold_water_sources[data["ColdWaterSource"]]
-            # TODO Need to handle error if ColdWaterSource name is invalid.
-
-            shower_type = data["type"]
-            if shower_type == ShowerType.MIXER_SHOWER:
-                wwhrs_instance = None
-                wwhrs_configuration = "A"  # Default configuration
-
-                if "WWHRS" in data and data["WWHRS"] is not None:
-                    wwhrs_instance = wwhrs[
-                        data["WWHRS"]
-                    ]  # find the instance of WWHRS linked to by the shower
-                    # Get WWHRS configuration if specified, otherwise default to 'A'
-                    wwhrs_configuration = data.get("WWHRS_configuration", "A")
-
-                shower = MixerShower(
-                    data["flowrate"],
-                    cold_water_source,
-                    wwhrs_instance,
-                    wwhrs_configuration,  # Pass the configuration to the shower
-                )
-            elif shower_type == ShowerType.INSTANT_ELECTRIC_SHOWER:
-                energy_supply = energy_supplies[data["EnergySupply"]]
-                # TODO Need to handle error if EnergySupply name is invalid.
-                energy_supply_conn = energy_supply.connection(name)
-
-                shower = InstantElecShower(
-                    data["rated_power"],
-                    cold_water_source,
-                    energy_supply_conn,
-                )
-            else:
-                raise ValueError(f"{name}: Invalid shower type: {shower_type}")
-            return shower
-
         self.__showers = {}
-        no_of_showers = 0
-        for name, data in showers_dict.items():
-            self.__showers[name] = dict_to_shower(name, data)
-            # Count number of showers that draw from HW system
-            if data["type"] != "InstantElecShower":
-                no_of_showers += 1
-
-        def dict_to_baths(name, data):
-            """Parse dictionary of bath data and return approprate bath object"""
-            cold_water_source = cold_water_sources[data["ColdWaterSource"]]
-            # TODO Need to handle error if ColdWaterSource name is invalid.
-
-            bath = Bath(data["size"], cold_water_source, data["flowrate"])
-
-            return bath
-
+        self.__no_of_showers = 0
         self.__baths = {}
-        for name, data in baths_dict.items():
-            self.__baths[name] = dict_to_baths(name, data)
-
-        def dict_to_other_water_events(name, data):
-            """Parse dictionary of bath data and return approprate other event object"""
-            cold_water_source = cold_water_sources[data["ColdWaterSource"]]
-            # TODO Need to handle error if ColdWaterSource name is invalid.
-
-            other_event = OtherHotWater(data["flowrate"], cold_water_source)
-
-            return other_event
-
         self.__other_hw_users = {}
-        for name, data in other_hw_users_dict.items():
-            self.__other_hw_users[name] = dict_to_other_water_events(name, data)
-
-        total_no_of_hot_water_tapping_points = (
-            no_of_showers + len(self.__baths.keys()) + len(self.__other_hw_users.keys())
-        )
-
-        def dict_to_water_distribution_system(data: dict):
-            # Calculate average length of pipework between HW system and tapping point
-            length_average = data["length"] / total_no_of_hot_water_tapping_points
-            pipework = PipeworkSimple(
-                location=WaterPipeworkLocation(data["location"]),
-                internal_diameter=data["internal_diameter_mm"] / units.mm_per_m,
-                length=length_average,
-                contents=PipeworkContents.WATER,
-            )
-
-            return pipework
-
         self.__hw_distribution_pipework = []
+        self.__total_no_of_hot_water_tapping_points = None
+
+        for name, data in showers_dict.items():
+            try:
+                self.__showers[name] = self._create_shower(name, data)
+                if data["type"] != ShowerType.INSTANT_ELECTRIC_SHOWER:
+                    self.__no_of_showers += 1
+            except Exception as err:
+                raise ValueError(f"Failed to create shower '{name}': {err}") from err
+
+        for name, data in baths_dict.items():
+            try:
+                self.__baths[name] = self._create_bath(name, data)
+            except Exception as err:
+                raise ValueError(f"Failed to create bath '{name}': {err}") from err
+
+        for name, data in other_hw_users_dict.items():
+            try:
+                self.__other_hw_users[name] = self._create_other_water_use(name, data)
+            except Exception as err:
+                raise ValueError(f"Failed to create other water use '{name}': {err}") from err
 
         for data in hw_pipework_list:
-            pipework = dict_to_water_distribution_system(data)
-            self.__hw_distribution_pipework.append(pipework)
+            try:
+                pipework = self._create_water_distribution_pipework(data)
+                self.__hw_distribution_pipework.append(pipework)
+            except Exception as err:
+                raise ValueError(f"Failed to create water distribution pipework: {err}") from err
 
     def __temp_hot_water(self, hotwatersource, volume_req_already, volume_req):
         volume_req_cumulative = volume_req + volume_req_already
@@ -388,7 +331,7 @@ class DHWDemand:
                 )
             else:
                 # fallback else block with a failed exception
-                raise ValueError(f"Unexpected location value: {pipework.location}")
+                raise ValueError(f"Unexpected location value: {pipework.location()}")
 
         pipework_heat_loss_internal = no_of_hw_events * cool_down_loss_internal
 
@@ -396,3 +339,101 @@ class DHWDemand:
 
         # Return heat loss in kWh for the timestep
         return pipework_heat_loss_internal, pipework_heat_loss_external
+
+    def _create_shower(self, name: str, data: dict) -> MixerShower | InstantElecShower:
+        """Create a shower object from a dictionary of data."""
+        cold_water_source_name = data["ColdWaterSource"]
+        if cold_water_source_name not in self.__cold_water_sources:
+            raise ValueError(
+                f"Invalid cold water source name for shower {name}: {cold_water_source_name}"
+            )
+
+        cold_water_source = self.__cold_water_sources[cold_water_source_name]
+        shower_type = data["type"]
+
+        if shower_type == ShowerType.MIXER_SHOWER:
+            return self._create_mixer_shower(name, data, cold_water_source)
+        elif shower_type == ShowerType.INSTANT_ELECTRIC_SHOWER:
+            return self._create_instant_elec_shower(name, data, cold_water_source)
+        else:
+            raise ValueError(f"Shower '{name}': Invalid shower type '{shower_type}'")
+
+    def _create_mixer_shower(self, name: str, data: dict, cold_water_source) -> MixerShower:
+        """Create a MixerShower object."""
+        wwhrs_instance = None
+        if "WWHRS" in data:
+            wwhrs_name = data["WWHRS"]
+            if wwhrs_name not in self.__wwhrs:
+                raise ValueError(f"Shower '{name}': WWHRS '{wwhrs_name}' not found")
+            wwhrs_instance = self.__wwhrs[wwhrs_name]
+        # Get WWHRS configuration if specified, otherwise default to 'A'
+        wwhrs_configuration = data.get("WWHRS_configuration", "A")
+
+        return MixerShower(data["flowrate"], cold_water_source, wwhrs_instance, wwhrs_configuration)
+
+    def _create_instant_elec_shower(
+        self, name: str, data: dict, cold_water_source
+    ) -> InstantElecShower:
+        """Create an InstantElecShower object."""
+        energy_supply_name = data["EnergySupply"]
+        if energy_supply_name not in self.__energy_supplies:
+            raise ValueError(f"Shower '{name}': Energy supply '{energy_supply_name}' not found")
+        energy_supply = self.__energy_supplies[energy_supply_name]
+        energy_supply_conn = energy_supply.connection(name)
+
+        return InstantElecShower(data["rated_power"], cold_water_source, energy_supply_conn)
+
+    def _create_bath(self, name: str, data: dict) -> Bath:
+        """Create a bath object from configuration data."""
+        cold_water_source_name = data["ColdWaterSource"]
+        if cold_water_source_name not in self.__cold_water_sources:
+            raise ValueError(
+                f"Bath '{name}': Cold water source '{cold_water_source_name}' not found"
+            )
+
+        cold_water_source = self.__cold_water_sources[cold_water_source_name]
+        return Bath(data["size"], cold_water_source, data["flowrate"])
+
+    def _create_other_water_use(self, name: str, data: dict) -> OtherHotWater:
+        """Create an OtherHotWater object from configuration data."""
+        cold_water_source_name = data["ColdWaterSource"]
+        if cold_water_source_name not in self.__cold_water_sources:
+            raise ValueError(
+                f"Other water use '{name}': Cold water source '{cold_water_source_name}' not found"
+            )
+
+        cold_water_source = self.__cold_water_sources[cold_water_source_name]
+        return OtherHotWater(data["flowrate"], cold_water_source)
+
+    def _create_water_distribution_pipework(self, data: dict) -> PipeworkSimple:
+        """Create a Pipework_Simple object for water distribution."""
+        location = WaterPipeworkLocation(data["location"])
+
+        # Validate total_no_of_hot_water_tapping_points is not zero
+        total_points = self.total_no_of_hot_water_tapping_points
+        if total_points <= 0:
+            raise ValueError("Cannot create pipework: no hot water tapping points defined")
+
+        # Calculate average length of pipework between HW system and tapping point
+        length_average = data["length"] / total_points
+
+        return PipeworkSimple(
+            location=location,
+            internal_diameter=data["internal_diameter_mm"] / units.mm_per_m,
+            length=length_average,
+            contents=PipeworkContents.WATER,
+        )
+
+    @property
+    def total_no_of_hot_water_tapping_points(self) -> int:
+        """Calculate the total number of hot water tapping points.
+
+        This includes non-electric showers, baths, and other water uses.
+        The result is cached after first computation.
+        """
+        if self.__total_no_of_hot_water_tapping_points is None:
+            self.__total_no_of_hot_water_tapping_points = (
+                self.__no_of_showers + len(self.__baths) + len(self.__other_hw_users)
+            )
+
+        return self.__total_no_of_hot_water_tapping_points

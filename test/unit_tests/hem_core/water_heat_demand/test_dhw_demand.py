@@ -7,6 +7,7 @@ This module contains unit tests for the shower module
 # Standard library imports
 import unittest
 from unittest.mock import MagicMock, call
+import pytest
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
@@ -481,11 +482,12 @@ class TestDHWDemand(unittest.TestCase):
 
     def test_calc_pipework_losses_with_invalid_location(self):
         pipework = MagicMock()
-        pipework.get_location.return_value = "UNKNOWN_LOCATION"
+        pipework.location.return_value = "UNKNOWN_LOCATION"
         pipework._Pipework_Simple__location = "UNKNOWN_LOCATION"
         self.dhw_demand._DHWDemand__hw_distribution_pipework = [pipework]
 
-        with self.assertRaises(ValueError):
+        expected_message = "Unexpected location value: UNKNOWN_LOCATION"
+        with pytest.raises(ValueError, match=expected_message):
             self.dhw_demand.calc_pipework_losses(
                 no_of_hw_events=0,
                 demand_water_temperature=55.0,
@@ -494,30 +496,123 @@ class TestDHWDemand(unittest.TestCase):
             )
 
     def test_init_invalid_shower_type(self):
-        self.energy_supplies = {
-            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
-            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
-        }
-
-        shower_dict = {
-            "mixer": {
-                "type": "InvalidType",
-                "flowrate": 8.0,
-                "ColdWaterSource": "mains water",
-                "WWHRS": "Example_Inst_WWHRS",
-            }
-        }
-
-        with self.assertRaises(ValueError):
+        """Test that invalid shower type raises ValueError"""
+        expected_message = "Shower 'shower1': Invalid shower type 'InvalidShowerType'"
+        with pytest.raises(ValueError, match=expected_message):
             DHWDemand(
-                shower_dict,
-                self.baths_dict,
-                self.other_hw_users_dict,
-                self.hw_pipework_list,
-                self.cold_water_sources,
-                self.wwhrs,
-                self.energy_supplies,
-                self.event_schedules,
+                showers_dict={
+                    "shower1": {"type": "InvalidShowerType", "ColdWaterSource": "mains water"}
+                },
+                baths_dict={},
+                other_hw_users_dict={},
+                hw_pipework_list=[],
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+            )
+
+    def test_init_invalid_wwhrs_name_shower(self):
+        """Test that invalid WWHRS name raises ValueError"""
+        expected_message = "Shower 'shower1': WWHRS 'invalid_name' not found"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                showers_dict={
+                    "shower1": {
+                        "type": "MixerShower",
+                        "ColdWaterSource": "mains water",
+                        "WWHRS": "invalid_name",
+                    }
+                },
+                baths_dict={},
+                other_hw_users_dict={},
+                hw_pipework_list=[],
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+            )
+
+    def test_init_invalid_energysupply_name_shower(self):
+        """Test that invalid EnergySupply name raised ValueError"""
+        expected_message = "Shower 'shower1': Energy supply 'invalid_name' not found"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                showers_dict={
+                    "shower1": {
+                        "type": "InstantElecShower",
+                        "ColdWaterSource": "mains water",
+                        "EnergySupply": "invalid_name",
+                    }
+                },
+                baths_dict={},
+                other_hw_users_dict={},
+                hw_pipework_list=[],
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+            )
+
+    def test_init_missing_cold_water_source_shower(self):
+        """Test that missing cold water source for shower raises ValueError"""
+        expected_message = "Invalid cold water source name for shower shower1: nonexistent"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                showers_dict={"shower1": {"type": "MixerShower", "ColdWaterSource": "nonexistent"}},
+                baths_dict={},
+                other_hw_users_dict={},
+                hw_pipework_list=[],
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+            )
+
+    def test_init_missing_cold_water_source_bath(self):
+        """Test that missing cold water source for bath raises ValueError"""
+        expected_message = "Bath 'bath1': Cold water source 'nonexistent' not found"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                showers_dict={},
+                baths_dict={"bath1": {"ColdWaterSource": "nonexistent"}},
+                other_hw_users_dict={},
+                hw_pipework_list=[],
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+            )
+
+    def test_init_missing_cold_water_source_other_water_use(self):
+        """Test that missing cold water source for other water use raises ValueError"""
+        expected_message = "Other water use 'other1': Cold water source 'nonexistent' not found"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                showers_dict={},
+                baths_dict={},
+                other_hw_users_dict={"other1": {"ColdWaterSource": "nonexistent"}},
+                hw_pipework_list=[],
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+            )
+
+    def test_create_water_distribution_pipework_no_tapping_points(self):
+        """Test that creating pipework with no tapping points raises ValueError"""
+        with pytest.raises(
+            ValueError, match="Cannot create pipework: no hot water tapping points defined"
+        ):
+            DHWDemand(
+                showers_dict={},
+                baths_dict={},
+                other_hw_users_dict={},
+                hw_pipework_list=self.hw_pipework_list,
+                cold_water_sources={"cold1": {"temperature": 10.0}},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
             )
 
     def test_hot_water_demand_with_other_event_new_temp(self):
