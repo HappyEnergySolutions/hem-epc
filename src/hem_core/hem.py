@@ -225,7 +225,7 @@ def write_project_outputs(
         for hb_name, hb_dict in output.core.heat_balance_all.items():
             write_heat_balance_output_file(
                 heat_balance_output_file=output_path
-                / (output_filename_prefix + "results_heat_balance_" + hb_name + ".csv"),
+                / f"{output_filename_prefix}results_heat_balance_{hb_name}.csv",
                 timestep_array=output.core.timestep_array,
                 hour_per_step=project_input.simulation_time.step,
                 heat_balance_dict=hb_dict,
@@ -279,7 +279,7 @@ def write_project_outputs(
     if detailed_output_heating_cooling:
         write_esh_detailed_output_file(
             output_path=output_path,
-            filename_prefix=output_filename_prefix + "results_esh_",
+            filename_prefix=f"{output_filename_prefix}results_esh_",
             esh_output_dict=output.core.electric_storage_heaters,
         )
 
@@ -326,7 +326,7 @@ def write_heat_balance_output_file(
         nbr_of_zones = 0
         for z_name, heat_loss_gain_dict in heat_balance_dict.items():
             for heat_loss_gain_name in heat_loss_gain_dict.keys():
-                headings.append(z_name + ": " + heat_loss_gain_name)
+                headings.append(f"{z_name}: {heat_loss_gain_name}")
                 units_row.append("[W]")
             nbr_of_zones += 1
 
@@ -336,7 +336,7 @@ def write_heat_balance_output_file(
                 0, ""
             )  # TODO this is overwritten for each zone when its only needed once
             for heat_loss_gain_name in heat_loss_gain_dict.keys():
-                headings_annual.append(z_name + ": total " + heat_loss_gain_name)
+                headings_annual.append(f"{z_name}: total {heat_loss_gain_name}")
                 units_annual.append("[kWh]")
 
         for t_idx in range(len(timestep_array)):
@@ -621,7 +621,7 @@ def write_core_output_file(
                     f"Unit for {field_name} ({field_info.alias}) not found in unitsDict",
                     stacklevel=2,
                 )
-                units_row.append("Unit not defined (add to unitsDict " + this_filename + ")")
+                units_row.append(f"Unit not defined (add to unitsDict {this_filename})")
 
         headings.append("Ventilation: Ductwork gains")
         units_row.append("[kWh]")
@@ -631,13 +631,13 @@ def write_core_output_file(
                 OutputZoneData.model_fields.keys()
             ):  # Order follows the field definition on OutputZoneData.
                 output_name = field_name.replace("_", " ")
-                zone_headings = zone + ": " + output_name
+                zone_headings = f"{zone}: {output_name}"
                 headings.append(zone_headings)
                 if output_name in unitsDict:
                     units_row.append(unitsDict.get(output_name, ""))
                 else:
                     this_filename = os.path.basename(__file__)
-                    units_row.append("Unit not defined (unitsDict " + this_filename + ")")
+                    units_row.append(f"Unit not defined (unitsDict {this_filename})")
 
         # OutputHeatingCoolingSystem holds heating demand and output as first level keys
         # and the system name as second level keys.
@@ -667,46 +667,45 @@ def write_core_output_file(
                 for hc_name in reorganized_dict[system].keys():
                     if hc_name == "heating_system_output" or hc_name == "cooling_system_output":
                         alternate_name = "energy output"
-                        hc_system = system + ": " + alternate_name
+                        hc_system = f"{system}: {alternate_name}"
                     else:
-                        hc_system = system + ": " + hc_name
+                        hc_system = f"{system}: {hc_name}"
                     headings.append(hc_system)
                     units_row.append("[kWh]")
             else:
                 for hc_name in reorganized_dict[system].keys():
                     if hc_name == "heating_system_output" or hc_name == "cooling_system_output":
                         alternate_name = "energy output"
-                        hc_system = "None" + ": " + alternate_name
+                        hc_system = f"None: {alternate_name}"
                     else:
-                        hc_system = "None" + ": " + hc_name
+                        hc_system = f"None: {hc_name}"
                     headings.append(hc_system)
                     units_row.append("[kWh]")
 
         for totals_key in output.core.results_totals.keys():
-            totals_header = str(totals_key)
-            totals_header = totals_header + ": total"
+            totals_header = f"{totals_key}: total"
             headings.append(totals_header)
             units_row.append("[kWh]")
             for end_user_key in output.core.results_end_user[totals_key].keys():
-                headings.append(str(totals_key) + ": " + str(end_user_key))
+                headings.append(f"{totals_key}: {end_user_key}")
                 units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": import")
+            headings.append(f"{totals_key}: import")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": export")
+            headings.append(f"{totals_key}: export")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": generated and consumed")
+            headings.append(f"{totals_key}: generated and consumed")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": beta factor")
+            headings.append(f"{totals_key}: beta factor")
             units_row.append("[ratio]")
-            headings.append(str(totals_key) + ": generation to storage")
+            headings.append(f"{totals_key}: generation to storage")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": from storage")
+            headings.append(f"{totals_key}: from storage")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": grid to storage")
+            headings.append(f"{totals_key}: grid to storage")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": battery charge level")
+            headings.append(f"{totals_key}: battery charge level")
             units_row.append("[ratio]")
-            headings.append(str(totals_key) + ": diverted")
+            headings.append(f"{totals_key}: diverted")
             units_row.append("[kWh]")
 
         # Write headings & units to output file
@@ -1059,11 +1058,13 @@ def run(
     fail_fast: bool,
 ) -> int:
     exit_code = 0
-    external_conditions_dict = load_weather_data_from_file(epw_filename, cibse_weather_filename)
+    external_conditions_dict = load_weather_data_from_file(
+        epw_filename=epw_filename, cibse_weather_filename=cibse_weather_filename
+    )
     if external_conditions_dict is None:
         external_conditions_dict = {}
     if parallel_threads == 0:
-        print("Running " + str(len(input_files)) + " cases in series")
+        print(f"Running {len(input_files)} cases in series")
         for input_file in input_files:
             try:
                 run_project_from_input_file(
@@ -1087,10 +1088,7 @@ def run(
     else:
         import multiprocessing as mp
 
-        print(
-            "Running " + str(len(input_files)) + " cases in parallel"
-            " (" + str(parallel_threads) + " at a time)"
-        )
+        print(f"Running {len(input_files)} cases in parallel ({parallel_threads} at a time)")
 
         run_project_args = [
             (
