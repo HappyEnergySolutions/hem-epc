@@ -18,7 +18,7 @@ def cibse_weather_file() -> Path:
 
 @pytest.fixture(scope="session")
 def epw_weather_file() -> Path:
-    return PATH_DEMO_FILES / "London_weather_CIBSE.epw"
+    return PATH_DEMO_FILES / "London_weather_EnergyPlus_format.epw"
 
 
 def test_cibse_weather_data_to_dict(cibse_weather_file: Path):
