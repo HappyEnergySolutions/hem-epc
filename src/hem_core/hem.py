@@ -447,7 +447,7 @@ def write_emitters_detailed_output_file(
             writer.writerow(headings)
             writer.writerow(units_row)
             for emitter_results in emitter_output.values():
-                writer.writerow((emitter_results))
+                writer.writerow(emitter_results)
 
 
 def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_output_dict: dict):
@@ -455,7 +455,7 @@ def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_
     Specific file is created for every heat_system"""
     for esh, esh_output in esh_output_dict.items():
         # Create CSV file with specified emitter name
-        specific_file_name = filename_prefix + "_" + esh + ".csv"
+        specific_file_name = f"{filename_prefix}_{esh}.csv"
 
         with open(output_path / specific_file_name, "w", newline="") as f:
             writer = CsvWriter(f)
@@ -486,7 +486,7 @@ def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_
             writer.writerow(headings)
             writer.writerow(units_row)
             for esh_results in esh_output.values():
-                writer.writerow((esh_results))
+                writer.writerow(esh_results)
 
 
 def write_ventilation_detailed_output(vent_output_file: Path, vent_output_list):
