@@ -55,13 +55,16 @@ class CsvWriter:
             self.writerow(row)
 
 
-def validate_json_input(project_dict: dict, file_path: Path, display_progress=False) -> Input:
+def validate_json_input(
+    project_dict: dict[str, Any], file_path: Path, display_progress: bool = False
+) -> Input:
     """
     Validate the project dictionary against the Input schema.
 
     Args:
         project_dict: The loaded JSON project dictionary
         file_path: The path to the input file (for error reporting)
+        display_progress: Whether to display the progress
     Returns:
         Input
     Raises:
@@ -82,7 +85,7 @@ def validate_json_input(project_dict: dict, file_path: Path, display_progress=Fa
 
 def run_project_from_input_file(
     input_file: Path,
-    external_conditions_dict: dict,
+    external_conditions_dict: dict[str, Any],
     output_json: bool,
     heat_balance: bool,
     detailed_output_heating_cooling: bool,
@@ -146,15 +149,15 @@ def read_input_file(
 
 
 def run_project(
-    project_dict: dict,
+    project_dict: dict[str, Any],
     project_input: Input,
-    external_conditions_dict: dict | None = None,
-    heat_balance=False,
-    detailed_output_heating_cooling=False,
-    use_fast_solver=True,
-    tariff_data_filename=None,
-    display_progress=False,
-):
+    external_conditions_dict: dict[str, Any] | None = None,
+    heat_balance: bool = False,
+    detailed_output_heating_cooling: bool = False,
+    use_fast_solver: bool = True,
+    tariff_data_filename: Path | None = None,
+    display_progress: bool = False,
+) -> Output:
     if external_conditions_dict is None:
         external_conditions_dict = {}
     if external_conditions_dict is not None:
@@ -192,7 +195,9 @@ def write_project_outputs(
     detailed_output_heating_cooling: bool,
     output_file_run_name: str = "core",
 ):
-    output_filename_prefix = _output_filename_prefix(output_file_run_name, project_name)
+    output_filename_prefix = _output_filename_prefix(
+        output_file_run_name=output_file_run_name, project_name=project_name
+    )
 
     if output_json:
         write_output_json_file(
@@ -248,16 +253,18 @@ def write_project_outputs(
             )
         # Function call to write detailed ventilation results
         vent_output_file = output_path / f"{output_filename_prefix}ventilation_results.csv"
-        write_ventilation_detailed_output(vent_output_file, output.core.ventilation)
+        write_ventilation_detailed_output(
+            vent_output_file=vent_output_file, vent_output_list=output.core.ventilation
+        )
         for (
             hot_water_source_name,
             hot_water_source_results,
         ) in output.core.hot_water_source_results_summary.items():
             escaped_name = re.sub(r" ", r"_", hot_water_source_name)
             write_hot_water_source_summary_output_file(
-                output_path
+                output_file=output_path
                 / f"{output_filename_prefix}results_hot_water_source_summary__{escaped_name}.csv",
-                hot_water_source_results,
+                hot_water_source_results=hot_water_source_results,
             )
 
     # Create a file for emitters detailed output and write
@@ -299,10 +306,10 @@ def write_static_output_file(
 
 
 def write_heat_balance_output_file(
-    heat_balance_output_file,
-    timestep_array,
-    hour_per_step,
-    heat_balance_dict,
+    heat_balance_output_file: Path,
+    timestep_array: list[float],
+    hour_per_step: float,
+    heat_balance_dict: dict[str, dict[str, list[float]]],
 ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
@@ -333,7 +340,7 @@ def write_heat_balance_output_file(
                 units_annual.append("[kWh]")
 
         for t_idx in range(len(timestep_array)):
-            row = [t_idx]
+            row = [float(t_idx)]
             annual_totals_index = 1
             for heat_loss_gain_dict in heat_balance_dict.values():
                 for heat_loss_gain_name in heat_loss_gain_dict.keys():
@@ -387,7 +394,7 @@ def write_heat_source_wet_output_file(
 
 
 def write_heat_source_wet_summary_output_file(
-    output_file: Path, heat_source_wet_results_annual: dict
+    output_file: Path, heat_source_wet_results_annual: dict[str, float | dict]
 ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
@@ -400,13 +407,16 @@ def write_heat_source_wet_summary_output_file(
                     service_name,
                 ]
             )
-            for name, value in service_results.items():
-                writer.writerow([name[0], name[1], value])
-            writer.writerow("")  # type: ignore[reportArgumentType]
+            if isinstance(service_results, dict):
+                for name, value in service_results.items():
+                    writer.writerow([name[0], name[1], value])
+                writer.writerow("")  # type: ignore[reportArgumentType]
 
 
 def write_emitters_detailed_output_file(
-    output_path: Path, filename_prefix: str, emitters_output_dict
+    output_path: Path,
+    filename_prefix: str,
+    emitters_output_dict: dict[str, list[float | bool] | dict],
 ):
     """The function writes detailed emitter output results in csv format.
     Specific file is created for every heat_system"""
@@ -446,8 +456,9 @@ def write_emitters_detailed_output_file(
             ]
             writer.writerow(headings)
             writer.writerow(units_row)
-            for emitter_results in emitter_output.values():
-                writer.writerow(emitter_results)
+            if isinstance(emitter_output, dict):
+                for emitter_results in emitter_output.values():
+                    writer.writerow(emitter_results)
 
 
 def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_output_dict: dict):
@@ -489,8 +500,8 @@ def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_
                 writer.writerow(esh_results)
 
 
-def write_ventilation_detailed_output(vent_output_file: Path, vent_output_list):
-    """The function writed detailed ventilation output in csv format"""
+def write_ventilation_detailed_output(vent_output_file: Path, vent_output_list: list[list[Any]]):
+    """The function writes detailed ventilation output in csv format"""
 
     with open(vent_output_file, "w", newline="") as f:
         writer = CsvWriter(f)
@@ -550,7 +561,9 @@ def write_ventilation_detailed_output(vent_output_file: Path, vent_output_list):
             writer.writerow(ventilation_results)
 
 
-def write_hot_water_source_summary_output_file(output_file, hot_water_source_results):
+def write_hot_water_source_summary_output_file(
+    output_file, hot_water_source_results: list[list[str | float]]
+):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, "w", newline="") as f:
@@ -883,7 +896,7 @@ def write_core_output_file_summary(
 
 
 def write_output_json_file(path: Path, output: Output):
-    def fallback_json_serialisation(value) -> Any:
+    def fallback_json_serialisation(value: Any) -> Any:
         # Some numpy values don't cast automatically.
         if isinstance(value, np.bool):
             return bool(value)
@@ -1020,11 +1033,13 @@ def main(args: list[str] | None = None) -> int:
     )
 
 
-def load_weather_data_from_file(epw_filename=None, cibse_weather_filename=None):
+def load_weather_data_from_file(
+    epw_filename: Path | None = None, cibse_weather_filename: Path | None = None
+):
     if epw_filename is not None:
-        return epw_weather_data_to_dict(epw_filename)
+        return epw_weather_data_to_dict(weather_file=epw_filename)
     elif cibse_weather_filename is not None:
-        return cibse_weather_data_to_dict(cibse_weather_filename)
+        return cibse_weather_data_to_dict(weather_file=cibse_weather_filename)
     else:
         return None
 
