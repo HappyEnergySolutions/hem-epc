@@ -12,7 +12,7 @@ from math import pi, log
 from hem_core import material_properties, units
 from hem_core.ductwork import EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HTC
 from hem_core.simulation_time import SimulationTime
-from hem_core.pipework import Pipework, Pipework_Simple, INTERNAL_HTC_WATER, INTERNAL_HTC_GLYCOL25
+from hem_core.pipework import Pipework, PipeworkSimple, INTERNAL_HTC_WATER, INTERNAL_HTC_GLYCOL25
 from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents
 
 
@@ -64,7 +64,7 @@ class TestPipework(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.pipework.heat_loss(T_i[t_idx], T_o[t_idx]),
+                    self.pipework.calculate_steady_state_heat_loss(T_i[t_idx], T_o[t_idx]),
                     [
                         5.463755,
                         5.463755,
@@ -86,7 +86,7 @@ class TestPipework(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.pipework.temperature_drop(T_i[t_idx], T_o[t_idx]),
+                    self.pipework.calculate_temperature_drop(T_i[t_idx], T_o[t_idx]),
                     [35.0, 35.0, 35.0, 34.0, 32.0, 30.0, 30.0, 31.0][t_idx],
                     5,
                     msg="incorrect temperature drop returned",
@@ -99,7 +99,7 @@ class TestPipework(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.pipework.cool_down_loss(T_i[t_idx], T_o[t_idx]),
+                    self.pipework.calculate_cool_down_loss(T_i[t_idx], T_o[t_idx]),
                     [0.01997, 0.01997, 0.01997, 0.01940, 0.01826, 0.01712, 0.01712, 0.01769][t_idx],
                     5,
                     msg="incorrect cool down loss returned",
@@ -199,36 +199,40 @@ class TestPipework(unittest.TestCase):
         )
 
 
-class TestPipework_Simple(unittest.TestCase):
-    """Unit tests for Pipework_Simple class"""
+class TestPipeworkSimple(unittest.TestCase):
+    """Unit tests for PipeworkSimple class"""
 
     def setUp(self):
-        self.internal_pipe = Pipework_Simple(
+        self.internal_pipe = PipeworkSimple(
             WaterPipeworkLocation.INTERNAL, 0.025, 2.5, PipeworkContents.WATER
         )
-        self.external_pipe = Pipework_Simple(
+        self.external_pipe = PipeworkSimple(
             WaterPipeworkLocation.EXTERNAL, 0.05, 7, PipeworkContents.WATER
         )
 
     def test_glycol(self):
-        pipe = Pipework_Simple(WaterPipeworkLocation.INTERNAL, 0.05, 7, PipeworkContents.GLYCOL25)
-        self.assertEqual(pipe._Pipework_Simple__contents_properties, material_properties.GLYCOL25)
+        pipe = PipeworkSimple(WaterPipeworkLocation.INTERNAL, 0.05, 7, PipeworkContents.GLYCOL25)
+        self.assertEqual(pipe._PipeworkSimple__contents_properties, material_properties.GLYCOL25)
 
     def test_invalid_contents(self):
         """Check system exits if contents are not valid"""
         with self.assertRaises(ValueError):
-            self.pipe = Pipework_Simple(WaterPipeworkLocation.EXTERNAL, 0.05, 7, "invalid")
+            self.pipe = PipeworkSimple(WaterPipeworkLocation.EXTERNAL, 0.05, 7, "invalid")
 
     def test_get_location(self):
-        self.assertAlmostEqual(self.internal_pipe.get_location(), WaterPipeworkLocation.INTERNAL)
-        self.assertAlmostEqual(self.external_pipe.get_location(), WaterPipeworkLocation.EXTERNAL)
+        self.assertEqual(self.internal_pipe.location, WaterPipeworkLocation.INTERNAL)
+        self.assertEqual(self.external_pipe.location, WaterPipeworkLocation.EXTERNAL)
 
     def test_volume_litres(self):
-        self.assertAlmostEqual(self.internal_pipe.volume_litres(), 1.227184630308513)
-        self.assertAlmostEqual(self.external_pipe.volume_litres(), 13.744467859455346)
+        self.assertAlmostEqual(self.internal_pipe.volume, 1.227184630308513)
+        self.assertAlmostEqual(self.external_pipe.volume, 13.744467859455346)
 
     def test_cool_down_loss(self):
         """Check the total heat loss from a full pipe from demand temp to ambient"""
 
-        self.assertAlmostEqual(self.internal_pipe.cool_down_loss(20.0, 10.0), 0.014262612481141163)
-        self.assertAlmostEqual(self.internal_pipe.cool_down_loss(25.0, 30.0), -0.007131306240570581)
+        self.assertAlmostEqual(
+            self.internal_pipe.calculate_cool_down_loss(20.0, 10.0), 0.014262612481141163
+        )
+        self.assertAlmostEqual(
+            self.internal_pipe.calculate_cool_down_loss(25.0, 30.0), -0.007131306240570581
+        )

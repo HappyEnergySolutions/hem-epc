@@ -872,7 +872,7 @@ class SolarRadiationInteraction:
 class SolarRadiationInteractionAbsorbed(SolarRadiationInteraction):
     def i_sol_dir_dif(self):
         """Return calculated i_sol_dir and i_sol_dif using pitch and orientation of element"""
-        i_sol_dir, i_sol_dif, _ = (
+        i_sol_dir, i_sol_dif, _, _ = (
             self._external_conditions.calculated_direct_diffuse_total_irradiance(
                 self._external_pitch, self._orientation
             )

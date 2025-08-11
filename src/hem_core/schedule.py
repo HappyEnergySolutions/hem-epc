@@ -87,7 +87,7 @@ def expand_events(event_list, sim_timestep, tot_timesteps, name, event_type, sch
             event_with_type_name["type"] = event_type
             event_with_type_name["name"] = name
 
-            if schedule[starting_timestep] is None:
+            if not schedule[starting_timestep]:
                 schedule[starting_timestep] = [event_with_type_name]
             else:
                 # Insert the event into the correct position to maintain order by 'start' time

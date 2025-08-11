@@ -2114,7 +2114,6 @@ class ExternalConditions:
         orientation: float,
         window_shading: list[dict[str, Any]],
     ) -> float:
-        # Explicitly cast output types for pyright
         i_sol_dir, i_sol_dif, _, _ = self.calculated_direct_diffuse_total_irradiance(
             tilt, orientation
         )

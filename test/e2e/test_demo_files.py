@@ -40,7 +40,7 @@ def test_demo_file(
     expected_results_directory: Path,
     tolerance: Tolerance,
     is_pdb_enabled: bool,
-):
+) -> None:
     """
     Run HEM for each demo file, and check their results against the expected results.
     """
@@ -63,7 +63,7 @@ def test_demo_file(
 def test_demo_files_in_parallel(
     parallel_demo_files: list[Path],
     is_pdb_enabled: bool,
-):
+) -> None:
     """
     Run HEM for several demo files in parallel mode, and check their results against the expected results.
     """
@@ -94,7 +94,7 @@ def test_demo_files_in_parallel(
 
 @pytest.fixture
 def actual_results_directory(demo_name: str) -> Path:
-    return _actual_results_directory(demo_name)
+    return _actual_results_directory(demo_name=demo_name)
 
 
 def _actual_results_directory(demo_name: str) -> Path:
@@ -103,7 +103,7 @@ def _actual_results_directory(demo_name: str) -> Path:
 
 @pytest.fixture
 def expected_results_directory(demo_name: str) -> Path:
-    return _expected_results_directory(demo_name)
+    return _expected_results_directory(demo_name=demo_name)
 
 
 def _expected_results_directory(demo_name: str) -> Path:
@@ -111,7 +111,7 @@ def _expected_results_directory(demo_name: str) -> Path:
 
 
 @pytest.fixture
-def parallel_demo_files(request) -> list[Path]:
+def parallel_demo_files(request: pytest.FixtureRequest) -> list[Path]:
     """
     Returns a list of demo files to be tested in parallel.
     """
@@ -124,7 +124,7 @@ def _run_hem(
     demo_files: list[Path],
     arguments: list[str],
     use_subprocess: bool,
-):
+) -> None:
     files = [str(file) for file in demo_files]
     if use_subprocess:
         process = subprocess.Popen(
@@ -146,7 +146,7 @@ def _compare_results(
     actual_results_directory: Path,
     expected_results_directory: Path,
     tolerance: Tolerance,
-):
+) -> None:
     assert expected_results_directory.is_relative_to(PATH_EXPECTED_RESULTS)
     assert not expected_results_directory.is_relative_to(PATH_DEMO_FILES)
     assert actual_results_directory.is_relative_to(PATH_DEMO_FILES)
@@ -287,7 +287,7 @@ def _compare_structured_csv(
     expected: Path,
     tolerance: Tolerance,
     read_csv_config: dict[str, Any] | None = None,
-):
+) -> None:
     assert expected.exists(), f"Expected results file not found:\n{expected}"
     assert actual.exists(), f"Actual results file not found:\n{actual}"
     assert expected.is_relative_to(PATH_EXPECTED_RESULTS)
@@ -322,7 +322,7 @@ def _compare_structured_csv(
         raise ex
 
 
-def _compare_unstructured_csv(actual: Path, expected: Path, tolerance: Tolerance):
+def _compare_unstructured_csv(actual: Path, expected: Path, tolerance: Tolerance) -> None:
     def _parse_numbers(rows: Iterable[list[str]]) -> list[list[str | float]]:
         parsed: list[list] = []
         for row_idx, row in enumerate(rows):
