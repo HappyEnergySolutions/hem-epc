@@ -2018,7 +2018,6 @@ class ExternalConditions:
         # divide by zero error in the final step, but also, if there is no radiation
         # then shading is irrelevant and we can skip the whole calculation
 
-        # Explicitly cast output types for pyright
         direct, diffuse, _, diffuse_breakdown = self.calculated_direct_diffuse_total_irradiance(
             tilt, orientation, True
         )

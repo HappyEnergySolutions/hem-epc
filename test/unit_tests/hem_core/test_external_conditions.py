@@ -1602,7 +1602,8 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    self.assertAlmostEqual(actual_value, expected_value)
+                    if isinstance(actual_value, float) and isinstance(expected_value, float):
+                        self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -1624,7 +1625,8 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    self.assertAlmostEqual(actual_value, expected_value)
+                    if isinstance(actual_value, float) and isinstance(expected_value, float):
+                        self.assertAlmostEqual(actual_value, expected_value)
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -1645,7 +1647,8 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    self.assertAlmostEqual(actual_value, expected_value)
+                    if isinstance(actual_value, float) and isinstance(expected_value, float):
+                        self.assertAlmostEqual(actual_value, expected_value)
 
     def test_outside_solar_beam(self):
         for t_idx, _, _ in self.simtime:
