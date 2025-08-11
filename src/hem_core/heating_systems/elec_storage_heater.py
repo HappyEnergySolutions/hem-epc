@@ -955,10 +955,6 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
             update_heat_source_state=True,
         )
 
-    def energy_output_max(self, temp_flow):
-        """Calculate the maximum energy output of the heat_battery"""
-        return self._heat_battery._HeatBatteryDryCore__energy_output_max(temp_flow)
-
 
 class HeatBatteryDryCoreServiceSpace(HeatBatteryDryCoreService):
     """Wrapper for space heating service from dry core heat battery."""

@@ -218,10 +218,6 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
             update_heat_source_state=True,
         )
 
-    def energy_output_max(self, temp_flow):
-        """Calculate the maximum energy output of the heat_battery"""
-        return self._heat_battery._HeatBatteryPCM__energy_output_max(temp_flow)
-
 
 class HeatBatteryPCMServiceSpace(HeatBatteryPCMServiceBase):
     """An object to represent a space heating service provided by a heat_battery to e.g. radiators.

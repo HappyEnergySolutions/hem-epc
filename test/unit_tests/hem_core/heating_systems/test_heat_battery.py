@@ -905,8 +905,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.assertEqual(energy, 0.27940087959954774)
 
         # Test with no usage events
-        energy_max = service.energy_output_max(45)
-        self.assertEqual(energy_max, 30543.88730057498)
         energy_no_usage = service.demand_hot_water(None)
         self.assertEqual(energy_no_usage, 0.0)
 
