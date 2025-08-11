@@ -1508,8 +1508,6 @@ class Project:
                 else:
                     primary_pipework_lst = []
 
-                heat_source_dict = {}  # Should this be here? They are defined again a few lines below
-                heat_source_names_dict = {}  # Should this be here? They are defined again a few lines below
                 for heat_source_data in data["HeatSource"].values():
                     # heat exchanger area
                     if "HeatPump_HWOnly" in heat_source_data["type"]:
