@@ -914,6 +914,8 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
             v for _, v in cold_water_temp_vol
         )
 
+        warm_temp = self.__setpoint_temp
+
         if usage_events is not None:
             # Filter out events without required data
             filtered_events = filter(
@@ -922,6 +924,12 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
 
             for event in filtered_events:
                 hot_volume = event["hot_volume"]
+                hot_temp = event["temperature"]
+
+                # if event["type"] != "PipeFlush":
+                if hot_temp < warm_temp:
+                    warm_temp = hot_temp
+
                 if math.isclose(hot_volume, 0.0, abs_tol=1e-10):
                     continue
 
@@ -932,7 +940,7 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
                 # Calculate energy needed to heat water
                 energy_demand += misc.water_demand_to_kWh(
                     hot_volume,
-                    self.__setpoint_temp,
+                    hot_temp,
                     cold_temp,
                 )
 
@@ -942,7 +950,7 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
             HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,  # Or DOMESTIC_HOT_WATER_DIRECT if that enum exists
             energy_demand,
             cold_water_temp,  # return temperature (cold water inlet)
-            self.__setpoint_temp,  # flow temperature (hot water outlet)
+            warm_temp,
             True,
             update_heat_source_state=True,
         )

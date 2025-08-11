@@ -902,11 +902,11 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
 
         energy = service.demand_hot_water(usage_events)
-        self.assertEqual(energy, 0.5113777776161836)
+        self.assertEqual(energy, 0.27940087959954774)
 
         # Test with no usage events
         energy_max = service.energy_output_max(45)
-        self.assertEqual(energy_max, 30544.92553662681)
+        self.assertEqual(energy_max, 30543.88730057498)
         energy_no_usage = service.demand_hot_water(None)
         self.assertEqual(energy_no_usage, 0.0)
 
