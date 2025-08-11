@@ -310,10 +310,11 @@ def write_heat_balance_output_file(
         writer = CsvWriter(f)
         headings = ["Timestep"]
         units_row = ["index"]
-        rows = [""]
+        rows: list[Any] = [""]
 
         headings_annual = [""]
         units_annual = [""]
+        annual_totals: list[Any] = [""]
 
         nbr_of_zones = 0
         for z_name, heat_loss_gain_dict in heat_balance_dict.items():
@@ -394,10 +395,14 @@ def write_heat_source_wet_summary_output_file(
         writer = CsvWriter(f)
 
         for service_name, service_results in heat_source_wet_results_annual.items():
-            writer.writerow((service_name,))
+            writer.writerow(
+                [
+                    service_name,
+                ]
+            )
             for name, value in service_results.items():
-                writer.writerow((name[0], name[1], value))
-            writer.writerow("")
+                writer.writerow([name[0], name[1], value])
+            writer.writerow("")  # type: ignore[reportArgumentType]
 
 
 def write_emitters_detailed_output_file(
@@ -596,7 +601,7 @@ def write_core_output_file(
                 field_info.alias = field_name
             headings.append(field_info.alias)
             if field_info.alias in unitsDict:
-                units_row.append(unitsDict.get(field_info.alias))
+                units_row.append(unitsDict.get(field_info.alias, ""))
             else:
                 this_filename = os.path.basename(__file__)
                 warnings.warn(
@@ -616,7 +621,7 @@ def write_core_output_file(
                 zone_headings = zone + ": " + output_name
                 headings.append(zone_headings)
                 if output_name in unitsDict:
-                    units_row.append(unitsDict.get(output_name))
+                    units_row.append(unitsDict.get(output_name, ""))
                 else:
                     this_filename = os.path.basename(__file__)
                     units_row.append("Unit not defined (unitsDict " + this_filename + ")")
@@ -757,29 +762,29 @@ def write_core_output_file_summary(
         delivered_energy_rows_title.append(fuel)
         index = delivered_energy_rows_title.index(fuel)
         for row in delivered_energy_rows:
-            row.append(0)
+            row.append("0")
         for end_use, value in end_uses.items():
             end_use_found = False
             for row in delivered_energy_rows:
                 if end_use in row:
                     end_use_found = True
-                    row[index] = value
+                    row[index] = str(value)
             if not end_use_found:
-                new_row = [0] * len(delivered_energy_rows_title)
+                new_row = ["0"] * len(delivered_energy_rows_title)
                 new_row[0] = end_use
-                new_row[index] = value
+                new_row[index] = str(value)
                 delivered_energy_rows.append(new_row)
 
     # Output "DIV/0" in place of None.
-    heat_cop_rows = [
+    heat_cop_rows: list[Any] = [
         (h_name, "DIV/0" if h_cop is None else h_cop)
         for h_name, h_cop in output.core.cop.space_heating_system.items()
     ]
-    cool_cop_rows = [
+    cool_cop_rows: list[Any] = [
         (c_name, "DIV/0" if c_cop is None else c_cop)
         for c_name, c_cop in output.core.cop.space_cooling_system.items()
     ]
-    dhw_cop_rows = [
+    dhw_cop_rows: list[Any] = [
         [hw_name, "DIV/0" if hw_cop is None else hw_cop]
         for hw_name, hw_cop in output.core.cop.hot_water_system.items()
     ]
@@ -1109,8 +1114,8 @@ def run(
                 for r in results:
                     try:
                         r.get()
-                    except Exception as e:
-                        print_exc(e)
+                    except Exception:
+                        print_exc()
                         exit_code = 1
             pool.close()
             pool.join()
