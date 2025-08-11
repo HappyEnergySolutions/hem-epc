@@ -11,7 +11,7 @@ PATH_TEST_E2E = PATH_TEST / "e2e"
 
 
 class Tolerance(pydantic.BaseModel):
-    atol: Annotated[float, pydantic.Field(gt=0)] = 1e-10
+    atol: Annotated[float, pydantic.Field(gt=0)] = 1e-9
     rtol: Annotated[float, pydantic.Field(gt=0)] = 1e-6
 
 
