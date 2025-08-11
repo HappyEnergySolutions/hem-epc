@@ -4,6 +4,10 @@
 This module provides objects to model showers of different types.
 """
 
+from typing import Any, Callable
+
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
+
 # Local imports
 from hem_core.water_heat_demand.misc import volume_hot_water_required
 
@@ -11,7 +15,7 @@ from hem_core.water_heat_demand.misc import volume_hot_water_required
 class Bath:
     """An object to model a bath"""
 
-    def __init__(self, size, cold_water_source, flowrate):
+    def __init__(self, size: float, cold_water_source: ColdWaterSource, flowrate: float):
         """Construct a Bath object
 
         Arguments:
@@ -24,16 +28,18 @@ class Bath:
         self.__cold_water_source = cold_water_source
         self.__flowrate = flowrate
 
-    def get_size(self):
+    def get_size(self) -> float:
         return self.__bathsize
 
-    def get_cold_water_source(self):
+    def get_cold_water_source(self) -> ColdWaterSource:
         return self.__cold_water_source
 
-    def get_flowrate(self):
+    def get_flowrate(self) -> float:
         return self.__flowrate
 
-    def hot_water_demand(self, temp_target, func_temp_hot_water, vol_warm_water):
+    def hot_water_demand(
+        self, temp_target: float, func_temp_hot_water: Callable, vol_warm_water: float
+    ) -> tuple[Any | None, float]:
         """Calculate volume of hot water required
 
         (and volume of warm water draining to WWHRS, if applicable)
@@ -43,13 +49,13 @@ class Bath:
         """
         vol_warm_water = min(vol_warm_water, self.__bathsize)
         vol_hot_water = volume_hot_water_required(
-            vol_warm_water,
-            temp_target,
-            func_temp_hot_water,
-            self.__cold_water_source.get_temp_cold_water,
+            vol_warm_water=vol_warm_water,
+            temp_target=temp_target,
+            func_temp_hot_water=func_temp_hot_water,
+            func_temp_cold_water=self.__cold_water_source.get_temp_cold_water,
         )
         if vol_hot_water is not None:
             vol_cold_water = vol_warm_water - vol_hot_water
-            self.__cold_water_source.draw_off_water(vol_cold_water)
+            self.__cold_water_source.draw_off_water(volume_needed=vol_cold_water)
 
         return vol_hot_water, vol_warm_water  # litres

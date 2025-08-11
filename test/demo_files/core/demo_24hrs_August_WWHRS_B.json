@@ -142,8 +142,7 @@
             "ColdWaterSource": "mains water",
             "flow_rates": [5,7,9,11,13],
             "system_a_efficiencies": [44.8,39.1,34.8,31.4,28.6],
-            "system_a_utilisation_factor": 0.7,
-            "system_b_efficiency_factor": 0.81
+            "system_a_utilisation_factor": 0.7
         }
     },
     "HotWaterDemand": {

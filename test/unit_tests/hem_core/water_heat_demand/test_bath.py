@@ -23,10 +23,15 @@ class TestBath(unittest.TestCase):
 
     def setUp(self):
         """Create Bath object to be tested"""
-        self.simtime = SimulationTime(0, 3, 1)
+        self.simtime = SimulationTime(starttime=0, endtime=3, step=1)
         coldwatertemps = [2.0, 3.0, 4.0]
-        self.coldwatersource = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
-        self.bath = Bath(100.0, self.coldwatersource, 4.5)
+        self.coldwatersource = ColdWaterSource(
+            cold_water_temps=coldwatertemps,
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1,
+        )
+        self.bath = Bath(size=100.0, cold_water_source=self.coldwatersource, flowrate=4.5)
 
     def test_get_size(self):
         """Test that Bath object returns correct size of bath"""
@@ -51,12 +56,18 @@ class TestBath(unittest.TestCase):
     def test_hot_water_demand(self):
         """Test that Bath object returns correct hot water demand"""
         self.assertEqual(
-            self.bath.hot_water_demand(40.0, func_temp_hot_water_fixed, 75.0),
+            self.bath.hot_water_demand(
+                temp_target=40.0, func_temp_hot_water=func_temp_hot_water_fixed, vol_warm_water=75.0
+            ),
             (57.0, 75.0),
             "incorrect hot water demand returned",
         )
         self.assertEqual(
-            self.bath.hot_water_demand(40.0, func_temp_hot_water_fixed, 200.0),
+            self.bath.hot_water_demand(
+                temp_target=40.0,
+                func_temp_hot_water=func_temp_hot_water_fixed,
+                vol_warm_water=200.0,
+            ),
             (76.0, 100.0),
             "incorrect hot water demand returned for bath fill volume > bath tub volume",
         )

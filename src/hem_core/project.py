@@ -85,10 +85,7 @@ import hem_core.heating_systems.wwhrs as wwhrs
 from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.units import Kelvin2Celcius
 from hem_core.material_properties import WATER
-from hem_core.input_output.input import Input as InputRestrictive
-from hem_core.input_output.input_allowing_future_homes_standard_input import (
-    Input as InputPermissive,
-)
+from hem_core.input_output.input import Input
 from hem_core.input_output.output import (
     Output,
     OutputCore,
@@ -102,6 +99,7 @@ from hem_core.input_output.output import (
     OutputSummaryEnergySupply,
     OutputHotWaterSystems,
 )
+from hem_core.water_heat_demand.dhw_demand import FRAC_DHW_ENERGY_INTERNAL_GAINS
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
@@ -504,14 +502,10 @@ def calc_HTC_HLP(proj_dict: dict):
 class Project:
     """An object to represent the overall model to be simulated"""
 
-    frac_dhw_energy_internal_gains = (
-        0.25  # used in two functions later for internal gains from pipework
-    )
-
     def __init__(
         self,
         proj_dict: dict,
-        project_input: InputPermissive | InputRestrictive,
+        project_input: Input,
         print_heat_balance: bool,
         detailed_output_heating_cooling: bool,
         use_fast_solver: bool,
@@ -549,7 +543,7 @@ class Project:
         # which will raise warning when called second time.
         self.__project_dict_original = deepcopy(proj_dict)
 
-        self.__project_input: InputPermissive | InputRestrictive = project_input
+        self.__project_input: Input = project_input
 
         self.__detailed_output_heating_cooling = detailed_output_heating_cooling
         self.__display_progress = display_progress
@@ -650,7 +644,7 @@ class Project:
 
                 # Efficiency reduction factors (use defaults if not specified)
                 system_b_efficiency_factor = data.get("system_b_efficiency_factor", 0.81)
-                system_c_efficiency_factor = data.get("system_c_efficiency_factor", 0.87)
+                system_c_efficiency_factor = data.get("system_c_efficiency_factor", 0.88)
 
                 the_wwhrs = wwhrs.WWHRS_Instantaneous(
                     flow_rates=data["flow_rates"],
@@ -1330,11 +1324,6 @@ class Project:
                         energy_supply_conn=energy_supply.connection(name),
                         simulation_time=self.__simtime,
                         ext_cond=self.__external_conditions,
-                        n_zones=8,
-                        hb_time_step=20,
-                        minimum_time_required_to_run=0,
-                        initial_inlet_temp=10,
-                        estimated_outlet_temp=53,
                         output_detailed_results=self.__detailed_output_heating_cooling,
                     )
                 self.__timestep_end_calcs.append(heat_source)
@@ -2069,13 +2058,10 @@ class Project:
                 pw_losses_internal += pw_losses_internal_i
                 pw_losses_external += pw_losses_external_i
             else:
-                gains_internal_dhw_use += (
-                    self.frac_dhw_energy_internal_gains
-                    * misc.water_demand_to_kWh(
-                        event["warm_volume"],
-                        event["temperature"],
-                        self.temp_internal_air_prev_timestep(),
-                    )
+                gains_internal_dhw_use += FRAC_DHW_ENERGY_INTERNAL_GAINS * misc.water_demand_to_kWh(
+                    event["warm_volume"],
+                    event["temperature"],
+                    self.temp_internal_air_prev_timestep(),
                 )
         return pw_losses_internal, pw_losses_external, gains_internal_dhw_use
 
@@ -3055,7 +3041,9 @@ class Project:
 
             # Filtering out IES events that don't get added a 'hot_volume' when processing
             # the dhw_demand calculation
-            filtered_events = filter(lambda e: "hot_volume" in e, usage_events)
+            # Note: Cast to list because we may need to loop over this more
+            #       than once, which cannot be done with iterator object
+            filtered_events = list(filter(lambda e: "hot_volume" in e, usage_events))
 
             hw_energy_output = self.__hot_water_sources["hw cylinder"].demand_hot_water(
                 filtered_events
@@ -3066,7 +3054,16 @@ class Project:
             )
 
             # Convert from litres to kWh
+            # Find underlying cold water source, ignoring pre-heat tanks
             cold_water_source = self.__hot_water_sources["hw cylinder"].get_cold_water_source()
+            cold_water_source_found = False
+            while not cold_water_source_found:
+                if hasattr(cold_water_source, "get_cold_water_source") and callable(
+                    cold_water_source.get_cold_water_source
+                ):
+                    cold_water_source = cold_water_source.get_cold_water_source()
+                else:
+                    cold_water_source_found = True
             hw_energy_demand_incl_pipework_loss = 0.0
             for event in filtered_events:
                 if math.isclose(event["hot_volume"], 0.0, abs_tol=1e-10):

@@ -129,14 +129,16 @@ class StorageTank:
         if primary_pipework_lst:
             for pipework_data in primary_pipework_lst:
                 new_pipework = Pipework(
-                    WaterPipeworkLocation(pipework_data["location"]),
-                    pipework_data["internal_diameter"],
-                    pipework_data["external_diameter"],
-                    pipework_data["length"],
-                    pipework_data["insulation_thermal_conductivity"],
-                    pipework_data["insulation_thickness"],
-                    pipework_data["surface_reflectivity"],
-                    pipework_data["pipe_contents"],
+                    location=WaterPipeworkLocation(pipework_data["location"]),
+                    internal_diameter=pipework_data["internal_diameter"],
+                    external_diameter=pipework_data["external_diameter"],
+                    length=pipework_data["length"],
+                    insulation_thermal_conductivity=pipework_data[
+                        "insulation_thermal_conductivity"
+                    ],
+                    insulation_thickness=pipework_data["insulation_thickness"],
+                    reflective=pipework_data["surface_reflectivity"],
+                    contents=pipework_data["pipe_contents"],
                 )
                 self.__primary_pipework_lst.append(new_pipework)
 
@@ -176,13 +178,7 @@ class StorageTank:
         self.__temp_average_drawoff = self.__init_temp
 
         if usage_events is not None:
-            # Filtering out IES events that don't get added a 'hot_volume' when processing
-            # the dhw_demand calculation
-            # TODO Consolidate this, either by doing this before call to
-            #      HotWaterSource object or by doing it in a common base class
-            filtered_events = filter(lambda e: "hot_volume" in e, usage_events)
-
-            for event in filtered_events:
+            for event in usage_events:
                 # Check if 'pipework_volume' key exists in the event dictionary
 
                 # Decision no to include yet the overlapping of events for pipework losses
@@ -790,7 +786,7 @@ class StorageTank:
         return setpntmax
 
     def temp_surrounding_primary_pipework(self, pipework_data):
-        location = pipework_data.get_location()
+        location = pipework_data.location
         if location == WaterPipeworkLocation.EXTERNAL:
             return self.__external_conditions.air_temp()
         elif location == WaterPipeworkLocation.INTERNAL:
@@ -914,7 +910,7 @@ class StorageTank:
                         "kWh/kgK",
                         "kg/l",
                         "oC",
-                        "T(l@oC)",
+                        "Type: litres hot (litres @ oC)",
                         "litres",
                         *header_dup("oC", len(temp_ini_n), False),
                         "kWh",
@@ -1111,7 +1107,7 @@ class StorageTank:
         # Start of heating event
         if input_energy_adj > 0.0 and self.__input_energy_adj_prev_timestep == 0.0:
             for pipework_data in self.__primary_pipework_lst:
-                primary_pipework_losses_kWh += pipework_data.cool_down_loss(
+                primary_pipework_losses_kWh += pipework_data.calculate_cool_down_loss(
                     temp_flow, self.temp_surrounding_primary_pipework(pipework_data)
                 )
 
@@ -1119,11 +1115,11 @@ class StorageTank:
         if input_energy_adj > 0.0:
             for pipework_data in self.__primary_pipework_lst:
                 # Primary losses for the timestep calculated from temperature difference
-                primary_pipework_losses_W = pipework_data.heat_loss(
+                primary_pipework_losses_W = pipework_data.calculate_steady_state_heat_loss(
                     temp_flow, self.temp_surrounding_primary_pipework(pipework_data)
                 )
                 # Check if pipework location is internal
-                location = pipework_data.get_location()
+                location = pipework_data.location
                 if location == WaterPipeworkLocation.INTERNAL:
                     primary_gains_W += primary_pipework_losses_W
                 primary_pipework_losses_kWh += (
@@ -1133,10 +1129,10 @@ class StorageTank:
         # End of heating event
         if input_energy_adj == 0.0 and self.__input_energy_adj_prev_timestep > 0.0:
             for pipework_data in self.__primary_pipework_lst:
-                location = pipework_data.get_location()
+                location = pipework_data.location
                 if location == WaterPipeworkLocation.INTERNAL:
                     primary_gains_W += (
-                        pipework_data.cool_down_loss(
+                        pipework_data.calculate_cool_down_loss(
                             temp_flow, self.temp_surrounding_primary_pipework(pipework_data)
                         )
                         * units.W_per_kW
@@ -1725,7 +1721,7 @@ class SmartHotWaterTank(StorageTank):
                         "kWh/kgK",
                         "kg/l",
                         "oC",
-                        "T(l@oC)",
+                        "Type: litres hot (litres @ oC)",
                         "litres",
                         *header_dup("oC", len(temp_ini_n), False),
                         "kWh",
@@ -2152,22 +2148,21 @@ class SolarThermalSystem:
 
 
 def summarise_events(events):
-    # Exclude 'IES' events
     if events is None:
         return ""
-    filtered_events = [e for e in events if e["name"] != "IES"]
 
     # Map event types to abbreviations
-    abbreviations = {"Shower": "S", "Bath": "B", "Other": "O"}
+    abbreviations = {"Shower": "S", "Bath": "B", "Other": "O", "PipeFlush": "P"}
 
     # Generate the summary in the desired format
     def format_event(e):
+        hot_volume = e["hot_volume"]
         # Retrieve warm_volume if it exists, or use a placeholder if missing
         warm_volume = e.get("warm_volume", "?")
         temperature = e["temperature"]
-        abbrev = abbreviations[e["type"]]
-        return f"{abbrev}({warm_volume}@{temperature})"
+        abbrev = abbreviations.get(e["type"], "?")
+        return f"{abbrev}: {hot_volume} ({warm_volume} @ {temperature})"
 
-    condensed = "|".join([format_event(e) for e in filtered_events if e["type"] in abbreviations])
+    condensed = " | ".join([format_event(e) for e in events])
 
     return condensed

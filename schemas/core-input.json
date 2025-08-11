@@ -7313,15 +7313,15 @@
         },
         "system_b_efficiency_factor": {
           "default": 0.81,
-          "description": "Reduction factor for System B efficiency (default 0.81)",
+          "description": "Reduction factor for System B efficiency",
           "maximum": 1,
           "minimum": 0,
           "title": "System B Efficiency Factor",
           "type": "number"
         },
         "system_c_efficiency_factor": {
-          "default": 0.87,
-          "description": "Reduction factor for System C efficiency (default 0.87)",
+          "default": 0.88,
+          "description": "Reduction factor for System C efficiency)",
           "maximum": 1,
           "minimum": 0,
           "title": "System C Efficiency Factor",
