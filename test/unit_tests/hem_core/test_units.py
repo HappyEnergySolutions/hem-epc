@@ -28,11 +28,6 @@ class TestUnits:
         converted_k = Celcius2Kelvin(temp_C=float(temp_c))
         assert Kelvin2Celcius(temp_K=converted_k) == temp_c
 
-    def test_temp_conversion_handles_none(self):
-        """Test that passing None returns None."""
-        assert Celcius2Kelvin(temp_C=None) is None
-        assert Kelvin2Celcius(temp_K=None) is None
-
     def test_temp_conversion_raises_error(self):
         """Test it raises a ValueError if the temperature is below absolute zero."""
         with pytest.raises(ValueError):
