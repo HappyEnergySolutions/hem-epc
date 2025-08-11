@@ -31,7 +31,7 @@ mechvent1,0.001833333333,0,0.001833333333
 HeatPump_auxiliary: hp,0.0003243229974,0,0.0003243229974
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,2.793951773,0.0,80.0
+hw cylinder,2.793951773,3.00353861,80.0
 
 Space heating system,Overall CoP
 zone 1 radiators,3.571207475

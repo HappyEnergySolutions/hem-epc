@@ -32,7 +32,7 @@ HeatPump_auxiliary: hp,0.0003408880088,0,0.0003408880088
 immersion,0.01275651734,0,0.01275651734
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,3.528199778,0.0,80.0
+hw cylinder,3.528199778,5.806294752,80.0
 
 Space heating system,Overall CoP
 zone 1 radiators,3.536426605

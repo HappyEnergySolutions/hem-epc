@@ -178,13 +178,7 @@ class StorageTank:
         self.__temp_average_drawoff = self.__init_temp
 
         if usage_events is not None:
-            # Filtering out IES events that don't get added a 'hot_volume' when processing
-            # the dhw_demand calculation
-            # TODO Consolidate this, either by doing this before call to
-            #      HotWaterSource object or by doing it in a common base class
-            filtered_events = filter(lambda e: "hot_volume" in e, usage_events)
-
-            for event in filtered_events:
+            for event in usage_events:
                 # Check if 'pipework_volume' key exists in the event dictionary
 
                 # Decision no to include yet the overlapping of events for pipework losses
@@ -916,7 +910,7 @@ class StorageTank:
                         "kWh/kgK",
                         "kg/l",
                         "oC",
-                        "T(l@oC)",
+                        "Type: litres hot (litres @ oC)",
                         "litres",
                         *header_dup("oC", len(temp_ini_n), False),
                         "kWh",
@@ -1727,7 +1721,7 @@ class SmartHotWaterTank(StorageTank):
                         "kWh/kgK",
                         "kg/l",
                         "oC",
-                        "T(l@oC)",
+                        "Type: litres hot (litres @ oC)",
                         "litres",
                         *header_dup("oC", len(temp_ini_n), False),
                         "kWh",
@@ -2154,22 +2148,21 @@ class SolarThermalSystem:
 
 
 def summarise_events(events):
-    # Exclude 'IES' events
     if events is None:
         return ""
-    filtered_events = [e for e in events if e["name"] != "IES"]
 
     # Map event types to abbreviations
-    abbreviations = {"Shower": "S", "Bath": "B", "Other": "O"}
+    abbreviations = {"Shower": "S", "Bath": "B", "Other": "O", "PipeFlush": "P"}
 
     # Generate the summary in the desired format
     def format_event(e):
+        hot_volume = e["hot_volume"]
         # Retrieve warm_volume if it exists, or use a placeholder if missing
         warm_volume = e.get("warm_volume", "?")
         temperature = e["temperature"]
-        abbrev = abbreviations[e["type"]]
-        return f"{abbrev}({warm_volume}@{temperature})"
+        abbrev = abbreviations.get(e["type"], "?")
+        return f"{abbrev}: {hot_volume} ({warm_volume} @ {temperature})"
 
-    condensed = "|".join([format_event(e) for e in filtered_events if e["type"] in abbreviations])
+    condensed = " | ".join([format_event(e) for e in events])
 
     return condensed

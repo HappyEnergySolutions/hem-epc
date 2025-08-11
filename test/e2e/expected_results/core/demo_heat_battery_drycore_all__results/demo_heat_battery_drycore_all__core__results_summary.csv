@@ -33,7 +33,7 @@ dry_core_hb_space_heating: zone 1 radiators,0.0,0,0.0
 dry_core_hb_space_heating: zone 2 radiators,0.0,0,0.0
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,DIV/0,0.0,N/A
+hw cylinder,DIV/0,2.755687429,N/A
 
 Space heating system,Overall CoP
 zone 1 radiators,DIV/0

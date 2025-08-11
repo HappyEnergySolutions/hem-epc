@@ -35,7 +35,7 @@ Smart_hot_water_tank_pump: hw cylinder,0.0,0,0.0
 cooling system 1,0.0152253533,0,0.0152253533
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,DIV/0,0.0,N/A
+hw cylinder,DIV/0,2.643417983,N/A
 
 Space heating system,Overall CoP
 main,1.681634734

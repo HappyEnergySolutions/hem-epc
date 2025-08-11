@@ -3041,7 +3041,9 @@ class Project:
 
             # Filtering out IES events that don't get added a 'hot_volume' when processing
             # the dhw_demand calculation
-            filtered_events = filter(lambda e: "hot_volume" in e, usage_events)
+            # Note: Cast to list because we may need to loop over this more
+            #       than once, which cannot be done with iterator object
+            filtered_events = list(filter(lambda e: "hot_volume" in e, usage_events))
 
             hw_energy_output = self.__hot_water_sources["hw cylinder"].demand_hot_water(
                 filtered_events
@@ -3052,7 +3054,16 @@ class Project:
             )
 
             # Convert from litres to kWh
+            # Find underlying cold water source, ignoring pre-heat tanks
             cold_water_source = self.__hot_water_sources["hw cylinder"].get_cold_water_source()
+            cold_water_source_found = False
+            while not cold_water_source_found:
+                if hasattr(cold_water_source, "get_cold_water_source") and callable(
+                    cold_water_source.get_cold_water_source
+                ):
+                    cold_water_source = cold_water_source.get_cold_water_source()
+                else:
+                    cold_water_source_found = True
             hw_energy_demand_incl_pipework_loss = 0.0
             for event in filtered_events:
                 if math.isclose(event["hot_volume"], 0.0, abs_tol=1e-10):

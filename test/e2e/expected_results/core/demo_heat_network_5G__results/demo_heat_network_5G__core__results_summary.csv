@@ -31,7 +31,7 @@ hp_space_heating: zone 1 radiators,0.08741338741,0,0.02450806234,0.06290532507
 hp_space_heating: zone 2 radiators,0.09185057347,0,0.02578693243,0.06606364104
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,0.8504518158,0.0,80.0
+hw cylinder,0.8504518158,3.00353861,80.0
 
 Space heating system,Overall CoP
 zone 1 radiators,0.9312842175

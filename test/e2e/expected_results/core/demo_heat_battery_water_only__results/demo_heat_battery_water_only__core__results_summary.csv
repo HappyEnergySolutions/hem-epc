@@ -31,7 +31,7 @@ IES,0.0,0,0,0.0,0
 boiler_space_heating: main,0.2206848989,0,0,0,0.2206848989
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,DIV/0,0.0,N/A
+hw cylinder,DIV/0,10.3627364,N/A
 
 Space heating system,Overall CoP
 main,0.7995437389
