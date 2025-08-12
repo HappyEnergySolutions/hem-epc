@@ -264,8 +264,9 @@ class TestSchedule(unittest.TestCase):
         """Test that list of events is expanded into schedule correctly"""
         events = [
             {"start": 2, "duration": 6},
-            {"start": 2.1, "duration": 6},
+            {"start": 2.2, "duration": 6},
             {"start": 3, "duration": 6},
+            {"start": 2.1, "duration": 6},
         ]
         simulation_timestep = 0.5
         total_timesteps = 10
@@ -277,6 +278,7 @@ class TestSchedule(unittest.TestCase):
             4: [
                 {"start": 2, "duration": 6, "type": "event_type", "name": "name"},
                 {"start": 2.1, "duration": 6, "type": "event_type", "name": "name"},
+                {"start": 2.2, "duration": 6, "type": "event_type", "name": "name"},
             ],
             5: [],
             6: [{"start": 3, "duration": 6, "type": "event_type", "name": "name"}],
