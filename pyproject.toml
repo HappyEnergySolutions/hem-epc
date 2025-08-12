@@ -100,8 +100,6 @@ line_coverage_min = 87  # Overall line coverage.
 "src/hem_core/heating_systems/heat_battery.py" = { file_line_coverage_min = 99 }
 "src/hem_core/heating_systems/storage_tank.py" = { file_line_coverage_min = 85 }
 "src/hem_core/input_output/input.py" = { file_line_coverage_min = 96 }
-"src/hem_core/input_output/read_CIBSE_weather_file.py" = { file_line_coverage_min = 0 }
-"src/hem_core/input_output/read_weather_file.py" = { file_line_coverage_min = 0 }
 "src/hem_core/pipework.py" = { file_line_coverage_min = 98 }
 "src/hem_core/schedule.py" = { file_line_coverage_min = 91 }
 "src/hem_core/space_heat_demand/building_element.py" = { file_line_coverage_min = 99 }
@@ -118,8 +116,6 @@ exclude = [
 
     # Verbose list of existing files.
     # As we fix linting issues, delete each file from this list until we have no more ignores.
-    "./src/hem_core/input_output/read_CIBSE_weather_file.py",
-    "./src/hem_core/input_output/read_weather_file.py",
     "./src/hem_core/cooling_systems/air_conditioning.py",
     "./src/hem_core/heating_systems/heat_battery.py",
     "./test/batch_running_tool/post_processing/QA_output_format.py",
@@ -185,8 +181,6 @@ exclude = [
   "./src/hem_core/heating_systems/heat_pump.py",
   "./src/hem_core/heating_systems/storage_tank.py",
   "./src/hem_core/heating_systems/wwhrs.py",
-  "./src/hem_core/input_output/read_CIBSE_weather_file.py",
-  "./src/hem_core/input_output/read_weather_file.py",
   "./src/hem_core/space_heat_demand/building_element.py",
   "./src/hem_core/space_heat_demand/ventilation.py",
   "./src/hem_core/space_heat_demand/zone.py",
@@ -200,8 +194,6 @@ exclude = [
   "./src/hem_core/project.py",
   "./src/hem_core/schedule.py",
   "./src/hem_core/schema_utils.py",
-  "./src/hem_core/tools/read_CIBSE_weather_file.py",
-  "./src/hem_core/tools/read_weather_file.py",
   "./test/batch_running_tool/post_processing/QA_output_format.py",
   "./test/batch_running_tool/post_processing/af_colours.py",
   "./test/batch_running_tool/post_processing/collect_impact_assessment_results.py",
