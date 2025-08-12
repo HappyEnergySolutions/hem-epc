@@ -93,6 +93,8 @@ def cibse_weather_data_to_dict(weather_file: str) -> dict:
     diff_hor_rad = []
     dir_beam_rad = []
     ground_solar_reflc = []
+    longitude = 0
+    latitude = 0
 
     with open(weather_file) as csv_file:
         csv_reader = csv.reader(csv_file, delimiter=",")
@@ -166,11 +168,11 @@ DATA PERIODS,1,1,Data,{start_day},1/1,12/31
 
     epw_weather_data = pd.DataFrame(
         {
-            "year": date_time.year,
-            "month": date_time.month,
-            "day": date_time.day,
-            "hour": date_time.hour + 1,  # EPW starts with 1:00 but CSV starts at 0:00
-            "minute": date_time.minute,
+            "year": date_time.year,  # type: ignore[AttributeAccessIssue]
+            "month": date_time.month,  # type: ignore[AttributeAccessIssue]
+            "day": date_time.day,  # type: ignore[AttributeAccessIssue]
+            "hour": date_time.hour + 1,  # type: ignore[AttributeAccessIssue] # EPW starts with 1:00 but CSV starts at 0:00
+            "minute": date_time.minute,  # type: ignore[AttributeAccessIssue]
             "data_source_unct": "",  # not known from CIBSE
             "temp_air": external_conditions_dict["air_temperatures"],
             "temp_dew": "",
