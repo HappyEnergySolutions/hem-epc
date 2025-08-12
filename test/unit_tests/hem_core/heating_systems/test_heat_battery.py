@@ -154,6 +154,17 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
 
         self.assertEqual(result, 100)
 
+        # Test it returns the correct value when fsum(hot_volume) close to 0.0
+        usage_events = [
+            {"temperature": 30, "warm_volume": 100, "hot_volume": 0.0},
+            {"temperature": 20, "warm_volume": 90, "hot_volume": 0.0},
+            {"temperature": 40, "warm_volume": 80, "hot_volume": 0.0},
+            {"temperature": 40, "warm_volume": 0.0, "hot_volume": 0.0},
+        ]
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(3.0, 1.0)]
+        result = self.heat_battery_service.demand_hot_water(usage_events)
+        self.assertEqual(result, 100)
+
     def test_demand_hot_water_off(self):
         """Test that demand_hot_water uses an energy_demand of 0 if the control if off"""
         self.controlmin = SetpointTimeControl([None], self.simtime, 0, 1)
