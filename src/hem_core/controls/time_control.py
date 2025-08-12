@@ -415,7 +415,7 @@ class SetpointTimeControl:
 
     def __init__(
         self,
-        schedule: list[float],
+        schedule: list[float | None],
         simulation_time: SimulationTime,
         start_day: int,
         time_series_step: float,
