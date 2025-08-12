@@ -417,7 +417,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
         )
 
         # Create mock cold feed
@@ -504,7 +503,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
         )
         # __charge_control is on
         self.assertAlmostEqual(self.heatbattery._HeatBatteryPCM__electric_charge(), 20.0)
@@ -540,7 +538,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -582,7 +579,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
         )
 
         # Define expected zone_temp_C_dist values for each timestep
@@ -678,7 +674,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
         )
         self.heatbattery._HeatBatteryPCM__create_service_connection("new_service")
 
@@ -711,7 +706,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
         )
         self.heatbattery._HeatBatteryPCM__create_service_connection("new_service")
 
@@ -744,7 +738,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
         )
         self.heatbattery._HeatBatteryPCM__create_service_connection("new_service")
 
@@ -773,7 +766,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 0,
                 True,
             ),
-            0,
+            0.06018673551977593,
         )
 
     def test_demand_energy_other(self):
@@ -810,7 +803,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 self.extcond,
                 n_zones=8,
                 hb_time_step=20,
-                minimum_time_required_to_run=120,
             )
             self.heatbattery._HeatBatteryPCM__create_service_connection("new_service")
 
@@ -956,7 +948,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
         )
 
         self.heatbattery._HeatBatteryPCM__create_service_connection("new_timestep_end_service")
@@ -1025,7 +1016,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
         )
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -1047,7 +1037,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -1265,7 +1254,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
             output_detailed_results=True,
         )
 
@@ -1275,32 +1263,41 @@ class TestHeatBatteryPCM(unittest.TestCase):
             "auxiliary": {
                 ("energy_aux", "kWh"): [0.04576988888888889, 0.02440988888888889],
                 ("battery_losses", "kWh"): [0.1, 0.1],
-                ("Temps_after_losses0", "degC"): [38.820445855997, 37.65152023806077],
-                ("Temps_after_losses1", "degC"): [38.8204572824464, 37.646291909236616],
-                ("Temps_after_losses2", "degC"): [38.82080642079071, 37.64398128462821],
-                ("Temps_after_losses3", "degC"): [38.8296999723795, 37.65144926083802],
-                ("Temps_after_losses4", "degC"): [39.034679962724795, 37.853939536503674],
-                ("Temps_after_losses5", "degC"): [43.478593735809916, 42.25839459597332],
-                ("Temps_after_losses6", "degC"): [57.61395867265822, 57.58106402363985],
-                ("Temps_after_losses7", "degC"): [58.293983020604955, 58.26274413179798],
+                ("Temps_after_losses0", "degC"): [38.82044591613018, 37.640891525566616],
+                ("Temps_after_losses1", "degC"): [38.82046008923734, 37.64090569867378],
+                ("Temps_after_losses2", "degC"): [38.82089250574943, 37.64133811518586],
+                ("Temps_after_losses3", "degC"): [38.83189765814189, 37.652343267578324],
+                ("Temps_after_losses4", "degC"): [39.085403668393795, 37.90584927783023],
+                ("Temps_after_losses5", "degC"): [44.57929540407287, 43.399741013509306],
+                ("Temps_after_losses6", "degC"): [57.68468667211454, 57.655458775711196],
+                ("Temps_after_losses7", "degC"): [58.329912089930126, 58.300684193526784],
                 ("total_charge", "kWh"): [0.0, 0.0],
                 ("end_of_timestep_charge", "kWh"): [0.0, 0.0],
-                ("hb_after_only_charge_zone_temp0", "degC"): [38.820445855997, 37.65152023806077],
-                ("hb_after_only_charge_zone_temp1", "degC"): [38.8204572824464, 37.646291909236616],
-                ("hb_after_only_charge_zone_temp2", "degC"): [38.82080642079071, 37.64398128462821],
-                ("hb_after_only_charge_zone_temp3", "degC"): [38.8296999723795, 37.65144926083802],
+                ("hb_after_only_charge_zone_temp0", "degC"): [
+                    38.82044591613018,
+                    37.640891525566616,
+                ],
+                ("hb_after_only_charge_zone_temp1", "degC"): [38.82046008923734, 37.64090569867378],
+                ("hb_after_only_charge_zone_temp2", "degC"): [38.82089250574943, 37.64133811518586],
+                ("hb_after_only_charge_zone_temp3", "degC"): [
+                    38.83189765814189,
+                    37.652343267578324,
+                ],
                 ("hb_after_only_charge_zone_temp4", "degC"): [
-                    39.034679962724795,
-                    37.853939536503674,
+                    39.085403668393795,
+                    37.90584927783023,
                 ],
                 ("hb_after_only_charge_zone_temp5", "degC"): [
-                    43.478593735809916,
-                    42.25839459597332,
+                    44.57929540407287,
+                    43.399741013509306,
                 ],
-                ("hb_after_only_charge_zone_temp6", "degC"): [57.61395867265822, 57.58106402363985],
+                ("hb_after_only_charge_zone_temp6", "degC"): [
+                    57.68468667211454,
+                    57.655458775711196,
+                ],
                 ("hb_after_only_charge_zone_temp7", "degC"): [
-                    58.293983020604955,
-                    58.26274413179798,
+                    58.329912089930126,
+                    58.300684193526784,
                 ],
             },
             "new_service": {
@@ -1311,24 +1308,21 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 ],
                 ("service_on", None): [True, True],
                 ("energy_output_required", "kWh"): [100, 100],
-                ("temp_output", "degC"): [54.93016272211041, 53.72730524128755],
+                ("temp_output", "degC"): [55.13024032723713, None],
                 ("temp_inlet", "degC"): [40, 40],
                 ("time_running", "secs"): [2161, 1],
-                ("energy_left_in_pipe", "kWh"): [0.0, 0.0],
-                ("temperature_left_in_pipe", "degC"): [0.0, 0.0],
                 ("energy_delivered_HB", "kWh"): [9.19855850069865, 0],
                 ("energy_delivered_backup", "kWh"): [0.0, 0.0],
                 ("energy_delivered_total", "kWh"): [9.19855850069865, 0.0],
-                ("energy_delivered_low_temp", "kWh"): [0.05784055632343514, 0.0026590298671086633],
                 ("energy_charged_during_service", "kWh"): [0, 0],
-                ("hb_zone_temperatures0", "degC"): [40.00000024656057, 38.831074628624336],
-                ("hb_zone_temperatures1", "degC"): [40.000011673009965, 38.82584629980018],
-                ("hb_zone_temperatures2", "degC"): [40.00036081135428, 38.82353567519178],
-                ("hb_zone_temperatures3", "degC"): [40.00925436294307, 38.83100365140159],
-                ("hb_zone_temperatures4", "degC"): [40.21423435328836, 39.03349392706724],
-                ("hb_zone_temperatures5", "degC"): [44.65814812637348, 43.43794898653689],
-                ("hb_zone_temperatures6", "degC"): [57.64318656906156, 57.61029192004319],
-                ("hb_zone_temperatures7", "degC"): [58.323210917008296, 58.29197202820132],
+                ("hb_zone_temperatures0", "degC"): [40.00000030669375, 38.82044591613018],
+                ("hb_zone_temperatures1", "degC"): [40.00001447980091, 38.82046008923734],
+                ("hb_zone_temperatures2", "degC"): [40.000446896312994, 38.82089250574943],
+                ("hb_zone_temperatures3", "degC"): [40.01145204870546, 38.83189765814189],
+                ("hb_zone_temperatures4", "degC"): [40.26495805895736, 39.085403668393795],
+                ("hb_zone_temperatures5", "degC"): [45.75884979463644, 44.57929540407287],
+                ("hb_zone_temperatures6", "degC"): [57.71391456851788, 57.68468667211454],
+                ("hb_zone_temperatures7", "degC"): [58.35913998633347, 58.329912089930126],
                 ("current_hb_power", "kW"): [15.323836465763602, 0.0],
                 ("energy_delivered_H4", "kWh"): [100],
             },
@@ -1338,11 +1332,9 @@ class TestHeatBatteryPCM(unittest.TestCase):
             "Overall": {
                 ("energy_output_required", "kWh"): 200.0,
                 ("time_running", "secs"): 2162.0,
-                ("energy_left_in_pipe", "kWh"): 0.0,
                 ("energy_delivered_HB", "kWh"): 9.19855850069865,
                 ("energy_delivered_backup", "kWh"): 0.0,
                 ("energy_delivered_total", "kWh"): 9.19855850069865,
-                ("energy_delivered_low_temp", "kWh"): 0.060499586190543804,
                 ("energy_charged_during_service", "kWh"): 0.0,
                 ("energy_delivered_H4", "kWh"): 100.0,
             },
@@ -1355,11 +1347,9 @@ class TestHeatBatteryPCM(unittest.TestCase):
             "new_service": {
                 ("energy_output_required", "kWh"): 200,
                 ("time_running", "secs"): 2162,
-                ("energy_left_in_pipe", "kWh"): 0.0,
                 ("energy_delivered_HB", "kWh"): 9.19855850069865,
                 ("energy_delivered_backup", "kWh"): 0.0,
                 ("energy_delivered_total", "kWh"): 9.19855850069865,
-                ("energy_delivered_low_temp", "kWh"): 0.060499586190543804,
                 ("energy_charged_during_service", "kWh"): 0,
                 ("energy_delivered_H4", "kWh"): 100,
             },
@@ -1416,7 +1406,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
             output_detailed_results=True,
         )
 
@@ -1424,34 +1413,43 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         expected_results_per_timestep = {
             "auxiliary": {
-                ("battery_losses", "kWh"): [0.1, 0.1],
                 ("energy_aux", "kWh"): [0.04576988888888889, 0.02440988888888889],
-                ("Temps_after_losses0", "degC"): [38.820445855997, 37.65152023806077],
-                ("Temps_after_losses1", "degC"): [38.8204572824464, 37.646291909236616],
-                ("Temps_after_losses2", "degC"): [38.82080642079071, 37.64398128462821],
-                ("Temps_after_losses3", "degC"): [38.8296999723795, 37.65144926083802],
-                ("Temps_after_losses4", "degC"): [39.034679962724795, 37.853939536503674],
-                ("Temps_after_losses5", "degC"): [43.478593735809916, 42.25839459597332],
-                ("Temps_after_losses6", "degC"): [57.61395867265822, 57.58106402363985],
-                ("Temps_after_losses7", "degC"): [58.293983020604955, 58.26274413179798],
+                ("battery_losses", "kWh"): [0.1, 0.1],
+                ("Temps_after_losses0", "degC"): [38.82044591613018, 37.640891525566616],
+                ("Temps_after_losses1", "degC"): [38.82046008923734, 37.64090569867378],
+                ("Temps_after_losses2", "degC"): [38.82089250574943, 37.64133811518586],
+                ("Temps_after_losses3", "degC"): [38.83189765814189, 37.652343267578324],
+                ("Temps_after_losses4", "degC"): [39.085403668393795, 37.90584927783023],
+                ("Temps_after_losses5", "degC"): [44.57929540407287, 43.399741013509306],
+                ("Temps_after_losses6", "degC"): [57.68468667211454, 57.655458775711196],
+                ("Temps_after_losses7", "degC"): [58.329912089930126, 58.300684193526784],
                 ("total_charge", "kWh"): [0.0, 0.0],
                 ("end_of_timestep_charge", "kWh"): [0.0, 0.0],
-                ("hb_after_only_charge_zone_temp0", "degC"): [38.820445855997, 37.65152023806077],
-                ("hb_after_only_charge_zone_temp1", "degC"): [38.8204572824464, 37.646291909236616],
-                ("hb_after_only_charge_zone_temp2", "degC"): [38.82080642079071, 37.64398128462821],
-                ("hb_after_only_charge_zone_temp3", "degC"): [38.8296999723795, 37.65144926083802],
+                ("hb_after_only_charge_zone_temp0", "degC"): [
+                    38.82044591613018,
+                    37.640891525566616,
+                ],
+                ("hb_after_only_charge_zone_temp1", "degC"): [38.82046008923734, 37.64090569867378],
+                ("hb_after_only_charge_zone_temp2", "degC"): [38.82089250574943, 37.64133811518586],
+                ("hb_after_only_charge_zone_temp3", "degC"): [
+                    38.83189765814189,
+                    37.652343267578324,
+                ],
                 ("hb_after_only_charge_zone_temp4", "degC"): [
-                    39.034679962724795,
-                    37.853939536503674,
+                    39.085403668393795,
+                    37.90584927783023,
                 ],
                 ("hb_after_only_charge_zone_temp5", "degC"): [
-                    43.478593735809916,
-                    42.25839459597332,
+                    44.57929540407287,
+                    43.399741013509306,
                 ],
-                ("hb_after_only_charge_zone_temp6", "degC"): [57.61395867265822, 57.58106402363985],
+                ("hb_after_only_charge_zone_temp6", "degC"): [
+                    57.68468667211454,
+                    57.655458775711196,
+                ],
                 ("hb_after_only_charge_zone_temp7", "degC"): [
-                    58.293983020604955,
-                    58.26274413179798,
+                    58.329912089930126,
+                    58.300684193526784,
                 ],
             },
             "new_service": {
@@ -1460,24 +1458,21 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 ("energy_delivered_backup", "kWh"): [0.0, 0.0],
                 ("energy_delivered_H4", "kWh"): [9.19855850069865, 0.0],
                 ("energy_delivered_HB", "kWh"): [9.19855850069865, 0],
-                ("energy_delivered_low_temp", "kWh"): [0.05784055632343514, 0.0026590298671086633],
                 ("energy_delivered_total", "kWh"): [9.19855850069865, 0.0],
-                ("energy_left_in_pipe", "kWh"): [0.0, 0.0],
                 ("energy_output_required", "kWh"): [100, 100],
-                ("hb_zone_temperatures0", "degC"): [40.00000024656057, 38.831074628624336],
-                ("hb_zone_temperatures1", "degC"): [40.000011673009965, 38.82584629980018],
-                ("hb_zone_temperatures2", "degC"): [40.00036081135428, 38.82353567519178],
-                ("hb_zone_temperatures3", "degC"): [40.00925436294307, 38.83100365140159],
-                ("hb_zone_temperatures4", "degC"): [40.21423435328836, 39.03349392706724],
-                ("hb_zone_temperatures5", "degC"): [44.65814812637348, 43.43794898653689],
-                ("hb_zone_temperatures6", "degC"): [57.64318656906156, 57.61029192004319],
-                ("hb_zone_temperatures7", "degC"): [58.323210917008296, 58.29197202820132],
+                ("hb_zone_temperatures0", "degC"): [40.00000030669375, 38.82044591613018],
+                ("hb_zone_temperatures1", "degC"): [40.00001447980091, 38.82046008923734],
+                ("hb_zone_temperatures2", "degC"): [40.000446896312994, 38.82089250574943],
+                ("hb_zone_temperatures3", "degC"): [40.01145204870546, 38.83189765814189],
+                ("hb_zone_temperatures4", "degC"): [40.26495805895736, 39.085403668393795],
+                ("hb_zone_temperatures5", "degC"): [45.75884979463644, 44.57929540407287],
+                ("hb_zone_temperatures6", "degC"): [57.71391456851788, 57.68468667211454],
+                ("hb_zone_temperatures7", "degC"): [58.35913998633347, 58.329912089930126],
                 ("service_name", None): ["new_service", "new_service"],
                 ("service_on", None): [True, True],
                 ("service_type", None): [HeatingServiceType.SPACE, HeatingServiceType.SPACE],
                 ("temp_inlet", "degC"): [40, 40],
-                ("temp_output", "degC"): [54.93016272211041, 53.72730524128755],
-                ("temperature_left_in_pipe", "degC"): [0.0, 0.0],
+                ("temp_output", "degC"): [55.13024032723713, None],
                 ("time_running", "secs"): [2161, 1],
             },
         }
@@ -1488,9 +1483,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 ("energy_delivered_H4", "kWh"): 9.19855850069865,
                 ("energy_delivered_HB", "kWh"): 9.19855850069865,
                 ("energy_delivered_backup", "kWh"): 0.0,
-                ("energy_delivered_low_temp", "kWh"): 0.060499586190543804,
                 ("energy_delivered_total", "kWh"): 9.19855850069865,
-                ("energy_left_in_pipe", "kWh"): 0.0,
                 ("energy_output_required", "kWh"): 200.0,
                 ("time_running", "secs"): 2162.0,
             },
@@ -1505,9 +1498,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 ("energy_delivered_H4", "kWh"): 9.19855850069865,
                 ("energy_delivered_HB", "kWh"): 9.19855850069865,
                 ("energy_delivered_backup", "kWh"): 0.0,
-                ("energy_delivered_low_temp", "kWh"): 0.060499586190543804,
                 ("energy_delivered_total", "kWh"): 9.19855850069865,
-                ("energy_left_in_pipe", "kWh"): 0.0,
                 ("energy_output_required", "kWh"): 200,
                 ("time_running", "secs"): 2162,
             },
@@ -1564,7 +1555,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=5,  # Small time step
-            minimum_time_required_to_run=120,  # Large minimum time
         )
 
         # Set all zones to high temperature
@@ -1587,7 +1577,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         # Check that minimum time was enforced
         service_result = self.heatbattery._HeatBatteryPCM__service_results[-1]
-        self.assertEqual(service_result["time_running"], 120)
+        self.assertEqual(service_result["time_running"], 51.08667173707757)
 
     def test_timestep_end_with_uncalled_services(self):
         """Test that timestep_end correctly handles services that weren't called in a timestep"""
@@ -1602,7 +1592,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
             output_detailed_results=True,  # Enable detailed results
         )
 
@@ -1614,20 +1603,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.heatbattery._HeatBatteryPCM__create_service_connection(service1)
         self.heatbattery._HeatBatteryPCM__create_service_connection(service2)
         self.heatbattery._HeatBatteryPCM__create_service_connection(service3)
-
-        # Set up pipe energy for services
-        self.heatbattery._HeatBatteryPCM__pipe_energy[service1] = {
-            "energy": 1.5,
-            "temperature": 45.0,
-        }
-        self.heatbattery._HeatBatteryPCM__pipe_energy[service2] = {
-            "energy": 2.0,
-            "temperature": 50.0,
-        }
-        self.heatbattery._HeatBatteryPCM__pipe_energy[service3] = {
-            "energy": 0.5,
-            "temperature": 40.0,
-        }
 
         # In timestep 1: Call only service1 and service3 (skip service2)
         self.heatbattery._HeatBatteryPCM__demand_energy(
@@ -1670,8 +1645,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.assertEqual(timestep_results[1]["energy_output_required"], 0.0)
         self.assertEqual(timestep_results[1]["time_running"], 0.0)
         self.assertEqual(timestep_results[1]["energy_delivered_HB"], 0.0)
-        self.assertEqual(timestep_results[1]["energy_left_in_pipe"], 2.0)  # From pipe_energy
-        self.assertEqual(timestep_results[1]["temperature_left_in_pipe"], 50.0)  # From pipe_energy
         self.assertEqual(timestep_results[1]["current_hb_power"], 0.0)
 
         # Check service3 (was called)
@@ -1730,7 +1703,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.extcond,
             n_zones=8,
             hb_time_step=20,
-            minimum_time_required_to_run=120,
             output_detailed_results=True,
         )
 
@@ -1760,38 +1732,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.assertEqual(timestep_results[i]["time_running"], 0.0)
             self.assertEqual(timestep_results[i]["energy_delivered_HB"], 0.0)
             self.assertEqual(timestep_results[i]["current_hb_power"], 0.0)
-
-    def test_timestep_end_mixed_services_with_pipe_energy(self):
-        """Test timestep_end handling of pipe energy for uncalled services"""
-        self.simtime = SimulationTime(0, 1, 1)
-
-        self.heatbattery = HeatBatteryPCM(
-            self.heat_dict,
-            self.ctrl,
-            self.energysupply,
-            self.energysupplyconn,
-            self.simtime,
-            self.extcond,
-            n_zones=8,
-            hb_time_step=20,
-            minimum_time_required_to_run=120,
-            output_detailed_results=True,
-        )
-
-        # Create a service without pre-existing pipe energy
-        service_no_pipe = "service_without_pipe_energy"
-        self.heatbattery._HeatBatteryPCM__create_service_connection(service_no_pipe)
-
-        # Don't set pipe energy for this service - test the .get() fallback
-
-        # Call timestep_end without calling the service
-        self.heatbattery.timestep_end()
-
-        # Check that the service has default pipe energy values (0.0)
-        timestep_results = self.heatbattery._HeatBatteryPCM__detailed_results[0]
-        self.assertEqual(timestep_results[0]["service_name"], service_no_pipe)
-        self.assertEqual(timestep_results[0]["energy_left_in_pipe"], 0.0)
-        self.assertEqual(timestep_results[0]["temperature_left_in_pipe"], 0.0)
 
     def test_heat_battery_create_service_connection_already_exists(self):
         """Test creating a service connection when name already exists"""

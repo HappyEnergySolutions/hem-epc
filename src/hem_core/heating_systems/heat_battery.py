@@ -286,7 +286,6 @@ class HeatBatteryPCM:
     # Default configuration constants
     DEFAULT_N_ZONES = 8  # Number of zones in heat battery
     DEFAULT_TIME_STEP_SECONDS = 20  # Time step for iterative calculations (seconds)
-    DEFAULT_MIN_RUN_TIME_SECONDS = 0  # Minimum time required for battery to deliver energy to services (seconds)
     DEFAULT_INLET_TEMP_CELSIUS = 10  # Initial inlet temperature for Reynolds number calculation (°C)
     DEFAULT_OUTLET_TEMP_CELSIUS = 53  # Estimated outlet temperature for Reynolds number calculation (°C)
     
@@ -300,7 +299,6 @@ class HeatBatteryPCM:
         ext_cond,
         n_zones=DEFAULT_N_ZONES,
         hb_time_step=DEFAULT_TIME_STEP_SECONDS,
-        minimum_time_required_to_run=DEFAULT_MIN_RUN_TIME_SECONDS,
         initial_inlet_temp=DEFAULT_INLET_TEMP_CELSIUS,
         estimated_outlet_temp=DEFAULT_OUTLET_TEMP_CELSIUS,
         output_detailed_results=False,
@@ -342,7 +340,6 @@ class HeatBatteryPCM:
 
         """
         self.__hb_time_step = hb_time_step  # 20secs is the current preferred timestep to run the heat battery iterative calculations
-        self.__minimum_time_required_to_run = minimum_time_required_to_run  # 120secs minimum time required for battery to deliver energy to services.
         # Number of zones in heat battery
         self.__n_zones = n_zones
         self.__initial_inlet_temp = initial_inlet_temp  # initial inlet temperature to calculate first Reynolds in HeatBatteryPCM module
@@ -413,8 +410,6 @@ class HeatBatteryPCM:
         self.__heat_exchanger_surface_area_m2 = heat_battery_dict["heat_exchanger_surface_area_m2"]
         self.__flow_rate_l_per_min = heat_battery_dict["flow_rate_l_per_min"]
 
-        self.__pipe_energy = {}
-
         self.__service_results = []
         self.__output_detailed_results = output_detailed_results
         # If detailed results are to be output, initialise list
@@ -436,10 +431,6 @@ class HeatBatteryPCM:
         self.__energy_supply_connections[service_name] = self.__energy_supply.connection(
             service_name
         )
-
-        # Set up PipeEnergy for this service to store extra
-        # energy pushed into the pipe to run the battery and temperature
-        self.__pipe_energy[service_name] = {"energy": 0.0, "temperature": 0.0}
 
     def create_service_hot_water_regular(
         self,
@@ -1267,15 +1258,6 @@ class HeatBatteryPCM:
         if self.__simultaneous_charging_and_discharging:
             pwr_in = self.__electric_charge()
 
-        if temp_output is None or temp_output <= self.__pipe_energy[service_name]["temperature"]:
-            if energy_output_required > self.__pipe_energy[service_name]["energy"]:
-                energy_output_required -= self.__pipe_energy[service_name]["energy"]
-                self.__pipe_energy[service_name]["energy"] = 0.0
-                self.__pipe_energy[service_name]["temperature"] = 0.0
-            else:
-                self.__pipe_energy[service_name]["energy"] -= energy_output_required
-                energy_output_required = 0
-
         # Distributing energy demand through all units
         energy_demand: float = energy_output_required / self.__n_units
 
@@ -1294,7 +1276,6 @@ class HeatBatteryPCM:
         ) * WATER.density()
 
         energy_delivered_HB = 0
-        total_energy_low_temp = 0
         inlet_temp_C = temp_return_feed
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
 
@@ -1309,12 +1290,9 @@ class HeatBatteryPCM:
                         "temp_output": temp_output,
                         "temp_inlet": temp_return_feed,
                         "time_running": 0,
-                        "energy_left_in_pipe": self.__pipe_energy[service_name]["energy"],
-                        "temperature_left_in_pipe": self.__pipe_energy[service_name]["temperature"],
                         "energy_delivered_HB": 0.0,
                         "energy_delivered_backup": 0.0,
                         "energy_delivered_total": 0.0,
-                        "energy_delivered_low_temp": 0.0,
                         "energy_charged_during_service": 0.0,
                         "hb_zone_temperatures": zone_temp_C_dist,
                         "current_hb_power": "",
@@ -1325,10 +1303,9 @@ class HeatBatteryPCM:
         time_step_s = 1
         time_running_current_service = 0
 
-        flag_minimum_run = (
-            False  # False: supply energy to emitter; True: running water to complete loop
-        )
         energy_charged = 0
+        outlet_temp_C_prev = None
+        zone_temp_C_dist_prev = zone_temp_C_dist.copy()
 
         while time_step_s > 0:
             # Processing HB zones
@@ -1363,23 +1340,13 @@ class HeatBatteryPCM:
 
             energy_delivered_ts = math.fsum(energy_transf_delivered) / units.kJ_per_kWh
             if temp_output is None or outlet_temp_C > temp_output:
-                if not flag_minimum_run:
-                    energy_delivered_HB += energy_delivered_ts  # demand_per_time_step_kwh
-                    # balance = total_energy - energy_charged
-                    max_instant_power = energy_delivered_ts / time_step_s
-                    if max_instant_power > 0:
-                        time_step_s = (energy_demand - energy_delivered_HB) / max_instant_power
-                else:
-                    if energy_delivered_ts != 0:
-                        current_energy = self.__pipe_energy[service_name]["energy"]
-                        current_temperature = self.__pipe_energy[service_name]["temperature"]
-                        new_temperature = (
-                            (current_temperature * current_energy)
-                            + (outlet_temp_C * energy_delivered_ts)
-                        ) / (current_energy + energy_delivered_ts)
-
-                        self.__pipe_energy[service_name]["energy"] += energy_delivered_ts
-                        self.__pipe_energy[service_name]["temperature"] = new_temperature
+                outlet_temp_C_prev = outlet_temp_C
+                zone_temp_C_dist_prev = zone_temp_C_dist.copy()
+                energy_delivered_HB += energy_delivered_ts  # demand_per_time_step_kwh
+                # balance = total_energy - energy_charged
+                max_instant_power = energy_delivered_ts / time_step_s
+                if max_instant_power > 0:
+                    time_step_s = (energy_demand - energy_delivered_HB) / max_instant_power
 
                 if time_step_s > self.__hb_time_step:
                     time_step_s = self.__hb_time_step
@@ -1390,21 +1357,7 @@ class HeatBatteryPCM:
                 ):
                     # Energy delivered could exceed energy delivered by a small amount in some circumstances, hence the 'or' condition.
                     # Energy supplied, run to complete water loop
-                    if time_running_current_service > self.__minimum_time_required_to_run:
-                        break
-
-                    if not flag_minimum_run:
-                        time_extra = (
-                            self.__minimum_time_required_to_run - time_running_current_service
-                        )
-                        flag_minimum_run = True
-                    else:
-                        time_extra -= time_step_s
-
-                    if time_extra > self.__hb_time_step:
-                        time_step_s = self.__hb_time_step
-                    else:
-                        time_step_s = time_extra
+                    break
 
                 if (
                     time_running_current_service + time_step_s
@@ -1415,25 +1368,9 @@ class HeatBatteryPCM:
                     )
 
             else:  # outlet_temp_C is below required temperature
-                total_energy_low_temp += energy_delivered_ts
-                if energy_delivered_HB > 0:
-                    if time_running_current_service > self.__minimum_time_required_to_run:
-                        break
-
-                    if not flag_minimum_run:
-                        time_extra = (
-                            self.__minimum_time_required_to_run - time_running_current_service
-                        )
-                        flag_minimum_run = True
-                    else:
-                        time_extra -= time_step_s
-
-                    if time_extra > self.__hb_time_step:
-                        time_step_s = self.__hb_time_step
-                    else:
-                        time_step_s = time_extra
-                else:
-                    break
+                outlet_temp_C = outlet_temp_C_prev
+                zone_temp_C_dist = zone_temp_C_dist_prev
+                break
 
         if update_heat_source_state:
             self.__zone_temp_C_dist_initial = zone_temp_C_dist
@@ -1461,12 +1398,9 @@ class HeatBatteryPCM:
                     "temp_output": outlet_temp_C,
                     "temp_inlet": temp_return_feed,
                     "time_running": time_running_current_service,
-                    "energy_left_in_pipe": self.__pipe_energy[service_name]["energy"],
-                    "temperature_left_in_pipe": self.__pipe_energy[service_name]["temperature"],
                     "energy_delivered_HB": energy_delivered_HB * self.__n_units,
                     "energy_delivered_backup": 0.0,
                     "energy_delivered_total": energy_delivered_HB * self.__n_units + 0.0,
-                    "energy_delivered_low_temp": total_energy_low_temp * self.__n_units,
                     "energy_charged_during_service": energy_charged * self.__n_units,
                     "hb_zone_temperatures": zone_temp_C_dist,
                     "current_hb_power": current_hb_power,
@@ -1545,16 +1479,9 @@ class HeatBatteryPCM:
                             "temp_output": None,
                             "temp_inlet": None,
                             "time_running": 0.0,
-                            "energy_left_in_pipe": self.__pipe_energy.get(service_name, {}).get(
-                                "energy", 0.0
-                            ),
-                            "temperature_left_in_pipe": self.__pipe_energy.get(
-                                service_name, {}
-                            ).get("temperature", 0.0),
                             "energy_delivered_HB": 0.0,
                             "energy_delivered_backup": 0.0,
                             "energy_delivered_total": 0.0,
-                            "energy_delivered_low_temp": 0.0,
                             "energy_charged_during_service": 0.0,
                             "hb_zone_temperatures": self.__zone_temp_C_dist_initial.copy(),
                             "current_hb_power": 0.0,
@@ -1594,12 +1521,9 @@ class HeatBatteryPCM:
             ("temp_output", "degC", False),
             ("temp_inlet", "degC", False),
             ("time_running", "secs", True),
-            ("energy_left_in_pipe", "kWh", True),
-            ("temperature_left_in_pipe", "degC", False),
             ("energy_delivered_HB", "kWh", True),
             ("energy_delivered_backup", "kWh", True),
             ("energy_delivered_total", "kWh", True),
-            ("energy_delivered_low_temp", "kWh", True),
             ("energy_charged_during_service", "kWh", True),
             ("hb_zone_temperatures", "degC", False),
             ("current_hb_power", "kW", False),
