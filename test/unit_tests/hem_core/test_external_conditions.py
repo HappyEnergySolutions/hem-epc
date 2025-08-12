@@ -939,30 +939,74 @@ class TestExternalConditions(unittest.TestCase):
         )
 
     def test_brightness_coefficient(self):
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=1, Fij="f11"), -0.008)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=1.23, Fij="f12"), 0.487)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=1.6, Fij="f13"), -0.295)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=2, Fij="f21"), 0.226)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=2.9, Fij="f12"), -1.237)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=4.5, Fij="f22"), -1.127)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=7, Fij="f23"), 0.251)
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=1, brightness_coefficient="f11"
+            ),
+            -0.008,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=1.23, brightness_coefficient="f12"
+            ),
+            0.487,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=1.6, brightness_coefficient="f13"
+            ),
+            -0.295,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=2, brightness_coefficient="f21"
+            ),
+            0.226,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=2.9, brightness_coefficient="f12"
+            ),
+            -1.237,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=4.5, brightness_coefficient="f22"
+            ),
+            -1.127,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=7, brightness_coefficient="f23"
+            ),
+            0.251,
+        )
 
     def test_init_F1(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F1(E=1.23, delta=1, solar_zenith_angle=30),
+            self.extcond._ExternalConditions__init_F1(
+                clearness_parameter=1.23, delta=1, solar_zenith_angle=30
+            ),
             0.7012846705927759,
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F1(E=3, delta=1, solar_zenith_angle=30), 0.0
+            self.extcond._ExternalConditions__init_F1(
+                clearness_parameter=3, delta=1, solar_zenith_angle=30
+            ),
+            0.0,
         )
 
     def test_init_F2(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F2(E=1.23, delta=1, solar_zenith_angle=180),
+            self.extcond._ExternalConditions__init_F2(
+                clearness_parameter=1.23, delta=1, solar_zenith_angle=180
+            ),
             -0.09068140899333463,
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F2(E=3, delta=0, solar_zenith_angle=30),
+            self.extcond._ExternalConditions__init_F2(
+                clearness_parameter=3, delta=0, solar_zenith_angle=30
+            ),
             0.3173215314335047,
         )
 

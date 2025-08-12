@@ -811,31 +811,33 @@ class ExternalConditions:
 
         return extra_terrestrial_radiation
 
-    def brightness_coefficient(self, E: float, Fij: str) -> float:
+    def brightness_coefficient(
+        self, clearness_parameter: float, brightness_coefficient: str
+    ) -> float:
         """returns brightness coefficient as a look up from Table 8 in ISO 52010
 
         Arguments:
-        E    -- dimensionless clearness parameter
-        Fij  -- the coefficient to be returned. e.g. f12 or f23
+        clearness_parameter, E      -- dimensionless clearness parameter
+        brightness_coefficient, Fij -- the coefficient to be returned. e.g. f12 or f23
         """
 
         # TODO I've not had a need for the clearness index parameters contained in this table yet,
         # if they are needed as input or output later then this function can be reworked
 
-        if E < 1.065:
+        if clearness_parameter < 1.065:
             # overcast
             index = 1
-        elif E < 1.23:
+        elif clearness_parameter < 1.23:
             index = 2
-        elif E < 1.5:
+        elif clearness_parameter < 1.5:
             index = 3
-        elif E < 1.95:
+        elif clearness_parameter < 1.95:
             index = 4
-        elif E < 2.8:
+        elif clearness_parameter < 2.8:
             index = 5
-        elif E < 4.5:
+        elif clearness_parameter < 4.5:
             index = 6
-        elif E < 6.2:
+        elif clearness_parameter < 6.2:
             index = 7
         else:
             # clear
@@ -901,21 +903,23 @@ class ExternalConditions:
             },
         }
 
-        return brightness_coeff_dict[index][Fij]
+        return brightness_coeff_dict[index][brightness_coefficient]
 
-    def __init_F1(self, E: float, delta: float, solar_zenith_angle: float) -> float:
+    def __init_F1(
+        self, clearness_parameter: float, delta: float, solar_zenith_angle: float
+    ) -> float:
         """returns the circumsolar brightness coefficient, F1
 
         Arguments:
-        E -- dimensionless clearness parameter for the current timestep
+        clearness_parameter, E -- dimensionless clearness parameter for the current timestep
         delta -- dimensionless sky brightness parameter for the current timestep
         solar_zenith_angle -- solar zenith angle for the current hour
         """
 
         # brightness coeffs
-        f11 = self.brightness_coefficient(E, "f11")
-        f12 = self.brightness_coefficient(E, "f12")
-        f13 = self.brightness_coefficient(E, "f13")
+        f11 = self.brightness_coefficient(clearness_parameter, "f11")
+        f12 = self.brightness_coefficient(clearness_parameter, "f12")
+        f13 = self.brightness_coefficient(clearness_parameter, "f13")
         # The formulation of F1 is made so as to avoid non-physical negative values
         # that may occur and result in unacceptable distortions if the model is used
         # for very low solar elevation angles
@@ -923,19 +927,21 @@ class ExternalConditions:
 
         return f1
 
-    def __init_F2(self, E: float, delta: float, solar_zenith_angle: float) -> float:
+    def __init_F2(
+        self, clearness_parameter: float, delta: float, solar_zenith_angle: float
+    ) -> float:
         """returns the horizontal brightness coefficient, F2
 
         Arguments:
-        E -- dimensionless clearness parameter
-        delta -- dimensionless sky brightness parameter
-        solar_zenith_angle -- solar zenith angle for the current hour
+        clearness_parameter, E  -- dimensionless clearness parameter
+        delta                   -- dimensionless sky brightness parameter
+        solar_zenith_angle      -- solar zenith angle for the current hour
         """
 
         # horizontal brightness coefficient, F2
-        f21 = self.brightness_coefficient(E, "f21")
-        f22 = self.brightness_coefficient(E, "f22")
-        f23 = self.brightness_coefficient(E, "f23")
+        f21 = self.brightness_coefficient(clearness_parameter, "f21")
+        f22 = self.brightness_coefficient(clearness_parameter, "f22")
+        f23 = self.brightness_coefficient(clearness_parameter, "f23")
         # F2 does not have the same restriction of max 0 as F1
         # from the EnergyPlus Engineering Reference:
         # The horizon brightening is assumed to be a linear source at the horizon
