@@ -181,58 +181,58 @@ class TestExternalConditions(unittest.TestCase):
 
         # Test data for 24 hour timestep
         self.diffuse_horizontal_radiation = [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            136.0,
-            308.0,
-            365.0,
-            300.0,
-            128.0,
-            90.0,
-            30.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            136,
+            308,
+            365,
+            300,
+            128,
+            90,
+            30,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
 
         # Test data for 24 hour timestep
         self.direct_beam_radiation = [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            54.0,
-            113.0,
-            148.0,
-            149.0,
-            98.0,
-            50.0,
-            10.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            54,
+            113,
+            148,
+            149,
+            98,
+            50,
+            10,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
 
         self.solar_reflectivity_of_ground = [0.2] * 8760
@@ -291,7 +291,7 @@ class TestExternalConditions(unittest.TestCase):
                 self.assertAlmostEqual(
                     self.extcond.air_temp(),
                     [3.5, 4.0, 4.5, 5.0, 7.5, 10.0, 12.5, 15.0][t_idx],
-                    msg="incorrect air temp returned",
+                    "incorrect air temp returned",
                 )
 
     def test_air_temp_with_offset(self):
@@ -302,7 +302,7 @@ class TestExternalConditions(unittest.TestCase):
                 self.assertAlmostEqual(
                     self.extcond.air_temp(1),
                     [4.0, 4.5, 5.0, 7.5, 10.0, 12.5, 15.0, 19.5][t_idx],
-                    msg="incorrect air temp returned",
+                    "incorrect air temp returned",
                 )
 
     def test_air_temp_with_offset_large(self):
@@ -313,7 +313,7 @@ class TestExternalConditions(unittest.TestCase):
                 self.assertAlmostEqual(
                     self.extcond.air_temp(8760),
                     [3.5, 4.0, 4.5, 5.0, 7.5, 10.0, 12.5, 15.0][t_idx],
-                    msg="incorrect air temp returned",
+                    "incorrect air temp returned",
                 )
 
     def test_air_temp_annual_daily_average_min(self):
@@ -324,7 +324,7 @@ class TestExternalConditions(unittest.TestCase):
         """Test that air_temp_annual_daily_average_min throws if a partial year is given"""
         self.extcond._ExternalConditions__air_temps = [10, 10, 10]
         with self.assertRaises(AssertionError):
-            self.extcond.air_temp_annual_daily_average_min()
+            self.extcond.air_temp_annual_daily_average_min(), 6.75
 
     def test_air_temp_annual(self):
         """Test that ExternalConditions object returns correct annual air temperature"""
@@ -464,10 +464,7 @@ class TestExternalConditions(unittest.TestCase):
                 )
 
                 # Assert that shading factors are equal
-                for reveal_shading_factor, overhang_shading_factor in zip(
-                    shading_factor_reveal, shading_factor_overhang_fin, strict=False
-                ):
-                    self.assertAlmostEqual(reveal_shading_factor, overhang_shading_factor, places=5)
+                self.assertAlmostEqual(shading_factor_reveal, shading_factor_overhang_fin, places=5)
 
     def test_init_direct_beam_radiation(self):
         # Check with direct_beam_conversion_needed =False
@@ -1421,7 +1418,7 @@ class TestExternalConditions(unittest.TestCase):
                     if isinstance(actual_value, dict) and isinstance(expected_value, dict):
                         for key in expected_value:
                             self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
+                    else:
                         self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
@@ -1522,7 +1519,7 @@ class TestExternalConditions(unittest.TestCase):
                     if isinstance(actual_value, dict) and isinstance(expected_value, dict):
                         for key in expected_value:
                             self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
+                    else:
                         self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
@@ -1623,7 +1620,7 @@ class TestExternalConditions(unittest.TestCase):
                     if isinstance(actual_value, dict) and isinstance(expected_value, dict):
                         for key in expected_value:
                             self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
+                    else:
                         self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
@@ -1646,8 +1643,7 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    if isinstance(actual_value, float) and isinstance(expected_value, float):
-                        self.assertAlmostEqual(actual_value, expected_value)
+                    self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -1669,8 +1665,7 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    if isinstance(actual_value, float) and isinstance(expected_value, float):
-                        self.assertAlmostEqual(actual_value, expected_value)
+                    self.assertAlmostEqual(actual_value, expected_value)
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -1691,8 +1686,7 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    if isinstance(actual_value, float) and isinstance(expected_value, float):
-                        self.assertAlmostEqual(actual_value, expected_value)
+                    self.assertAlmostEqual(actual_value, expected_value)
 
     def test_outside_solar_beam(self):
         for t_idx, _, _ in self.simtime:
@@ -1913,8 +1907,8 @@ class TestExternalConditions(unittest.TestCase):
 
         # Test for peak hours in July
         self.simtime = SimulationTime(4474, 4482, 1)
-        self.direct_beam_radiation_peak_Jul = ([0.0] * 4474) + [70, 71, 39, 51, 44, 26, 108, 141]
-        self.diffuse_horizontal_radiation_Jul = ([0.0] * 4474) + [
+        self.direct_beam_radiation_peak_Jul = ([0] * 4474) + [70, 71, 39, 51, 44, 26, 108, 141]
+        self.diffuse_horizontal_radiation_Jul = ([0] * 4474) + [
             232,
             310,
             342,
@@ -2240,31 +2234,28 @@ class TestExternalConditions(unittest.TestCase):
         orientation = 0.0
         window_shading = []
 
-        expected_value = [
-            (0.0, 0.0),
-            (1.0, 1.0),
-            (0.0, 0.9948359023012616),
-            (0.0, 0.988044845054899),
-            (0.0, 0.983862781044833),
-            (1.0, 0.9816340106900042),
-            (1.0, 0.9808582136351668),
-            (1.0, 0.9791897009662986),
-        ]
-
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                actual_value = self.extcond.shading_reduction_factor_direct_diffuse(
-                    base_height,
-                    height,
-                    width,
-                    tilt,
-                    orientation,
-                    window_shading,
+                self.assertAlmostEqual(
+                    self.extcond.shading_reduction_factor_direct_diffuse(
+                        base_height,
+                        height,
+                        width,
+                        tilt,
+                        orientation,
+                        window_shading,
+                    ),
+                    [
+                        (0.0, 0.0),
+                        (1.0, 1.0),
+                        (0.0, 0.9948359023012616),
+                        (0.0, 0.988044845054899),
+                        (0.0, 0.983862781044833),
+                        (1.0, 0.9816340106900042),
+                        (1.0, 0.9808582136351668),
+                        (1.0, 0.9791897009662986),
+                    ][t_idx],
                 )
-                for actual_val, expected_val in zip(
-                    actual_value, expected_value[t_idx], strict=False
-                ):
-                    self.assertAlmostEqual(actual_val, expected_val)
         # Test window shading
         window_shading_val = [
             {"type": "overhang", "depth": 0.5, "distance": 0.5},
