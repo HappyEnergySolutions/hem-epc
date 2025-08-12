@@ -309,11 +309,26 @@ class HeatBatteryPCM:
 
         Arguments:
         n_units               -- number of units installed in zone
-
-        rated_charge_power    -- in kW (Charging)
-        heat_storage_capacity -- in kWh
-        max_rated_heat_output -- in kW (Output to hot water and space heat services)
-        max_rated_losses      -- in kW (Losses to internal or external)
+        heat_battery_dict:           -- dict with heat battery properties
+            rated_charge_power       -- Rated charging power (unit: kW)
+            max_rated_losses         -- Maximum rated heat losses (unit: kW)
+            electricity_circ_pump    -- Electrical power consumption of circulation pump (unit: kW)
+            electricity_standby      -- Electrical power consumption in standby mode (unit: kW)
+            number_of_units          -- Number of heat battery units
+            simultaneous_charging_and_discharging   -- Whether the heat battery can charge and discharge simultaneously
+            max_temperature          -- Maximum operating temperature (unit: ˚C)
+            temp_init                -- initial temperatures for Heat Battery zones (unit: ˚C)
+            heat_storage_zone_material_kJ_per_K_above_Phase_transition    -- Heat capacity of storage material above phase transition (unit: kJ/K)
+            heat_storage_zone_material_kJ_per_K_below_Phase_transition    -- Heat capacity of storage material below phase transition (unit: kJ/K)
+            heat_storage_zone_material_kJ_per_K_during_Phase_transition   -- Heat capacity of storage material during phase transition (unit: kJ/K)
+            phase_transition_temperature_upper                            -- Upper temperature limit for phase transition (unit: ˚C)
+            phase_transition_temperature_lower                            -- Lower temperature limit for phase transition (unit: ˚C)
+            velocity_in_HEX_tube_at_1_l_per_min_m_per_s                   -- Velocity in heat exchanger tube at 1 litre/minute flow rate (unit: m/s)
+            capillary_diameter_m             -- Diameter of capillary tubes (unit: m)
+            A                                -- parameter A (dimensionless)
+            B                                -- parameter B (dimensionless)
+            heat_exchanger_surface_area_m2   -- Surface area of heat exchanger (unit: m²)
+            flow_rate_l_per_min              -- Flow rate through the heat battery (unit: litre/minute)
 
         energy_supply         -- reference to EnergySupplyConnection object
         simulation_time       -- reference to SimulationTime object
@@ -362,7 +377,7 @@ class HeatBatteryPCM:
         # Max temperature allowed, [temp of charge]
         self.__max_temp_of_charge = heat_battery_dict["max_temperature"]
         # Zone temperatures
-        self.__zone_temp_C_dist_initial = self.__n_zones * [self.__max_temp_of_charge]
+        self.__zone_temp_C_dist_initial = self.__n_zones * [heat_battery_dict["temp_init"]]
         # heat capacity zone material in kJ per K above Phase transition
         self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition = heat_battery_dict[
             "heat_storage_zone_material_kJ_per_K_above_Phase_transition"

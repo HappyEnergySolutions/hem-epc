@@ -1,37 +1,37 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.1561479011405086
-Space cool demand,kWh/m2,0
+Space heat demand,kWh/m2,0.1559925889
+Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),0.22325793190239784,3,JAN,1,4.0
+Peak half-hour consumption (electricity),0.2232579319,3,JAN,1,4.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains elec1,mains gas
-Consumption,kWh,2.7977620220553945e-14,0,1.1926450476757138,0,17.836743505199625
-Generation,kWh,0,0,0,0,0
-Generation to consumption (immediate excl. diverter),kWh,0,0,0,0,0
-Generation to storage,kWh,0,0,0,0,0
-Generation to diverter,kWh,0,0,0,0,0
-Generation to grid (export),kWh,0,0,0,0,0
-Storage to consumption,kWh,0,0,0,0,0
-Grid to storage,kWh,0,0,0,0,0
-Grid to consumption (import),kWh,2.7977620220553945e-14,0,1.192645047675714,0,17.836743505199625
-Net import,kWh,2.7977620220553945e-14,0,1.192645047675714,0,17.836743505199625
+Consumption,kWh,3.819167205e-14,0.0,1.19359478,0.0,17.82175021
+Generation,kWh,0.0,0.0,0.0,0.0,0.0
+Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0,0.0
+Generation to storage,kWh,0.0,0.0,0.0,0.0,0.0
+Generation to diverter,kWh,0.0,0.0,0.0,0.0,0.0
+Generation to grid (export),kWh,0.0,0.0,0.0,0.0,0.0
+Storage to consumption,kWh,0.0,0.0,0.0,0.0,0.0
+Grid to storage,kWh,0.0,0.0,0.0,0.0,0.0
+Grid to consumption (import),kWh,3.819167205e-14,0.0,1.19359478,0.0,17.82175021
+Net import,kWh,3.819167205e-14,0.0,1.19359478,0.0,17.82175021
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains elec1,mains gas
-total,0.23786735691094174,0,0.014908063095946422,0,0.2229592938149953
-mechvent1,0.0036666666666666666,0,0.0036666666666666666,0,0
-Boiler_auxiliary: boiler,0.0037431212072438816,0,0.0037431212072438816,0,0
-hb1,0.0074982752220358745,0,0.0074982752220358745,0,0
-hb1_water_heating,0,0,0,0,0
-IES,0,0,0,0,0
-boiler_space_heating: main,0.2229592938149953,0,0,0,0.2229592938149953
+total,0.2376918123,0.0,0.01491993475,0.0,0.2227718776
+mechvent1,0.003666666667,0,0.003666666667,0,0
+Boiler_auxiliary: boiler,0.003742070693,0,0.003742070693,0,0
+hb1,0.007511197395,0,0.007511197395,0,0
+hb1_water_heating,0.0,0,0.0,0,0
+IES,0.0,0,0,0.0,0
+boiler_space_heating: main,0.2227718776,0,0,0,0.2227718776
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,DIV/0,0,N/A
+hw cylinder,DIV/0,0.0,N/A
 
 Space heating system,Overall CoP
-main,0.7997588244861235
+main,0.7997344747

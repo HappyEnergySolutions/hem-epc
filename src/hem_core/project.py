@@ -1733,6 +1733,7 @@ class Project:
                     dry_core_min_output=data["dry_core_min_output"],
                     dry_core_max_output=data["dry_core_max_output"],
                     ext_cond=self.__external_conditions,
+                    state_of_charge_init=data["state_of_charge_init"],
                     output_detailed_results=self.__detailed_output_heating_cooling,
                 )
             elif space_heater_type == "WetDistribution":

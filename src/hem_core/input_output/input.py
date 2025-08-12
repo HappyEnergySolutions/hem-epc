@@ -611,6 +611,12 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
             gt=0,
         ),
     ]
+    temp_init: Annotated[
+        DegreesCelsius,
+        Field(
+            description="Initial temperature of the PCM heat battery at the start of simulation (unit: ˚C)"
+        ),
+    ]
 
 
 class HeatSourceWetHeatBatteryDryCore(StrictBaseModel):
@@ -623,6 +629,14 @@ class HeatSourceWetHeatBatteryDryCore(StrictBaseModel):
     electricity_circ_pump: float
     electricity_standby: float
     pwr_in: Annotated[float, Field(description="Charging power (kW)")]
+    state_of_charge_init: Annotated[
+        float,
+        Field(
+            description="State of charge at initialisation of dry core heat storage (ratio)",
+            ge=0.0,
+            le=1.0,
+        ),
+    ]
     rated_power_instant: Annotated[
         float, Field(description="Rated instantaneous power output (kW)")
     ]
@@ -2526,6 +2540,14 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
         Field(
             description="The rated power of the heating element which charges the storage medium with heat (unit: kW)",
             ge=0,
+        ),
+    ]
+    state_of_charge_init: Annotated[
+        float,
+        Field(
+            description="State of charge at initialisation of dry core heat storage (ratio)",
+            ge=0.0,
+            le=1.0,
         ),
     ]
     rated_power_instant: Annotated[

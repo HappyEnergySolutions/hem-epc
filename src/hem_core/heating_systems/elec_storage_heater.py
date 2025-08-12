@@ -47,6 +47,7 @@ class HeatStorageDryCore(ABC):
         dry_core_min_output: float,
         dry_core_max_output: float,
         ext_cond,
+        state_of_charge_init: float,
     ):
         """Construct a HeatStorageDryCore object
 
@@ -61,6 +62,7 @@ class HeatStorageDryCore(ABC):
         dry_core_max_output       -- Data from test showing the output from the storage heater when it is actively
                                 outputting heat, e.g. damper open / fan running (with units kW)
         extcond              -- reference to ExternalConditions object
+        state_of_charge_init -- state of charge at initialisation of dry core heat storage
         """
 
         self.__pwr_in: float = pwr_in
@@ -73,7 +75,7 @@ class HeatStorageDryCore(ABC):
 
         # Initialising other variables
         # Parameters
-        self.__state_of_charge = 0
+        self.__state_of_charge = state_of_charge_init
         # This represents the temperature difference between the core and the room on the first column
         # and the fraction of air flow relating to the nominal as defined above on the second column
         self.__dry_core_min_output = dry_core_min_output
@@ -583,6 +585,7 @@ class ElecStorageHeater(HeatStorageDryCore):
         dry_core_min_output: float,
         dry_core_max_output: float,
         ext_cond,
+        state_of_charge_init: float,
         output_detailed_results=False,
     ):
         """Construct an ElecStorageHeater object
@@ -619,6 +622,7 @@ class ElecStorageHeater(HeatStorageDryCore):
             charge_control=charge_control,
             dry_core_min_output=dry_core_min_output,
             dry_core_max_output=dry_core_max_output,
+            state_of_charge_init=state_of_charge_init,
             ext_cond=ext_cond,
         )
 
@@ -1016,6 +1020,22 @@ class HeatBatteryDryCore(HeatStorageDryCore):
 
         Arguments:
         heat_battery_dict     -- dict with heat battery properties
+            pwr_in                   -- Charging power (kW)
+            heat_storage_capacity    -- Heat storage capacity (kWh)
+            dry_core_min_output      --
+                Minimum output of the electric storage heater. (Unit: kW)
+                Data from test showing the output from the storage heater when not actively
+                outputting heat, i.e. case losses only
+            dry_core_max_output      --
+                Maximum output of the electric storage heater. (Unit: kW)
+                Data from test showing the output from the storage heater when it is actively
+                outputting heat, e.g. damper open / fan running.
+            fan_pwr                  -- Fan power (unit: W)
+            rated_power_instant      -- Rated instantaneous power output (kW)
+            state_of_charge_init     -- State of charge at initialisation of dry core heat storage (ratio)
+            electricity_circ_pump    --
+            electricity_standby      --
+            setpoint_temp_water      -- Water setpoint temperature (°C)
         charge_control        -- reference to ChargeControl object
         energy_supply         -- reference to EnergySupply object
         energy_supply_conn    -- reference to EnergySupplyConnection object
@@ -1042,6 +1062,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             dry_core_min_output=dry_core_min_output,
             dry_core_max_output=dry_core_max_output,
             ext_cond=ext_cond,
+            state_of_charge_init=heat_battery_dict["state_of_charge_init"],
         )
 
         # Dry core specific attributes
@@ -1050,7 +1071,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         self.__energy_supply_connections = {}
 
         # Heat transfer parameters
-        self.__flow_rate_l_per_min = heat_battery_dict.get("flow_rate_l_per_min", 10)
         self.__power_circ_pump = heat_battery_dict.get("electricity_circ_pump", 0.06)
         self.__power_standby = heat_battery_dict.get("electricity_standby", 0.024)
 

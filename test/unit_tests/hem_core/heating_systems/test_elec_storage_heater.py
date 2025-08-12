@@ -332,6 +332,7 @@ class TestElecStorageHeater(unittest.TestCase):
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
             ext_cond=None,
+            state_of_charge_init=0,
         )
 
         # Use the accessor method to set state of charge
@@ -348,6 +349,7 @@ class TestElecStorageHeater(unittest.TestCase):
         self.heat_battery_dict = {
             "pwr_in": 3.0,
             "heat_storage_capacity": 5.0,
+            "state_of_charge_init": 0,
             "dry_core_min_output": [[0.0, 0.05], [1.0, 0.15]],  # Changed from [100.0, 0.15]
             "dry_core_max_output": [[0.0, 0.3], [1.0, 0.8]],  # Changed from [100.0, 0.8]
             "fan_pwr": 0.02,
@@ -385,6 +387,7 @@ class TestElecStorageHeater(unittest.TestCase):
                     dry_core_min_output,
                     dry_core_max_output,
                     None,
+                    0,
                 )
 
         assertRaisesValueErrorWithSoc(
@@ -453,6 +456,7 @@ class TestElecStorageHeater(unittest.TestCase):
             self.dry_core_min_output,
             self.dry_core_max_output,
             None,
+            0,
             True,
         )
 
@@ -472,6 +476,7 @@ class TestElecStorageHeater(unittest.TestCase):
             self.dry_core_min_output,
             self.dry_core_max_output,
             None,
+            0,
             False,
         )
 
@@ -657,6 +662,7 @@ class TestElecStorageHeater(unittest.TestCase):
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
             ext_cond=None,
+            state_of_charge_init=0,
         )
 
         expected_target_elec_charge = [
@@ -729,6 +735,7 @@ class TestElecStorageHeater(unittest.TestCase):
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
             ext_cond=None,
+            state_of_charge_init=0,
         )
 
         expected_target_elec_charge = [
@@ -801,6 +808,7 @@ class TestElecStorageHeater(unittest.TestCase):
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
             ext_cond=None,
+            state_of_charge_init=0,
         )
 
         expected_target_elec_charge = [
@@ -873,6 +881,7 @@ class TestElecStorageHeater(unittest.TestCase):
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
             ext_cond=None,
+            state_of_charge_init=0,
         )
 
         self.heater._HeatStorageDryCore__heat_retention_ratio = -0.9
@@ -949,6 +958,7 @@ class TestElecStorageHeater(unittest.TestCase):
                 dry_core_min_output=self.dry_core_min_output,
                 dry_core_max_output=self.dry_core_max_output,
                 ext_cond=None,
+                state_of_charge_init=0,
             )
 
         # Optionally, verify the error message
@@ -988,6 +998,7 @@ class TestElecStorageHeater(unittest.TestCase):
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
             ext_cond=None,
+            state_of_charge_init=0,
         )
 
         self.heater._HeatStorageDryCore__heat_retention_ratio = None
@@ -1090,6 +1101,7 @@ class TestElecStorageHeater(unittest.TestCase):
             self.dry_core_min_output,
             self.dry_core_max_output,
             None,
+            0,
             True,
         )
 
@@ -1572,6 +1584,7 @@ class TestElecStorageHeater(unittest.TestCase):
                 dry_core_min_output=self.dry_core_min_output,
                 dry_core_max_output=self.dry_core_max_output,
                 ext_cond=None,
+                state_of_charge_init=0,
             )
 
     def test_damper_only(self):
@@ -1592,6 +1605,7 @@ class TestElecStorageHeater(unittest.TestCase):
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
             ext_cond=None,
+            state_of_charge_init=0,
         )
 
         heater._set_state_of_charge(0.5)
@@ -1667,6 +1681,7 @@ class TestElecStorageHeater(unittest.TestCase):
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
             ext_cond=None,
+            state_of_charge_init=0,
         )
 
         # Set low SOC
@@ -1769,6 +1784,7 @@ class TestElecStorageHeater(unittest.TestCase):
                 dry_core_min_output=[[0.0, 0.05], [100.0, 0.15]],
                 dry_core_max_output=[[0.0, 0.3], [100.0, 0.8]],
                 ext_cond=self.external_conditions,
+                state_of_charge_init=0,
             )
 
 
@@ -1858,6 +1874,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.heat_battery_dict = {
             "pwr_in": 3.0,
             "heat_storage_capacity": 12.0,
+            "state_of_charge_init": 0,
             "dry_core_min_output": [[0.0, 0.0], [0.5, 0.03], [1.0, 0.06]],
             "dry_core_max_output": [[0.0, 0.0], [0.5, 2.0], [1.0, 4.0]],
             "fan_pwr": 0.02,
@@ -1872,6 +1889,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.heat_battery_dict1 = {
             "pwr_in": 3.0,
             "heat_storage_capacity": 12.0,
+            "state_of_charge_init": 0,
             "dry_core_min_output": [[0.0, 0.0], [0.5, 0.03], [1.0, 0.06]],
             "dry_core_max_output": [[0.0, 0.0], [0.5, 2.0], [1.0, 4.0]],
             "fan_pwr": 0.02,
@@ -1971,6 +1989,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         heat_battery_dict = {
             "pwr_in": 0.5,
             "heat_storage_capacity": 2.0,
+            "state_of_charge_init": 0,
             "dry_core_min_output": [[0.0, 0.0], [0.5, 0.001], [1.0, 0.002]],  # Very low power
             "dry_core_max_output": [[0.0, 0.0], [0.5, 2], [1.0, 4]],  # Very low max power
             "fan_pwr": 0.01,

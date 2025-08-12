@@ -231,6 +231,7 @@
             "pwr_in": 3.7,
             "rated_power_instant": 2.5,
             "storage_capacity": 20,
+            "state_of_charge_init": 0,
             "air_flow_type": "fan-assisted",
             "frac_convective": 0.7,
             "fan_pwr": 11.0,
