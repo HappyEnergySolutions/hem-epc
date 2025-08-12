@@ -253,6 +253,18 @@ class Pipework(PipeworkSimple):
         """
         return 1.0 / (external_htc * pi * D_insulation)
 
+    @property
+    def interior_surface_resistance(self) -> float:
+        return self.__interior_surface_resistance
+
+    @property
+    def insulation_resistance(self) -> float:
+        return self.__insulation_resistance
+
+    @property
+    def external_surface_resistance(self) -> float:
+        return self.__external_surface_resistance
+
     def c_n_equivalence(self) -> tuple[float, float, float]:
         """Return the c and n value equivalent and thermal mass for the pipework as if working like a emitter"""
 
