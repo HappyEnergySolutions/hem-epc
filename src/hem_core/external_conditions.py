@@ -1196,7 +1196,7 @@ class ExternalConditions:
     # end of sun path calculations from ISO 52010
     # below are overshading calculations from ISO 52016
 
-    def outside_solar_beam(self, tilt: float, orientation: float) -> float:
+    def outside_solar_beam(self, tilt: float, orientation: float) -> bool:
         """checks if the shaded surface is in the view of the solar beam.
         if not, then shading is complete, total direct rad = 0 and no further
         shading calculation needed for this object for this time step. returns
@@ -1218,15 +1218,15 @@ class ExternalConditions:
 
         if -90 > test1 or test1 > 90:
             # surface outside solar beam
-            return 1
+            return True
         elif -90 > test2 or test2 > 90:
             # surface outside solar beam
-            return 1
+            return True
         else:
             # surface inside solar beam
-            return 0
+            return False
 
-    def get_segment(self) -> dict[str, Any] | None:
+    def get_segment(self) -> dict[str, Any]:
         """for complex (environment) shading objects, we need to know which
         segment the azimuth of the sun occupies at each timestep
 
@@ -1250,6 +1250,8 @@ class ExternalConditions:
             # if not exited function yet then segment has not been found and there
             # is some sort of error
             raise ValueError("Solar segment not found. Check shading inputs.")
+        else:
+            raise ValueError("Cannot get segments. self.__shading_segments is None.")
 
     def obstacle_shading_height(
         self, base_height: float, shading_obstacle_height: float, surface_obstacle_distance: float
@@ -1336,8 +1338,6 @@ class ExternalConditions:
 
         # get the shading segment we are currently in
         segment = self.get_segment()
-        # Assert segment is not None for pyright
-        assert segment is not None
 
         # check for any shading objects in this segment
         if "shading" in segment.keys():
@@ -2019,8 +2019,12 @@ class ExternalConditions:
         # then shading is irrelevant and we can skip the whole calculation
 
         direct, diffuse, _, diffuse_breakdown = self.calculated_direct_diffuse_total_irradiance(
-            tilt, orientation, True
+            tilt=tilt, orientation=orientation, diffuse_breakdown=True
         )
+        if diffuse_breakdown is None:
+            raise ValueError(
+                "diffuse_breakdown not calculated by self.calculated_direct_diffuse_total_irradiance."
+            )  #  pragma: no cover
 
         if direct + diffuse == 0:
             return 0.0, 0.0
@@ -2077,7 +2081,6 @@ class ExternalConditions:
                 base_height, height, width, orientation, window_shading_expanded
             )
 
-        assert diffuse_breakdown is not None
         f_sky = sky_view_factor(tilt)
         Fdiff = self.diffuse_shading_reduction_factor(
             diffuse_breakdown,
@@ -2114,7 +2117,7 @@ class ExternalConditions:
         window_shading: list[dict[str, Any]],
     ) -> float:
         i_sol_dir, i_sol_dif, _, _ = self.calculated_direct_diffuse_total_irradiance(
-            tilt, orientation
+            tilt=tilt, orientation=orientation, diffuse_breakdown=False
         )
 
         f_sh_dir, f_sh_dif = self.shading_reduction_factor_direct_diffuse(
@@ -2127,7 +2130,7 @@ class ExternalConditions:
         )
         return i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir
 
-    def sun_above_horizon(self):
+    def sun_above_horizon(self) -> bool:
         solar_angle = self.solar_angle_of_incidence(0, 0)
         return solar_angle < 90.0
 

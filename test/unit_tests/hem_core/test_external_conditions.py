@@ -1801,6 +1801,30 @@ class TestExternalConditions(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.extcond_shading_value.get_segment()
 
+        # When self.__shading_segments is None
+        with self.assertRaises(ValueError):
+            self.extcond_shading_value = ExternalConditions(
+                self.simtime,
+                self.airtemp,
+                self.windspeed,
+                self.wind_direction,
+                self.diffuse_horizontal_radiation,
+                self.direct_beam_radiation,
+                self.solar_reflectivity_of_ground,
+                self.latitude,
+                self.longitude,
+                self.timezone,
+                self.start_day,
+                self.end_day,
+                self.time_series_step,
+                self.january_first,
+                self.daylight_savings,
+                self.leap_day_included,
+                self.direct_beam_conversion_needed,
+                None,
+            )
+            self.extcond_shading_value.get_segment()
+
     def test_obstacle_shading_height(self):
         # Test for peak hours in Jan
 
