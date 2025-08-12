@@ -402,11 +402,7 @@ def write_heat_source_wet_summary_output_file(
         writer = CsvWriter(f)
 
         for service_name, service_results in heat_source_wet_results_annual.items():
-            writer.writerow(
-                [
-                    service_name,
-                ]
-            )
+            writer.writerow([service_name])
             if isinstance(service_results, dict):
                 for name, value in service_results.items():
                     writer.writerow([name[0], name[1], value])
@@ -614,7 +610,14 @@ def write_core_output_file(
                 field_info.alias = field_name
             headings.append(field_info.alias)
             if field_info.alias in unitsDict:
-                units_row.append(unitsDict.get(field_info.alias, ""))
+                try:
+                    units_row.append(unitsDict[field_info.alias])
+                except KeyError:
+                    units_row.append(unitsDict.get(field_name, ""))
+                    warnings.warn(
+                        f'field_info.alias ("{field_info.alias}") missing from dict, using field_name ("{field_name}") instead',
+                        stacklevel=2,
+                    )
             else:
                 this_filename = os.path.basename(__file__)
                 warnings.warn(
@@ -634,7 +637,7 @@ def write_core_output_file(
                 zone_headings = f"{zone}: {output_name}"
                 headings.append(zone_headings)
                 if output_name in unitsDict:
-                    units_row.append(unitsDict.get(output_name, ""))
+                    units_row.append(unitsDict[output_name])
                 else:
                     this_filename = os.path.basename(__file__)
                     units_row.append(f"Unit not defined (unitsDict {this_filename})")
