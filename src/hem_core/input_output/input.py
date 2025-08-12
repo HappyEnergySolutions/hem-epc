@@ -2183,7 +2183,7 @@ class MechanicalVentilation(StrictBaseModel):
                         "(orientation360, pitch, mid_height_air_flow_path)"
                     )
         else:
-            raise ValueError(f"Unknown ventilation type: {self.vent_type}")
+            raise ValueError(f"Unknown ventilation type: {self.vent_type}")  # pragma: nocover
 
         return self
 
@@ -3443,7 +3443,7 @@ class Input(StrictBaseModel):
                 elif isinstance(field_info.json_schema_extra["reference_to"], list):
                     return [str(x) for x in field_info.json_schema_extra["reference_to"]]
                 else:
-                    return None
+                    return None  # pragma: nocover
         elif get_origin(field_info) is Annotated:
             for sub_annotation in get_args(field_info):
                 if isinstance(sub_annotation, FieldInfo):
