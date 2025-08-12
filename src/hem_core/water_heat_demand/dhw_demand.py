@@ -94,6 +94,24 @@ class DHWDemand:
         # Return average hot water temperature for the required volume
         return sum(t * v for t, v in list_temp_vol_req) / sum(v for _, v in list_temp_vol_req)
 
+    def _get_tapping_point_for_event(self, event):
+        event_type = event["type"]
+        event_name = event["name"]
+
+        if event_type == "Shower":
+            lookup = self.__showers
+        elif event_type == "Bath":
+            lookup = self.__baths
+        elif event_type == "Other":
+            lookup = self.__other_hw_users
+        else:
+            raise ValueError(f"Event type not recognised: {event_type}")
+
+        if event_name in lookup.keys():
+            return lookup[event_name]
+        else:
+            raise ValueError(f"Tapping point not found for event: {event_name}")
+
     def hot_water_demand(self, t_idx, hotwatersource, energy_supply_conn_unmet_demand):
         """Calculate the hot water demand for the current timestep
 
@@ -122,148 +140,43 @@ class DHWDemand:
 
         if usage_events is not None:
             for event in usage_events:
+                tapping_point = self._get_tapping_point_for_event(event)
                 func_temp_hot_water = partial(self.__temp_hot_water, hotwatersource, hw_demand_vol)
-                # is_IES = False
-                if event["type"] == "Shower":
-                    for name, shower in self.__showers.items():
-                        if name is event["name"]:
-                            # If shower is used in the current timestep, get details of use
-                            # and calculate HW demand from shower
-                            the_cold_water_temp = shower.get_cold_water_source()
 
-                            shower_temp = event["temperature"]
-                            shower_duration = event["duration"]
+                the_cold_water_temp = tapping_point.get_cold_water_source()
 
-                            func_temp_hot_water = partial(
-                                self.__temp_hot_water, hotwatersource, hw_demand_vol
-                            )
-                            hw_demand_i, hw_demand_target_i = shower.hot_water_demand(
-                                shower_temp, func_temp_hot_water, shower_duration
-                            )
+                temp_event = event["temperature"]
 
-                            if not isinstance(shower, InstantElecShower):
-                                event["hot_volume"] = hw_demand_i
-                                event["warm_volume"] = hw_demand_target_i
-                                # don't add hw demand and pipework loss from electric shower
-                                if hw_demand_i is not None:
-                                    hw_demand_vol += hw_demand_i
-                                    list_temp_vol = the_cold_water_temp.get_temp_cold_water(
-                                        hw_demand_target_i - hw_demand_i
-                                    )
-                                    cold_water_temperature = sum(
-                                        t * v for t, v in list_temp_vol
-                                    ) / sum(v for _, v in list_temp_vol)
-                                else:
-                                    list_temp_vol = the_cold_water_temp.get_temp_cold_water(
-                                        hw_demand_target_i
-                                    )
-                                    cold_water_temperature = sum(
-                                        t * v for t, v in list_temp_vol
-                                    ) / sum(v for _, v in list_temp_vol)
-                                hw_energy_demand_i = misc.water_demand_to_kWh(
-                                    hw_demand_target_i, shower_temp, cold_water_temperature
-                                )
-                                hw_energy_demand += hw_energy_demand_i
-                                hw_duration += event["duration"]  # shower minutes duration
-                                all_events += 1
-                                if hw_demand_i is None:
-                                    energy_supply_conn_unmet_demand.demand_energy(
-                                        hw_energy_demand_i
-                                    )
-                            else:
-                                event["warm_volume"] = hw_demand_target_i
-                                # is_IES = True
+                hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(
+                    event, func_temp_hot_water
+                )
 
-                elif event["type"] == "Other":
-                    for name, other in self.__other_hw_users.items():
-                        if name is event["name"]:
-                            # If other is used in the current timestep, get details of use
-                            # and calculate HW demand from other
-                            the_cold_water_temp = other.get_cold_water_source()
+                if not isinstance(tapping_point, InstantElecShower):
+                    if hw_demand_i is not None:
+                        hw_demand_vol += hw_demand_i
+                        list_temp_vol = the_cold_water_temp.get_temp_cold_water(
+                            hw_demand_target_i - hw_demand_i
+                        )
+                        cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
+                            v for _, v in list_temp_vol
+                        )
+                    else:
+                        list_temp_vol = the_cold_water_temp.get_temp_cold_water(hw_demand_target_i)
+                        cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
+                            v for _, v in list_temp_vol
+                        )
 
-                            other_temp = event["temperature"]
-                            other_duration = event["duration"]
-                            hw_demand_i, hw_demand_target_i = other.hot_water_demand(
-                                other_temp, func_temp_hot_water, other_duration
-                            )
-                            event["hot_volume"] = hw_demand_i
-                            event["warm_volume"] = hw_demand_target_i
+                    hw_energy_demand_i = misc.water_demand_to_kWh(
+                        hw_demand_target_i, temp_event, cold_water_temperature
+                    )
+                    hw_energy_demand += hw_energy_demand_i
+                    hw_duration += event["duration"]
+                    all_events += 1
+                    if hw_demand_i is None:
+                        energy_supply_conn_unmet_demand.demand_energy(hw_energy_demand_i)
 
-                            if hw_demand_i is not None:
-                                hw_demand_vol += hw_demand_i
-                                list_temp_vol = the_cold_water_temp.get_temp_cold_water(
-                                    hw_demand_target_i - hw_demand_i
-                                )
-                                cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
-                                    v for _, v in list_temp_vol
-                                )
-                            else:
-                                list_temp_vol = the_cold_water_temp.get_temp_cold_water(
-                                    hw_demand_target_i
-                                )
-                                cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
-                                    v for _, v in list_temp_vol
-                                )
-                            # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
-                            # other.hot_water_demand(other_temp, temp_hot_water, other_duration)[0],
-                            hw_energy_demand_i = misc.water_demand_to_kWh(
-                                hw_demand_target_i, other_temp, cold_water_temperature
-                            )
-                            hw_energy_demand += hw_energy_demand_i
-                            hw_duration += event["duration"]  # other minutes duration
-                            all_events += 1
-                            if hw_demand_i is None:
-                                energy_supply_conn_unmet_demand.demand_energy(hw_energy_demand_i)
-
-                elif event["type"] == "Bath":
-                    for name, bath in self.__baths.items():
-                        if name is event["name"]:
-                            # If bath is used in the current timestep, get details of use
-                            # and calculate HW demand from bath
-                            the_cold_water_temp = bath.get_cold_water_source()
-
-                            # Assume flow rate for bath event is the same as other hot water events
-                            peak_flowrate = bath.get_flowrate()
-                            # litres bath  / litres per minute flowrate = minutes
-                            if "volume" in event.keys():
-                                bath_volume = event["volume"]
-                                bath_duration = event["volume"] / peak_flowrate
-                                event["duration"] = bath_duration
-                            elif "duration" in event.keys():
-                                bath_duration = event["duration"]
-                                bath_volume = bath_duration * peak_flowrate
-                            bath_temp = event["temperature"]
-                            hw_demand_i, hw_demand_target_i = bath.hot_water_demand(
-                                bath_temp, func_temp_hot_water, bath_volume
-                            )
-                            event["hot_volume"] = hw_demand_i
-                            event["warm_volume"] = hw_demand_target_i
-
-                            if hw_demand_i is not None:
-                                hw_demand_vol += hw_demand_i
-                                list_temp_vol = the_cold_water_temp.get_temp_cold_water(
-                                    hw_demand_target_i - hw_demand_i
-                                )
-                                cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
-                                    v for _, v in list_temp_vol
-                                )
-                            else:
-                                list_temp_vol = the_cold_water_temp.get_temp_cold_water(
-                                    hw_demand_target_i
-                                )
-                                cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
-                                    v for _, v in list_temp_vol
-                                )
-                            # Check if it makes sense to call again the hot_water_demand function instead of sending hw_demand_i previously calculated
-                            # bath.hot_water_demand(bath_temp, temp_hot_water)[0],
-                            hw_energy_demand_i = misc.water_demand_to_kWh(
-                                hw_demand_target_i, bath_temp, cold_water_temperature
-                            )
-                            hw_energy_demand += hw_energy_demand_i
-                            hw_duration += bath_duration
-                            all_events += 1
-                            if hw_demand_i is None:
-                                energy_supply_conn_unmet_demand.demand_energy(hw_energy_demand_i)
+                    event["hot_volume"] = hw_demand_i
+                event["warm_volume"] = hw_demand_target_i
 
                 # If event demand cannot be met, skip to the next one
                 if "hot_volume" in event and event["hot_volume"] is None:

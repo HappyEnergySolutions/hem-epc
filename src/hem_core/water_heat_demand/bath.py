@@ -28,17 +28,11 @@ class Bath:
         self.__cold_water_source = cold_water_source
         self.__flowrate = flowrate
 
-    def get_size(self) -> float:
-        return self.__bathsize
-
     def get_cold_water_source(self) -> ColdWaterSource:
         return self.__cold_water_source
 
-    def get_flowrate(self) -> float:
-        return self.__flowrate
-
     def hot_water_demand(
-        self, temp_target: float, func_temp_hot_water: Callable, vol_warm_water: float
+        self, event: dict, func_temp_hot_water: Callable
     ) -> tuple[Any | None, float]:
         """Calculate volume of hot water required
 
@@ -47,6 +41,20 @@ class Bath:
         Arguments:
         temp_target           -- temperature of warm water delivered at tap, in Celcius
         """
+        peak_flowrate = self.__flowrate
+        if "volume" in event.keys():
+            vol_warm_water = event["volume"]
+            bath_duration = event["volume"] / peak_flowrate
+            event["duration"] = bath_duration
+        elif "duration" in event.keys():
+            bath_duration = event["duration"]
+            vol_warm_water = bath_duration * peak_flowrate
+        else:
+            raise ValueError(
+                f"Invalid bath event ({event}). Must specify either volume or duration"
+            )
+        temp_target = event["temperature"]
+
         vol_warm_water = min(vol_warm_water, self.__bathsize)
         vol_hot_water = volume_hot_water_required(
             vol_warm_water=vol_warm_water,

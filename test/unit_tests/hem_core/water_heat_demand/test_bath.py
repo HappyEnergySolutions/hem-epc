@@ -33,12 +33,6 @@ class TestBath(unittest.TestCase):
         )
         self.bath = Bath(size=100.0, cold_water_source=self.coldwatersource, flowrate=4.5)
 
-    def test_get_size(self):
-        """Test that Bath object returns correct size of bath"""
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertEqual(self.bath.get_size(), 100.0, "incorrect size of bath returned")
-
     def test_get_cold_water_source(self):
         """Test the cold water source is created as expected"""
         self.assertIs(
@@ -47,27 +41,35 @@ class TestBath(unittest.TestCase):
             "cold water source not returned",
         )
 
-    def test_get_flowrate(self):
-        """Test that Bath object returns correct flow rate"""
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertEqual(self.bath.get_flowrate(), 4.5, "incorrect flow rate returned")
-
     def test_hot_water_demand(self):
         """Test that Bath object returns correct hot water demand"""
         self.assertEqual(
             self.bath.hot_water_demand(
-                temp_target=40.0, func_temp_hot_water=func_temp_hot_water_fixed, vol_warm_water=75.0
+                event={"volume": 75.0, "temperature": 40.0},
+                func_temp_hot_water=func_temp_hot_water_fixed,
             ),
             (57.0, 75.0),
             "incorrect hot water demand returned",
         )
         self.assertEqual(
             self.bath.hot_water_demand(
-                temp_target=40.0,
+                event={"volume": 200.0, "temperature": 40.0},
                 func_temp_hot_water=func_temp_hot_water_fixed,
-                vol_warm_water=200.0,
             ),
             (76.0, 100.0),
             "incorrect hot water demand returned for bath fill volume > bath tub volume",
         )
+        self.assertEqual(
+            self.bath.hot_water_demand(
+                event={"duration": 16.666666666666667, "temperature": 40.0},
+                func_temp_hot_water=func_temp_hot_water_fixed,
+            ),
+            (57.0, 75.0),
+            "incorrect hot water demand returned",
+        )
+        with self.assertRaises(ValueError):
+            (
+                self.bath.hot_water_demand(
+                    event={"temperature": 40.0}, func_temp_hot_water=func_temp_hot_water_fixed
+                ),
+            )

@@ -817,3 +817,71 @@ class TestDHWDemand(unittest.TestCase):
         self.assertEqual(result[4][2]["type"], "Shower")
         self.assertEqual(result[4][2]["name"], "mixer")
         self.assertEqual(result[4][3]["type"], "PipeFlush")
+
+    def test_hot_water_demand_invalid_events(self):
+        event_schedules = {
+            0: None,
+            1: None,
+            2: None,
+            3: None,
+            4: None,
+            5: None,
+            6: None,
+            7: None,
+            8: None,
+            9: None,
+            10: None,
+            11: None,
+            12: None,
+            13: [
+                {
+                    "start": 13,
+                    "duration": 3,
+                    "temperature": 42.0,
+                    "type": "Invalid_type",
+                    "name": "mixer",
+                },
+            ],
+            14: [
+                {
+                    "start": 14,
+                    "duration": 5,
+                    "temperature": 43.0,
+                    "type": "Shower",
+                    "name": "invalid_name",
+                }
+            ],
+            15: None,
+            16: None,
+            17: None,
+            18: None,
+            19: None,
+            20: None,
+            21: None,
+            22: None,
+            23: None,
+        }
+
+        # Create fresh energy supplies to avoid connection conflicts
+        fresh_energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+
+        # Create a new DHWDemand instance with the custom event schedule
+        dhw_demand = DHWDemand(
+            self.shower_dict,
+            self.baths_dict,
+            self.other_hw_users_dict,
+            self.hw_pipework_list,
+            self.cold_water_sources,
+            self.wwhrs,
+            fresh_energy_supplies,
+            event_schedules,
+        )
+
+        # Test timestep 13 and 14
+        with self.assertRaises(ValueError):
+            dhw_demand.hot_water_demand(13, MagicMock(), MagicMock())
+        with self.assertRaises(ValueError):
+            dhw_demand.hot_water_demand(14, MagicMock(), MagicMock())
