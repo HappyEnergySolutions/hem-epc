@@ -480,8 +480,8 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
 
         calls = self.smartcontrol.add_appliance_demand.call_args_list
         self.assertEqual(len(calls), 2)
-        self.assertEqual(calls[0].args, (5, 0.9, "mains elec"))
-        self.assertEqual(calls[1].args, (6, 0.9, "mains elec"))
+        self.assertEqual(calls[0].kwargs, {"t_idx": 5, "demand": 0.9, "energysupply": "mains elec"})
+        self.assertEqual(calls[1].kwargs, {"t_idx": 6, "demand": 0.9, "energysupply": "mains elec"})
 
     def test_weighted_loadshifting(self) -> None:
         """Test that the lowest weighted power is used for load shifting"""

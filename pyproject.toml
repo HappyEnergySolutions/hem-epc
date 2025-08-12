@@ -188,7 +188,6 @@ exclude = [
   "./src/hem_core/input_output/read_CIBSE_weather_file.py",
   "./src/hem_core/input_output/read_weather_file.py",
   "./src/hem_core/space_heat_demand/building_element.py",
-  "./src/hem_core/space_heat_demand/internal_gains.py",
   "./src/hem_core/space_heat_demand/ventilation.py",
   "./src/hem_core/space_heat_demand/zone.py",
   "./src/hem_core/water_heat_demand/cold_water_source.py",
