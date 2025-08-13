@@ -206,7 +206,6 @@ exclude = [
   "./test/unit_tests/hem_core/heating_systems/test_heat_network.py",
   "./test/unit_tests/hem_core/heating_systems/test_heat_pump.py",
   "./test/unit_tests/hem_core/heating_systems/test_storage_tank.py",
-  "./test/unit_tests/hem_core/heating_systems/test_wwhrs.py",
   "./test/unit_tests/hem_core/input_output/test_input.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_building_element.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_internal_gains.py",
