@@ -29,6 +29,7 @@ from hem_core.input_output.enums import (
     ControlLogicType,
 )
 from hem_core.simulation_time import SimulationTime
+from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
 def contains_value(dicts, key, value):
@@ -137,10 +138,30 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
     def test_demand_hot_water(self):
         """Test that demand_hot_water returns the correct value and has the correct energy_demand"""
         usage_events = [
-            {"temperature": 30, "warm_volume": 100, "hot_volume": 30.0},
-            {"temperature": 20, "warm_volume": 90, "hot_volume": 30.0},
-            {"temperature": 40, "warm_volume": 80, "hot_volume": 30.0},
-            {"temperature": 40, "warm_volume": 0.0, "hot_volume": 0.0},
+            WaterEventResult(
+                type="Other",
+                temp_warm=30.0,
+                volume_warm=100.0,
+                volume_hot=30.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temp_warm=20.0,
+                volume_warm=90.0,
+                volume_hot=30.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temp_warm=40.0,
+                volume_warm=80.0,
+                volume_hot=30.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temp_warm=40.0,
+                volume_warm=0.0,
+                volume_hot=0.0,
+            ),
         ]
 
         self.mock_cold_feed.draw_off_water.return_value = [(10, 30.0)]
@@ -170,9 +191,24 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         )
 
         usage_events = [
-            {"temperature": 30, "warm_volume": 100, "hot_volume": 30.0},
-            {"temperature": 20, "warm_volume": 90, "hot_volume": 30.0},
-            {"temperature": 40, "warm_volume": 80, "hot_volume": 30.0},
+            WaterEventResult(
+                type="Other",
+                temp_warm=30.0,
+                volume_warm=100.0,
+                volume_hot=30.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temp_warm=20.0,
+                volume_warm=90.0,
+                volume_hot=30.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temp_warm=40.0,
+                volume_warm=80.0,
+                volume_hot=30.0,
+            ),
         ]
 
         self.heat_battery_service.demand_hot_water(usage_events)

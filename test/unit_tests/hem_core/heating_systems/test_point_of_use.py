@@ -12,7 +12,7 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-
+from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 from hem_core.input_output.enums import FuelType
 
 
@@ -37,8 +37,18 @@ class TestPointOfUse(unittest.TestCase):
         """Test energy used to meet the temperature demand"""
         # Test when temp_hot_water is set
         usage_events = [
-            {"hot_volume": 60.0},
-            {"hot_volume": 0.0},
+            WaterEventResult(
+                type="Other",
+                volume_hot=60.0,
+                volume_warm=60.0,
+                temp_warm=55.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                volume_hot=0.0,
+                volume_warm=0.0,
+                temp_warm=55.0,
+            ),
         ]
         self.assertAlmostEqual(self.point_of_use.demand_hot_water(usage_events), 2.7893333333333334)
 

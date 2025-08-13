@@ -6,6 +6,8 @@ This module contains the hot water demand calculations.
 
 # Standard library imports
 from functools import partial
+from dataclasses import dataclass
+import math
 
 # Local imports
 from hem_core.pipework import PipeworkSimple
@@ -19,6 +21,23 @@ from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents,
 # Fraction of domestic hot water energy that becomes internal gains
 # This applies to both hot water usage and combi boiler losses
 FRAC_DHW_ENERGY_INTERNAL_GAINS = 0.25
+
+
+@dataclass(frozen=True)
+class WaterEventResult:
+    """Result of processing a single water use event."""
+
+    # Type of event
+    type: str  # TODO Convert to enum: Shower, Bath, Other, PipeFlush
+
+    # Temperature of water at outlet (Celsius)
+    temp_warm: float
+
+    # Volume of water at outlet (litres)
+    volume_warm: float
+
+    # Hot water demand volume (litres)
+    volume_hot: float
 
 
 class DHWDemand:
@@ -175,24 +194,31 @@ class DHWDemand:
                     if hw_demand_i is None:
                         energy_supply_conn_unmet_demand.demand_energy(hw_energy_demand_i)
 
-                    event["hot_volume"] = hw_demand_i
-                event["warm_volume"] = hw_demand_target_i
+                event_result = WaterEventResult(
+                    type=event["type"],
+                    temp_warm=temp_event,
+                    volume_warm=hw_demand_target_i,
+                    volume_hot=hw_demand_i,
+                )
 
                 # If event demand cannot be met, skip to the next one
-                if "hot_volume" in event and event["hot_volume"] is None:
+                if event_result.volume_hot is None:
                     continue
 
-                usage_events_with_flushes.append(event)
+                usage_events_with_flushes.append(event_result)
                 # Add pipework flushes after every event (except for IES)
-                if "hot_volume" in event and vol_hot_water_left_in_pipework > 0.0:
+                if (
+                    not math.isclose(event_result.volume_hot, 0.0, abs_tol=1e-10)
+                    and vol_hot_water_left_in_pipework > 0.0
+                ):
                     temp_pipe_flush = func_temp_hot_water(vol_hot_water_left_in_pipework)
                     usage_events_with_flushes.append(
-                        {
-                            "type": "PipeFlush",
-                            "hot_volume": vol_hot_water_left_in_pipework,
-                            "warm_volume": vol_hot_water_left_in_pipework,
-                            "temperature": temp_pipe_flush,
-                        }
+                        WaterEventResult(
+                            type="PipeFlush",
+                            temp_warm=temp_pipe_flush,
+                            volume_warm=vol_hot_water_left_in_pipework,
+                            volume_hot=vol_hot_water_left_in_pipework,
+                        )
                     )
                     hw_demand_vol += vol_hot_water_left_in_pipework
 

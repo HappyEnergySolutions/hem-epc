@@ -10,6 +10,7 @@ import math
 # Local imports
 from hem_core.units import hours_per_day, W_per_kW
 import hem_core.water_heat_demand.misc as misc
+from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
 class HeatNetworkService:
@@ -78,19 +79,19 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
         # Always supplies the whole volume at the same temperature, so list has a single element
         return [(self.__temp_hot_water, volume_req)]
 
-    def demand_hot_water(self, usage_events):
+    def demand_hot_water(self, usage_events: list[WaterEventResult]):
         """Demand energy for hot water (in kWh) from the heat network"""
         energy_demand = 0.0
         for event in usage_events:
-            if math.isclose(event["hot_volume"], 0.0, abs_tol=1e-10):
+            if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
                 continue
-            list_temp_vol = self.__cold_feed.draw_off_water(event["hot_volume"])
+            list_temp_vol = self.__cold_feed.draw_off_water(event.volume_hot)
             temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
                 v for _, v in list_temp_vol
             )
 
             energy_demand += misc.water_demand_to_kWh(
-                event["hot_volume"],
+                event.volume_hot,
                 self.__temp_hot_water,
                 temp_cold_water,
             )

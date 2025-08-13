@@ -16,6 +16,7 @@ from hem_core.controls.time_control import TimeControl, ChargeControl
 from hem_core.units import Celcius2Kelvin, Kelvin2Celcius
 from hem_core.material_properties import WATER
 from hem_core.heating_systems.enums import HeatingServiceType
+from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
 class HeatBatteryOperationMode(StrEnum):
@@ -113,7 +114,7 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
         )
         return [(temp_hot_water, volume_req)]
 
-    def demand_hot_water(self, usage_events):
+    def demand_hot_water(self, usage_events: list[WaterEventResult]):
         """Demand volume from boiler. Currently combi only"""
         timestep = self.__simulation_time.timestep()
 
@@ -122,16 +123,9 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
         list_temp_vol_events = []
 
         if usage_events is not None:
-            # Filtering out IES events that don't get added a 'warm_volume' when processing
-            # the dhw_demand calculation
-            # TODO Consolidate this, either by doing this before call to
-            #      HotWaterSource object or by doing it in a common base class
-            filtered_events = filter(
-                lambda e: "warm_volume" in e and "temperature" in e, usage_events
-            )
-            for event in filtered_events:
-                warm_temp = event["temperature"]
-                warm_volume = event["warm_volume"]
+            for event in usage_events:
+                warm_temp = event.temp_warm
+                warm_volume = event.volume_warm
 
                 if math.isclose(warm_volume, 0.0, abs_tol=1e-10):
                     continue
@@ -139,9 +133,9 @@ class HeatBatteryServiceWaterRegular(HeatBatteryServiceBase):
                 if warm_temp > self.__temp_hot_water:
                     self.__temp_hot_water = warm_temp
 
-                list_temp_vol = self.__cold_feed.draw_off_water(event["hot_volume"])
+                list_temp_vol = self.__cold_feed.draw_off_water(event.volume_hot)
                 cold_temp = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(v for _, v in list_temp_vol)
-                list_temp_vol_events.append((cold_temp, event["hot_volume"]))
+                list_temp_vol_events.append((cold_temp, event.volume_hot))
 
                 energy_content_kWh_per_litre = WATER.volumetric_energy_content_kWh_per_litre(
                     warm_temp,

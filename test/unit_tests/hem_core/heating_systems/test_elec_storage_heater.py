@@ -31,6 +31,7 @@ from hem_core.input_output.enums import (
     FuelType,
     ControlLogicType,
 )
+from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
 class TestElecStorageHeater(unittest.TestCase):
@@ -1914,16 +1915,18 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Test with usage events
         usage_events = [
-            {
-                "temperature": 40.0,
-                "warm_volume": 50.0,
-                "hot_volume": 8.0,
-            },
-            {
-                "temperature": 35.0,
-                "warm_volume": 10.0,
-                "hot_volume": 8.0,
-            },
+            WaterEventResult(
+                type="Other",
+                temp_warm=40.0,
+                volume_warm=50.0,
+                volume_hot=8.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temp_warm=35.0,
+                volume_warm=10.0,
+                volume_hot=8.0,
+            ),
         ]
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 10.0)]
         self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
@@ -2020,11 +2023,12 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Request hot water at high temperature
         usage_events = [
-            {
-                "temperature": 80.0,  # Higher than what can be achieved at low SOC
-                "warm_volume": 20.0,
-                "hot_volume": 20.0,
-            }
+            WaterEventResult(
+                type="Other",
+                temp_warm=80.0,  # Higher than what can be achieved at low SOC
+                volume_warm=20.0,
+                volume_hot=20.0,
+            ),
         ]
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 20.0)]
         self.mock_cold_feed.draw_off_water.return_value = [(10.0, 20.0)]
@@ -2093,7 +2097,14 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             if timestep_idx >= 3:
                 break
             # DHW demand
-            usage_events = [{"temperature": 40.0, "warm_volume": 30.0, "hot_volume": 20.0}]
+            usage_events = [
+                WaterEventResult(
+                    type="Other",
+                    temp_warm=40.0,
+                    volume_warm=30.0,
+                    volume_hot=20.0,
+                ),
+            ]
             dhw_energy = dhw_service.demand_hot_water(usage_events)
             hot_water_energy.append(dhw_energy)
 

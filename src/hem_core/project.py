@@ -74,7 +74,7 @@ from hem_core.space_heat_demand.building_element import (
 from hem_core.space_heat_demand.ventilation import create_infiltration_ventilation
 from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.water_heat_demand.dhw_demand import DHWDemand
+from hem_core.water_heat_demand.dhw_demand import DHWDemand, WaterEventResult
 from hem_core.space_heat_demand.internal_gains import (
     InternalGains,
     ApplianceGains,
@@ -2045,22 +2045,24 @@ class Project:
         """
         return self.__temp_internal_air_prev
 
-    def __pipework_losses_and_internal_gains_from_hw_events(self, usage_events):
+    def __pipework_losses_and_internal_gains_from_hw_events(
+        self, usage_events: list[WaterEventResult]
+    ):
         pw_losses_internal = 0.0
         pw_losses_external = 0.0
         gains_internal_dhw_use = 0.0
         for event in usage_events:
-            if event["type"] == "PipeFlush":
+            if event.type == "PipeFlush":
                 pw_losses_internal_i, pw_losses_external_i = self.__calc_pipework_losses(
                     1,  # no_of_hw_events
-                    event["temperature"],
+                    event.temp_warm,
                 )
                 pw_losses_internal += pw_losses_internal_i
                 pw_losses_external += pw_losses_external_i
             else:
                 gains_internal_dhw_use += FRAC_DHW_ENERGY_INTERNAL_GAINS * misc.water_demand_to_kWh(
-                    event["warm_volume"],
-                    event["temperature"],
+                    event.volume_warm,
+                    event.temp_warm,
                     self.temp_internal_air_prev_timestep(),
                 )
         return pw_losses_internal, pw_losses_external, gains_internal_dhw_use
@@ -3043,7 +3045,7 @@ class Project:
             # the dhw_demand calculation
             # Note: Cast to list because we may need to loop over this more
             #       than once, which cannot be done with iterator object
-            filtered_events = list(filter(lambda e: "hot_volume" in e, usage_events))
+            filtered_events = list(filter(lambda e: e.volume_hot > 0.0, usage_events))
 
             hw_energy_output = self.__hot_water_sources["hw cylinder"].demand_hot_water(
                 filtered_events
@@ -3066,15 +3068,15 @@ class Project:
                     cold_water_source_found = True
             hw_energy_demand_incl_pipework_loss = 0.0
             for event in filtered_events:
-                if math.isclose(event["hot_volume"], 0.0, abs_tol=1e-10):
+                if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
                     continue
-                list_temp_vol = cold_water_source.get_temp_cold_water(event["hot_volume"])
+                list_temp_vol = cold_water_source.get_temp_cold_water(event.volume_hot)
                 cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
                     v for _, v in list_temp_vol
                 )
                 hw_energy_demand_incl_pipework_loss += misc.water_demand_to_kWh(
-                    event["warm_volume"],
-                    event["temperature"],
+                    event.volume_warm,
+                    event.temp_warm,
                     cold_water_temperature,
                 )
 

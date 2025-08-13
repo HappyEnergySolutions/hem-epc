@@ -20,6 +20,7 @@ from hem_core.input_output.enums import SolarCollectorLoopLocation
 from hem_core.material_properties import WATER
 from hem_core.pipework import Pipework
 from hem_core.input_output.enums import WaterPipeworkLocation
+from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
 class StorageTank:
@@ -155,7 +156,7 @@ class StorageTank:
         else:
             self.__heat_source_data = None
 
-    def demand_hot_water(self, usage_events):
+    def demand_hot_water(self, usage_events: list[WaterEventResult]):
         """Draw off hot water from the tank
         Energy calculation as per BS EN 15316-5:2017 Method A sections 6.4.3, 6.4.6, 6.4.7
         Modification of calculation based on volumes and actual temperatures for each layer of water in the tank
@@ -304,13 +305,12 @@ class StorageTank:
         # Return total energy of hot water supplied and unmet
         return Q_use_W
 
-    def extract_hot_water(self, event):
+    def extract_hot_water(self, event: WaterEventResult):
         # """
         # Allocate hot water layers to meet a single temperature demand.
         #
         # Arguments:
-        # event -- Dictionary containing information about the draw-off event
-        #         (e.g. {'start': 18, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 'name': 'other', 'hot_volume': 8.0})
+        # event -- WaterEventResult dataclass containing information about the draw-off event
         # """
         # Make a copy of the volume list to keep track of remaining volumes
 
@@ -318,7 +318,7 @@ class StorageTank:
         remaining_vols = deepcopy(self._Vol_n)
 
         # Extract the temperature and required hot volume from the event
-        hot_volume = event["hot_volume"]
+        hot_volume = event.volume_hot
         # Remaining volume of hot water to be satisfied for current event
         remaining_demanded_volume = hot_volume
 
@@ -2147,7 +2147,7 @@ class SolarThermalSystem:
         return self.__energy_supplied
 
 
-def summarise_events(events):
+def summarise_events(events: list[WaterEventResult]):
     if events is None:
         return ""
 
@@ -2155,12 +2155,12 @@ def summarise_events(events):
     abbreviations = {"Shower": "S", "Bath": "B", "Other": "O", "PipeFlush": "P"}
 
     # Generate the summary in the desired format
-    def format_event(e):
-        hot_volume = e["hot_volume"]
+    def format_event(e: WaterEventResult):
+        hot_volume = e.volume_hot
         # Retrieve warm_volume if it exists, or use a placeholder if missing
-        warm_volume = e.get("warm_volume", "?")
-        temperature = e["temperature"]
-        abbrev = abbreviations.get(e["type"], "?")
+        warm_volume = e.volume_warm
+        temperature = e.temp_warm
+        abbrev = abbreviations.get(e.type, "?")
         return f"{abbrev}: {hot_volume} ({warm_volume} @ {temperature})"
 
     condensed = " | ".join([format_event(e) for e in events])

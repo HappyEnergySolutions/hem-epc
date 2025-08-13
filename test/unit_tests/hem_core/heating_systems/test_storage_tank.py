@@ -7,7 +7,6 @@ This module contains unit tests for the Storage Tank module
 # Standard library imports
 import unittest
 from unittest.mock import MagicMock, patch
-from copy import deepcopy
 
 
 from hem_core.heating_systems.heat_pump import HeatPump_HWOnly
@@ -24,6 +23,7 @@ from hem_core.heating_systems.storage_tank import (
     SmartHotWaterTank,
 )
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
+from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.external_conditions import ExternalConditions
@@ -39,45 +39,36 @@ def get_test_data_pairs_solthermal():
         (
             {41.0: [41.0, 48.0], "temp_hot_water": [55.0, 32.60190808710678]},
             [
-                {
-                    "start": 7,
-                    "duration": 6,
-                    "temperature": 41.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 48.0,
-                    "hot_volume": 30.5956261482843,
-                }
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=41.0,
+                    volume_warm=48.0,
+                    volume_hot=30.5956261482843,
+                )
             ],
         ),
         ({}, None),
         (
             {45.0: [45.0, 48.0], "temp_hot_water": [55.0, 37.953086226276454]},
             [
-                {
-                    "start": 9,
-                    "duration": 6,
-                    "temperature": 45.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 48.0,
-                    "hot_volume": 36.4281898110265,
-                }
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=45.0,
+                    volume_warm=48.0,
+                    volume_hot=36.4281898110265,
+                ),
             ],
         ),
         ({}, None),
         (
             {41.0: [41.0, 52.0], "temp_hot_water": [55.0, 35.30764905040529]},
             [
-                {
-                    "start": 11,
-                    "duration": 6.5,
-                    "temperature": 41.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 52.0,
-                    "hot_volume": 34.4038433055010,
-                }
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=41.0,
+                    volume_warm=52.0,
+                    volume_hot=34.4038433055010,
+                ),
             ],
         ),
         ({}, None),
@@ -86,15 +77,12 @@ def get_test_data_pairs_solthermal():
         (
             {41.0: [41.0, 48.0], "temp_hot_water": [55.0, 32.60190808710678]},
             [
-                {
-                    "start": 7,
-                    "duration": 6,
-                    "temperature": 41.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 48.0,
-                    "hot_volume": 33.3416695316938,
-                }
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=41.0,
+                    volume_warm=48.0,
+                    volume_hot=33.3416695316938,
+                ),
             ],
         ),
         ({}, None),
@@ -103,15 +91,12 @@ def get_test_data_pairs_solthermal():
         (
             {41.0: [41.0, 52.0], "temp_hot_water": [55.0, 35.30764905040529]},
             [
-                {
-                    "start": 11,
-                    "duration": 6.5,
-                    "temperature": 41.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 52.0,
-                    "hot_volume": 40.521971319747124,
-                }
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=41.0,
+                    volume_warm=52.0,
+                    volume_hot=40.521971319747124,
+                ),
             ],
         ),
         ({}, None),
@@ -120,45 +105,36 @@ def get_test_data_pairs_solthermal():
         (
             {41.0: [41.0, 48.0], "temp_hot_water": [55.0, 32.60190808710678]},
             [
-                {
-                    "start": 7,
-                    "duration": 6,
-                    "temperature": 41.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 48.0,
-                    "hot_volume": 30.59562614828424,
-                }
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=41.0,
+                    volume_warm=48.0,
+                    volume_hot=30.5956261482843,
+                ),
             ],
         ),
         ({}, None),
         (
             {45.0: [45.0, 48.0], "temp_hot_water": [55.0, 37.953086226276454]},
             [
-                {
-                    "start": 9,
-                    "duration": 6,
-                    "temperature": 45.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 48.0,
-                    "hot_volume": 36.42818981102645,
-                }
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=45.0,
+                    volume_warm=48.0,
+                    volume_hot=36.42818981102645,
+                ),
             ],
         ),
         ({}, None),
         (
             {41.0: [41.0, 52.0], "temp_hot_water": [55.0, 35.30764905040529]},
             [
-                {
-                    "start": 11,
-                    "duration": 6.5,
-                    "temperature": 41.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 52.0,
-                    "hot_volume": 34.40384330550096,
-                }
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=41.0,
+                    volume_warm=52.0,
+                    volume_hot=34.40384330550096,
+                ),
             ],
         ),
         ({}, None),
@@ -176,77 +152,59 @@ def get_test_data_pairs_immersion():
                 "temp_hot_water": [55.0, 110.59194954841298],
             },
             [
-                {
-                    "start": 6,
-                    "duration": 6,
-                    "temperature": 41.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 48.0,
-                    "hot_volume": 33.0666666666667,
-                },
-                {
-                    "start": 6.0,
-                    "duration": 20,
-                    "temperature": 43.0,
-                    "type": "Bath",
-                    "name": "medium",
-                    "warm_volume": 100,
-                    "hot_volume": 73.3333333333333,
-                },
-                {
-                    "start": 6,
-                    "duration": 1,
-                    "temperature": 40.0,
-                    "type": "Other",
-                    "name": "other",
-                    "warm_volume": 8.0,
-                    "hot_volume": 5.3333333333333,
-                },
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=41.0,
+                    volume_warm=48.0,
+                    volume_hot=33.0666666666667,
+                ),
+                WaterEventResult(
+                    type="Bath",
+                    temp_warm=43.0,
+                    volume_warm=100.0,
+                    volume_hot=73.3333333333333,
+                ),
+                WaterEventResult(
+                    type="Other",
+                    temp_warm=40.0,
+                    volume_warm=8.0,
+                    volume_hot=5.3333333333333,
+                ),
             ],
         ),
         (
             {41.0: [41.0, 48.0], "temp_hot_water": [55.0, 32.60190808710678]},
             [
-                {
-                    "start": 7,
-                    "duration": 6,
-                    "temperature": 41.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 48.0,
-                    "hot_volume": 33.0334075723831,
-                }
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=41.0,
+                    volume_warm=48.0,
+                    volume_hot=33.0334075723831,
+                ),
             ],
         ),
         ({}, None),
         (
             {45.0: [45.0, 48.0], "temp_hot_water": [55.0, 37.953086226276454]},
             [
-                {
-                    "start": 9,
-                    "duration": 6,
-                    "temperature": 45.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 48.0,
-                    "hot_volume": 37.8988082756996,
-                }
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=45.0,
+                    volume_warm=48.0,
+                    volume_hot=37.8988082756996,
+                ),
             ],
         ),
         ({}, None),
         (
             {41.0: [41.0, 52.0], "temp_hot_water": [55.0, 35.30764905040529]},
             [
-                {
-                    "start": 11,
-                    "duration": 6.5,
-                    "temperature": 41.0,
-                    "type": "Shower",
-                    "name": "mixer",
-                    "warm_volume": 52.0,
-                    "hot_volume": 35.4545454545455,
-                }
+                WaterEventResult(
+                    type="Shower",
+                    temp_warm=41.0,
+                    volume_warm=52.0,
+                    volume_hot=35.4545454545455,
+                ),
             ],
         ),
         ({}, None),
@@ -782,16 +740,23 @@ class Test_StorageTank(unittest.TestCase):
             volume_demanded_target, usage_events = test_data_pairs[t_idx]
 
             # Convert usage events based on HW temp of 55 to equivalent 60:
-            usage_events2 = deepcopy(usage_events)
+            usage_events2 = []
             temp_hot = 60.0 if t_idx == 0 else expected_temperatures_2[t_idx - 1][-1]
-            if usage_events2 is not None:
-                for event in usage_events2:
-                    if "hot_volume" in event:
-                        event["hot_volume"] = (
-                            event["warm_volume"]
-                            * (event["temperature"] - self.coldwatertemps[t_idx])
-                            / (temp_hot - self.coldwatertemps[t_idx])
+            if usage_events is not None:
+                for event in usage_events:
+                    volume_hot = (
+                        event.volume_warm
+                        * (event.temp_warm - self.coldwatertemps[t_idx])
+                        / (temp_hot - self.coldwatertemps[t_idx])
+                    )
+                    usage_events2.append(
+                        WaterEventResult(
+                            type=event.type,
+                            temp_warm=event.temp_warm,
+                            volume_warm=event.volume_warm,
+                            volume_hot=volume_hot,
                         )
+                    )
 
             with self.subTest(timestep=t_idx):
                 self.storagetank.demand_hot_water(usage_events)
@@ -1149,15 +1114,12 @@ class Test_StorageTank(unittest.TestCase):
         self.storagetank._StorageTank__temp_average_drawoff_volweighted = 0.0
         self.storagetank._StorageTank__total_volume_drawoff = 0.0
 
-        event = {
-            "start": 0,
-            "duration": 1,
-            "temperature": 41.0,
-            "type": "Other",
-            "name": "other",
-            "warm_volume": 8.0,
-            "hot_volume": 5.511111111111113,
-        }
+        event = WaterEventResult(
+            temp_warm=41.0,
+            type="Other",
+            volume_warm=8.0,
+            volume_hot=5.511111111111113,
+        )
 
         # TODO improve withdrawl logic
         # Current behaviour: Volume is drawn off second layer rather
@@ -1175,15 +1137,12 @@ class Test_StorageTank(unittest.TestCase):
         self.storagetank._StorageTank__total_volume_drawoff = 0.0
 
         # Test with a layer that has no volume
-        event = {
-            "start": 0,
-            "duration": 1,
-            "temperature": 41.0,
-            "type": "Other",
-            "name": "other",
-            "warm_volume": 8.0,
-            "hot_volume": 5.511111111111113,
-        }
+        event = WaterEventResult(
+            temp_warm=41.0,
+            type="Other",
+            volume_warm=8.0,
+            volume_hot=5.511111111111113,
+        )
         self.storagetank._Vol_n = [37.5, 37.5, 37.5, 0.0]
         self.assertEqual(
             self.storagetank.extract_hot_water(event),
@@ -2289,28 +2248,42 @@ class TestSmartHotWaterTank(unittest.TestCase):
             volume_demanded_target, usage_events = test_data_pairs[t_idx]
 
             # Convert usage events based on HW temp of 55 to equivalent 50:
-            usage_events1 = deepcopy(usage_events)
+            usage_events1 = []
             temp_hot = 50.0 if t_idx == 0 else expected_temperatures_1[t_idx - 1][-1]
-            if usage_events1 is not None:
-                for event in usage_events1:
-                    if "hot_volume" in event:
-                        event["hot_volume"] = (
-                            event["warm_volume"]
-                            * (event["temperature"] - self.coldwatertemps[t_idx])
-                            / (temp_hot - self.coldwatertemps[t_idx])
+            if usage_events is not None:
+                for event in usage_events:
+                    volume_hot = (
+                        event.volume_warm
+                        * (event.temp_warm - self.coldwatertemps[t_idx])
+                        / (temp_hot - self.coldwatertemps[t_idx])
+                    )
+                    usage_events1.append(
+                        WaterEventResult(
+                            type=event.type,
+                            temp_warm=event.temp_warm,
+                            volume_warm=event.volume_warm,
+                            volume_hot=volume_hot,
                         )
+                    )
 
             # Convert usage events based on HW temp of 55 to equivalent 60:
-            usage_events2 = deepcopy(usage_events)
+            usage_events2 = []
             temp_hot = 60.0 if t_idx == 0 else expected_temperatures_2[t_idx - 1][-1]
-            if usage_events2 is not None:
-                for event in usage_events2:
-                    if "hot_volume" in event:
-                        event["hot_volume"] = (
-                            event["warm_volume"]
-                            * (event["temperature"] - self.coldwatertemps[t_idx])
-                            / (temp_hot - self.coldwatertemps[t_idx])
+            if usage_events is not None:
+                for event in usage_events:
+                    volume_hot = (
+                        event.volume_warm
+                        * (event.temp_warm - self.coldwatertemps[t_idx])
+                        / (temp_hot - self.coldwatertemps[t_idx])
+                    )
+                    usage_events2.append(
+                        WaterEventResult(
+                            type=event.type,
+                            temp_warm=event.temp_warm,
+                            volume_warm=event.volume_warm,
+                            volume_hot=volume_hot,
                         )
+                    )
 
             with self.subTest(timestep=t_idx):
                 self.smarthotwatertank.demand_hot_water(usage_events1)

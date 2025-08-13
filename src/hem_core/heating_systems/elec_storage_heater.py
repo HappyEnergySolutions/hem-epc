@@ -26,6 +26,7 @@ from hem_core.input_output.enums import (
     AirFlowType,
     ControlLogicType,
 )
+from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
 class OutputMode(Enum):
@@ -841,7 +842,7 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
         )
         return [(temp_hot_water, volume_req)]
 
-    def demand_hot_water(self, usage_events):
+    def demand_hot_water(self, usage_events: list[WaterEventResult]):
         """Process hot water demand through dry core heat battery."""
         energy_demand = 0.0
         temp_hot_water = 0.0
@@ -850,8 +851,8 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
 
         if usage_events is not None:
             for event in usage_events:
-                warm_temp = event["temperature"]
-                warm_vol = event["warm_volume"]
+                warm_temp = event.temp_warm
+                warm_vol = event.volume_warm
 
                 if math.isclose(warm_vol, 0.0, abs_tol=1e-10):
                     continue
@@ -859,9 +860,9 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
                 if warm_temp > temp_hot_water:
                     temp_hot_water = warm_temp
 
-                list_temp_vol = self._cold_feed.draw_off_water(event["hot_volume"])
+                list_temp_vol = self._cold_feed.draw_off_water(event.volume_hot)
                 cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
-                list_temp_vol_events.append((cold_temp, event["hot_volume"]))
+                list_temp_vol_events.append((cold_temp, event.volume_hot))
 
                 energy_content = WATER.volumetric_energy_content_kWh_per_litre(
                     warm_temp,

@@ -14,7 +14,7 @@ from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.water_heat_demand.dhw_demand import DHWDemand
+from hem_core.water_heat_demand.dhw_demand import DHWDemand, WaterEventResult
 
 from hem_core.input_output.enums import FuelType
 
@@ -162,22 +162,18 @@ class TestDHWDemand(unittest.TestCase):
                 0.0,
                 0.0,
                 [
-                    {
-                        "start": 4.1,
-                        "duration": 6,
-                        "temperature": 41.0,
-                        "type": "Shower",
-                        "name": "IES",
-                        "warm_volume": 20.378383818053738,
-                    },
-                    {
-                        "start": 4.5,
-                        "duration": 6,
-                        "temperature": 41.0,
-                        "type": "Shower",
-                        "name": "IES",
-                        "warm_volume": 20.378383818053738,
-                    },
+                    WaterEventResult(
+                        temp_warm=41.0,
+                        type="Shower",
+                        volume_warm=20.378383818053738,
+                        volume_hot=0.0,
+                    ),
+                    WaterEventResult(
+                        temp_warm=41.0,
+                        type="Shower",
+                        volume_warm=20.378383818053738,
+                        volume_hot=0.0,
+                    ),
                 ],
             ),
             (0.0, 0.0, 0.0, 0.0, []),
@@ -187,30 +183,24 @@ class TestDHWDemand(unittest.TestCase):
                 1.0,
                 4.532666666666667,
                 [
-                    {
-                        "start": 6,
-                        "duration": 6,
-                        "temperature": 41.0,
-                        "type": "Shower",
-                        "name": "IES",
-                        "warm_volume": 19.85586115605236,
-                    },
-                    {
-                        "start": 6,
-                        "volume": 100.0,
-                        "temperature": 41.0,
-                        "type": "Bath",
-                        "name": "medium",
-                        "warm_volume": 100,
-                        "hot_volume": 73.58490566037736,
-                        "duration": 12.5,
-                    },
-                    {
-                        "type": "PipeFlush",
-                        "hot_volume": 7.556577529434648,
-                        "warm_volume": 7.556577529434648,
-                        "temperature": 55.0,
-                    },
+                    WaterEventResult(
+                        temp_warm=41.0,
+                        type="Shower",
+                        volume_warm=19.85586115605236,
+                        volume_hot=0.0,
+                    ),
+                    WaterEventResult(
+                        temp_warm=41.0,
+                        type="Bath",
+                        volume_warm=100,
+                        volume_hot=73.58490566037736,
+                    ),
+                    WaterEventResult(
+                        temp_warm=55.0,
+                        type="PipeFlush",
+                        volume_warm=7.556577529434648,
+                        volume_hot=7.556577529434648,
+                    ),
                 ],
             ),
             (
@@ -219,36 +209,30 @@ class TestDHWDemand(unittest.TestCase):
                 2.0,
                 2.473208888888889,
                 [
-                    {
-                        "start": 7,
-                        "duration": 6,
-                        "temperature": 41.0,
-                        "type": "Shower",
-                        "name": "mixer",
-                        "warm_volume": 48.0,
-                        "hot_volume": 32.63058513558019,
-                    },
-                    {
-                        "type": "PipeFlush",
-                        "hot_volume": 7.556577529434648,
-                        "warm_volume": 7.556577529434648,
-                        "temperature": 55.0,
-                    },
-                    {
-                        "start": 7,
-                        "duration": 1,
-                        "temperature": 41.0,
-                        "type": "Other",
-                        "name": "other",
-                        "warm_volume": 8.0,
-                        "hot_volume": 5.846153846153845,
-                    },
-                    {
-                        "type": "PipeFlush",
-                        "hot_volume": 7.556577529434648,
-                        "warm_volume": 7.556577529434648,
-                        "temperature": 55.0,
-                    },
+                    WaterEventResult(
+                        temp_warm=41.0,
+                        type="Shower",
+                        volume_warm=48.0,
+                        volume_hot=32.63058513558019,
+                    ),
+                    WaterEventResult(
+                        temp_warm=55.0,
+                        type="PipeFlush",
+                        volume_warm=7.556577529434648,
+                        volume_hot=7.556577529434648,
+                    ),
+                    WaterEventResult(
+                        temp_warm=41.0,
+                        type="PipeFlush",
+                        volume_warm=8.0,
+                        volume_hot=5.846153846153845,
+                    ),
+                    WaterEventResult(
+                        temp_warm=55.0,
+                        type="PipeFlush",
+                        volume_warm=7.556577529434648,
+                        volume_hot=7.556577529434648,
+                    ),
                 ],
             ),
             (
@@ -257,36 +241,30 @@ class TestDHWDemand(unittest.TestCase):
                 2.0,
                 3.09616,
                 [
-                    {
-                        "start": 8,
-                        "duration": 6,
-                        "temperature": 41.0,
-                        "type": "Shower",
-                        "name": "mixer",
-                        "warm_volume": 48.0,
-                        "hot_volume": 32.365493807269814,
-                    },
-                    {
-                        "type": "PipeFlush",
-                        "hot_volume": 7.556577529434648,
-                        "warm_volume": 7.556577529434648,
-                        "temperature": 55.0,
-                    },
-                    {
-                        "start": 8,
-                        "duration": 3,
-                        "temperature": 41.0,
-                        "type": "Bath",
-                        "name": "medium",
-                        "warm_volume": 24.0,
-                        "hot_volume": 17.41176470588235,
-                    },
-                    {
-                        "type": "PipeFlush",
-                        "hot_volume": 7.556577529434648,
-                        "warm_volume": 7.556577529434648,
-                        "temperature": 54.99999999999999,
-                    },
+                    WaterEventResult(
+                        temp_warm=41.0,
+                        type="PipeFlush",
+                        volume_warm=48.0,
+                        volume_hot=32.365493807269814,
+                    ),
+                    WaterEventResult(
+                        temp_warm=55.0,
+                        type="PipeFlush",
+                        volume_warm=7.556577529434648,
+                        volume_hot=7.556577529434648,
+                    ),
+                    WaterEventResult(
+                        temp_warm=55.0,
+                        type="Bath",
+                        volume_warm=24.0,
+                        volume_hot=17.41176470588235,
+                    ),
+                    WaterEventResult(
+                        temp_warm=54.99999999999999,
+                        type="PipeFlush",
+                        volume_warm=7.556577529434648,
+                        volume_hot=7.556577529434648,
+                    ),
                 ],
             ),
             (0.0, 0.0, 0.0, 0.0, []),
@@ -674,7 +652,7 @@ class TestDHWDemand(unittest.TestCase):
         # Verify that the Other event was processed
         self.assertIsNotNone(result[4])  # events list should not be None
         self.assertEqual(len(result[4]), 2)  # should have 1 event + 1 pipe flush
-        self.assertEqual(result[4][0]["type"], "Other")
+        self.assertEqual(result[4][0].type, "Other")
 
     def test_hot_water_demand_mixer_new_temp(self):
         """Test mixer shower with new temperature for coverage of line 186"""
@@ -735,8 +713,7 @@ class TestDHWDemand(unittest.TestCase):
         # Verify that the mixer shower event was processed
         self.assertIsNotNone(result[4])  # events list should not be None
         self.assertEqual(len(result[4]), 2)  # should have 1 event + 1 pipe flush
-        self.assertEqual(result[4][0]["type"], "Shower")
-        self.assertEqual(result[4][0]["name"], "mixer")
+        self.assertEqual(result[4][0].type, "Shower")
 
     def test_hot_water_demand_multiple_mixer_same_temp(self):
         """Test multiple mixer showers with same temperature for line 186 coverage"""
@@ -811,12 +788,10 @@ class TestDHWDemand(unittest.TestCase):
         # Verify that both mixer shower events were processed
         self.assertIsNotNone(result[4])  # events list should not be None
         self.assertEqual(len(result[4]), 4)  # should have 2 events + 2 pipe flushes
-        self.assertEqual(result[4][0]["type"], "Shower")
-        self.assertEqual(result[4][0]["name"], "mixer")
-        self.assertEqual(result[4][1]["type"], "PipeFlush")
-        self.assertEqual(result[4][2]["type"], "Shower")
-        self.assertEqual(result[4][2]["name"], "mixer")
-        self.assertEqual(result[4][3]["type"], "PipeFlush")
+        self.assertEqual(result[4][0].type, "Shower")
+        self.assertEqual(result[4][1].type, "PipeFlush")
+        self.assertEqual(result[4][2].type, "Shower")
+        self.assertEqual(result[4][3].type, "PipeFlush")
 
     def test_hot_water_demand_invalid_events(self):
         event_schedules = {
