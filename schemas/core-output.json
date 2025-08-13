@@ -375,25 +375,11 @@
         },
         "emitters": {
           "additionalProperties": {
-            "anyOf": [
-              {
-                "items": {
-                  "anyOf": [
-                    {
-                      "type": "number"
-                    },
-                    {
-                      "type": "boolean"
-                    }
-                  ]
-                },
-                "type": "array"
-              },
-              {
-                "additionalProperties": true,
-                "type": "object"
-              }
-            ]
+            "additionalProperties": {
+              "items": {},
+              "type": "array"
+            },
+            "type": "object"
           },
           "description": "\n            Heating system emitters detailed outputs.\n            Currently unstructured, see CSV for column-order.\n            ",
           "propertyNames": {

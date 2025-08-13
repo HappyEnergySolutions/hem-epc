@@ -1,5 +1,5 @@
 from functools import cached_property
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
@@ -260,7 +260,7 @@ class OutputCore(StrictBaseModel):
         # TODO Define an Output class and return from StorageTank.output_results
     ]
     emitters: Annotated[
-        dict[SpaceHeatingSystemKey, list[float | bool] | dict],
+        dict[SpaceHeatingSystemKey, dict[int, list[Any]]],
         Field(
             description="""
             Heating system emitters detailed outputs.

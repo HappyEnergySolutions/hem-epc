@@ -412,7 +412,7 @@ def write_heat_source_wet_summary_output_file(
 def write_emitters_detailed_output_file(
     output_path: Path,
     filename_prefix: str,
-    emitters_output_dict: dict[str, list[float | bool] | dict],
+    emitters_output_dict: dict[str, dict[int, list[Any]]],
 ):
     """The function writes detailed emitter output results in csv format.
     Specific file is created for every heat_system"""
@@ -452,9 +452,8 @@ def write_emitters_detailed_output_file(
             ]
             writer.writerow(headings)
             writer.writerow(units_row)
-            if isinstance(emitter_output, dict):
-                for emitter_results in emitter_output.values():
-                    writer.writerow(emitter_results)
+            for emitter_results in emitter_output.values():
+                writer.writerow(emitter_results)
 
 
 def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_output_dict: dict):
