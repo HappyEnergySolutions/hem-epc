@@ -3,7 +3,7 @@ import unittest
 from copy import deepcopy
 from unittest.mock import MagicMock, call, patch
 
-from hem_core.controls.time_control import OnOffTimeControl
+from hem_core.controls.time_control import OnOffTimeControl, SetpointTimeControl
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
@@ -486,8 +486,8 @@ class TestFunctions(unittest.TestCase):
         }
         detailed_output_heating_cooling = True
         energy_supplies = {"mains elec": EnergySupply("electricity", simtime)}
-        control1 = MagicMock()
-        control2 = MagicMock()
+        control1 = MagicMock(spec=SetpointTimeControl)
+        control2 = MagicMock(spec=OnOffTimeControl)
         controls = {"min_temp": control1, "_window_opening_closedsleeping": control2}
         infiltration_ventilation = create_infiltration_ventilation(
             infiltration_ventilation_dict,

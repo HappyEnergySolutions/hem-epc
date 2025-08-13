@@ -517,7 +517,7 @@ class Window:
         orientation: float,
         pitch: float,
         altitude: float,
-        on_off_ctrl_obj: OnOffTimeControl,
+        on_off_ctrl_obj: OnOffTimeControl | None,
         ventilation_zone_base_height: float,
     ):
         """Construct a Window object
@@ -2229,7 +2229,7 @@ def create_infiltration_ventilation(
     simtime: SimulationTime,
     detailed_output_heating_cooling: bool,
     energy_supplies: dict[str, EnergySupply],
-    controls: dict[str, object],
+    controls: dict[str, SetpointTimeControl | OnOffTimeControl],
 ) -> InfiltrationVentilation:
     ventilation_zone_base_height = infiltration_ventilation_dict["ventilation_zone_base_height"]
 
@@ -2241,7 +2241,8 @@ def create_infiltration_ventilation(
                 if building_element.get("Control_WindowOpenable") is None:
                     on_off_ctrl_obj = None
                 else:
-                    on_off_ctrl_obj = controls[building_element["Control_WindowOpenable"]]
+                    ctrl = controls[building_element["Control_WindowOpenable"]]
+                    on_off_ctrl_obj = ctrl if isinstance(ctrl, OnOffTimeControl) else None
                 windows_dict[building_element_name] = Window(
                     free_area_height=building_element["free_area_height"],
                     midheight=building_element["mid_height"],
@@ -2250,7 +2251,7 @@ def create_infiltration_ventilation(
                     orientation=building_element["orientation360"],
                     pitch=building_element["pitch"],
                     altitude=infiltration_ventilation_dict["altitude"],
-                    on_off_ctrl_obj=on_off_ctrl_obj,  # type: ignore[reportArgumentType] # todo update this with Protocol
+                    on_off_ctrl_obj=on_off_ctrl_obj,
                     ventilation_zone_base_height=ventilation_zone_base_height,
                 )
 
@@ -2359,7 +2360,8 @@ def create_infiltration_ventilation(
         ].items():
             # Assign the appropriate control object
             if mech_vents_data.get("Control") is not None:
-                ctrl_intermittent_MEV = controls[mech_vents_data["Control"]]
+                ctrl = controls[mech_vents_data["Control"]]
+                ctrl_intermittent_MEV = ctrl if isinstance(ctrl, SetpointTimeControl) else None
             else:
                 ctrl_intermittent_MEV = None
 
@@ -2390,7 +2392,7 @@ def create_infiltration_ventilation(
                         "mid_height_air_flow_path"
                     ],
                     ventilation_zone_base_height=ventilation_zone_base_height,
-                    ctrl_intermittent_MEV=ctrl_intermittent_MEV,  # type: ignore[reportArgumentType] # todo update this with Protocol
+                    ctrl_intermittent_MEV=ctrl_intermittent_MEV,
                     mvhr_eff=mech_vents_data["mvhr_eff"],
                     orientation_intake=mech_vents_data["position_intake"]["orientation360"],
                     pitch_intake=mech_vents_data["position_intake"]["pitch"],
@@ -2421,7 +2423,7 @@ def create_infiltration_ventilation(
                     pitch_exhaust=mech_vents_data["pitch"],
                     midheight_exhaust=mech_vents_data["mid_height_air_flow_path"],
                     ventilation_zone_base_height=ventilation_zone_base_height,
-                    ctrl_intermittent_MEV=ctrl_intermittent_MEV,  # type: ignore[reportArgumentType] # todo update thise with Protocol
+                    ctrl_intermittent_MEV=ctrl_intermittent_MEV,
                 )
             else:
                 raise ValueError("Mechanical ventilation type not recognised")
