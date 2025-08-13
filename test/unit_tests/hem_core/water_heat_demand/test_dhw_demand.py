@@ -19,6 +19,31 @@ from hem_core.water_heat_demand.dhw_demand import DHWDemand, WaterEventResult
 from hem_core.input_output.enums import FuelType
 
 
+class HotWaterSourceMock:
+    def __init__(self, cold_feed):
+        self.cold_feed = cold_feed
+
+    def get_temp_hot_water(self, volume_req_cumulative: float):
+        return [(55.0, volume_req_cumulative * 0.6), (45.0, volume_req_cumulative * 0.4)]
+
+    def get_cold_water_source(self):
+        return self.cold_feed
+
+    def demand_hot_water(self, usage_events: list[WaterEventResult]):
+        return sum(e.temp_warm * e.volume_warm / 4200.0 for e in usage_events)
+
+
+class PreHeatWaterSourceMock:
+    def __init__(self, cold_feed):
+        self.cold_feed = cold_feed
+
+    def demand_hot_water(self, usage_events: list[WaterEventResult]):
+        return None
+
+    def get_cold_water_source(self):
+        return self.cold_feed
+
+
 class TestDHWDemand(unittest.TestCase):
     """Unit tests for DHWDemand class"""
 
@@ -149,6 +174,25 @@ class TestDHWDemand(unittest.TestCase):
             self.energy_supplies,
             self.event_schedules,
         )
+
+    def test_unmet_demand_connection_failure(self):
+        energy_supplies = {
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+        with self.assertRaises(ValueError):
+            DHWDemand(
+                self.shower_dict,
+                self.baths_dict,
+                self.other_hw_users_dict,
+                self.hw_pipework_list,
+                self.cold_water_sources,
+                self.wwhrs,
+                energy_supplies,
+                self.event_schedules,
+                hot_water_sources={
+                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
+                },
+            )
 
     def test_hot_water_demand(self):
         expected_results = [
@@ -339,6 +383,131 @@ class TestDHWDemand(unittest.TestCase):
                 call(0.7252266666666667),
             ]
         )
+
+    def test_calc_water_heating(self):
+        preheatwatersource = PreHeatWaterSourceMock(self.cold_water_sources["mains water"])
+        hotwatersource = HotWaterSourceMock(preheatwatersource)
+
+        energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+
+        dhw_demand = DHWDemand(
+            self.shower_dict,
+            self.baths_dict,
+            self.other_hw_users_dict,
+            self.hw_pipework_list,
+            self.cold_water_sources,
+            self.wwhrs,
+            energy_supplies,
+            self.event_schedules,
+            hot_water_sources={"hw cylinder": hotwatersource},
+            pre_heated_water_sources={"pre-heat tank": preheatwatersource},
+        )
+
+        temp_int_air = 20.0
+        temp_ext_air = 5.0
+
+        hw_demand_vol_expected = (
+            [0.0] * 6 + [87.14841426412852, 57.36286975120695, 69.69334929492662] + [0.0] * 15
+        )
+        hw_duration_expected = [0.0] * 6 + [12.5, 7.0, 9.0] + [0.0] * 15
+        no_events_expected = [0.0] * 6 + [1, 2, 2] + [0.0] * 15
+        hw_energy_demand_expected = (
+            [0.0] * 6 + [4.532666666666667, 2.473208888888889, 3.09616] + [0.0] * 15
+        )
+        hw_energy_demand_incl_pipework_loss_expected = (
+            [0.0] * 6 + [4.9630053607707145, 3.3163214324396773, 3.92170769889348] + [0.0] * 15
+        )
+        hw_energy_output_expected = (
+            [0.0] * 6 + [1.0679489176193255, 0.7301835495243653, 0.8863740257148415] + [0.0] * 15
+        )
+        dist_pw_losses_expected = (
+            [0.0] * 6 + [0.33071126519898136, 0.6614225303979627, 0.6614225303979627] + [0.0] * 15
+        )
+        primary_pw_losses_expected = [0.0] * 24
+        storage_losses_expected = [0.0] * 24
+        gains_internal_dhw_expected = (
+            [0.0] * 4
+            + [248.68421052631578, 0.0, 882.7661807866627, 644.5846692656332, 742.2113359322998]
+            + [0.0] * 15
+        )
+
+        for t_idx, _, timestep in self.simtime:
+            (
+                hw_demand_vol,
+                hw_duration,
+                no_events,
+                hw_energy_demand,
+                hw_energy_demand_incl_pipework_loss,
+                hw_energy_output,
+                dist_pw_losses,
+                primary_pw_losses,
+                storage_losses,
+                gains_internal_dhw,
+            ) = dhw_demand.calc_water_heating(
+                t_idx,
+                timestep,
+                temp_int_air,
+                temp_ext_air,
+            )
+
+            self.assertAlmostEqual(
+                hw_demand_vol,
+                hw_demand_vol_expected[t_idx],
+                msg="Incorrect hot water demand volume",
+            )
+            self.assertAlmostEqual(
+                hw_duration, hw_duration_expected[t_idx], msg="Incorrect hot water duration"
+            )
+            self.assertAlmostEqual(
+                no_events, no_events_expected[t_idx], msg="Incorrect number of hot water events"
+            )
+            self.assertAlmostEqual(
+                hw_energy_demand,
+                hw_energy_demand_expected[t_idx],
+                msg="Incorrect hot water demand energy",
+            )
+            self.assertAlmostEqual(
+                hw_energy_demand_incl_pipework_loss,
+                hw_energy_demand_incl_pipework_loss_expected[t_idx],
+                msg="Incorrect hot water demand energy incl. pipework losses",
+            )
+            self.assertAlmostEqual(
+                hw_energy_output,
+                hw_energy_output_expected[t_idx],
+                msg="Incorrect hot water energy output",
+            )
+            self.assertAlmostEqual(
+                dist_pw_losses,
+                dist_pw_losses_expected[t_idx],
+                msg="Incorrect hot water distribution pipework losses",
+            )
+            self.assertAlmostEqual(
+                primary_pw_losses,
+                primary_pw_losses_expected[t_idx],
+                msg="Incorrect primary pipework losses",
+            )
+            self.assertAlmostEqual(
+                storage_losses,
+                storage_losses_expected[t_idx],
+                msg="Incorrect hot water storage losses",
+            )
+            self.assertAlmostEqual(
+                gains_internal_dhw,
+                gains_internal_dhw_expected[t_idx],
+                msg="Incorrect hot water internal gains",
+            )
+
+    def test_calc_water_heating_no_hotwatersource(self):
+        with self.assertRaises(ValueError):
+            self.dhw_demand.calc_water_heating(
+                t_idx=0,
+                timestep=1,
+                temp_int_air=20.0,
+                temp_ext_air=10.0,
+            )
 
     def test_calc_pipework_losses(self):
         for t_idx, _, _ in self.simtime:

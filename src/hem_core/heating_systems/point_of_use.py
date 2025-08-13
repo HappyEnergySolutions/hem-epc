@@ -6,7 +6,7 @@ This module provides object(s) to model the behaviour of point of use heaters
 
 import math
 import hem_core.water_heat_demand.misc as misc
-from hem_core.water_heat_demand.dhw_demand import WaterEventResult
+from hem_core.water_heat_demand.misc import WaterEventResult
 
 
 class PointOfUse:

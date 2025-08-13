@@ -12,7 +12,6 @@ from math import ceil
 from collections import OrderedDict
 from copy import deepcopy
 import importlib.metadata
-import math
 
 # Third-party imports
 import numpy as np
@@ -52,7 +51,7 @@ from hem_core.heating_systems.storage_tank import (
 )
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
-from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
+from hem_core.heating_systems.boiler import Boiler
 from hem_core.heating_systems.heat_battery import HeatBattery
 from hem_core.heating_systems.heat_network import HeatNetwork
 from hem_core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
@@ -74,13 +73,12 @@ from hem_core.space_heat_demand.building_element import (
 from hem_core.space_heat_demand.ventilation import create_infiltration_ventilation
 from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.water_heat_demand.dhw_demand import DHWDemand, WaterEventResult
+from hem_core.water_heat_demand.dhw_demand import DHWDemand
 from hem_core.space_heat_demand.internal_gains import (
     InternalGains,
     ApplianceGains,
     EventApplianceGains,
 )
-import hem_core.water_heat_demand.misc as misc
 import hem_core.heating_systems.wwhrs as wwhrs
 from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.units import Kelvin2Celcius
@@ -99,7 +97,6 @@ from hem_core.input_output.output import (
     OutputSummaryEnergySupply,
     OutputHotWaterSystems,
 )
-from hem_core.water_heat_demand.dhw_demand import FRAC_DHW_ENERGY_INTERNAL_GAINS
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
@@ -691,40 +688,6 @@ class Project:
                 self.__event_schedules = dict_to_event_schedules(
                     data, name, sched_type, self.__event_schedules
                 )
-
-        # TODO - this assumes there is only one hot water source, and if any
-        # hot water source is point of use, they all are. In future, allow more
-        # than one hot water source and assign hot water source to each outlet?
-        if proj_dict["HotWaterSource"]["hw cylinder"]["type"] == "PointOfUse":
-            hw_pipework_dict = {}
-        else:
-            hw_pipework_dict = proj_dict["HotWaterDemand"]["Distribution"]
-
-        if "Bath" in proj_dict["HotWaterDemand"]:
-            baths = proj_dict["HotWaterDemand"]["Bath"]
-        else:
-            baths = {}
-
-        if "Shower" in proj_dict["HotWaterDemand"]:
-            showers = proj_dict["HotWaterDemand"]["Shower"]
-        else:
-            showers = {}
-
-        if "Other" in proj_dict["HotWaterDemand"]:
-            others = proj_dict["HotWaterDemand"]["Other"]
-        else:
-            others = {}
-
-        self.__dhw_demand = DHWDemand(
-            showers,
-            baths,
-            others,
-            hw_pipework_dict,
-            self.__cold_water_sources,
-            self.__wwhrs,
-            self.__energy_supplies,
-            self.__event_schedules,
-        )
 
         def dict_to_building_element(name, data):
             building_element_type = data["type"]
@@ -1464,12 +1427,6 @@ class Project:
         # List of diverter objects (for end-of-timestep calculations
         self.__diverters = []
 
-        # Set up unmet demand connection for hot water source
-        # TODO Remove hard-coded name and allow more than one hot water source to be defined
-        self.__energy_supply_conn_unmet_demand_water_heating = (
-            energy_supply_unmet_demand.connection("hw cylinder")
-        )
-
         def dict_to_hot_water_source(name, data):
             """Parse dictionary of HW source data and return approprate HW source object"""
             energy_supply_conn_names = []
@@ -1684,6 +1641,42 @@ class Project:
                 self.__hot_water_sources[name],
                 self.__energy_supply_conn_names_for_hot_water_source[name],
             ) = dict_to_hot_water_source(name, data)
+
+        # TODO - this assumes there is only one hot water source, and if any
+        # hot water source is point of use, they all are. In future, allow more
+        # than one hot water source and assign hot water source to each outlet?
+        if proj_dict["HotWaterSource"]["hw cylinder"]["type"] == "PointOfUse":
+            hw_pipework_dict = {}
+        else:
+            hw_pipework_dict = proj_dict["HotWaterDemand"]["Distribution"]
+
+        if "Bath" in proj_dict["HotWaterDemand"]:
+            baths = proj_dict["HotWaterDemand"]["Bath"]
+        else:
+            baths = {}
+
+        if "Shower" in proj_dict["HotWaterDemand"]:
+            showers = proj_dict["HotWaterDemand"]["Shower"]
+        else:
+            showers = {}
+
+        if "Other" in proj_dict["HotWaterDemand"]:
+            others = proj_dict["HotWaterDemand"]["Other"]
+        else:
+            others = {}
+
+        self.__dhw_demand = DHWDemand(
+            showers,
+            baths,
+            others,
+            hw_pipework_dict,
+            self.__cold_water_sources,
+            self.__wwhrs,
+            self.__energy_supplies,
+            self.__event_schedules,
+            self.__hot_water_sources,
+            self.__pre_heated_water_sources,
+        )
 
         # Some systems (e.g. exhaust air heat pumps) may require overventilation
         # so initialise an empty list to hold the names of these systems
@@ -2044,43 +2037,6 @@ class Project:
         inconsistent.
         """
         return self.__temp_internal_air_prev
-
-    def __pipework_losses_and_internal_gains_from_hw_events(
-        self, usage_events: list[WaterEventResult]
-    ):
-        pw_losses_internal = 0.0
-        pw_losses_external = 0.0
-        gains_internal_dhw_use = 0.0
-        for event in usage_events:
-            if event.type == "PipeFlush":
-                pw_losses_internal_i, pw_losses_external_i = self.__calc_pipework_losses(
-                    1,  # no_of_hw_events
-                    event.temp_warm,
-                )
-                pw_losses_internal += pw_losses_internal_i
-                pw_losses_external += pw_losses_external_i
-            else:
-                gains_internal_dhw_use += FRAC_DHW_ENERGY_INTERNAL_GAINS * misc.water_demand_to_kWh(
-                    event.volume_warm,
-                    event.temp_warm,
-                    self.temp_internal_air_prev_timestep(),
-                )
-        return pw_losses_internal, pw_losses_external, gains_internal_dhw_use
-
-    def __calc_pipework_losses(self, no_of_hw_events, temp_hot_water):
-        # sum up all hw_demand and allocate pipework losses also.
-        # hw_demand is volume.
-
-        demand_water_temperature = temp_hot_water
-        internal_air_temperature = self.temp_internal_air_prev_timestep()
-        external_air_temperature = self.__external_conditions.air_temp()
-
-        return self.__dhw_demand.calc_pipework_losses(
-            no_of_hw_events,
-            demand_water_temperature,
-            internal_air_temperature,
-            external_air_temperature,
-        )
 
     def __calc_internal_gains_buffer_tank(self):
         """Calculate the losses in the buffer tank"""
@@ -3022,75 +2978,23 @@ class Project:
             timestep_array.append(t_current)
             self.__update_temp_internal_air()
 
-            hw_demand_vol, hw_duration, no_events, hw_energy_demand, usage_events = (
-                self.__dhw_demand.hot_water_demand(
-                    t_idx,
-                    self.__hot_water_sources["hw cylinder"],
-                    self.__energy_supply_conn_unmet_demand_water_heating,
-                )
+            (
+                hw_demand_vol,
+                hw_duration,
+                no_events,
+                hw_energy_demand,
+                hw_energy_demand_incl_pipework_loss,
+                hw_energy_output,
+                pw_losses_total,
+                primary_pw_losses,
+                storage_losses,
+                gains_internal_dhw,
+            ) = self.__dhw_demand.calc_water_heating(
+                t_idx,
+                delta_t_h,
+                self.temp_internal_air_prev_timestep(),
+                self.__external_conditions.air_temp(),
             )
-
-            # Running heat sources of pre-heated tanks and updating thermal losses, etc.
-            if self.__pre_heated_water_sources is not None:
-                for storage_tank in self.__pre_heated_water_sources.values():
-                    hw_energy_output = storage_tank.demand_hot_water(None)
-
-            # TODO Remove hard-coding of hot water source name
-            # TODO Reporting of the hot water energy output assumes that there
-            #      is only one water heating system. If the model changes in
-            #      future to allow more than one hot water system, this code may
-            #      need to be revised to handle that scenario.
-
-            # Filtering out IES events that don't get added a 'hot_volume' when processing
-            # the dhw_demand calculation
-            # Note: Cast to list because we may need to loop over this more
-            #       than once, which cannot be done with iterator object
-            filtered_events = list(filter(lambda e: e.volume_hot > 0.0, usage_events))
-
-            hw_energy_output = self.__hot_water_sources["hw cylinder"].demand_hot_water(
-                filtered_events
-            )
-
-            pw_losses_internal, pw_losses_external, gains_internal_dhw_use = (
-                self.__pipework_losses_and_internal_gains_from_hw_events(usage_events)
-            )
-
-            # Convert from litres to kWh
-            # Find underlying cold water source, ignoring pre-heat tanks
-            cold_water_source = self.__hot_water_sources["hw cylinder"].get_cold_water_source()
-            cold_water_source_found = False
-            while not cold_water_source_found:
-                if hasattr(cold_water_source, "get_cold_water_source") and callable(
-                    cold_water_source.get_cold_water_source
-                ):
-                    cold_water_source = cold_water_source.get_cold_water_source()
-                else:
-                    cold_water_source_found = True
-            hw_energy_demand_incl_pipework_loss = 0.0
-            for event in filtered_events:
-                if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
-                    continue
-                list_temp_vol = cold_water_source.get_temp_cold_water(event.volume_hot)
-                cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
-                    v for _, v in list_temp_vol
-                )
-                hw_energy_demand_incl_pipework_loss += misc.water_demand_to_kWh(
-                    event.volume_warm,
-                    event.temp_warm,
-                    cold_water_temperature,
-                )
-
-            gains_internal_dhw = (
-                (pw_losses_internal + gains_internal_dhw_use)
-                * units.W_per_kW
-                / self.__simtime.timestep()
-            )
-            if (
-                isinstance(self.__hot_water_sources["hw cylinder"], StorageTank)
-                or isinstance(self.__hot_water_sources["hw cylinder"], SmartHotWaterTank)
-                or isinstance(self.__hot_water_sources["hw cylinder"], BoilerServiceWaterCombi)
-            ):
-                gains_internal_dhw += self.__hot_water_sources["hw cylinder"].internal_gains()
 
             # loop through on-site energy generation
             for g_name in self.__on_site_generation.keys():
@@ -3100,17 +3004,6 @@ class Project:
                 # Add the energy lost figure to the internal gains if it is considered inside the building
                 if pv.inverter_is_inside():
                     gains_internal_dhw += energy_lost * units.W_per_kW / self.__simtime.timestep()
-
-            # Addition of primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
-            if isinstance(self.__hot_water_sources["hw cylinder"], StorageTank) or isinstance(
-                self.__hot_water_sources["hw cylinder"], SmartHotWaterTank
-            ):
-                primary_pw_losses, storage_losses = self.__hot_water_sources[
-                    "hw cylinder"
-                ].toreport()
-            else:
-                primary_pw_losses = 0.0
-                storage_losses = 0.0
 
             (
                 gains_internal_zone,
@@ -3179,7 +3072,7 @@ class Project:
             hot_water_energy_output.append(hw_energy_output)
             hot_water_duration.append(hw_duration)
             hot_water_no_events.append(no_events)
-            hot_water_pipework.append(pw_losses_internal + pw_losses_external)
+            hot_water_pipework.append(pw_losses_total)
             ductwork_gains_list.append(ductwork_gains)
             hot_water_primary_pipework.append(primary_pw_losses)
             hot_water_storage_losses.append(storage_losses)

@@ -25,10 +25,10 @@ Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from
 total,0.258025027,0.1172846458,0.0619476612,0.07879271999
 hp_space_heating: zone 1 radiators,0.1142749921,0.08432878745,0.02994620462,0.0
 hp_space_heating: zone 2 radiators,0.09871680043,0.03295585835,0.01142299022,0.05433795186
-IES,0.016875,0,0.016875,0
 mechvent1,0.001833333333,0,0.001833333333,0
 Boiler_auxiliary: hp,0.001682633024,0,0.001682633024,0
 HeatPump_auxiliary: hp,0.0001875,0,0.0001875,0
+IES,0.016875,0,0.016875,0
 hp_water_heating,0.02445476813,0,0,0.02445476813
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)

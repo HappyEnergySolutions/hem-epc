@@ -25,9 +25,9 @@ Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from
 total,0.2835889792,0.179036947,0.1045520322
 hp_water_heating,0.04544530748,0.03203472968,0.01341057781
 hp_space_heating: main,0.1997542056,0.1470022173,0.05275198832
-IES,0.03375,0,0.03375
 mechvent1,0.003666666667,0,0.003666666667
 HeatPump_auxiliary: hp,0.0009727994483,0,0.0009727994483
+IES,0.03375,0,0.03375
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,2.799598434,3.00353861,80.0

@@ -23,11 +23,11 @@ Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
 total,0.3768748692,0.0,0.3768748692
-IES,0.0225,0,0.0225
 mechvent1,0.011,0,0.011
 cooking,0.12225,0,0.12225
 lighting,0.0087,0,0.0087
 immersion,0.08083771333,0,0.08083771333
+IES,0.0225,0,0.0225
 main1,0.09654853803,0,0.09654853803
 main2,0.03268285496,0,0.03268285496
 main3,0.00235576284,0,0.00235576284

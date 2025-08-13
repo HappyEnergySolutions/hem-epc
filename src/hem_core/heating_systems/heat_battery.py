@@ -16,7 +16,7 @@ from hem_core.controls.time_control import TimeControl, ChargeControl
 from hem_core.units import Celcius2Kelvin, Kelvin2Celcius
 from hem_core.material_properties import WATER
 from hem_core.heating_systems.enums import HeatingServiceType
-from hem_core.water_heat_demand.dhw_demand import WaterEventResult
+from hem_core.water_heat_demand.misc import WaterEventResult
 
 
 class HeatBatteryOperationMode(StrEnum):

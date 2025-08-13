@@ -4,10 +4,34 @@
 This module contains miscellaneous free functions related to water heat demand.
 """
 
+# Standard library imports
 import math
+from dataclasses import dataclass
 
 # Local imports
 import hem_core.material_properties as material_properties
+
+
+# Fraction of domestic hot water energy that becomes internal gains
+# This applies to both hot water usage and combi boiler losses
+FRAC_DHW_ENERGY_INTERNAL_GAINS = 0.25
+
+
+@dataclass(frozen=True)
+class WaterEventResult:
+    """Result of processing a single water use event."""
+
+    # Type of event
+    type: str  # TODO Convert to enum: Shower, Bath, Other, PipeFlush
+
+    # Temperature of water at outlet (Celsius)
+    temp_warm: float
+
+    # Volume of water at outlet (litres)
+    volume_warm: float
+
+    # Hot water demand volume (litres)
+    volume_hot: float
 
 
 def frac_hot_water(temp_target, temp_hot, temp_cold):

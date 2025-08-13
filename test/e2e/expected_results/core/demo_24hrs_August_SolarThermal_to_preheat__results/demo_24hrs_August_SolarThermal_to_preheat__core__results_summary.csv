@@ -24,10 +24,10 @@ Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
 total,6.988727815,0.04167946977,6.947048346
 SolarThermalSystem,6.79167947,0.04167946977,6.75
-IES,0.03375,0,0.03375
 mechvent1,0.011,0,0.011
 cooking,0.12225,0,0.12225
 lighting,0.0087,0,0.0087
+IES,0.03375,0,0.03375
 main,0.003902008636,0,0.003902008636
 cooling system 1,0.0174463369,0,0.0174463369
 

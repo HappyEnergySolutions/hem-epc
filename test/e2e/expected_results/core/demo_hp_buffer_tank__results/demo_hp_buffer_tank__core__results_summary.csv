@@ -26,9 +26,9 @@ total,0.238551116,0.1573697641,0.08118135185
 hp_water_heating,0.01744667373,0.01229977965,0.005146894076
 hp_space_heating: zone 1 radiators,0.1136487388,0.08190754074,0.03174119807
 hp_space_heating: zone 2 radiators,0.08850008302,0.06316244374,0.02533763927
-IES,0.016875,0,0.016875
 mechvent1,0.001833333333,0,0.001833333333
 HeatPump_auxiliary: hp,0.0002472871,0,0.0002472871
+IES,0.016875,0,0.016875
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,3.087044586,2.542190638,80.0

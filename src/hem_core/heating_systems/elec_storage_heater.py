@@ -26,7 +26,7 @@ from hem_core.input_output.enums import (
     AirFlowType,
     ControlLogicType,
 )
-from hem_core.water_heat_demand.dhw_demand import WaterEventResult
+from hem_core.water_heat_demand.misc import WaterEventResult
 
 
 class OutputMode(Enum):

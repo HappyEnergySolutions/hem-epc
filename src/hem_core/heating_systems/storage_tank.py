@@ -20,7 +20,7 @@ from hem_core.input_output.enums import SolarCollectorLoopLocation
 from hem_core.material_properties import WATER
 from hem_core.pipework import Pipework
 from hem_core.input_output.enums import WaterPipeworkLocation
-from hem_core.water_heat_demand.dhw_demand import WaterEventResult
+from hem_core.water_heat_demand.misc import WaterEventResult
 
 
 class StorageTank:

@@ -24,7 +24,7 @@ from hem_core.input_output.enums import (
     FuelType,
 )
 import hem_core.water_heat_demand.misc as misc
-from hem_core.water_heat_demand.dhw_demand import FRAC_DHW_ENERGY_INTERNAL_GAINS, WaterEventResult
+from hem_core.water_heat_demand.misc import FRAC_DHW_ENERGY_INTERNAL_GAINS, WaterEventResult
 
 
 class BoilerService:

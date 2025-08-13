@@ -23,9 +23,9 @@ Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,bulk LPG
 total,0.4658364471,0.0,0.04237156862,0.4234648785
-IES,0.03375,0,0.03375,0
 mechvent1,0.003666666667,0,0.003666666667,0
 Boiler_auxiliary: boiler,0.004954901956,0,0.004954901956,0
+IES,0.03375,0,0.03375,0
 boiler_water_heating,0.04799752433,0,0,0.04799752433
 boiler_space_heating: main,0.3754673542,0,0,0.3754673542
 

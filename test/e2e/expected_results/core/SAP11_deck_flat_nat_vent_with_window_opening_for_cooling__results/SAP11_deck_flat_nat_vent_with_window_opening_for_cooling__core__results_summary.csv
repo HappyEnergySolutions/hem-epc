@@ -23,11 +23,11 @@ Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
 total,54.27394862,0.0,54.27394862
-IES,0.0,0,0.0
 mechvent1,5.347985348,0,5.347985348
 cooking,0.0,0,0.0
 lighting,0.0,0,0.0
 immersion,0.0,0,0.0
+IES,0.0,0,0.0
 heating system zone 1,23.09373212,0,23.09373212
 heating system zone 2,25.83223115,0,25.83223115
 
