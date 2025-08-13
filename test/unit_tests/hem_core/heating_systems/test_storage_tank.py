@@ -1223,6 +1223,10 @@ class Test_StorageTank(unittest.TestCase):
             0.0,
         )
 
+        # Test it raises an error if heat_source is not in heat_source_dict
+        with self.assertRaises(ValueError):
+            self.storagetank.additional_energy_input(self.imheater2, 5.0, setpnt_diverter)
+
     def test_internal_gains(self):
         self.storagetank._StorageTank__Q_sto_h_ls_rbl = 0.05
         self.assertEqual(self.storagetank.internal_gains(), 50.0)

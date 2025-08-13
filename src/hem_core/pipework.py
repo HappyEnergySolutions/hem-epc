@@ -182,7 +182,7 @@ class Pipework(PipeworkSimple):
         elif contents == PipeworkContents.GLYCOL25:
             return INTERNAL_HTC_GLYCOL25
         else:
-            raise ValueError("Invalid pipe contents.")
+            raise ValueError("Invalid pipe contents.")  # pragma: no cover
 
     def _get_external_heat_transfer_coefficient(self, reflective: bool) -> float:
         """Get the external heat transfer coefficient based on pipe reflective surface.
