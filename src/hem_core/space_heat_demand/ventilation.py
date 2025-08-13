@@ -1189,9 +1189,9 @@ class MechanicalVentilation:
         energy_supply_conn: EnergySupplyConnection,
         total_volume: float,
         altitude: float,
-        orientation_exhaust: float,  # For MVHR exhaust / MEV extract
-        pitch_exhaust: float,
-        midheight_exhaust: float,
+        orientation_exhaust: float | None,  # For MVHR exhaust / MEV extract
+        pitch_exhaust: float | None,
+        midheight_exhaust: float | None,
         ventilation_zone_base_height: float,
         ctrl_intermittent_MEV: SetpointTimeControl | None = None,
         mvhr_eff: float = 0.0,
@@ -1292,11 +1292,15 @@ class MechanicalVentilation:
             self.__orientation_exhaust = orientation_exhaust
             self.__pitch_exhaust = pitch_exhaust
             self.__h_path_exhaust = midheight_exhaust
+            if self.__h_path_exhaust is None:
+                raise ValueError("__h_path_exhaust must be specified for MVHR vents")
             self.__z_exhaust = self.__h_path_exhaust + ventilation_zone_base_height
         elif vent_type.is_extract_only():
             self.__orientation_exhaust = orientation_exhaust
             self.__pitch_exhaust = pitch_exhaust
             self.__h_path_exhaust = midheight_exhaust
+            if self.__h_path_exhaust is None:
+                raise ValueError("__h_path_exhaust must be specified for extract_only vents")
             self.__z_exhaust = self.__h_path_exhaust + ventilation_zone_base_height
         else:
             raise ValueError("Mechanical ventilation type not recognised")  # PRAGMA: nocover
@@ -1409,6 +1413,8 @@ class MechanicalVentilation:
                 pitch=self.__pitch_exhaust,
             )
 
+            if self.__h_path_exhaust is None:
+                raise ValueError("__h_path_exhaust must be specified for extract_only vents")
             delta_p_exhaust = calculate_pressure_difference_at_an_airflow_path(
                 h_path=self.__h_path_exhaust,
                 C_p_path=pressure_coefficient_exhaust,
