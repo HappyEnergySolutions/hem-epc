@@ -1629,7 +1629,7 @@ class InfiltrationVentilation:
     #     """ Calculate supply temperature of the air flow element """
     #     # NOTE: Technically, the MVHR system supplies air at a higher temperature
     #     # than the outside air, i.e.:
-    #     #     temp_supply = self.__efficiency * temp_int_air \
+    #     #     temp_supply = self.__efficiency * temp_interior_air \
     #     #                 + (1 - self.__efficiency) * self.__external_conditions.air_temp()
     #     # However, calculating this requires the internal air temperature, which
     #     # has not been calculated yet. Calculating this properly would require
@@ -1747,8 +1747,8 @@ class InfiltrationVentilation:
         initial_p_z_ref_guess: float,
         wind_speed: float,
         wind_direction: float,
-        temp_int_air: float,
-        temp_ext_air: float,
+        temp_interior_air: float,
+        temp_exterior_air: float,
         R_v_arg: float,
         R_w_arg: float | None = None,
     ) -> float:
@@ -1769,8 +1769,8 @@ class InfiltrationVentilation:
                         args=(
                             wind_speed,
                             wind_direction,
-                            temp_int_air,
-                            temp_ext_air,
+                            temp_interior_air,
+                            temp_exterior_air,
                             R_v_arg,
                             R_w_arg,
                         ),
@@ -1798,8 +1798,8 @@ class InfiltrationVentilation:
         p_z_ref: float,
         wind_speed: float,
         wind_direction: float,
-        temp_int_air: float,
-        temp_ext_air: float,
+        temp_interior_air: float,
+        temp_exterior_air: float,
         R_v_arg: float,
         R_w_arg_min_max: float,
         flag: str | None = None,
@@ -1809,8 +1809,8 @@ class InfiltrationVentilation:
             p_z_ref=p_z_ref,
             wind_speed=wind_speed,
             wind_direction=wind_direction,
-            temp_int_air=temp_int_air,
-            temp_ext_air=temp_ext_air,
+            temp_interior_air=temp_interior_air,
+            temp_exterior_air=temp_exterior_air,
             R_v_arg=R_v_arg,
             R_w_arg_min_max=R_w_arg_min_max,
             reporting_flag=flag,
@@ -1822,8 +1822,8 @@ class InfiltrationVentilation:
         p_z_ref: float,
         wind_speed: float,
         wind_direction: float,
-        temp_int_air: float,
-        temp_ext_air: float,
+        temp_interior_air: float,
+        temp_exterior_air: float,
         R_v_arg: float,
         R_w_arg_min_max: float,
         reporting_flag: str | None = None,
@@ -1835,8 +1835,8 @@ class InfiltrationVentilation:
                 p_z_ref=p_z_ref,
                 wind_speed=wind_speed,
                 wind_direction=wind_direction,
-                temp_int_air=temp_int_air,
-                temp_ext_air=temp_ext_air,
+                temp_interior_air=temp_interior_air,
+                temp_exterior_air=temp_exterior_air,
                 R_v_arg=R_v_arg,
                 R_w_arg_min_max=R_w_arg_min_max,
                 reporting_flag=reporting_flag,
@@ -1846,7 +1846,7 @@ class InfiltrationVentilation:
             qm_in -= qm_effective_flow_rate
         return convert_mass_flow_rate_to_volume_flow_rate(
             qm=qm_in,
-            temperature=cast(float, Celcius2Kelvin(temp_ext_air)),
+            temperature=cast(float, Celcius2Kelvin(temp_exterior_air)),
             p_a_alt=self.__p_a_alt,
         )
 
@@ -1855,8 +1855,8 @@ class InfiltrationVentilation:
         p_z_ref: float,
         wind_speed: float,
         wind_direction: float,
-        temp_int_air: float,
-        temp_ext_air: float,
+        temp_interior_air: float,
+        temp_exterior_air: float,
         R_v_arg: float,
         R_w_arg_min_max: float,
         reporting_flag: str | None = None,
@@ -1868,8 +1868,8 @@ class InfiltrationVentilation:
         p_z_ref -- internal reference pressure (Pa)
         wind_speed -- wind speed, in m/s
         wind_direction -- direction wind is blowing from, in clockwise degrees from North
-        temp_int_air -- temperature of air in the zone (Celsius)
-        temp_ext_air -- temperature of external air (Celsius)
+        temp_interior_air -- temperature of air in the zone (Celsius)
+        temp_exterior_air -- temperature of external air (Celsius)
         reporting_flag -- flag used to give more detailed ventilation outputs (None = no additional reporting)
 
         Key Variables:
@@ -1887,8 +1887,8 @@ class InfiltrationVentilation:
         qm_out_through_leaks - Air mass flow rate leaving through envelope leakage
         """
         u_site = wind_speed_at_zone_level(self.__C_rgh_site, wind_speed)
-        T_e = cast(float, Celcius2Kelvin(temp_ext_air))
-        T_z = cast(float, Celcius2Kelvin(temp_int_air))
+        T_e = cast(float, Celcius2Kelvin(temp_exterior_air))
+        T_z = cast(float, Celcius2Kelvin(temp_interior_air))
         qm_in_through_window_opening = 0
         qm_out_through_window_opening = 0
         qm_in_through_vents = 0
@@ -2024,7 +2024,7 @@ class InfiltrationVentilation:
                         incoming_air_flow,
                         self.total_volume,
                         air_changes_per_hour,
-                        temp_int_air,
+                        temp_interior_air,
                         p_z_ref,
                         qm_in_through_window_opening,
                         qm_out_through_window_opening,
@@ -2054,8 +2054,8 @@ class InfiltrationVentilation:
         self,
         wind_speed: float,
         wind_direction: float,
-        temp_int_air: float,
-        temp_ext_air: float,
+        temp_interior_air: float,
+        temp_exterior_air: float,
         R_v_arg: float,
         R_w_arg: float,
         initial_p_z_ref_guess: float,
@@ -2065,8 +2065,8 @@ class InfiltrationVentilation:
             initial_p_z_ref_guess=initial_p_z_ref_guess,
             wind_speed=wind_speed,
             wind_direction=wind_direction,
-            temp_int_air=temp_int_air,
-            temp_ext_air=temp_ext_air,
+            temp_interior_air=temp_interior_air,
+            temp_exterior_air=temp_exterior_air,
             R_v_arg=R_v_arg,
             R_w_arg=R_w_arg,
         )
@@ -2075,8 +2075,8 @@ class InfiltrationVentilation:
             p_z_ref=internal_reference_pressure,
             wind_speed=wind_speed,
             wind_direction=wind_direction,
-            temp_int_air=temp_int_air,
-            temp_ext_air=temp_ext_air,
+            temp_interior_air=temp_interior_air,
+            temp_exterior_air=temp_exterior_air,
             R_v_arg=R_v_arg,
             R_w_arg_min_max=R_w_arg,
             reporting_flag=reporting_flag,
@@ -2090,8 +2090,8 @@ class InfiltrationVentilation:
         R_v_arg: float,
         wind_speed: float,
         wind_direction: float,
-        temp_int_air: float,
-        temp_ext_air: float,
+        temp_interior_air: float,
+        temp_exterior_air: float,
         ach_target: float,
         R_w_arg: float,
         initial_p_z_ref_guess: float,
@@ -2104,8 +2104,8 @@ class InfiltrationVentilation:
             R_v_arg -- Current vent position, where 0 means vents are fully closed and 1 means vents are fully open.
             wind_speed -- Speed of the wind.
             wind_direction -- Direction of the wind.
-            temp_int_air -- Interior air temperature.
-            temp_ext_air -- Exterior air temperature.
+            temp_interior_air -- Interior air temperature.
+            temp_exterior_air -- Exterior air temperature.
             ach_target -- The desired target ACH value that needs to be achieved.
             R_w_arg -- Parameter related to the wind or building ventilation.
             initial_p_z_ref_guess --Initial guess for reference pressure.
@@ -2119,8 +2119,8 @@ class InfiltrationVentilation:
         ach = self.calc_air_changes_per_hour(
             wind_speed=wind_speed,
             wind_direction=wind_direction,
-            temp_int_air=temp_int_air,
-            temp_ext_air=temp_ext_air,
+            temp_interior_air=temp_interior_air,
+            temp_exterior_air=temp_exterior_air,
             R_v_arg=R_v_arg,
             R_w_arg=R_w_arg,
             initial_p_z_ref_guess=initial_p_z_ref_guess,
@@ -2141,8 +2141,8 @@ class InfiltrationVentilation:
         initial_R_v_arg: float,
         wind_speed: float,
         wind_direction: float,
-        temp_int_air: float,
-        temp_ext_air: float,
+        temp_interior_air: float,
+        temp_exterior_air: float,
         R_w_arg: float,
         initial_p_z_ref_guess: float,
         reporting_flag: str | None = None,
@@ -2157,8 +2157,8 @@ class InfiltrationVentilation:
             initial_R_v_arg -- Initial vent position, 0 = vents closed and 1 = vents fully open.
             wind_speed -- Speed of the wind.
             wind_direction -- Direction of the wind.
-            temp_int_air -- Interior air temperature.
-            temp_ext_air -- Exterior air temperature.
+            temp_interior_air -- Interior air temperature.
+            temp_exterior_air -- Exterior air temperature.
             R_w_arg -- Parameter related to the wind or building ventilation.
             initial_p_z_ref_guess -- Initial guess for reference pressure.
             reporting_flag -- Flag indicating whether to report detailed output.
@@ -2170,8 +2170,8 @@ class InfiltrationVentilation:
         initial_ach = self.calc_air_changes_per_hour(
             wind_speed=wind_speed,
             wind_direction=wind_direction,
-            temp_int_air=temp_int_air,
-            temp_ext_air=temp_ext_air,
+            temp_interior_air=temp_interior_air,
+            temp_exterior_air=temp_exterior_air,
             R_v_arg=initial_R_v_arg,
             R_w_arg=R_w_arg,
             initial_p_z_ref_guess=initial_p_z_ref_guess,
@@ -2194,8 +2194,8 @@ class InfiltrationVentilation:
             ach_vent_open = self.calc_air_changes_per_hour(
                 wind_speed=wind_speed,
                 wind_direction=wind_direction,
-                temp_int_air=temp_int_air,
-                temp_ext_air=temp_ext_air,
+                temp_interior_air=temp_interior_air,
+                temp_exterior_air=temp_exterior_air,
                 R_v_arg=1,  # vents fully open
                 R_w_arg=R_w_arg,
                 initial_p_z_ref_guess=initial_p_z_ref_guess,
@@ -2212,8 +2212,8 @@ class InfiltrationVentilation:
             ach_vent_closed = self.calc_air_changes_per_hour(
                 wind_speed=wind_speed,
                 wind_direction=wind_direction,
-                temp_int_air=temp_int_air,
-                temp_ext_air=temp_ext_air,
+                temp_interior_air=temp_interior_air,
+                temp_exterior_air=temp_exterior_air,
                 R_v_arg=0,  # vents fully closed
                 R_w_arg=R_w_arg,
                 initial_p_z_ref_guess=initial_p_z_ref_guess,
@@ -2239,8 +2239,8 @@ class InfiltrationVentilation:
                     args=(
                         wind_speed,
                         wind_direction,
-                        temp_int_air,
-                        temp_ext_air,
+                        temp_interior_air,
+                        temp_exterior_air,
                         ach_target,
                         R_w_arg,
                         initial_p_z_ref_guess,
@@ -2261,7 +2261,7 @@ class InfiltrationVentilation:
 def create_infiltration_ventilation(
     infiltration_ventilation_dict: dict[str, Any],
     zones_dict: dict[str, dict[str, Any]],
-    simtime: SimulationTime,
+    simulation_time: SimulationTime,
     detailed_output_heating_cooling: bool,
     energy_supplies: dict[str, EnergySupply],
     controls: dict[str, SetpointTimeControl | OnOffTimeControl],
@@ -2417,7 +2417,7 @@ def create_infiltration_ventilation(
                     vent_type=MechVentType(mech_vents_data["vent_type"]),
                     specific_fan_power=mech_vents_data["SFP"],
                     design_outdoor_air_flow_rate=mech_vents_data["design_outdoor_air_flow_rate"],
-                    simulation_time=simtime,
+                    simulation_time=simulation_time,
                     energy_supply_conn=energy_supply_conn,
                     total_volume=total_volume,
                     altitude=infiltration_ventilation_dict["altitude"],
@@ -2450,7 +2450,7 @@ def create_infiltration_ventilation(
                     vent_type=MechVentType(mech_vents_data["vent_type"]),
                     specific_fan_power=mech_vents_data["SFP"],
                     design_outdoor_air_flow_rate=mech_vents_data["design_outdoor_air_flow_rate"],
-                    simulation_time=simtime,
+                    simulation_time=simulation_time,
                     energy_supply_conn=energy_supply_conn,
                     total_volume=total_volume,
                     altitude=infiltration_ventilation_dict["altitude"],
@@ -2495,7 +2495,7 @@ def create_infiltration_ventilation(
                     space_heating_ductwork_dict[mech_vents_name].append(ductwork)
 
     return InfiltrationVentilation(
-        simulation_time=simtime,
+        simulation_time=simulation_time,
         f_cross=infiltration_ventilation_dict["cross_vent_possible"],
         shield_class=infiltration_ventilation_dict["shield_class"],
         terrain_class=infiltration_ventilation_dict["terrain_class"],
