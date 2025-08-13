@@ -353,7 +353,7 @@ class TestHeatNetwork(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.heat_network._HeatNetwork__demand_energy(
+                    self.heat_network.demand_energy(
                         "heat_network_test",
                         energy_output_required[t_idx],
                     ),
@@ -445,10 +445,10 @@ class TestHeatNetwork(unittest.TestCase):
 
         self.assertEqual(self.heat_network._HeatNetwork__total_time_running_current_timestep, 0.0)
         self.heat_network._HeatNetwork__energy_supply_connection_aux.demand_energy.assert_has_calls(
-            [call(10), call(0.06)]
+            [call(amount_demanded=10), call(amount_demanded=0.06)]
         )
         self.heat_network._HeatNetwork__energy_supply_connection_building_level_distribution_losses.demand_energy.assert_called_once_with(
-            20
+            amount_demanded=20
         )
 
     def test_create_service_hot_water_storage(self):
@@ -474,4 +474,4 @@ class TestHeatNetwork(unittest.TestCase):
             self.simtime,
         )
 
-        self.assertEqual(self.heat_network._HeatNetwork__demand_energy("name", 10), 0)
+        self.assertEqual(self.heat_network.demand_energy("name", 10), 0)

@@ -6,7 +6,7 @@ This module provides objects to model time controls.
 
 # Standard library imports
 from heapq import nsmallest
-from typing import Any
+from typing import Any, Protocol
 
 from math import ceil, floor
 from collections import deque
@@ -24,6 +24,18 @@ from hem_core.input_output.enums import (
 type TimeControl = (
     OnOffTimeControl | SetpointTimeControl | OnOffCostMinimisingTimeControl | CombinationTimeControl
 )
+
+
+class ControlSimple(Protocol):
+    def is_on(self) -> bool: ...
+
+
+class ControlSetPoint(Protocol):
+    def is_on(self) -> bool: ...
+
+    def setpnt(self) -> float | None: ...
+
+    def in_required_period(self) -> bool: ...
 
 
 class OnOffTimeControl:
