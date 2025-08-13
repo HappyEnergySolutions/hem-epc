@@ -2140,6 +2140,10 @@ class ExternalConditions:
         solar_angle = self.solar_angle_of_incidence(0, 0)
         return solar_angle < 90.0
 
+    @property
+    def direct_beam_conversion_needed(self) -> bool:
+        return self.__direct_beam_conversion_needed
+
 
 def init_orientation(orientation360: float) -> float:
     """Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise)"""
