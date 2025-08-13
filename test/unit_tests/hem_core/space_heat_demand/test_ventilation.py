@@ -246,6 +246,7 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(get_facade_direction(False, 270, 70, 0), "Neither")
 
     def test_get_pressure_coefficient_path(self):
+        """Test that get_pressure_coefficient_path returns the correct value or raise a ValueError based on different combinations of arguments"""
         self.assertAlmostEqual(
             get_pressure_coefficient_path(True, "Open", 10, 0, orientation=0, pitch=70), 0.50
         )
@@ -287,6 +288,7 @@ class TestFunctions(unittest.TestCase):
             get_pressure_coefficient_path(True, "Normal", 51, 0)
 
     def test_get_pressure_coefficient(self):
+        """Test that get_pressure_coefficient raises a ValueError if z is over 50 for any VentilationShieldClass other than OPEN"""
         with self.assertRaises(ValueError):
             get_pressure_coefficient(51, VentilationShieldClass.SHIELDED)
 
@@ -1912,6 +1914,12 @@ class TestInfiltrationVentilation(unittest.TestCase):
             ["Windward", "Leeward", "Windward", "Leeward", "Roof10_30"],
         )
 
+        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict, 40, 2.5)
+        self.assertEqual(
+            [leaks._Leaks__facade_direction for leaks in leaklist],
+            ["Windward", "Leeward", "Windward", "Leeward", "Roof30"],
+        )
+
         with self.assertRaises(ValueError):
             self.infil_vent.make_leak_objects(self.leaks_dict, 90, 2.5)
 
@@ -1985,12 +1993,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             "hem_core.space_heat_demand.ventilation.root_scalar", side_effect=RuntimeWarning
         ):
             with self.assertRaises(RuntimeError):
-                self.assertEqual(
-                    self.infil_vent.calculate_internal_reference_pressure(
-                        0, 10, 20, 20, 20, 1, 0.5
-                    ),
-                    None,
-                )
+                self.infil_vent.calculate_internal_reference_pressure(0, 10, 20, 20, 20, 1, 0.5)
 
     def test_calculate_internal_reference_pressure_exception(self):
         """Test that calculate_internal_reference_pressure throws on ValueError and Exception"""

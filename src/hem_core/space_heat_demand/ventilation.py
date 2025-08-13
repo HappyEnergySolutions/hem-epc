@@ -463,12 +463,12 @@ def get_pressure_coefficient(z: float, shield_class: VentilationShieldClass) -> 
 
 def get_pressure_coefficient_path(
     f_cross: bool,
-    shield_class,
-    z,
-    wind_direction,
-    orientation=None,
-    pitch=None,
-    facade_direction=None,
+    shield_class: VentilationShieldClass,
+    z: float,
+    wind_direction: float,
+    orientation: float | None = None,
+    pitch: float | None = None,
+    facade_direction: str | None = None,
 ):
     """Interpreted from Table B.7 for determining dimensionless wind pressure coefficients
 
@@ -1090,6 +1090,38 @@ class Leaks:
 #         return delta_p_ATD
 
 
+# class Cowls:
+#     """An object to represent Cowls"""
+#
+#     def __init__(
+#         self,
+#         height,
+#     ):
+#         """
+#         Construct a Cowls object
+#
+#         Arguments:
+#         height - height Between the top of the roof and the roof outlet in m (m)
+#         """
+#         self.__C_p_cowl_roof = 0  # Default B.3.3.5
+#         self.__delta_cowl_height = self.get_delta_cowl_height(height)
+#
+#     def get_delta_cowl_height(self, height):
+#         """Interpreted Table B.9 from BS EN 16798-7
+#         Get values for delta_C_cowl_height.
+#
+#         Arguments:
+#         height - height Between the top of the roof and the roof outlet in m (m)
+#         """
+#         if height < 0.5:
+#             delta_p_cowl_height = -0.0
+#         elif height >= 0.5 and height <= 1.0:
+#             delta_p_cowl_height = -0.1
+#         else:
+#             delta_p_cowl_height = -0.2
+#         return delta_p_cowl_height
+
+
 class CombustionAppliances:
     """An object to represent CombustionAppliances"""
 
@@ -1125,6 +1157,9 @@ class CombustionAppliances:
         Arguments:
         f_op_comp --  Operation requirement signal (combustion appliance) (0 =  OFF ; 1 = ON)
         P_h_fi -- Combustion appliance heating fuel input power (kW)
+
+        Returns:
+        q_v_in_through_comb, q_v_out_through_comb
         """
         if f_op_comp == 1:
             q_v_comb = 3.6 * f_op_comp * self.__f_as * self.__f_ff * P_h_fi  # (35)
