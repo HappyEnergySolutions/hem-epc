@@ -27,12 +27,9 @@ import hem_core.units as units
 from hem_core.project import Project
 from hem_core.input_output.read_weather_file import (
     epw_weather_data_to_dict,
-    CIBSE_weather_data_to_dict,
+    cibse_weather_data_to_dict,
 )
-from hem_core.input_output.input import Input as InputRestrictive, StorageTank as InputStorageTank
-from hem_core.input_output.input_allowing_future_homes_standard_input import (
-    InputFHS as InputPermissive,
-)
+from hem_core.input_output.input import Input, StorageTank as InputStorageTank
 from hem_core.input_output.output import Output, OutputHotWaterSystems, OutputStatic, OutputZoneData
 
 
@@ -45,34 +42,33 @@ class CsvWriter:
         self.writer = csv.writer(f)
 
     def writerow(self, row: list):
-        def format(v):
+        def format_value(v):
             if type(v) in (float, np.float64):
-                return v if v else 0  # Avoids '0.0' being output in the .csv files
+                # Round any floating point numbers to 10 significant figures
+                v = float(f"{v:.10g}")
             return v
 
-        self.writer.writerow(map(format, row))
+        self.writer.writerow(map(format_value, row))
 
     def writerows(self, rows: List[list]):
         for row in rows:
             self.writerow(row)
 
 
-def validate_json_input(
-    project_dict: dict, file_path: Path, display_progress=False
-) -> InputPermissive:
+def validate_json_input(project_dict: dict, file_path: Path, display_progress=False) -> Input:
     """
-    Validate the project dictionary against the more permissive InputFHS schema.
+    Validate the project dictionary against the Input schema.
 
     Args:
         project_dict: The loaded JSON project dictionary
         file_path: The path to the input file (for error reporting)
     Returns:
-        InputPermissive
+        Input
     Raises:
         RuntimeError: If validation fails, an exception is raised with a message.
     """
     try:
-        input = InputPermissive.model_validate(project_dict)
+        input = Input.model_validate(project_dict)
         if display_progress:
             print(f"✓ JSON validation passed for {file_path}")
         return input
@@ -135,13 +131,11 @@ def run_project_from_input_file(
 
 def read_input_file(
     file_path: Path, display_progress: bool, skip_validation: bool = False
-) -> tuple[InputPermissive | InputRestrictive, dict[str, Any]]:
+) -> tuple[Input, dict[str, Any]]:
     with open(file_path) as file:
         project_dict = json.load(file)
     if skip_validation:
-        project_input = InputRestrictive.model_construct(
-            project_dict
-        )  # Constructs WITHOUT validation
+        project_input = Input.model_construct(project_dict)  # Constructs WITHOUT validation
     else:
         project_input = validate_json_input(
             project_dict=project_dict, file_path=file_path, display_progress=display_progress
@@ -151,7 +145,7 @@ def read_input_file(
 
 def run_project(
     project_dict: dict,
-    project_input: InputPermissive | InputRestrictive,
+    project_input: Input,
     external_conditions_dict: dict | None = None,
     heat_balance=False,
     detailed_output_heating_cooling=False,
@@ -189,7 +183,7 @@ def run_project(
 def write_project_outputs(
     output: Output,
     project_name: str,
-    project_input: InputPermissive | InputRestrictive,
+    project_input: Input,
     output_path: Path,
     output_json: bool,
     heat_balance: bool,
@@ -753,7 +747,7 @@ def write_core_output_file(
 def write_core_output_file_summary(
     path: Path,
     output: Output,
-    project_input: InputPermissive | InputRestrictive,
+    project_input: Input,
 ):
     delivered_energy_rows_title = ["Delivered energy by end-use (below) and fuel (right) [kWh/m2]"]
     delivered_energy_rows = [["total"]]
@@ -1023,7 +1017,7 @@ def load_weather_data_from_file(epw_filename=None, cibse_weather_filename=None):
     if epw_filename is not None:
         return epw_weather_data_to_dict(epw_filename)
     elif cibse_weather_filename is not None:
-        return CIBSE_weather_data_to_dict(cibse_weather_filename)
+        return cibse_weather_data_to_dict(cibse_weather_filename)
     else:
         return None
 

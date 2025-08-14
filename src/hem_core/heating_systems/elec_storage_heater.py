@@ -1062,16 +1062,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             control,
         )
 
-    def __time_available(self, time_start, timestep):
-        """Calculate time available for the current service"""
-        # Assumes that time spent on other services is evenly spread throughout
-        # the timestep so the adjustment for start time below is a proportional
-        # reduction of the overall time available, not simply a subtraction
-        time_available = (timestep - self.__total_time_running_current_timestep) * (
-            1.0 - time_start / timestep
-        )
-        return time_available
-
     def demand_energy(self, energy_demand: float) -> float:
         """This should not be called directly for heat battery services."""
         raise NotImplementedError("Use service-specific demand methods instead")

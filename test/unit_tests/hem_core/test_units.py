@@ -33,6 +33,17 @@ class TestUnits(unittest.TestCase):
                     "round trip temperature conversion (C to K to C) failed to return orig value",
                 )
 
+        # Test passing None returns None
+        self.assertIsNone(Celcius2Kelvin(None))
+        self.assertIsNone(Kelvin2Celcius(None))
+
+        # Test it raises an error if temp is below absolute zero
+        with self.assertRaises(ValueError):
+            Celcius2Kelvin(-300)
+
+        with self.assertRaises(ValueError):
+            Kelvin2Celcius(-1)
+
     def test_average_monthly_to_annual(self):
         """Test conversion from monthly averages and annual average"""
         list_monthly_averages = [4.3, 4.9, 6.5, 8.9, 11.7, 14.6, 16.6, 16.4, 14.1, 10.6, 7.1, 4.2]
@@ -41,6 +52,11 @@ class TestUnits(unittest.TestCase):
             10.020547945205479,
             "incorrect conversion of monthly averages to annual average",
         )
+
+        # Test it raises an error if list does not have a length equal to 12
+        with self.assertRaises(ValueError):
+            list_monthly_averages = [4.3, 4.9, 6.5, 8.9, 11.7, 14.6, 16.6, 16.4, 14.1]
+            average_monthly_to_annual(list_monthly_averages)
 
     def test_convert_profile_to_daily(self):
         """Test conversion from per-timestep profile to daily profile"""

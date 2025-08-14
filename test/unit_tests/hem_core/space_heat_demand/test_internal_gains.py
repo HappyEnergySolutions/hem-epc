@@ -24,13 +24,18 @@ from hem_core.input_output.enums import FuelType
 class TestInternalGains(unittest.TestCase):
     """Unit tests for InternalGains class"""
 
-    def setUp(self):
+    def setUp(self) -> None:
         """Create InternalGains object to be tested"""
         self.simtime = SimulationTime(0, 4, 1)
         self.total_internal_gains = [3.2, 4.6, 7.3, 5.2]
-        self.internalgains = InternalGains(self.total_internal_gains, self.simtime, 0, 1)
+        self.internalgains = InternalGains(
+            total_internal_gains=self.total_internal_gains,
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1,
+        )
 
-    def test_total_internal_gain(self):
+    def test_total_internal_gain(self) -> None:
         """Test that InternalGains object returns correct internal gains and electricity demand"""
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -44,17 +49,22 @@ class TestInternalGains(unittest.TestCase):
 class TestApplianceGains(unittest.TestCase):
     """Unit tests for ApplianceGains class"""
 
-    def setUp(self):
+    def setUp(self) -> None:
         """Create ApplianceGains object to be tested"""
         self.simtime = SimulationTime(0, 4, 1)
         self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         energysupplyconn = self.energysupply.connection("lighting")
         self.total_energy_supply = [32.0, 46.0, 30.0, 20.0]
         self.appliancegains = ApplianceGains(
-            self.total_energy_supply, energysupplyconn, 0.5, self.simtime, 0, 1
+            total_energy_supply=self.total_energy_supply,
+            energy_supply_conn=energysupplyconn,
+            gains_fraction=0.5,
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1,
         )
 
-    def test_total_internal_gain(self):
+    def test_total_internal_gain(self) -> None:
         """Test that ApplianceGains object returns correct internal gains and electricity demand"""
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -71,7 +81,7 @@ class TestApplianceGains(unittest.TestCase):
 
 
 class TestEventApplianceGains(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         """Create EventApplianceGains object to be tested"""
 
         self.simtime = SimulationTime(0, 24, 0.5)
@@ -255,25 +265,27 @@ class TestEventApplianceGains(unittest.TestCase):
             }
         }
         self.__smartcontrol = SmartApplianceControl(
-            {"mains elec": self.appliance_data["loadshifting"]["power_timeseries"]},
-            self.appliance_data["time_series_step"],
-            self.simtime,
-            self.non_appliance_demand_24hr,
-            self.battery24hr,
-            {"mains elec": self.energy_supply},
-            {"Clothes_drying": None},
+            power_timeseries={
+                "mains elec": self.appliance_data["loadshifting"]["power_timeseries"]
+            },
+            timeseries_step=self.appliance_data["time_series_step"],
+            simulation_time=self.simtime,
+            non_appliance_demand_24hr=self.non_appliance_demand_24hr,
+            battery_24hr=self.battery24hr,
+            energysupplies={"mains elec": self.energy_supply},
+            appliances={"Clothes_drying": None},
         )
 
         self.TFA = 100.0
         self.event_app_gains = EventApplianceGains(
-            self.energy_supply_conn,
-            self.simtime,
-            self.appliance_data,
-            self.TFA,
-            self.__smartcontrol,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.__smartcontrol,
         )
 
-    def test__process_event(self):
+    def test__process_event(self) -> None:
         eventdict = {"start": 3, "duration": 1.75, "demand_W": 900.0}
 
         self.assertEqual(
@@ -281,14 +293,14 @@ class TestEventApplianceGains(unittest.TestCase):
             (20, [449.75, 449.75, 449.75, 224.875]),
         )
 
-    def test_event_to_schedule(self):
+    def test_event_to_schedule(self) -> None:
         eventdict = {"start": 3, "duration": 1.75, "demand_W": 900.0}
         self.assertEqual(
             self.event_app_gains._EventApplianceGains__event_to_schedule(eventdict),
             (6, [449.75, 449.75, 449.75, 224.875]),
         )
 
-    def test_total_internal_gain(self):
+    def test_total_internal_gain(self) -> None:
         res = [self.event_app_gains.total_internal_gain(self.TFA) for _ in self.simtime]
         self.assertEqual(
             res,
@@ -344,25 +356,33 @@ class TestEventApplianceGains(unittest.TestCase):
             ],
         )
 
-    def test___shift_iterative(self):
+    def test___shift_iterative(self) -> None:
         eventdict = {"start": 2.33, "duration": 1.0, "demand_W": 900}
         s, a = 5, [600, 300]
 
         self.assertEqual(
-            self.event_app_gains._EventApplianceGains__shift_iterative(s, a, eventdict), 15
+            self.event_app_gains._EventApplianceGains__shift_iterative(
+                start_idx=s, power_list_over_timesteps=a, eventdict=eventdict
+            ),
+            15,
         )
 
 
 class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
     """Unit tests for EventApplianceGains.total_internal_gain"""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.simtime = SimulationTime(0, 12, 1)
         self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconn = self.energysupply.connection("lighting")
-        self.total_energy_supply = [100] * 12
+        self.total_energy_supply = [100.0] * 12
         self.appliancegains = ApplianceGains(
-            self.total_energy_supply, self.energysupplyconn, 0.5, self.simtime, 0, 1
+            total_energy_supply=self.total_energy_supply,
+            energy_supply_conn=self.energysupplyconn,
+            gains_fraction=0.5,
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1,
         )
 
         self.appliance_data = {
@@ -386,7 +406,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
 
         self.TFA = 100.0
 
-    def test_standby(self):
+    def test_standby(self) -> None:
         """Test that there are always gains from standby power"""
         zone_area = 10
         standby = 10
@@ -395,7 +415,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         self.appliance_data["Events"] = []
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -405,7 +429,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7][t_idx],
                 )
 
-    def test_single_appliance(self):
+    def test_single_appliance(self) -> None:
         """Test that there are gains from a single appliance"""
         zone_area = 10
         standby = 0
@@ -417,7 +441,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -427,7 +455,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 90, 90, 0, 0, 0, 0, 0][t_idx],
                 )
 
-    def test_smart_control_called(self):
+    def test_smart_control_called(self) -> None:
         """Test that smartcontrol.add_appliance_demand is called with the load"""
         zone_area = 10
         standby = 0
@@ -440,7 +468,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for _, _, _ in self.simtime:
@@ -448,10 +480,10 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
 
         calls = self.smartcontrol.add_appliance_demand.call_args_list
         self.assertEqual(len(calls), 2)
-        self.assertEqual(calls[0].args, (5, 0.9, "mains elec"))
-        self.assertEqual(calls[1].args, (6, 0.9, "mains elec"))
+        self.assertEqual(calls[0].kwargs, {"t_idx": 5, "demand": 0.9, "energysupply": "mains elec"})
+        self.assertEqual(calls[1].kwargs, {"t_idx": 6, "demand": 0.9, "energysupply": "mains elec"})
 
-    def test_weighted_loadshifting(self):
+    def test_weighted_loadshifting(self) -> None:
         """Test that the lowest weighted power is used for load shifting"""
         zone_area = 10
         standby = 0
@@ -478,7 +510,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -488,7 +524,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 0, 0, 0, 90, 90, 0, 0][t_idx],
                 )
 
-    def test_single_appliance_half_timestep_after(self):
+    def test_single_appliance_half_timestep_after(self) -> None:
         """Test that there are partial gains from a partial timestep"""
         zone_area = 10
         standby = 0
@@ -500,7 +536,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -510,7 +550,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 90, 90, 45, 0, 0, 0, 0][t_idx],
                 )
 
-    def test_single_appliance_half_timestep_before(self):
+    def test_single_appliance_half_timestep_before(self) -> None:
         """Test that the gains begin at a whole timestep"""
         zone_area = 10
         standby = 0
@@ -522,7 +562,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -532,7 +576,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 90, 90, 0, 0, 0, 0, 0, 0][t_idx],
                 )
 
-    def test_two_appliances_loadshifted(self):
+    def test_two_appliances_loadshifted(self) -> None:
         """Test that two appliances at the same time are separated"""
         zone_area = 10
         standby = 0
@@ -545,7 +589,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -555,7 +603,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 90, 90, 90, 90, 0, 0, 0][t_idx],
                 )
 
-    def test_two_appliances_not_loadshifted(self):
+    def test_two_appliances_not_loadshifted(self) -> None:
         """Test that appliances aren't shifted with a max_shift_hrs of 0"""
         zone_area = 10
         standby = 0
@@ -569,7 +617,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -579,7 +631,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 90, 180, 90, 0, 0, 0, 0][t_idx],
                 )
 
-    def test_two_appliances_loadshifted_one_hour(self):
+    def test_two_appliances_loadshifted_one_hour(self) -> None:
         """Test that appliances are shifted with a max_shift_hrs of 1"""
         zone_area = 10
         standby = 0
@@ -593,7 +645,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -603,7 +659,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 90, 180, 180, 90, 0, 0, 0][t_idx],
                 )
 
-    def test_two_appliances_loadshifted_two_hours(self):
+    def test_two_appliances_loadshifted_two_hours(self) -> None:
         """Test that appliances are shifted with a max_shift_hrs of 2"""
         zone_area = 10
         standby = 0
@@ -617,7 +673,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -627,7 +687,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 90, 90, 90, 90, 90, 90, 0][t_idx],
                 )
 
-    def test_loadshifting_disabled(self):
+    def test_loadshifting_disabled(self) -> None:
         """Test that no load shifting occurs when loadshifting isn't set"""
         zone_area = 10
         standby = 0
@@ -641,7 +701,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -651,7 +715,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 90, 180, 90, 0, 0, 0, 0][t_idx],
                 )
 
-    def test_past_end_of_simulation(self):
+    def test_past_end_of_simulation(self) -> None:
         """Test that gains past the end of the simulation are assigned to the last timestep"""
         zone_area = 10
         standby = 0
@@ -662,7 +726,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         self.appliance_data["Events"] = [{"start": 8, "duration": 5, "demand_W": 100.0}]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -672,7 +740,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 20][t_idx],
                 )
 
-    def test_demand_limit(self):
+    def test_demand_limit(self) -> None:
         """Test that load shifting occurs with a demand_limit_weighted set"""
         zone_area = 10
         standby = 0
@@ -687,7 +755,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -697,7 +769,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 90, 90, 90, 90, 0, 0, 0][t_idx],
                 )
 
-    def test_demand_limit_with_larger_event_first(self):
+    def test_demand_limit_with_larger_event_first(self) -> None:
         """Test that load shifting occurs with the larger demand first"""
         zone_area = 10
         standby = 0
@@ -712,7 +784,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -722,7 +798,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 90, 90, 80, 80, 0, 0, 0][t_idx],
                 )
 
-    def test_demand_limit_with_larger_event_last(self):
+    def test_demand_limit_with_larger_event_last(self) -> None:
         """Test that load shifting does not occur with the smaller demand first"""
         zone_area = 10
         standby = 0
@@ -737,7 +813,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -747,7 +827,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 80, 170, 90, 0, 0, 0, 0][t_idx],
                 )
 
-    def test_large_demand_limit(self):
+    def test_large_demand_limit(self) -> None:
         """Test that the load shifting does not occur with a large demand_limit_weighted"""
         zone_area = 10
         standby = 0
@@ -762,7 +842,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -772,7 +856,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
                     [0, 0, 0, 0, 0, 90, 170, 80, 0, 0, 0, 0][t_idx],
                 )
 
-    def test_negative_weights(self):
+    def test_negative_weights(self) -> None:
         """Test that the load shifting does not occur with negative weight_timeseries"""
         zone_area = 10
         standby = 0
@@ -788,7 +872,11 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
         ]
 
         self.event_app_gains = EventApplianceGains(
-            self.energysupplyconn, self.simtime, self.appliance_data, self.TFA, self.smartcontrol
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.smartcontrol,
         )
 
         for t_idx, _, _ in self.simtime:

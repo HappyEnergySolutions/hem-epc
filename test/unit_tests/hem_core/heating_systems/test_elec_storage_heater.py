@@ -294,8 +294,6 @@ class TestElecStorageHeater(unittest.TestCase):
             [1.0, 0.8],
             22,
             None,
-            None,
-            None,
             self.external_conditions,
             self.external_sensor,
         )
@@ -613,8 +611,6 @@ class TestElecStorageHeater(unittest.TestCase):
             [1.0, 0.8],
             22,
             None,
-            None,
-            None,
             self.external_conditions,
             self.external_sensor,
         )
@@ -684,8 +680,6 @@ class TestElecStorageHeater(unittest.TestCase):
             1,
             [1.0, 0.8],
             22,
-            None,
-            None,
             None,
             self.external_conditions,
             self.external_sensor,
@@ -757,8 +751,6 @@ class TestElecStorageHeater(unittest.TestCase):
             [1.0, 0.8],
             22,
             None,
-            None,
-            None,
             self.external_conditions,
             self.external_sensor,
         )
@@ -828,8 +820,6 @@ class TestElecStorageHeater(unittest.TestCase):
             1,
             [1.0, 0.8],
             22,
-            None,
-            None,
             None,
             self.external_conditions,
             self.external_sensor,
@@ -904,8 +894,6 @@ class TestElecStorageHeater(unittest.TestCase):
             [1.0, 0.8],
             22,
             None,
-            None,
-            None,
             self.external_conditions,
             self.external_sensor,
         )
@@ -943,8 +931,6 @@ class TestElecStorageHeater(unittest.TestCase):
             1,
             [1.0, 0.8],
             22,
-            None,
-            None,
             None,
             self.external_conditions,
             self.external_sensor,
@@ -1782,8 +1768,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             [1.0, 0.8],
             22,
             None,
-            None,
-            None,
             self.external_conditions,
             self.external_sensor,
         )
@@ -1943,6 +1927,17 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         energy_off = service.demand_hot_water(usage_events)
         self.assertEqual(energy_off, 0.0)
 
+        # Test with warm_volume close to 0.0
+        usage_events = [
+            {
+                "temperature": 40.0,
+                "warm_volume": 0.0,
+                "hot_volume": 8.0,
+            },
+        ]
+        energy_no_usage = service.demand_hot_water(usage_events)
+        self.assertEqual(energy_no_usage, 0.0)
+
     def test_space_service_demand_energy(self):
         """Test space heating service demand_energy method"""
         service = self.heat_battery.create_service_space_heating(
@@ -1983,6 +1978,11 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         hot_water_temp = service.get_temp_hot_water(20.0)[0][0]
         self.assertGreater(hot_water_temp, self.mock_cold_feed.temperature())
         self.assertLessEqual(hot_water_temp, self.heat_battery_dict["setpoint_temp_water"])
+
+        # Special return value if volume_required is close to 0.0
+        results = service.get_temp_hot_water(0.0)[0]
+        self.assertEqual(results[0], None)
+        self.assertEqual(results[1], 0.0)
 
     def test_heat_battery_direct_demand_energy_error(self):
         """Test that calling demand_energy directly on HeatBatteryDryCore raises error"""

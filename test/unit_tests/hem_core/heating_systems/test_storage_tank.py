@@ -181,14 +181,6 @@ def get_test_data_pairs_immersion():
                     "duration": 6,
                     "temperature": 41.0,
                     "type": "Shower",
-                    "name": "IES",
-                    "warm_volume": 48.0,
-                },
-                {
-                    "start": 6,
-                    "duration": 6,
-                    "temperature": 41.0,
-                    "type": "Shower",
                     "name": "mixer",
                     "warm_volume": 48.0,
                     "hot_volume": 33.0666666666667,
@@ -1231,6 +1223,10 @@ class Test_StorageTank(unittest.TestCase):
             0.0,
         )
 
+        # Test it raises an error if heat_source is not in heat_source_dict
+        with self.assertRaises(ValueError):
+            self.storagetank.additional_energy_input(self.imheater2, 5.0, setpnt_diverter)
+
     def test_internal_gains(self):
         self.storagetank._StorageTank__Q_sto_h_ls_rbl = 0.05
         self.assertEqual(self.storagetank.internal_gains(), 50.0)
@@ -1363,18 +1359,18 @@ class Test_StorageTank(unittest.TestCase):
         storage_tank._StorageTank__input_energy_adj_prev_timestep = 3.0
 
         input_energy_adj = 0.0
-        original_cool_down_loss = Pipework.cool_down_loss
+        original_cool_down_loss = Pipework.calculate_cool_down_loss
 
         try:
             cool_down_loss_result = 0.05  # kWh
 
             def mock_cool_down_loss(self, inside_temp, outside_temp):
                 # Only return the mocked value for internal pipework
-                if self.get_location() == WaterPipeworkLocation.INTERNAL:
+                if self.location == WaterPipeworkLocation.INTERNAL:
                     return cool_down_loss_result
                 return 0.0  # pragma: no cover
 
-            Pipework.cool_down_loss = mock_cool_down_loss
+            Pipework.calculate_cool_down_loss = mock_cool_down_loss
 
             losses, gains = storage_tank._StorageTank__primary_pipework_losses(
                 input_energy_adj, setpnt_max
@@ -1390,7 +1386,7 @@ class Test_StorageTank(unittest.TestCase):
 
         finally:
             # Restore the original method
-            Pipework.cool_down_loss = original_cool_down_loss
+            Pipework.calculate_cool_down_loss = original_cool_down_loss
 
     def test_toreport(self):
         usage_event = get_usage_event()

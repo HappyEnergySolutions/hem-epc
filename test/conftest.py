@@ -18,11 +18,11 @@ def path_root() -> Path:
 
 
 @pytest.fixture(scope="session")
-def is_pdb_enabled(request):
+def is_pdb_enabled(request: pytest.FixtureRequest) -> bool:
     """
     Fixture to check if --pdb was used.
     """
-    return request.config.getoption("--pdb", default=False)
+    return request.config.getoption(name="--pdb", default=False)
 
 
 def _demo_file_parameters(*args: Path) -> list[Path]:
@@ -36,7 +36,7 @@ def _demo_file_parameters(*args: Path) -> list[Path]:
     ]
 
 
-def _demo_file_label(demo_file: Path) -> Path:
+def _demo_file_label(demo_file: Path) -> str:
     # Generate a pytest id/label for each demo file using the relative path from the ROOT directory
     return str(demo_file.relative_to(PATH_ROOT))
 
@@ -109,7 +109,7 @@ def _baseline_demo_file_dict(baseline_demo_file_json: str) -> dict:
 
 
 @pytest.fixture(scope="function")
-def baseline_demo_file_dict(_baseline_demo_file_dict) -> dict:
+def baseline_demo_file_dict(_baseline_demo_file_dict: dict) -> dict:
     """
     Returns the JSON string from the baseline demo file, for use as a baseline in tests.
     """

@@ -626,8 +626,6 @@ class Test_ChargeControl(unittest.TestCase):
             [1.0, 0.8],
             15.5,
             None,
-            None,
-            None,
             self.external_conditions1,
             self.external_sensor,
         )
@@ -639,8 +637,6 @@ class Test_ChargeControl(unittest.TestCase):
             1,
             [1.0, 0.8],
             15.5,
-            None,
-            None,
             None,
             self.external_conditions2,
             self.external_sensor,
@@ -654,8 +650,6 @@ class Test_ChargeControl(unittest.TestCase):
             charge_level=[1.0, 0.8],
             temp_charge_cut=None,
             temp_charge_cut_delta=None,
-            min_target_charge_factor=None,
-            full_charge_temp_diff=None,
             extcond=self.external_conditions2,
             external_sensor=self.external_sensor,
         )
@@ -671,8 +665,6 @@ class Test_ChargeControl(unittest.TestCase):
             [1.0, 0.8],
             None,
             None,
-            None,
-            None,
             self.external_conditions1,
             self.external_sensor,
         )
@@ -686,8 +678,6 @@ class Test_ChargeControl(unittest.TestCase):
             0,
             1,
             [1.0, 0.8],
-            None,
-            None,
             None,
             None,
             self.external_conditions1,
@@ -716,8 +706,6 @@ class Test_ChargeControl(unittest.TestCase):
                         [1.0, 0.8],
                         None,
                         None,
-                        None,
-                        None,
                         self.external_conditions1,
                         self.external_sensor,
                     )
@@ -735,8 +723,6 @@ class Test_ChargeControl(unittest.TestCase):
                         charge_level=[1.0, 0.8],
                         temp_charge_cut=15.5,
                         temp_charge_cut_delta=None,
-                        min_target_charge_factor=None,
-                        full_charge_temp_diff=None,
                         extcond=None,
                         external_sensor=self.external_sensor,
                     )
@@ -1066,8 +1052,6 @@ class Test_ChargeControl(unittest.TestCase):
             [1.0, 0.8],
             15.5,
             None,
-            None,
-            None,
             self.external_conditions1,
             self.external_sensor,
         )
@@ -1089,8 +1073,6 @@ class Test_ChargeControl(unittest.TestCase):
             1,
             [1.0, 0.8],
             15.5,
-            None,
-            None,
             None,
             self.external_conditions1,
             self.external_sensor,
@@ -1452,8 +1434,6 @@ class TestCombinationTimeControl(unittest.TestCase):
             [1.0, 0.8],
             15.5,
             None,
-            None,
-            None,
             self.external_conditions,
             self.external_sensor,
         )
@@ -1765,6 +1745,15 @@ class TestCombinationTimeControl(unittest.TestCase):
                     ),
                     [True, False, True, True, True, False, True, True][t_idx],
                 )
+
+        self.combination_control_req._CombinationTimeControl__combination = {
+            "main": {"operation": "AND", "controls": []},
+        }
+
+        with self.assertRaises(ValueError):
+            self.combination_control_req._CombinationTimeControl__evaluate_combination_in_req_period(
+                "main"
+            )
 
     def test_evaluate_combination_in_req_period_invalid(self):
         """Test that evaluate_combination_in_req_period throws on invalid control combinations"""
