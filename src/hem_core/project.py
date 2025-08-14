@@ -2119,12 +2119,13 @@ class Project:
         self,
         zone: Zone,
         gains_internal_dhw: float,
+        gains_internal_hb: float,
         internal_gains_ductwork_per_m3: float,
         gains_internal_buffer_tank: float,
     ):
         # Initialise to dhw internal gains split proportionally to zone floor area
         gains_internal_zone = (
-            (gains_internal_buffer_tank + gains_internal_dhw)
+            (gains_internal_buffer_tank + gains_internal_dhw + gains_internal_hb)
             * zone.area()
             / self.__total_floor_area
         )
@@ -2300,12 +2301,15 @@ class Project:
         }
         return hc_output_convective, hc_output_radiative, hc_output_min
 
-    def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float):
+    def __calc_space_heating(
+        self, delta_t_h: float, gains_internal_dhw: float, gains_internal_hb: float
+    ):
         """Calculate space heating demand, heating system output and temperatures
 
         Arguments:
         delta_t_h -- calculation timestep, in hours
         gains_internal_dhw -- internal gains from hot water system for this timestep, in W
+        gains_internal_hb  -- internal gains from central heat battery systems for this timestep, in W
         """
         wind_speed = self.__external_conditions.wind_speed()
         wind_direction = self.__external_conditions.wind_direction()
@@ -2406,6 +2410,7 @@ class Project:
             gains_internal_zone[z_name] = self.__space_heat_internal_gains_for_zone(
                 zone,
                 gains_internal_dhw,
+                gains_internal_hb,
                 internal_gains_ductwork_per_m3,
                 internal_gains_buffer_tank,
             )
@@ -3080,12 +3085,13 @@ class Project:
             ):
                 gains_internal_dhw += self.__hot_water_sources["hw cylinder"].internal_gains()
 
+            gains_internal_hb = 0.0
             # Adding heat battery losses to internal gains
-            for heat_source_wet in self.__heat_sources_wet.items():
+            for __, heat_source_wet in self.__heat_sources_wet.items():
                 if isinstance(heat_source_wet, HeatBatteryPCM) or isinstance(
                     heat_source_wet, HeatBatteryDryCore
                 ):
-                    gains_internal_dhw += (
+                    gains_internal_hb += (
                         heat_source_wet.get_battery_losses()
                         * units.W_per_kW
                         / self.__simtime.timestep()
@@ -3122,7 +3128,7 @@ class Project:
                 space_cool_provided,
                 ductwork_gains,
                 heat_balance_dict,
-            ) = self.__calc_space_heating(delta_t_h, gains_internal_dhw)
+            ) = self.__calc_space_heating(delta_t_h, gains_internal_dhw, gains_internal_hb)
 
             # Perform calculations that can only be done after all heating
             # services have been calculated.
