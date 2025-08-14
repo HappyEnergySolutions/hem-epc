@@ -1,7 +1,8 @@
-from math import pi, log
+from math import log, pi
+
 import hem_core.units as units
 from hem_core.input_output.enums import PipeworkContents, WaterPipeworkLocation
-from hem_core.material_properties import WATER, GLYCOL25, MaterialProperties
+from hem_core.material_properties import GLYCOL25, WATER, MaterialProperties
 
 # Set default values for heat transfer coefficients inside pipework, in W / m^2 K
 INTERNAL_HTC_WATER = 1500.0  # CIBSE Guide C, Table 3.32 #Note, consider changing to 1478.4

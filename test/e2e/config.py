@@ -3,7 +3,6 @@ from typing import Annotated, Self
 
 import pydantic
 
-
 PATH_ROOT = Path(__file__).parent.parent.parent
 PATH_TEST = PATH_ROOT / "test"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"

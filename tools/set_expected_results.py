@@ -18,7 +18,11 @@ PATH_ROOT = Path(__file__).parent.parent
 # Need to add the test directory to the path for importing the e2e config
 sys.path.append(str(PATH_ROOT))
 
-from test.e2e.config import DemoFileConfig, E2EConfig, get_e2e_config  # noqa: E402  # Needs sys path altering
+from test.e2e.config import (  # noqa: E402  # Needs sys path altering
+    DemoFileConfig,
+    E2EConfig,
+    get_e2e_config,
+)
 
 PATH_TEST = PATH_ROOT / "test"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"

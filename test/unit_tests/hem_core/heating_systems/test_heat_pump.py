@@ -6,40 +6,39 @@ This module contains unit tests for the heat_pump module
 
 # Standard library imports
 import unittest
-from unittest.mock import patch, MagicMock, ANY
 from copy import deepcopy
+from unittest.mock import ANY, MagicMock, patch
+
+from hem_core.controls.time_control import OnOffTimeControl, SetpointTimeControl
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.external_conditions import ExternalConditions
+from hem_core.heating_systems.boiler import Boiler, BoilerServiceSpace, BoilerServiceWaterCombi
+from hem_core.heating_systems.enums import HeatingServiceType
 
 # Local imports
 from hem_core.heating_systems.heat_pump import (
+    BufferTank,
+    HeatPump,
+    HeatPump_HWOnly,
+    HeatPumpEmitterType,
+    HeatPumpService,
+    HeatPumpServiceSpace,
+    HeatPumpServiceSpaceWarmAir,
+    HeatPumpServiceWater,
     HeatPumpTestData,
     SourceType,
     interpolate_exhaust_air_heat_pump_test_data,
-    HeatPump,
-    HeatPumpServiceWater,
-    HeatPumpServiceSpace,
-    HeatPumpServiceSpaceWarmAir,
-    HeatPump_HWOnly,
-    HeatPumpService,
-    HeatPumpEmitterType,
 )
-from hem_core.units import Celcius2Kelvin
-from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.simulation_time import SimulationTime
-from hem_core.external_conditions import ExternalConditions
-from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi, BoilerServiceSpace
-from hem_core.controls.time_control import SetpointTimeControl, OnOffTimeControl
-from hem_core.material_properties import WATER
-from hem_core.heating_systems.heat_pump import BufferTank
-from hem_core.input_output.enums import (
-    HeatSourceLocation,
-    HeatPumpSinkType,
-    HeatPumpBackupControlType,
-)
-from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.input_output.enums import (
     FuelType,
+    HeatPumpBackupControlType,
+    HeatPumpSinkType,
+    HeatSourceLocation,
 )
+from hem_core.material_properties import WATER
+from hem_core.simulation_time import SimulationTime
+from hem_core.units import Celcius2Kelvin
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
 
 class Test_BufferTank(unittest.TestCase):

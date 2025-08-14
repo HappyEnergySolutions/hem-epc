@@ -6,19 +6,20 @@ inputs it requires. This simplified the test-function itself and separates out t
 for determining the inputs.
 """
 
-from collections import defaultdict
 import csv
-from typing import Any, Iterable
-from pathlib import Path
 import shlex
 import shutil
 import subprocess
+from collections import defaultdict
+from pathlib import Path
+from typing import Any, Iterable
 
 import numpy as np
-import pytest
 import pandas.testing
+import pytest
 
 from hem_core import hem
+
 from .config import DemoFileConfig, Tolerance
 
 PATH_ROOT = Path(__file__).parent.parent.parent

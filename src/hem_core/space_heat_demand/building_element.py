@@ -11,19 +11,18 @@ method described in BS EN ISO 52016-1:2017, section 6.5.6.
 """
 
 # Standard library imports
-from math import cos, sin, pi, radians, exp, log
+from math import cos, exp, log, pi, radians, sin
 
 # Local imports
 import hem_core.units as units
-
 from hem_core.input_output.enums import (
+    EdgeInsulationDirection,
+    FloorType,
     HeatFlowDirection,
     MassDistributionClass,
-    FloorType,
-    WindShieldLocation,
-    WindowTreatmentType,
     WindowTreatmentControl,
-    EdgeInsulationDirection,
+    WindowTreatmentType,
+    WindShieldLocation,
 )
 
 # Difference between external air temperature and sky temperature

@@ -7,14 +7,15 @@ This module contains the hot water demand calculations.
 # Standard library imports
 from functools import partial
 
-# Local imports
-from hem_core.pipework import PipeworkSimple
 import hem_core.units as units
 import hem_core.water_heat_demand.misc as misc
-from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
+from hem_core.input_output.enums import PipeworkContents, ShowerType, WaterPipeworkLocation
+
+# Local imports
+from hem_core.pipework import PipeworkSimple
 from hem_core.water_heat_demand.bath import Bath
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
-from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents, ShowerType
+from hem_core.water_heat_demand.shower import InstantElecShower, MixerShower
 
 # Fraction of domestic hot water energy that becomes internal gains
 # This applies to both hot water usage and combi boiler losses

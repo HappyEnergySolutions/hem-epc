@@ -8,33 +8,34 @@ BS EN 15316-4-2:2017 and is described in the SAP calculation method CALCM-01.
 """
 
 # Standard library imports
+import math
 import typing
 from copy import deepcopy
 from enum import Enum, auto
-import math
 
 # Third-party imports
 import numpy as np
 from numpy.polynomial.polynomial import polyfit
 
+from hem_core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
+from hem_core.heating_systems.emitters import INITIAL_EMITTER_CIRCUIT_TEMP
+from hem_core.heating_systems.enums import HeatingServiceType
+from hem_core.input_output.enums import (
+    HeatPumpBackupControlType,
+    HeatPumpSinkType,
+)
+from hem_core.material_properties import WATER
+from hem_core.schedule import expand_schedule
+
 # Local imports
 from hem_core.units import (
     Celcius2Kelvin,
     Kelvin2Celcius,
-    hours_per_day,
     W_per_kW,
+    hours_per_day,
     kJ_per_kWh,
     seconds_per_minute,
 )
-from hem_core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
-from hem_core.schedule import expand_schedule
-from hem_core.material_properties import WATER
-from hem_core.heating_systems.enums import HeatingServiceType
-from hem_core.input_output.enums import (
-    HeatPumpSinkType,
-    HeatPumpBackupControlType,
-)
-from hem_core.heating_systems.emitters import INITIAL_EMITTER_CIRCUIT_TEMP
 
 # Constants
 N_EXER = 3.0

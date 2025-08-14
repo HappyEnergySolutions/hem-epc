@@ -1,52 +1,51 @@
 # Standard library imports
-from copy import deepcopy
 import unittest
-from unittest.mock import patch, MagicMock, call
+from copy import deepcopy
+from unittest.mock import MagicMock, call, patch
+
+from hem_core.controls.time_control import OnOffTimeControl
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
-from hem_core.schedule import expand_schedule
-from hem_core.controls.time_control import OnOffTimeControl
-from hem_core.space_heat_demand.ventilation import (
-    air_change_rate_to_flow_rate,
-    wind_speed_at_zone_level,
-    calculate_pressure_difference_at_an_airflow_path,
-    get_fuel_flow_factor,
-    get_appliance_system_factor,
-    adjust_air_density_for_altitude,
-    air_density_at_temp,
-    convert_volume_flow_rate_to_mass_flow_rate,
-    convert_mass_flow_rate_to_volume_flow_rate,
-    convert_to_mass_air_flow_rate,
-    ter_class_to_roughness_coeff,
-    orientation_difference,
-    get_facade_direction,
-    get_C_p_path,
-    create_infiltration_ventilation,
-    Cowls,
-    Window,
-    WindowPart,
-    Vent,
-    Leaks,
-    CombustionAppliances,
-    MechanicalVentilation,
-    InfiltrationVentilation,
-)
-
-from hem_core.units import Celcius2Kelvin
-from hem_core.simulation_time import SimulationTime
-from hem_core.material_properties import AIR
-
 from hem_core.input_output.enums import (
+    CombustionAirSupplySituation,
     CombustionApplianceType,
     CombustionFuelType,
-    CombustionAirSupplySituation,
     FlueGasExhaustSituation,
+    FuelType,
     MechVentType,
     SupplyAirFlowRateControlType,
     SupplyAirTemperatureControlType,
-    FuelType,
 )
+from hem_core.material_properties import AIR
+from hem_core.schedule import expand_schedule
+from hem_core.simulation_time import SimulationTime
+from hem_core.space_heat_demand.ventilation import (
+    CombustionAppliances,
+    Cowls,
+    InfiltrationVentilation,
+    Leaks,
+    MechanicalVentilation,
+    Vent,
+    Window,
+    WindowPart,
+    adjust_air_density_for_altitude,
+    air_change_rate_to_flow_rate,
+    air_density_at_temp,
+    calculate_pressure_difference_at_an_airflow_path,
+    convert_mass_flow_rate_to_volume_flow_rate,
+    convert_to_mass_air_flow_rate,
+    convert_volume_flow_rate_to_mass_flow_rate,
+    create_infiltration_ventilation,
+    get_appliance_system_factor,
+    get_C_p_path,
+    get_facade_direction,
+    get_fuel_flow_factor,
+    orientation_difference,
+    ter_class_to_roughness_coeff,
+    wind_speed_at_zone_level,
+)
+from hem_core.units import Celcius2Kelvin
 
 # Define constants
 p_a_ref = AIR.density_kg_per_m3()

@@ -6,31 +6,32 @@ This module contains unit tests for the Storage Tank module
 
 # Standard library imports
 import unittest
-from unittest.mock import MagicMock, patch
 from copy import deepcopy
+from unittest.mock import MagicMock, patch
 
-
+from hem_core.controls.time_control import SetpointTimeControl
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.external_conditions import ExternalConditions
 from hem_core.heating_systems.heat_pump import HeatPump_HWOnly
+from hem_core.heating_systems.storage_tank import (
+    ImmersionHeater,
+    PVDiverter,
+    SmartHotWaterTank,
+    SolarThermalSystem,
+    StorageTank,
+)
 from hem_core.input_output import enums
 
 # Local imports
-from hem_core.input_output.enums import SolarCollectorLoopLocation
-from hem_core.simulation_time import SimulationTime
-from hem_core.heating_systems.storage_tank import (
-    StorageTank,
-    ImmersionHeater,
-    PVDiverter,
-    SolarThermalSystem,
-    SmartHotWaterTank,
+from hem_core.input_output.enums import (
+    FuelType,
+    PipeworkContents,
+    SolarCollectorLoopLocation,
+    WaterPipeworkLocation,
 )
-from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.controls.time_control import SetpointTimeControl
-from hem_core.external_conditions import ExternalConditions
 from hem_core.pipework import Pipework
-from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents
-
-from hem_core.input_output.enums import FuelType
+from hem_core.simulation_time import SimulationTime
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
 
 def get_test_data_pairs_solthermal():

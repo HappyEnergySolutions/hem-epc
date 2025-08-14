@@ -128,8 +128,8 @@ exclude = [
 ]
 
 [tool.ruff.lint]
-# Add flake8-bugbear (`B`) rules, in addition to the defaults.
-extend-select = ["B"]
+# Add flake8-bugbear (`B`) rules, in addition to the defaults. Add (`I`) for sorting imports.
+extend-select = ["B","I"]
 # Allow fix for all enabled rules (when `--fix`) is provided.
 fixable = ["ALL"]
 unfixable = []

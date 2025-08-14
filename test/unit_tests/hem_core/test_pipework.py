@@ -1,9 +1,11 @@
+from math import log, pi
+
 import pytest
-from math import pi, log
+
 from hem_core import material_properties, units
-from hem_core.ductwork import EXTERNAL_REFLECTIVE_HTC, EXTERNAL_NONREFLECTIVE_HTC
-from hem_core.pipework import Pipework, PipeworkSimple, INTERNAL_HTC_WATER, INTERNAL_HTC_GLYCOL25
-from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents
+from hem_core.ductwork import EXTERNAL_NONREFLECTIVE_HTC, EXTERNAL_REFLECTIVE_HTC
+from hem_core.input_output.enums import PipeworkContents, WaterPipeworkLocation
+from hem_core.pipework import INTERNAL_HTC_GLYCOL25, INTERNAL_HTC_WATER, Pipework, PipeworkSimple
 
 
 class TestPipework:

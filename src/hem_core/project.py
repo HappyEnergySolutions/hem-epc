@@ -6,100 +6,100 @@ initialises the relevant objects in the core model.
 """
 
 # Standard library imports
-from datetime import datetime, timedelta
-import sys
-from math import ceil
-from collections import OrderedDict
-from copy import deepcopy
 import importlib.metadata
 import math
+import sys
+from collections import OrderedDict
+from copy import deepcopy
+from datetime import datetime, timedelta
+from math import ceil
 
 # Third-party imports
 import numpy as np
 
+import hem_core.heating_systems.wwhrs as wwhrs
+
 # Local imports
 import hem_core.units as units
-from hem_core.input_output import enums
-from hem_core.simulation_time import SimulationTime, create_simulation_time
-from hem_core.external_conditions import create_external_conditions, init_orientation
-from hem_core.schedule import expand_schedule, expand_events
-from hem_core.ductwork import DuctType
+import hem_core.water_heat_demand.misc as misc
 from hem_core.controls.time_control import (
+    ChargeControl,
+    CombinationTimeControl,
+    OnOffCostMinimisingTimeControl,
     OnOffTimeControl,
     SetpointTimeControl,
-    ChargeControl,
-    OnOffCostMinimisingTimeControl,
-    CombinationTimeControl,
     SmartApplianceControl,
 )
 from hem_core.cooling_systems.air_conditioning import AirConditioning
-from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.ductwork import DuctType
 from hem_core.energy_supply.elec_battery import ElectricBattery
-from hem_core.energy_supply.pv import PhotovoltaicSystem, PhotovoltaicPanel
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.energy_supply.pv import PhotovoltaicPanel, PhotovoltaicSystem
+from hem_core.external_conditions import create_external_conditions, init_orientation
+from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
+from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
 from hem_core.heating_systems.emitters import Emitters, WetEmitterType
+from hem_core.heating_systems.heat_battery import HeatBattery
+from hem_core.heating_systems.heat_network import HeatNetwork
 from hem_core.heating_systems.heat_pump import (
     HeatPump,
     HeatPump_HWOnly,
-    SourceType,
     HeatPumpEmitterType,
-)
-from hem_core.heating_systems.storage_tank import (
-    ImmersionHeater,
-    SolarThermalSystem,
-    StorageTank,
-    PVDiverter,
-    SmartHotWaterTank,
+    SourceType,
 )
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
-from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
-from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
-from hem_core.heating_systems.heat_battery import HeatBattery
-from hem_core.heating_systems.heat_network import HeatNetwork
-from hem_core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
-from hem_core.space_heat_demand.building_element import (
-    BuildingElementOpaque,
-    BuildingElementTransparent,
-    BuildingElementGround,
-    BuildingElementAdjacentConditionedSpace,
-    BuildingElementAdjacentUnconditionedSpace_Simple,
-    BuildingElement,
-    H_CE,
-    H_RE,
-    R_SI_HORIZONTAL,
-    R_SI_UPWARDS,
-    R_SI_DOWNWARDS,
-    PITCH_LIMIT_HORIZ_CEILING,
-    PITCH_LIMIT_HORIZ_FLOOR,
-)
-from hem_core.space_heat_demand.ventilation import create_infiltration_ventilation
-from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
-from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.water_heat_demand.dhw_demand import DHWDemand
-from hem_core.space_heat_demand.internal_gains import (
-    InternalGains,
-    ApplianceGains,
-    EventApplianceGains,
-)
-import hem_core.water_heat_demand.misc as misc
-import hem_core.heating_systems.wwhrs as wwhrs
 from hem_core.heating_systems.point_of_use import PointOfUse
-from hem_core.units import Kelvin2Celcius
-from hem_core.material_properties import WATER
+from hem_core.heating_systems.storage_tank import (
+    ImmersionHeater,
+    PVDiverter,
+    SmartHotWaterTank,
+    SolarThermalSystem,
+    StorageTank,
+)
+from hem_core.input_output import enums
 from hem_core.input_output.input import Input
 from hem_core.input_output.output import (
     Output,
-    OutputCore,
-    OutputMetadata,
-    OutputSummary,
-    OutputStatic,
     OutputCOP,
+    OutputCore,
+    OutputHeatingCoolingSystem,
+    OutputHotWaterSystems,
+    OutputMetadata,
+    OutputStatic,
+    OutputSummary,
+    OutputSummaryEnergySupply,
     OutputSummaryPeakElectricityConsumption,
     OutputZoneData,
-    OutputHeatingCoolingSystem,
-    OutputSummaryEnergySupply,
-    OutputHotWaterSystems,
 )
-from hem_core.water_heat_demand.dhw_demand import FRAC_DHW_ENERGY_INTERNAL_GAINS
+from hem_core.material_properties import WATER
+from hem_core.schedule import expand_events, expand_schedule
+from hem_core.simulation_time import SimulationTime, create_simulation_time
+from hem_core.space_heat_demand.building_element import (
+    H_CE,
+    H_RE,
+    PITCH_LIMIT_HORIZ_CEILING,
+    PITCH_LIMIT_HORIZ_FLOOR,
+    R_SI_DOWNWARDS,
+    R_SI_HORIZONTAL,
+    R_SI_UPWARDS,
+    BuildingElement,
+    BuildingElementAdjacentConditionedSpace,
+    BuildingElementAdjacentUnconditionedSpace_Simple,
+    BuildingElementGround,
+    BuildingElementOpaque,
+    BuildingElementTransparent,
+)
+from hem_core.space_heat_demand.internal_gains import (
+    ApplianceGains,
+    EventApplianceGains,
+    InternalGains,
+)
+from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
+from hem_core.space_heat_demand.ventilation import create_infiltration_ventilation
+from hem_core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
+from hem_core.units import Kelvin2Celcius
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
+from hem_core.water_heat_demand.dhw_demand import FRAC_DHW_ENERGY_INTERNAL_GAINS, DHWDemand
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand

@@ -8,17 +8,17 @@ This module contains unit tests for the Instant Electric Heater module
 import unittest
 from unittest.mock import MagicMock
 
+from hem_core.controls.time_control import SmartApplianceControl
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.input_output.enums import FuelType
+
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.space_heat_demand.internal_gains import (
-    InternalGains,
     ApplianceGains,
     EventApplianceGains,
+    InternalGains,
 )
-from hem_core.controls.time_control import SmartApplianceControl
-
-from hem_core.input_output.enums import FuelType
 
 
 class TestInternalGains(unittest.TestCase):
