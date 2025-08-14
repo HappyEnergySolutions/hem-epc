@@ -779,14 +779,9 @@ class ElecStorageHeater(HeatStorageDryCore):
             q_released_max if "q_released_max" in locals() else q_released_min,
         )
 
-        # Update state of charge
-        new_state_of_charge = (
-            self._get_state_of_charge()
-            + (self.__energy_charged - self.__energy_delivered) / self._get_storage_capacity()
-        )
-        new_state_of_charge = np.clip(new_state_of_charge, 0.0, 1.0)
-        self._set_state_of_charge(new_state_of_charge)
-        # new_state_of_charge should be now equal to final_soc from differential equation
+        # Update state of charge using the final SOC from the differential equation solver
+        # The ODE has already integrated the charging and discharging accurately
+        self._set_state_of_charge(final_soc)
 
         # Calculate fan energy
         self.__energy_for_fan: float = 0.0
