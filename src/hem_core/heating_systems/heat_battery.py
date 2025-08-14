@@ -366,6 +366,7 @@ class HeatBatteryPCM:
         # Set the initial charge level of the heat battery to zero.
         self.__charge_level: float = 0.0
         self.__energy_charged = 0.0
+        self.__battery_losses = 0.0
 
         # Simultaneous charging allows while discharging
         self.__simultaneous_charging_and_discharging = heat_battery_dict[
@@ -500,6 +501,12 @@ class HeatBatteryPCM:
             service_name,
             control,
         )
+
+    def get_battery_losses(self) -> float:
+        """ Return battery losses """
+        battery_losses = self.__battery_losses * self.__n_units
+        self.__battery_losses = 0.0
+        return battery_losses
 
     def __electric_charge(self) -> float:
         """Calculates power required for unit
@@ -1434,11 +1441,7 @@ class HeatBatteryPCM:
         # Calculatin auxiliary energy to provide services during timestep
         energy_aux = self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
 
-        # Calculating heat battery losses in timestep to correct charge level
-        # Currently assumed all losses are to the exterior independently of the
-        # heat battery location
-        # TODO: Assign thermal losses to relevant zone if heat battery is not outdoors.
-        battery_losses, zone_temp_C_after_losses = self.__battery_heat_loss()
+        self.__battery_losses, zone_temp_C_after_losses = self.__battery_heat_loss()
 
         # Charging battery for the remaining of the timestep.
         end_of_ts_charge = 0.0
@@ -1492,7 +1495,7 @@ class HeatBatteryPCM:
             ordered_service_results.append(
                 {
                     "energy_aux": energy_aux * self.__n_units,
-                    "battery_losses": battery_losses * self.__n_units,
+                    "battery_losses": self.__battery_losses * self.__n_units,
                     "Temps_after_losses": zone_temp_C_after_losses,
                     "total_charge": self.__energy_charged * self.__n_units,
                     "end_of_timestep_charge": end_of_ts_charge * self.__n_units,

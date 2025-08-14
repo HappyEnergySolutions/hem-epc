@@ -2722,6 +2722,22 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         with self.assertRaises(NotImplementedError):
             heat_battery.demand_energy(1.0)
 
+    def test_heat_battery_dry_core_battery_losses(self):
+        """Test that demand_energy raises NotImplementedError"""
+        heat_battery = HeatBatteryDryCore(
+            heat_battery_dict=self.heat_battery_dict,
+            charge_control=self.charge_control,
+            energy_supply=self.energy_supply,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simtime,
+            ext_cond=self.external_conditions,
+            n_units=1,
+            output_detailed_results=False,
+        )
+
+        # Battery losses
+        self.assertEqual(heat_battery.get_battery_losses(), 0.0)
+
     def test_heat_battery_dry_core_water_direct_complex_events(self):
         """Test HeatBatteryDryCoreServiceWaterDirect with complex event scenarios"""
         heat_battery = HeatBatteryDryCore(

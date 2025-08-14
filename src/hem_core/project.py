@@ -3080,6 +3080,17 @@ class Project:
             ):
                 gains_internal_dhw += self.__hot_water_sources["hw cylinder"].internal_gains()
 
+            # Adding heat battery losses to internal gains
+            for heat_source_wet in self.__heat_sources_wet.items():
+                if isinstance(heat_source_wet, HeatBatteryPCM) or isinstance(
+                    heat_source_wet, HeatBatteryDryCore
+                ):
+                    gains_internal_dhw += (
+                        heat_source_wet.get_battery_losses()
+                        * units.W_per_kW
+                        / self.__simtime.timestep()
+                    )
+
             # loop through on-site energy generation
             for g_name in self.__on_site_generation.keys():
                 pv = self.__on_site_generation[g_name]

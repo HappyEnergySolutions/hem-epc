@@ -769,6 +769,9 @@ class TestHeatBatteryPCM(unittest.TestCase):
             0.06018673551977593,
         )
 
+        # Battery losses
+        self.assertEqual(self.heatbattery.get_battery_losses(), 0.0)
+
     def test_demand_energy_other(self):
         """Test that remaining branches of demand_energy_other return the correct values"""
 

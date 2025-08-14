@@ -1081,6 +1081,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         self.__service_results = []
         self.__total_time_running_current_timestep = 0.0
         self.__flag_first_call = True
+        self.__battery_losses = 0.0
 
         # Zone temperature initialization (for HHRSH control)
         self.__zone_temp_init = 21.0  # Default, will be updated if needed
@@ -1164,6 +1165,12 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             service_name,
             control,
         )
+
+    def get_battery_losses(self) -> float:
+        """Return battery losses"""
+        battery_losses = self.__battery_losses * self._get_n_units()
+        self.__battery_losses = 0.0
+        return battery_losses
 
     def __time_available(self, time_start, timestep):
         """Calculate time available for the current service"""
@@ -1283,7 +1290,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             # TODO: This is currently an overstimation (conservative as the hb is reducing its soc due to the service provided which
             # subsequently reduces the rate of losses through the delivery of the service. Currently it's assume no soc reduction due
             # to service
-            # Also add input for battery location and push those losses to there. Addition to internal gains?
+            self.__battery_losses += energy_lost
 
             # Update state of charge
             energy_net = energy_charged - energy_delivered_HB - energy_lost
@@ -1339,7 +1346,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                     "energy_for_fans": self.__energy_for_fan * self._get_n_units(),
                     "dry_core_soc": self._get_state_of_charge(),
                     "current_hb_power": current_hb_power,
-                    "energy_lost": energy_lost,
+                    "energy_lost": energy_lost * self._get_n_units(),
                 }
             )
 
@@ -1431,6 +1438,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             final_losses, time_losses, __, final_soc = self._energy_output(OutputMode.MIN)
             if time_losses > 0:
                 final_losses *= time_remaining / time_losses
+
             # If SOC increased, we charged
             if final_soc > initial_soc:
                 charge_energy = (final_soc - initial_soc) * self._get_storage_capacity()
@@ -1439,7 +1447,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         else:
             final_losses = 0.0
 
-        # TODO: Add final losses to internal gains
+        self.__battery_losses += final_losses
 
         # Save detailed results if required
         if self.__detailed_results is not None:
