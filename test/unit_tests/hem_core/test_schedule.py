@@ -8,7 +8,7 @@ This module contains unit tests for the schedule module
 import unittest
 
 # Local imports
-from hem_core.schedule import expand_schedule, expand_events
+from hem_core.schedule import expand_events, expand_schedule
 
 
 class TestSchedule(unittest.TestCase):

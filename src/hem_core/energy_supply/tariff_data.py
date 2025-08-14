@@ -4,8 +4,8 @@
 This module contains data on the energy tariffs
 """
 
-import os
 import csv
+import os
 
 
 class TariffData:

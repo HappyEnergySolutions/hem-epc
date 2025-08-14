@@ -7,13 +7,13 @@ This module contains unit tests for the air conditioning module
 # Standard library imports
 import unittest
 
+from hem_core.controls.time_control import SetpointTimeControl
+from hem_core.cooling_systems.air_conditioning import AirConditioning
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.input_output.enums import FuelType
+
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.cooling_systems.air_conditioning import AirConditioning
-from hem_core.controls.time_control import SetpointTimeControl
-
-from hem_core.input_output.enums import FuelType
 
 
 class TestAirConditioning(unittest.TestCase):

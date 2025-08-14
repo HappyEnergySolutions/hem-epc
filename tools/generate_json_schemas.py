@@ -2,7 +2,6 @@ from pathlib import Path
 
 from hem_core.schema_utils import write_schema_files
 
-
 PATH_ROOT = Path(__file__).parent.parent
 PATH_SCHEMAS = PATH_ROOT / "schemas"
 

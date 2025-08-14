@@ -6,13 +6,13 @@ This module provides objects to represent the internal gains.
 
 # Standard library imports
 from math import ceil, floor
+from typing import Any
 
 # Local imports
 import hem_core.units as units
-from hem_core.simulation_time import SimulationTime
-from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 from hem_core.controls.time_control import SmartApplianceControl
-from typing import Any
+from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.simulation_time import SimulationTime
 
 
 class InternalGains:

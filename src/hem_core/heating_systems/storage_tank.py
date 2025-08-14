@@ -8,18 +8,17 @@ Energy calculation (storage modelled with multiple volumes) - Method A from BS E
 """
 
 # Standard library imports
-from copy import deepcopy
 import math
+from copy import deepcopy
 
 # Third-party imports
 import numpy as np
 
 # Local imports
 import hem_core.units as units
-from hem_core.input_output.enums import SolarCollectorLoopLocation
+from hem_core.input_output.enums import SolarCollectorLoopLocation, WaterPipeworkLocation
 from hem_core.material_properties import WATER
 from hem_core.pipework import Pipework
-from hem_core.input_output.enums import WaterPipeworkLocation
 
 
 class StorageTank:

@@ -9,8 +9,8 @@ import unittest
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.bath import Bath
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
 
 def func_temp_hot_water_fixed(t):

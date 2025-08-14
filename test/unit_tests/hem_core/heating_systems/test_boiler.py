@@ -8,25 +8,26 @@ This module contains unit tests for the boiler module
 import unittest
 from unittest.mock import MagicMock
 
-# Local imports
-from hem_core.simulation_time import SimulationTime
-from hem_core.external_conditions import ExternalConditions
 from hem_core.controls.time_control import SetpointTimeControl
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.external_conditions import ExternalConditions
 from hem_core.heating_systems.boiler import (
     Boiler,
+    BoilerService,
+    BoilerServiceSpace,
     BoilerServiceWaterCombi,
     BoilerServiceWaterRegular,
-    BoilerServiceSpace,
-    BoilerService,
 )
-from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.input_output.enums import (
     BoilerHotWaterTest,
-    HeatSourceLocation,
     FuelType,
+    HeatSourceLocation,
 )
+
+# Local imports
+from hem_core.simulation_time import SimulationTime
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
 
 class TestBoilerService(unittest.TestCase):

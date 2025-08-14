@@ -8,21 +8,22 @@ This module contains unit tests for the Time Control module
 import unittest
 from unittest.mock import MagicMock
 
-# Local imports
-from hem_core.simulation_time import SimulationTime
-from hem_core.external_conditions import ExternalConditions
 from hem_core.controls.time_control import (
-    OnOffTimeControl,
-    SetpointTimeControl,
+    ChargeControl,
     CombinationTimeControl,
     OnOffCostMinimisingTimeControl,
-    ChargeControl,
+    OnOffTimeControl,
+    SetpointTimeControl,
     SmartApplianceControl,
 )
+from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import (
-    ControlLogicType,
     ControlCombinationOperation,
+    ControlLogicType,
 )
+
+# Local imports
+from hem_core.simulation_time import SimulationTime
 
 
 class Test_OnOffTimeControl(unittest.TestCase):

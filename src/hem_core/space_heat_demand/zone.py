@@ -6,22 +6,22 @@ and to calculate the temperatures in the zone and associated building elements.
 """
 
 # Third-party imports
-import numpy as np
+import math
+
 import cython
+import numpy as np
 
 # Local imports
 import hem_core.units as units
+from hem_core.input_output.enums import ZoneTemperatureControlBasis
 from hem_core.material_properties import AIR
 from hem_core.space_heat_demand.building_element import (
-    BuildingElementAdjacentUnconditionedSpace_Simple,
     BuildingElementAdjacentConditionedSpace,
+    BuildingElementAdjacentUnconditionedSpace_Simple,
     BuildingElementGround,
     BuildingElementOpaque,
     BuildingElementTransparent,
 )
-from hem_core.input_output.enums import ZoneTemperatureControlBasis
-import math
-
 
 # Convective fractions
 # (default values from BS EN ISO 52016-1:2017, Table B.11)

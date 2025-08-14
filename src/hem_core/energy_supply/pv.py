@@ -6,16 +6,18 @@ This module contains objects that represent photovoltaic systems.
 
 # Standard library imports
 from __future__ import annotations
+
+from typing import Any
+
 import numpy as np
 
 # Local imports
 import hem_core.units as units
-from hem_core.space_heat_demand.building_element import projected_height
-from hem_core.input_output.enums import InverterType
-from typing import Any
-from hem_core.external_conditions import ExternalConditions
-from hem_core.simulation_time import SimulationTime
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.external_conditions import ExternalConditions
+from hem_core.input_output.enums import InverterType
+from hem_core.simulation_time import SimulationTime
+from hem_core.space_heat_demand.building_element import projected_height
 
 
 class PhotovoltaicPanel:

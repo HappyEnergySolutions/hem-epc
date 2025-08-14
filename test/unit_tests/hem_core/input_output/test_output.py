@@ -1,9 +1,9 @@
-from pathlib import Path
 import json
+from pathlib import Path
 from typing import Any
 
-from pydantic.fields import FieldInfo
 import pytest
+from pydantic.fields import FieldInfo
 
 from hem_core.input_output.output import Output, OutputHotWaterSystems, OutputSummary
 from hem_core.schema_utils import write_schema_files
