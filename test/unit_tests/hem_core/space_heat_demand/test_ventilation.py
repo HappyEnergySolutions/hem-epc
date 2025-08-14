@@ -1920,15 +1920,16 @@ class TestInfiltrationVentilation(unittest.TestCase):
             ["Windward", "Leeward", "Windward", "Leeward", "Roof30"],
         )
 
-        with self.assertRaises(ValueError):
-            self.infil_vent.make_leak_objects(self.leaks_dict, 90, 2.5)
-
         self.infil_vent._InfiltrationVentilation__f_cross = False
-        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict, 15, 2.5)
+        leaklist = self.infil_vent.make_leak_objects(self.leaks_dict, 40, 2.5)
         self.assertEqual(
             [leaks._Leaks__facade_direction for leaks in leaklist],
             ["Windward", "Leeward", "Windward", "Leeward", "Roof"],
         )
+
+        self.infil_vent._InfiltrationVentilation__f_cross = True
+        with self.assertRaises(ValueError):
+            self.infil_vent.make_leak_objects(self.leaks_dict, 90, 2.5)
 
     # TODO uncomment when re-implementing ATDs
     #     def test_calculate_qv_pdu(self):
