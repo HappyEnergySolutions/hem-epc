@@ -2584,7 +2584,11 @@ class HeatPump:
             load_ratio_continuous_min = 1.0
 
         # Determine whether or not HP is operating in on/off mode
-        hp_operating_in_onoff_mode = load_ratio > 0.0 and load_ratio < load_ratio_continuous_min
+        hp_operating_in_onoff_mode = (
+            load_ratio > 0
+            and not math.isclose(load_ratio, 0.0, abs_tol=1e-10)
+            and load_ratio < load_ratio_continuous_min
+        )
 
         return load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode
 

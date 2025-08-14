@@ -20,6 +20,7 @@ from hem_core.space_heat_demand.building_element import (
     BuildingElementTransparent,
 )
 from hem_core.input_output.enums import ZoneTemperatureControlBasis
+import math
 
 
 # Convective fractions
@@ -1134,14 +1135,18 @@ class Zone:
         temp_setpnt: cython.double
         heat_cool_load_upper: cython.double
         frac_convective: cython.double
-        if temp_free > temp_setpnt_cool + 1e-10:
+        if temp_free > temp_setpnt_cool and not math.isclose(
+            temp_free, temp_setpnt_cool, abs_tol=1e-10
+        ):
             # Cooling
             # TODO Implement eqn 26 "if max power available" case rather than just "otherwise" case?
             #      Could max. power be available at this point for all heating/cooling systems?
             temp_setpnt = temp_setpnt_cool
             heat_cool_load_upper = -10.0 * self.__useful_area
             frac_convective = frac_convective_cool
-        elif temp_free < temp_setpnt_heat - 1e-10:
+        elif temp_free < temp_setpnt_heat and not math.isclose(
+            temp_free, temp_setpnt_heat, abs_tol=1e-10
+        ):
             # Heating
             # TODO Implement eqn 26 "if max power available" case rather than just "otherwise" case?
             #      Could max. power be available at this point for all heating/cooling systems?
