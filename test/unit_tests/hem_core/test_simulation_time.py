@@ -107,6 +107,6 @@ class TestSimulationTime(unittest.TestCase):
         """Test that a simulation time object is created correctly from a dict"""
         simtime = create_simulation_time({"start": 10, "end": 20, "step": 5})
 
-        self.assertEqual(simtime._SimulationTime__starttime, 10)  # type: ignore[reportAttributeAccessIssue]
-        self.assertEqual(simtime._SimulationTime__end, 20)  # type: ignore[reportAttributeAccessIssue]
-        self.assertEqual(simtime._SimulationTime__step, 5)  # type: ignore[reportAttributeAccessIssue]
+        self.assertEqual(simtime._SimulationTime__starttime, 10)  # type: ignore[AttributeAccessIssue]
+        self.assertEqual(simtime._SimulationTime__end, 20)  # type: ignore[AttributeAccessIssue]
+        self.assertEqual(simtime._SimulationTime__step, 5)  # type: ignore[AttributeAccessIssue]
