@@ -168,7 +168,7 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
             {"temperature": 40, "warm_volume": 0.0, "hot_volume": 0.0},
         ]
         self.mock_cold_feed.get_temp_cold_water.return_value = [(3.0, 1.0)]
-        result = self.heat_battery_service.demand_hot_water(usage_events)
+        result = self.heat_battery_service.demand_hot_water(usage_events=usage_events)
         self.assertEqual(result, 100)
 
     def test_demand_hot_water_off(self):
