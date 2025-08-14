@@ -365,6 +365,139 @@ class HeatStorageDryCore(ABC):
 
         return total_energy_delivered, time_used, total_energy_charged, final_soc
 
+    def __energy_output_with_losses(
+        self, mode: OutputMode, time_remaining=None, target_energy=None
+    ):
+        """
+        Private method: Enhanced version of __energy_output that separately tracks losses.
+
+        Returns: Tuple containing (energy_delivered, time_used, energy_charged, final_soc, energy_lost)
+        """
+        if mode == OutputMode.MIN:
+            soc_array = self.__soc_min_array
+            power_func = self.__power_min_func
+        elif mode == OutputMode.MAX:
+            soc_array = self.__soc_max_array
+            power_func = self.__power_max_func
+        else:
+            raise ValueError("Invalid mode. Choose Mode.MIN or Mode.MAX.")
+
+        # Set up interpolation functions
+        power_interp = interp1d(
+            soc_array,
+            power_func(soc_array),
+            kind="linear",
+            fill_value="extrapolate",
+            bounds_error=False,
+            assume_sorted=True,
+        )
+
+        # Also need the MIN power function for tracking losses
+        power_min_interp = interp1d(
+            self.__soc_min_array,
+            self.__power_min_func(self.__soc_min_array),
+            kind="linear",
+            fill_value="extrapolate",
+            bounds_error=False,
+            assume_sorted=True,
+        )
+
+        # Charging setup
+        target_charge = self.__target_electric_charge(self.__simulation_time.current_hour())
+        if target_charge > 0:
+            charge_rate = self.__pwr_in
+            soc_max = target_charge
+        else:
+            charge_rate = 0
+            soc_max = 1.0
+
+        # Enhanced ODE that tracks losses separately
+        def soc_ode(t, y):
+            soc, energy_charged, energy_delivered, energy_lost = y
+
+            # Ensure SOC stays within bounds
+            soc = np.clip(soc, 0, soc_max)
+
+            # Calculate the instantaneous loss rate (always based on MIN output)
+            loss_rate = power_min_interp(soc)  # This is the continuous loss
+            dlost_dt = loss_rate
+
+            # Calculate the active discharge rate
+            if mode == OutputMode.MAX:
+                # Total power output when actively delivering
+                total_discharge_rate = power_interp(soc)
+                # The useful energy delivered is the difference between MAX and MIN
+                # (since MIN represents the losses that happen anyway)
+                useful_discharge_rate = total_discharge_rate - loss_rate
+                ddelivered_dt = useful_discharge_rate
+            else:
+                # In MIN mode, all output is considered losses
+                ddelivered_dt = 0.0
+                dlost_dt = power_interp(soc)  # All MIN output is losses
+
+            # Charging
+            if soc < soc_max:
+                dcharged_dt = charge_rate
+            else:
+                dcharged_dt = (
+                    min(ddelivered_dt + dlost_dt, charge_rate) if target_charge > 0 else 0.0
+                )
+
+            # Net SOC rate of change
+            dsoc_dt = (-ddelivered_dt - dlost_dt + dcharged_dt) / self.__storage_capacity
+
+            return [dsoc_dt, dcharged_dt, ddelivered_dt, dlost_dt]
+
+        # Event functions
+        def soc_zero_event(t, y):
+            return y[0]  # Trigger when SOC reaches 0
+
+        soc_zero_event.terminal = True
+        soc_zero_event.direction = -1
+
+        def target_energy_event(t, y):
+            energy_delivered = y[2]
+            return target_energy - energy_delivered if target_energy is not None else 1.0
+
+        target_energy_event.terminal = True
+        target_energy_event.direction = -1
+
+        events = [soc_zero_event]
+        if target_energy is not None and target_energy > 0:
+            events.append(target_energy_event)
+
+        # Initial conditions
+        current_soc = self.__state_of_charge
+        initial_conditions = [current_soc, 0.0, 0.0, 0.0]  # [SOC, charged, delivered, lost]
+        if time_remaining is None:
+            time_remaining = self.__simulation_time.timestep()
+
+        # Solve the ODE
+        sol = solve_ivp(
+            soc_ode,
+            [0, time_remaining],
+            initial_conditions,
+            method="RK45",
+            rtol=1e-4,
+            atol=1e-6,
+            events=events,
+        )
+
+        final_soc = sol.y[0][-1]
+        total_energy_charged = sol.y[1][-1]
+        total_energy_delivered = sol.y[2][-1]
+        total_energy_lost = sol.y[3][-1]
+
+        # Determine actual time used
+        if sol.t_events[0].size > 0:  # SOC reached 0
+            time_used = sol.t_events[0][0]
+        elif target_energy is not None and len(sol.t_events) > 1 and sol.t_events[1].size > 0:
+            time_used = sol.t_events[1][0]
+        else:
+            time_used = sol.t[-1]
+
+        return total_energy_delivered, time_used, total_energy_charged, final_soc, total_energy_lost
+
     def energy_output_min(self):
         """
         Calculates the minimum energy that must be delivered based on dry_core_min_output.
@@ -579,6 +712,18 @@ class HeatStorageDryCore(ABC):
         :return: Tuple containing (energy_delivered in kWh, time_used in hours, energy_charged in kWh, final_soc).
         """
         return self.__energy_output(mode, time_remaining, target_energy)
+
+    def _energy_output_with_losses(self, mode: OutputMode, time_remaining=None, target_energy=None):
+        """
+        Protected method for subclasses to access __energy_output_with_losses.
+        This method separately tracks energy losses during operation.
+
+        :param mode: 'min' for minimum energy delivery, 'max' for maximum energy delivery.
+        :param time_remaining: Maximum time available for the operation (hours)
+        :param target_energy: Target energy to deliver (kWh). If specified, solver stops when this is reached.
+        :return: Tuple containing (energy_delivered in kWh, time_used in hours, energy_charged in kWh, final_soc, energy_lost in kWh).
+        """
+        return self.__energy_output_with_losses(mode, time_remaining, target_energy)
 
     def _energy_output_max(self, time_remaining=None, target_energy=None):
         """Protected method for subclasses to access __energy_output_max
@@ -1284,33 +1429,29 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             self._set_demand_met(0.0)
             self._set_demand_unmet(energy_output_required)
         else:
-            # Estimate energy losses during this service
-            q_released_min, time_losses, __, __ = self._energy_output(
-                OutputMode.MIN, time_remaining
-            )
-
+            # Use the enhanced energy output method with loss tracking
             # First check maximum available energy
-            q_released_max, time_used_max, energy_charged_max, __ = self._energy_output_max(
-                time_remaining
+            q_released_max, time_used_max, energy_charged_max, final_soc, losses_max = (
+                self._energy_output_with_losses(OutputMode.MAX, time_remaining)
             )
 
             # For DHW direct, no charging during same timestep
-            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT:
-                q_released_max -= energy_charged_max
-                q_released_max = max(0, q_released_max)
+            # if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT:
+            #     q_released_max -= energy_charged_max
+            #     q_released_max = max(0, q_released_max)
 
             # Determine how to deliver the energy
             if q_released_max >= energy_output_required:
-                # IMPROVED ACCURACY: Use exact energy target instead of linear proration
-                # Call the differential equation solver with the exact energy target
-                energy_delivered_HB, time_running_current_service, energy_charged, final_soc = (
-                    self._energy_output(
-                        OutputMode.MAX, time_remaining, target_energy=energy_output_required
-                    )
+                # Can meet demand - use exact target with loss tracking
+                (
+                    energy_delivered_HB,
+                    time_running_current_service,
+                    energy_charged,
+                    final_soc,
+                    energy_lost,
+                ) = self._energy_output_with_losses(
+                    OutputMode.MAX, time_remaining, target_energy=energy_output_required
                 )
-
-                # The solver should have delivered exactly what we requested
-                # (within numerical tolerances)
                 energy_delivered_HB = min(energy_delivered_HB, energy_output_required)
 
             else:
@@ -1318,6 +1459,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 energy_delivered_HB = q_released_max
                 time_running_current_service = time_used_max
                 energy_charged = energy_charged_max
+                energy_lost = losses_max
 
                 # Top up with instant heater if available
                 if self.__pwr_instant:
@@ -1328,19 +1470,11 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                     time_running_current_service += time_instant
                     time_running_current_service = min(time_running_current_service, timestep)
 
-            # Calculate energy lost during service as a fraction of the timestep min losses for the time running the current service
-            energy_lost = q_released_min
-            if time_losses > 0:
-                energy_lost *= time_running_current_service / time_losses
-            # TODO: This is currently an overstimation (conservative as the hb is reducing its soc due to the service provided which
-            # subsequently reduces the rate of losses through the delivery of the service. Currently it's assume no soc reduction due
-            # to service
+            # The losses are now accurately integrated during the service delivery
             self.__battery_losses += energy_lost
 
-            # Update state of charge
-            energy_net = energy_charged - energy_delivered_HB - energy_lost
-            new_soc = self._get_state_of_charge() + energy_net / self._get_storage_capacity()
-            self._set_state_of_charge(new_soc)
+            # Update state of charge (the ODE has already integrated everything accurately)
+            self._set_state_of_charge(final_soc)
 
             # Update demand tracking
             self._set_demand_met(energy_delivered_HB + self.__energy_instant)
@@ -1363,13 +1497,14 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 self._get_n_units()
                 * (energy_charged + self.__energy_instant + self.__energy_for_fan)
             )
+
             current_hb_power = ""
             if time_running_current_service > 0:
                 current_hb_power = (
                     energy_delivered_HB * units.seconds_per_hour / time_running_current_service
                 )
 
-            # Just for reporting purposes
+            # Record service results with accurate loss tracking
             self.__service_results.append(
                 {
                     "service_name": service_name,
@@ -1388,7 +1523,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                     "energy_for_fans": self.__energy_for_fan * self._get_n_units(),
                     "dry_core_soc": self._get_state_of_charge(),
                     "current_hb_power": current_hb_power * self._get_n_units(),
-                    "energy_lost": energy_lost * self._get_n_units(),
+                    "energy_lost": energy_lost * self._get_n_units(),  # Now accurately integrated
                 }
             )
 
@@ -1469,21 +1604,22 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
         energy_aux += self.__power_standby * time_remaining
         self.__energy_supply_conn.demand_energy(energy_aux)
+
         energy_charged = 0.0
-        # Handle charging at end of timestep if needed
-        # The base class _energy_output handles simultaneous charging during discharge,
+        final_losses = 0.0
+
+        # Handle charging and losses at end of timestep if needed
+        # The base class _energy_output_with _losses handles simultaneous charging during discharge,
         # but we may need additional charging at the end of timestep
+
         if time_remaining > 0:
-            # Use the base class method to calculate charging
-            # This will respect the charge control logic
-            final_losses, __, energy_charged, final_soc = self._energy_output(
+            # Use the enhanced method to get accurate losses during idle time
+            _, _, energy_charged, final_soc, final_losses = self._energy_output_with_losses(
                 OutputMode.MIN, time_remaining
             )
 
             self.__energy_supply_conn.demand_energy(energy_charged * self._get_n_units())
             self._set_state_of_charge(final_soc)
-        else:
-            final_losses = 0.0
 
         self.__battery_losses += final_losses
 

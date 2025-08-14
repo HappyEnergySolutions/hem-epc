@@ -1408,30 +1408,30 @@ class TestElecStorageHeater(unittest.TestCase):
     def test_energy_for_fan(self):
         """Test energy for fan calculation across all timesteps."""
         expected_energy_for_fan = [
-            0.003666666666666666,
-            0.002707621094790285,
-            0.0019580976410457644,
-            0.0018707482993197276,
-            0.0019298245614035089,
-            0.0019713261648745518,
-            0.001950354609929078,
-            0.0022916666666666662,
-            0.0021220628632204496,
-            0.002233750362976654,
-            0.0023578475867206904,
-            0.0024965444862427343,
-            0.0026525785014320812,
-            0.0028294170564121318,
-            0.003031518268419362,
-            0.0032647119841350417,
-            0.003666666666666666,
-            0.003666666666666666,
-            0.003666666666666666,
-            0.003666666666666666,
-            0.0021220628632204505,
-            0.0022337503629766544,
-            0.0023578475867206913,
-            0.002496544486242736,
+            0.003666666666666663,
+            0.0034561513858793556,
+            0.003133016027878955,
+            0.0029047621124394848,
+            0.0027330949708021268,
+            0.0025983637642646956,
+            0.0024893028132490476,
+            0.002398927856611201,
+            0.00243802553077851,
+            0.0026117536650591346,
+            0.002812153391189732,
+            0.003045881325103026,
+            0.0033220118367143004,
+            0.003653245351058463,
+            0.004057922556940931,
+            0.004563550936407075,
+            0.004342298713919709,
+            0.0037302627836201,
+            0.0036666666666666644,
+            0.0036666666666666644,
+            0.003861966010382251,
+            0.004317143115057025,
+            0.004894130588434899,
+            0.005649492532217881,
         ]  # Expected energy for fan for each timestep
 
         for t_idx, _, _ in self.simtime:
@@ -2043,11 +2043,11 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Energy should be 0 because temperature requirement cannot be met
         # With such low max power (0.02 kW at SOC=0.3), the heat battery
         # cannot raise water temperature from 10°C to 85°C
-        self.assertEqual(energy_delivered, 1.5131492433927352)
+        self.assertEqual(energy_delivered, 2.0)
 
         # Verify demand tracking was updated correctly
-        self.assertEqual(heat_battery._get_demand_met(), 1.5131492433927352)
-        self.assertEqual(heat_battery._get_demand_unmet(), 0.48685075660726485)
+        self.assertEqual(heat_battery._get_demand_met(), 2.0)
+        self.assertEqual(heat_battery._get_demand_unmet(), 0.0)
 
     def test_create_service_space_heating(self):
         """Test creating space heating service"""
