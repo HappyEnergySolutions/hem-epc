@@ -288,13 +288,22 @@ class EnergySupply:
         threshold_charge = self.__threshold_charges[month] if self.__threshold_charges else None
         threshold_price = self.__threshold_prices[month] if self.__threshold_prices else None
         # For tariff selected look up price, etc, and decide whether to charge
-        elec_price = self.__tariff_data.get_price(tariff_name=self.__tariff, t_idx=t_idx)
+        elec_price = (
+            self.__tariff_data.get_price(tariff_name=self.__tariff, t_idx=t_idx)
+            if self.__tariff is not None
+            else None
+        )
         current_charge = self.__elec_battery.get_state_of_charge() if self.__elec_battery else None
         charge_discharge_efficiency = (
             self.__elec_battery.get_charge_discharge_efficiency() if self.__elec_battery else None
         )
 
-        if elec_price / charge_discharge_efficiency < threshold_price:
+        if (
+            elec_price is not None
+            and charge_discharge_efficiency is not None
+            and threshold_price is not None
+            and elec_price / charge_discharge_efficiency < threshold_price
+        ):
             if (
                 threshold_charge is not None
                 and current_charge is not None
@@ -319,7 +328,7 @@ class EnergySupply:
                 max_capacity = self.__elec_battery.get_max_capacity()
 
                 charging_condition, threshold_charge, __ = self.is_charging_from_grid()
-                if charging_condition:
+                if charging_condition and threshold_charge is not None:
                     # Create max elec_demand from grid to complete battery charging if battery conditions allow
                     elec_demand = (
                         -max_capacity
@@ -328,7 +337,7 @@ class EnergySupply:
                     )
                     # Attempt charging battery and retrieving energy_accepted
                     energy_accepted = -self.__elec_battery.charge_discharge_battery(
-                        elec_demand=elec_demand
+                        energy_flow=elec_demand
                     )
                     self.__energy_into_battery_from_grid[t_idx] = energy_accepted
 
@@ -387,7 +396,7 @@ class EnergySupply:
                 can_charge_if_not_full = False
             if supply_surplus < 0:
                 energy_out_of_battery = self.__elec_battery.charge_discharge_battery(
-                    elec_demand=supply_surplus, charging_from_grid=charging_condition
+                    energy_flow=supply_surplus, charging_from_grid=charging_condition
                 )
                 supply_surplus -= energy_out_of_battery
                 self.__energy_into_battery_from_generation[t_idx] = -energy_out_of_battery
@@ -398,7 +407,7 @@ class EnergySupply:
                 # when the level of charge is close to the threshold
                 if not can_charge_if_not_full:
                     energy_out_of_battery = self.__elec_battery.charge_discharge_battery(
-                        elec_demand=demand_not_met
+                        energy_flow=demand_not_met
                     )
                     demand_not_met -= energy_out_of_battery
                     self.__energy_out_of_battery[t_idx] = -energy_out_of_battery
@@ -422,12 +431,12 @@ class EnergySupply:
                         charging_condition = False
                         can_charge_if_not_full = False
                     energy_out_of_battery = self.__elec_battery.charge_discharge_battery(
-                        elec_demand=supply_surplus, charging_from_grid=charging_condition
+                        energy_flow=supply_surplus, charging_from_grid=charging_condition
                     )
                     supply_surplus -= energy_out_of_battery
                     self.__energy_into_battery_from_generation[t_idx] = -energy_out_of_battery
                     energy_out_of_battery = self.__elec_battery.charge_discharge_battery(
-                        elec_demand=demand_not_met, charging_from_grid=can_charge_if_not_full
+                        energy_flow=demand_not_met, charging_from_grid=can_charge_if_not_full
                     )
                     demand_not_met -= energy_out_of_battery
                     self.__energy_out_of_battery[t_idx] = -energy_out_of_battery
