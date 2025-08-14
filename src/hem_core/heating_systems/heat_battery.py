@@ -1282,7 +1282,7 @@ class HeatBatteryPCM:
             self.__flow_rate_l_per_min / units.seconds_per_minute
         ) * WATER.density()
 
-        energy_delivered_HB = 0
+        energy_delivered_HB = 0.0
         inlet_temp_C = temp_return_feed
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
 
@@ -1305,7 +1305,7 @@ class HeatBatteryPCM:
                         "current_hb_power": "",
                     }
                 )
-            return energy_delivered_HB
+            return 0.0
 
         time_step_s = 1
         time_running_current_service = 0
@@ -1410,7 +1410,7 @@ class HeatBatteryPCM:
                     "energy_delivered_total": energy_delivered_HB * self.__n_units + 0.0,
                     "energy_charged_during_service": energy_charged * self.__n_units,
                     "hb_zone_temperatures": zone_temp_C_dist,
-                    "current_hb_power": current_hb_power,
+                    "current_hb_power": current_hb_power * self.__n_units,
                 }
             )
 
