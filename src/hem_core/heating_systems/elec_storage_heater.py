@@ -242,13 +242,15 @@ class HeatStorageDryCore(ABC):
         # Return the final state of charge after 16 hours
         return final_soc
 
-    def __energy_output(self, mode: OutputMode, time_remaining=None):
+    def __energy_output(self, mode: OutputMode, time_remaining=None, target_energy=None):
         """
         Calculates the energy that can be delivered based on the mode ('min' or 'max'),
         and also returns the energy charged during the same timestep.
 
         :param mode: 'min' for minimum energy delivery, 'max' for maximum energy delivery.
-        :return: Tuple containing (energy_delivered in kWh, time_used in hours, energy_charged in kWh).
+        :param time_remaining: Maximum time available for the operation (hours)
+        :param target_energy: Target energy to deliver (kWh). If specified, solver stops when this is reached.
+        :return: Tuple containing (energy_delivered in kWh, time_used in hours, energy_charged in kWh, final_soc).
         """
         if mode == OutputMode.MIN:
             soc_array = self.__soc_min_array
@@ -313,6 +315,19 @@ class HeatStorageDryCore(ABC):
         soc_zero_event.terminal = True
         soc_zero_event.direction = -1  # Detects when SOC is decreasing and crosses zero
 
+        # NEW: Event function to stop when target energy is delivered
+        def target_energy_event(t, y):
+            energy_delivered = y[2]
+            return target_energy - energy_delivered if target_energy is not None else 1.0
+
+        target_energy_event.terminal = True
+        target_energy_event.direction = -1  # Triggers when crossing from positive to negative
+
+        # Combine events
+        events = [soc_zero_event]
+        if target_energy is not None and target_energy > 0:
+            events.append(target_energy_event)
+
         # Set initial conditions
         current_soc = self.__state_of_charge
         initial_energy_charged = 0.0  # No energy charged initially
@@ -328,7 +343,7 @@ class HeatStorageDryCore(ABC):
             method="RK45",
             rtol=1e-4,
             atol=1e-6,
-            events=soc_zero_event,  # Add the event function
+            events=events,
         )
 
         final_soc = sol.y[0][-1]
@@ -339,12 +354,15 @@ class HeatStorageDryCore(ABC):
         # Total energy delivered during the timestep
         total_energy_delivered = sol.y[2][-1]
 
-        # Total time used in delivering energy
-        time_used = (
-            sol.t_events[0][0] if sol.t_events[0].size > 0 else sol.t[-1]
-        )  # Use event time if it was triggered
+        # Determine actual time used
+        if sol.t_events[0].size > 0:  # SOC reached 0
+            time_used = sol.t_events[0][0]
+        elif target_energy is not None and len(sol.t_events) > 1 and sol.t_events[1].size > 0:
+            # Target energy reached
+            time_used = sol.t_events[1][0]
+        else:
+            time_used = sol.t[-1]
 
-        # Return the total energy delivered, time used, and total energy charged
         return total_energy_delivered, time_used, total_energy_charged, final_soc
 
     def energy_output_min(self):
@@ -553,13 +571,22 @@ class HeatStorageDryCore(ABC):
         """Protected accessor for minimum power interpolation function"""
         return self.__power_min_func
 
-    def _energy_output(self, mode: OutputMode, time_remaining=None):
-        """Protected method for subclasses to access __energy_output"""
-        return self.__energy_output(mode, time_remaining)
+    def _energy_output(self, mode: OutputMode, time_remaining=None, target_energy=None):
+        """Protected method for subclasses to access __energy_output
+        :param mode: 'min' for minimum energy delivery, 'max' for maximum energy delivery.
+        :param time_remaining: Maximum time available for the operation (hours)
+        :param target_energy: Target energy to deliver (kWh). If specified, solver stops when this is reached.
+        :return: Tuple containing (energy_delivered in kWh, time_used in hours, energy_charged in kWh, final_soc).
+        """
+        return self.__energy_output(mode, time_remaining, target_energy)
 
-    def _energy_output_max(self, time_remaining=None):
-        """Protected method for subclasses to access __energy_output_max"""
-        return self.__energy_output_max(time_remaining)
+    def _energy_output_max(self, time_remaining=None, target_energy=None):
+        """Protected method for subclasses to access __energy_output_max
+        :param time_remaining: Maximum time available for the operation (hours)
+        :param target_energy: Target energy to deliver (kWh). If specified, solver stops when this is reached.
+        :return: Tuple containing (energy_delivered in kWh, time_used in hours, energy_charged in kWh, final_soc).
+        """
+        return self.__energy_output(OutputMode.MAX, time_remaining, target_energy)
 
     def _convert_to_kwh(self, power: float, time: float) -> float:
         """Protected version of convert_to_kwh for subclasses"""
@@ -709,15 +736,14 @@ class ElecStorageHeater(HeatStorageDryCore):
             self._set_demand_unmet(0)
         else:
             # Calculate maximum energy that can be delivered
-            q_released_max, time_used_max, self.__energy_charged, final_soc = (
-                self._energy_output_max()
-            )
+            q_released_max, time_used_max, energy_charged_max, final_soc = self._energy_output_max()
 
             if q_released_max < energy_demand:
                 # Deliver as much as possible up to the maximum energy
                 self.__energy_delivered = q_released_max
                 self._set_demand_met(q_released_max)
                 self._set_demand_unmet(energy_demand - q_released_max)
+                self.__energy_charged = energy_charged_max
 
                 # For now, we assume demand not met from storage is topped-up by
                 # the direct top-up heater (if applicable). If still some unmet,
@@ -731,12 +757,21 @@ class ElecStorageHeater(HeatStorageDryCore):
                     time_used_max = min(time_used_max, timestep)
 
             else:
-                # Deliver the demanded energy
-                self.__energy_delivered = energy_demand
-                if q_released_max > 0:
-                    time_used_max *= energy_demand / q_released_max
-                self._set_demand_met(energy_demand)
-                self._set_demand_unmet(0)
+                # IMPROVED ACCURACY: Use exact energy target instead of linear proration
+                # Deliver exactly the demanded energy using the differential equation solver
+                self.__energy_delivered, time_used_max, self.__energy_charged, final_soc = (
+                    self._energy_output(
+                        OutputMode.MAX,
+                        time_remaining=None,  # Will use default timestep
+                        target_energy=energy_demand,
+                    )
+                )
+
+                # The solver should have delivered exactly what we requested
+                # (within numerical tolerances)
+                self.__energy_delivered = min(self.__energy_delivered, energy_demand)
+                self._set_demand_met(self.__energy_delivered)
+                self._set_demand_unmet(max(0, energy_demand - self.__energy_delivered))
 
         # Ensure energy_delivered does not exceed q_released_max
         self.__energy_delivered = min(
@@ -744,12 +779,14 @@ class ElecStorageHeater(HeatStorageDryCore):
             q_released_max if "q_released_max" in locals() else q_released_min,
         )
 
+        # Update state of charge
         new_state_of_charge = (
             self._get_state_of_charge()
             + (self.__energy_charged - self.__energy_delivered) / self._get_storage_capacity()
         )
         new_state_of_charge = np.clip(new_state_of_charge, 0.0, 1.0)
         self._set_state_of_charge(new_state_of_charge)
+        # new_state_of_charge should be now equal to final_soc from differential equation
 
         # Calculate fan energy
         self.__energy_for_fan: float = 0.0
@@ -1207,7 +1244,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         energy_output_required = energy_output_required / self._get_n_units()
         self.__energy_instant: float = 0.0
         self.__energy_for_fan: float = 0.0
-
         time_running_current_service = 0
 
         """Process energy demand from a specific service."""
@@ -1253,31 +1289,42 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             self._set_demand_met(0.0)
             self._set_demand_unmet(energy_output_required)
         else:
-            # To estimate energy losses during this service
+            # Estimate energy losses during this service
             q_released_min, time_losses, __, __ = self._energy_output(
                 OutputMode.MIN, time_remaining
             )
 
-            # Calculate based on available energy in storage
-            q_released_max, time_used, energy_charged, __ = self._energy_output_max(time_remaining)
+            # First check maximum available energy
+            q_released_max, time_used_max, energy_charged_max, __ = self._energy_output_max(
+                time_remaining
+            )
 
-            # No energy charge is available within the same time step for dhw
+            # For DHW direct, no charging during same timestep
             if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT:
-                q_released_max -= energy_charged
+                q_released_max -= energy_charged_max
                 q_released_max = max(0, q_released_max)
 
+            # Determine how to deliver the energy
             if q_released_max >= energy_output_required:
-                energy_delivered_HB = energy_output_required
-                time_running_current_service = time_used * (energy_output_required / q_released_max)
-                energy_charged *= energy_output_required / q_released_max
+                # IMPROVED ACCURACY: Use exact energy target instead of linear proration
+                # Call the differential equation solver with the exact energy target
+                energy_delivered_HB, time_running_current_service, energy_charged, final_soc = (
+                    self._energy_output(
+                        OutputMode.MAX, time_remaining, target_energy=energy_output_required
+                    )
+                )
+
+                # The solver should have delivered exactly what we requested
+                # (within numerical tolerances)
+                energy_delivered_HB = min(energy_delivered_HB, energy_output_required)
+
             else:
-                # For now, we assume demand not met from storage is topped-up by
-                # the direct top-up heater (if applicable). If still some unmet,
-                # this is reported as unmet demand.
-                time_running_current_service = time_used
-
+                # Not enough energy in storage - deliver what we can
                 energy_delivered_HB = q_released_max
+                time_running_current_service = time_used_max
+                energy_charged = energy_charged_max
 
+                # Top up with instant heater if available
                 if self.__pwr_instant:
                     self.__energy_instant = min(
                         energy_output_required - energy_delivered_HB, self.__pwr_instant * timestep
