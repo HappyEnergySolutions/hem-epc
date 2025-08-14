@@ -242,7 +242,7 @@ class HeatStorageDryCore(ABC):
         # Return the final state of charge after 16 hours
         return final_soc
 
-    def __energy_output(self, mode: OutputMode):
+    def __energy_output(self, mode: OutputMode, time_remaining=None):
         """
         Calculates the energy that can be delivered based on the mode ('min' or 'max'),
         and also returns the energy charged during the same timestep.
@@ -298,7 +298,7 @@ class HeatStorageDryCore(ABC):
             if soc < soc_max:
                 dcharged_dt = charge_rate
             else:
-                dcharged_dt = min(ddelivered_dt, self.__pwr_in) if target_charge > 0 else 0.0
+                dcharged_dt = min(ddelivered_dt, charge_rate) if target_charge > 0 else 0.0
 
             # Net SOC rate of change (discharge + charge), divided by storage capacity
             dsoc_dt = (-ddelivered_dt + dcharged_dt) / self.__storage_capacity
@@ -317,7 +317,8 @@ class HeatStorageDryCore(ABC):
         current_soc = self.__state_of_charge
         initial_energy_charged = 0.0  # No energy charged initially
         initial_energy_delivered = 0.0  # No energy delivered initially
-        time_remaining = self.__simulation_time.timestep()  # in hours
+        if time_remaining is None:
+            time_remaining = self.__simulation_time.timestep()  # in hours
 
         # Solve the ODE for SOC, cumulative energy charged, and cumulative energy delivered
         sol = solve_ivp(
@@ -356,13 +357,13 @@ class HeatStorageDryCore(ABC):
             self.__energy_output(OutputMode.MIN)[0] * self.__n_units
         )  # called externally, factoring in all units
 
-    def __energy_output_max(self):
+    def __energy_output_max(self, time_remaining=None):
         """
         Calculates the maximum energy that can be delivered based on dry_core_max_output.
 
         :return: Tuple containing (maximum energy deliverable in kWh, time used in hours).
         """
-        return self.__energy_output(OutputMode.MAX)  # called internally, per unit
+        return self.__energy_output(OutputMode.MAX, time_remaining)  # called internally, per unit
 
     def __target_electric_charge(self, time: float) -> float:
         """
@@ -552,13 +553,13 @@ class HeatStorageDryCore(ABC):
         """Protected accessor for minimum power interpolation function"""
         return self.__power_min_func
 
-    def _energy_output(self, mode: OutputMode):
+    def _energy_output(self, mode: OutputMode, time_remaining=None):
         """Protected method for subclasses to access __energy_output"""
-        return self.__energy_output(mode)
+        return self.__energy_output(mode, time_remaining)
 
-    def _energy_output_max(self):
+    def _energy_output_max(self, time_remaining=None):
         """Protected method for subclasses to access __energy_output_max"""
-        return self.__energy_output_max()
+        return self.__energy_output_max(time_remaining)
 
     def _convert_to_kwh(self, power: float, time: float) -> float:
         """Protected version of convert_to_kwh for subclasses"""
@@ -1200,6 +1201,8 @@ class HeatBatteryDryCore(HeatStorageDryCore):
     ):
         # Calculate how much energy can be delivered based on SOC
         timestep = self._get_simulation_time().timestep()
+        time_remaining = timestep - self.__total_time_running_current_timestep
+
         energy_charged = 0
         energy_output_required = energy_output_required / self._get_n_units()
         self.__energy_instant: float = 0.0
@@ -1242,7 +1245,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             temp_output is not None
             and service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
             and current_max_temp < temp_output
-        ):
+        ) or time_remaining <= 0:
             # Can't meet temperature requirement for DHW
             energy_delivered_HB = 0.0
             energy_lost = 0.0
@@ -1251,19 +1254,22 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             self._set_demand_unmet(energy_output_required)
         else:
             # To estimate energy losses during this service
-            q_released_min, time_losses, __, __ = self._energy_output(OutputMode.MIN)
+            q_released_min, time_losses, __, __ = self._energy_output(
+                OutputMode.MIN, time_remaining
+            )
 
             # Calculate based on available energy in storage
-            q_released_max, time_used, energy_charged, __ = self._energy_output_max()
+            q_released_max, time_used, energy_charged, __ = self._energy_output_max(time_remaining)
 
             # No energy charge is available within the same time step for dhw
-            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
+            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT:
                 q_released_max -= energy_charged
                 q_released_max = max(0, q_released_max)
 
             if q_released_max >= energy_output_required:
                 energy_delivered_HB = energy_output_required
                 time_running_current_service = time_used * (energy_output_required / q_released_max)
+                energy_charged *= energy_output_required / q_released_max
             else:
                 # For now, we assume demand not met from storage is topped-up by
                 # the direct top-up heater (if applicable). If still some unmet,
@@ -1421,23 +1427,19 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
         energy_aux += self.__power_standby * time_remaining
         self.__energy_supply_conn.demand_energy(energy_aux)
-        charge_energy = 0.0
+        energy_charged = 0.0
         # Handle charging at end of timestep if needed
         # The base class _energy_output handles simultaneous charging during discharge,
         # but we may need additional charging at the end of timestep
         if time_remaining > 0:
             # Use the base class method to calculate charging
             # This will respect the charge control logic
-            initial_soc = self._get_state_of_charge()
-            final_losses, time_losses, __, final_soc = self._energy_output(OutputMode.MIN)
-            if time_losses > 0:
-                final_losses *= time_remaining / time_losses
+            final_losses, __, energy_charged, final_soc = self._energy_output(
+                OutputMode.MIN, time_remaining
+            )
 
-            # If SOC increased, we charged
-            if final_soc > initial_soc:
-                charge_energy = (final_soc - initial_soc) * self._get_storage_capacity()
-                self.__energy_supply_conn.demand_energy(charge_energy * self._get_n_units())
-                self._set_state_of_charge(final_soc)
+            self.__energy_supply_conn.demand_energy(energy_charged * self._get_n_units())
+            self._set_state_of_charge(final_soc)
         else:
             final_losses = 0.0
 
@@ -1452,7 +1454,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                     "soc": self._get_state_of_charge(),
                     "energy_aux": energy_aux * self._get_n_units(),
                     "non_service_energy_lost": final_losses * self._get_n_units(),
-                    "non_service_charge": charge_energy * self._get_n_units(),
+                    "non_service_charge": energy_charged * self._get_n_units(),
                 }
             )
 
