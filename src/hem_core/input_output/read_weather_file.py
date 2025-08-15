@@ -7,12 +7,12 @@ This module reads in an energy + weather file.
 import csv
 import datetime
 import io
+
 import pandas as pd
 
+import hem_core.units as units
 from hem_core.external_conditions import create_external_conditions
 from hem_core.simulation_time import SimulationTime
-import hem_core.units as units
-
 
 SOLAR_REFLECTIVITY_OF_GROUND = 0.2
 

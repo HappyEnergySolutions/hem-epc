@@ -128,8 +128,8 @@ exclude = [
 ]
 
 [tool.ruff.lint]
-# Add flake8-bugbear (`B`) rules, in addition to the defaults.
-extend-select = ["B"]
+# Add flake8-bugbear (`B`) rules, in addition to the defaults. Add (`I`) for sorting imports.
+extend-select = ["B","I"]
 # Allow fix for all enabled rules (when `--fix`) is provided.
 fixable = ["ALL"]
 unfixable = []
@@ -164,7 +164,6 @@ exclude = [
   "./src/hem_core/hem.py",
   "./src/hem_core/energy_supply/elec_battery.py",
   "./src/hem_core/energy_supply/energy_supply.py",
-  "./src/hem_core/energy_supply/tariff_data.py",
   "./src/hem_core/heating_systems/elec_storage_heater.py",
   "./src/hem_core/heating_systems/emitters.py",
   "./src/hem_core/heating_systems/heat_battery.py",
@@ -181,7 +180,6 @@ exclude = [
   "./src/hem_core/water_heat_demand/shower.py",
   "./src/hem_core/external_conditions.py",
   "./src/hem_core/project.py",
-  "./src/hem_core/schedule.py",
   "./src/hem_core/schema_utils.py",
   "./test/batch_running_tool/post_processing/QA_output_format.py",
   "./test/batch_running_tool/post_processing/af_colours.py",
@@ -194,7 +192,6 @@ exclude = [
   "./test/batch_running_tool/post_processing/statistical_analysis.py",
   "./test/batch_running_tool/batch_tool.py",
   "./test/unit_tests/hem_core/controls/test_time_control.py",
-  "./test/unit_tests/hem_core/cooling_systems/test_air_conditioning.py",
   "./test/unit_tests/hem_core/energy_supply/test_elec_battery.py",
   "./test/unit_tests/hem_core/energy_supply/test_energy_supply.py",
   "./test/unit_tests/hem_core/energy_supply/test_pv.py",

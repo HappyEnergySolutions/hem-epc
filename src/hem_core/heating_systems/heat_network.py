@@ -8,14 +8,14 @@ from __future__ import annotations
 # Standard library imports
 import math
 
+import hem_core.water_heat_demand.misc as misc
 from hem_core.controls.time_control import ControlSetPoint, ControlSimple
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.simulation_time import SimulationTime
-from hem_core.units import hours_per_day, W_per_kW
+from hem_core.units import W_per_kW, hours_per_day
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-import hem_core.water_heat_demand.misc as misc
 
 
 class HeatNetworkService:

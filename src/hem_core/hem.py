@@ -6,17 +6,17 @@ This module provides the entry point to the program and defines the command-line
 
 # Standard library imports
 import argparse
-import csv
 import calendar
+import csv
 import json
 import os
 import re
 import shutil
 import sys
+import warnings
+from pathlib import Path
 from traceback import print_exc
 from typing import Any, List
-from pathlib import Path
-import warnings
 
 # Third-party imports
 import numpy as np
@@ -24,14 +24,14 @@ from pydantic import ValidationError
 
 # Local imports
 import hem_core.units as units
-from hem_core.project import Project
-from hem_core.input_output.read_weather_file import (
-    epw_weather_data_to_dict,
-    cibse_weather_data_to_dict,
-)
-from hem_core.input_output.input import Input, StorageTank as InputStorageTank
+from hem_core.input_output.input import Input, StrictBaseModel
+from hem_core.input_output.input import StorageTank as InputStorageTank
 from hem_core.input_output.output import Output, OutputHotWaterSystems, OutputStatic, OutputZoneData
-
+from hem_core.input_output.read_weather_file import (
+    cibse_weather_data_to_dict,
+    epw_weather_data_to_dict,
+)
+from hem_core.project import Project
 
 # Ensure numpy errors get raised properly
 # np.seterr('raise')
@@ -92,7 +92,7 @@ def run_project_from_input_file(
     skip_validation: bool = False,
 ):
     if not input_file.exists():
-        print("Error: Input file does not exist!️")
+        print("Error: Input file does not exist!︝")
         return
     if display_progress:
         print(input_file)
@@ -135,11 +135,13 @@ def read_input_file(
     with open(file_path) as file:
         project_dict = json.load(file)
     if skip_validation:
-        project_input = Input.model_construct(project_dict)  # Constructs WITHOUT validation
-    else:
-        project_input = validate_json_input(
-            project_dict=project_dict, file_path=file_path, display_progress=display_progress
-        )
+        for sub_cls in StrictBaseModel.__subclasses__():
+            sub_cls.model_config["extra"] = "allow"
+            sub_cls.model_rebuild(force=True)
+
+    project_input = validate_json_input(
+        project_dict=project_dict, file_path=file_path, display_progress=display_progress
+    )
     return project_input, project_dict
 
 
@@ -965,10 +967,10 @@ def define_cli_argument_parser():
         help=("display progress for the json input file currently running"),
     )
     parser.add_argument(
-        "--no-validate-json",
+        "--permissive-json",
         action="store_true",
         default=False,
-        help="disable JSON schema validation (useful during development)",
+        help="Allow extra fields in Pydantic models (useful during development)",
     )
     parser.add_argument(
         "--fail-fast",
@@ -994,7 +996,7 @@ def main(args: list[str] | None = None) -> int:
     detailed_output_heating_cooling = cli_args.detailed_output_heating_cooling
     use_fast_solver = not cli_args.no_fast_solver
     display_progress = cli_args.display_progress
-    skip_validation = cli_args.no_validate_json
+    skip_validation = cli_args.permissive_json
     fail_fast = cli_args.fail_fast
 
     return run(

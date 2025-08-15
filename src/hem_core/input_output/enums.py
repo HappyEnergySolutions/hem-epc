@@ -3,7 +3,7 @@ Enums used across the input schema and potentially other modules.
 Extracted from input.py for better code organization.
 """
 
-from enum import StrEnum, IntEnum
+from enum import IntEnum, StrEnum
 
 
 class BatteryLocation(StrEnum):

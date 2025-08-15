@@ -7,10 +7,11 @@ This module contains unit tests for the Ductwork module
 # Standard library imports
 import unittest
 
-# Local imports
-from hem_core.simulation_time import SimulationTime
 from hem_core.ductwork import Ductwork
 from hem_core.input_output.enums import DuctShape, DuctType, MVHRLocation
+
+# Local imports
+from hem_core.simulation_time import SimulationTime
 
 
 class TestDuctworkCircular(unittest.TestCase):

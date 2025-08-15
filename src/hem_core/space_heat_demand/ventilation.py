@@ -10,32 +10,31 @@ import warnings
 
 # Third-party imports
 import numpy as np
-from scipy.optimize import root_scalar, minimize_scalar
-
-# Local imports
-from hem_core.units import (
-    seconds_per_hour,
-    Celcius2Kelvin,
-    litres_per_cubic_metre,
-    W_per_kW,
-    mm_per_m,
-)
-from hem_core.simulation_time import SimulationTime
-from hem_core.material_properties import AIR
-from hem_core.space_heat_demand.building_element import BuildingElement, HeatFlowDirection
+from scipy.optimize import minimize_scalar, root_scalar
 
 # Local imports
 from hem_core.ductwork import Ductwork
-
 from hem_core.input_output.enums import (
+    CombustionAirSupplySituation,
     CombustionApplianceType,
     CombustionFuelType,
-    CombustionAirSupplySituation,
+    DuctShape,
     FlueGasExhaustSituation,
     MechVentType,
     SupplyAirFlowRateControlType,
     SupplyAirTemperatureControlType,
-    DuctShape,
+)
+from hem_core.material_properties import AIR
+from hem_core.simulation_time import SimulationTime
+from hem_core.space_heat_demand.building_element import BuildingElement, HeatFlowDirection
+
+# Local imports
+from hem_core.units import (
+    Celcius2Kelvin,
+    W_per_kW,
+    litres_per_cubic_metre,
+    mm_per_m,
+    seconds_per_hour,
 )
 
 # Define constants

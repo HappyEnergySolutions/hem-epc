@@ -7,30 +7,31 @@ This module contains unit tests for the ElecStorageHeater module
 # Standard library imports
 import re
 import unittest
+from dataclasses import dataclass
 from unittest.mock import Mock, patch
 
 import pytest
-from dataclasses import dataclass
 
-# Local imports
-from hem_core.simulation_time import SimulationTime
+from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.external_conditions import ExternalConditions
 from hem_core.heating_systems.elec_storage_heater import (
     ElecStorageHeater,
     HeatBatteryDryCore,
     HeatBatteryDryCoreService,
-    HeatBatteryDryCoreServiceWaterRegular,
     HeatBatteryDryCoreServiceSpace,
+    HeatBatteryDryCoreServiceWaterRegular,
     HeatStorageDryCore,
     OutputMode,
 )
-from hem_core.controls.time_control import SetpointTimeControl, ChargeControl
-from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import (
     AirFlowType,
-    FuelType,
     ControlLogicType,
+    FuelType,
 )
+
+# Local imports
+from hem_core.simulation_time import SimulationTime
 
 
 class TestElecStorageHeater(unittest.TestCase):

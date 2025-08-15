@@ -1,10 +1,10 @@
-import pandas as pd
-import pytest
 from io import StringIO
 from pathlib import Path
 
-from hem_core.input_output import read_weather_file
+import pandas as pd
+import pytest
 
+from hem_core.input_output import read_weather_file
 
 PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
 PATH_TEST = PATH_ROOT / "test"

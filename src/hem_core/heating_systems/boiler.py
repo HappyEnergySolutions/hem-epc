@@ -13,21 +13,23 @@ paper STP09/B02).
 
 # Standard library imports
 from __future__ import annotations
+
 import math
+from typing import Any
+
+from numpy import interp
 
 # Local imports
 import hem_core.units as units
-from numpy import interp
-from hem_core.controls.time_control import TimeControl, CombinationTimeControl, SetpointTimeControl
-from hem_core.heating_systems.enums import HeatingServiceType
-from hem_core.input_output.enums import BoilerHotWaterTest, HeatSourceLocation, FuelType
 import hem_core.water_heat_demand.misc as misc
+from hem_core.controls.time_control import CombinationTimeControl, SetpointTimeControl, TimeControl
+from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
+from hem_core.external_conditions import ExternalConditions
+from hem_core.heating_systems.enums import HeatingServiceType
+from hem_core.input_output.enums import BoilerHotWaterTest, FuelType, HeatSourceLocation
 from hem_core.simulation_time import SimulationTime
-from typing import Any
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.dhw_demand import FRAC_DHW_ENERGY_INTERNAL_GAINS
-from hem_core.energy_supply.energy_supply import EnergySupplyConnection, EnergySupply
-from hem_core.external_conditions import ExternalConditions
 
 
 class BoilerService:

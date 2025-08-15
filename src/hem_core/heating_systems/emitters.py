@@ -5,26 +5,27 @@ This module provides objects to represent radiator, underfloor and fancoil emitt
 """
 
 # local imports
-from hem_core.material_properties import WATER
-from hem_core.pipework import Pipework
-import hem_core.units as units
-import warnings
-
-# Import enums from the shared enums module
-from hem_core.input_output.enums import (
-    WetEmitterType,
-    EcoDesignControllerClass,
-)
-
 # Standard library inputs
 import sys
+import warnings
+
+import numpy as np
+from numpy import ndarray
 
 # Third-party imports
 from scipy.integrate import solve_ivp
-from scipy.optimize import fsolve, root
 from scipy.interpolate import interp1d
-from numpy import ndarray
-import numpy as np
+from scipy.optimize import fsolve, root
+
+import hem_core.units as units
+
+# Import enums from the shared enums module
+from hem_core.input_output.enums import (
+    EcoDesignControllerClass,
+    WetEmitterType,
+)
+from hem_core.material_properties import WATER
+from hem_core.pipework import Pipework
 
 
 def convert_flow_to_return_temp(flow_temp_celsius: float) -> float:

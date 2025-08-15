@@ -5,21 +5,20 @@ This module provides objects to model time controls.
 """
 
 # Standard library imports
-from heapq import nsmallest
-from typing import Any, Protocol
-
-from math import ceil, floor
 from collections import deque
 from collections.abc import Mapping
+from heapq import nsmallest
+from math import ceil, floor
+from typing import Any, Protocol
 
 # Local imports
 from hem_core import units
 from hem_core.external_conditions import ExternalConditions
-from hem_core.simulation_time import SimulationTime
 from hem_core.input_output.enums import (
-    ControlLogicType,
     ControlCombinationOperation,
+    ControlLogicType,
 )
+from hem_core.simulation_time import SimulationTime
 
 type TimeControl = (
     OnOffTimeControl | SetpointTimeControl | OnOffCostMinimisingTimeControl | CombinationTimeControl
