@@ -174,8 +174,6 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
         cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(1.0)
         cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(v for _, v in cold_water_temp_vol)
         
-        warm_temp = self.__setpoint_temp
-        
         if usage_events is not None:
             # Filter out events without required data
             filtered_events = filter(
@@ -185,11 +183,7 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
             
             for event in filtered_events:
                 hot_volume = event["hot_volume"]
-                hot_temp = event["temperature"]
-                
-                #if event["type"] != "PipeFlush":
-                if hot_temp < warm_temp:
-                    warm_temp = hot_temp
+                hot_temp = self.get_temp_hot_water(hot_volume)[0][0]
 
                 if math.isclose(hot_volume, 0.0, abs_tol=1e-10):
                     continue
@@ -213,7 +207,7 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
             HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT,
             energy_demand,
             cold_water_temp,  # return temperature (cold water inlet)
-            warm_temp,  # flow temperature (hot water outlet)
+            None,  # flow temperature (hot water outlet)
             True,
             update_heat_source_state=True,
         )
@@ -1311,8 +1305,6 @@ class HeatBatteryPCM:
         time_running_current_service = 0
 
         energy_charged = 0
-        outlet_temp_C_prev = None
-        zone_temp_C_dist_prev = zone_temp_C_dist.copy()
 
         while time_step_s > 0:
             # Processing HB zones
@@ -1346,38 +1338,31 @@ class HeatBatteryPCM:
             )
 
             energy_delivered_ts = math.fsum(energy_transf_delivered) / units.kJ_per_kWh
-            if temp_output is None or outlet_temp_C > temp_output:
-                outlet_temp_C_prev = outlet_temp_C
-                zone_temp_C_dist_prev = zone_temp_C_dist.copy()
-                energy_delivered_HB += energy_delivered_ts  # demand_per_time_step_kwh
-                # balance = total_energy - energy_charged
-                max_instant_power = energy_delivered_ts / time_step_s
-                if max_instant_power > 0:
-                    time_step_s = (energy_demand - energy_delivered_HB) / max_instant_power
+            
+            energy_delivered_HB += energy_delivered_ts  # demand_per_time_step_kwh
+            # balance = total_energy - energy_charged
+            max_instant_power = energy_delivered_ts / time_step_s
+            if max_instant_power > 0:
+                time_step_s = (energy_demand - energy_delivered_HB) / max_instant_power
 
-                if time_step_s > self.__hb_time_step:
-                    time_step_s = self.__hb_time_step
+            if time_step_s > self.__hb_time_step:
+                time_step_s = self.__hb_time_step
 
-                if (
-                    math.isclose(energy_demand, energy_delivered_HB, abs_tol=1e-10)
-                    or energy_delivered_HB > energy_demand
-                ):
-                    # Energy delivered could exceed energy delivered by a small amount in some circumstances, hence the 'or' condition.
-                    # Energy supplied, run to complete water loop
-                    break
-
-                if (
-                    time_running_current_service + time_step_s
-                    > time_available * units.seconds_per_hour
-                ):
-                    time_step_s = (
-                        time_available * units.seconds_per_hour - time_running_current_service
-                    )
-
-            else:  # outlet_temp_C is below required temperature
-                outlet_temp_C = outlet_temp_C_prev
-                zone_temp_C_dist = zone_temp_C_dist_prev
+            if (
+                math.isclose(energy_demand, energy_delivered_HB, abs_tol=1e-10)
+                or energy_delivered_HB > energy_demand
+            ):
+                # Energy delivered could exceed energy delivered by a small amount in some circumstances, hence the 'or' condition.
+                # Energy supplied, run to complete water loop
                 break
+
+            if (
+                time_running_current_service + time_step_s
+                > time_available * units.seconds_per_hour
+            ):
+                time_step_s = (
+                    time_available * units.seconds_per_hour - time_running_current_service
+                )
 
         if update_heat_source_state:
             self.__zone_temp_C_dist_initial = zone_temp_C_dist

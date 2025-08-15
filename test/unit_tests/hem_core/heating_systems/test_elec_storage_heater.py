@@ -1986,7 +1986,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertEqual(setpntmax, 65)
         # Demand energy
         self.assertEqual(service.energy_output_max(55, 34), 4.829918824420231)
-        self.assertEqual(service.demand_energy(4.829918824420231, 34, False), 0.0)
+        self.assertEqual(service.demand_energy(4.829918824420231, 34, False), 4.787470041454905)
 
         service1 = self.heat_battery.create_service_hot_water_regular(
             "dhw_service1",
@@ -2118,7 +2118,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.heat_battery._set_state_of_charge(0.9)
 
         energy = service.demand_hot_water(usage_events)
-        self.assertEqual(energy, 0)
+        self.assertEqual(energy, 0.5578666666666657)
 
         # Test with no usage events
         energy_no_usage = service.demand_hot_water(None)

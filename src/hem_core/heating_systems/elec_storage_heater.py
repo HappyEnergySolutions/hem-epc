@@ -1089,8 +1089,6 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
             v for _, v in cold_water_temp_vol
         )
 
-        warm_temp = self.__setpoint_temp
-
         if usage_events is not None:
             # Filter out events without required data
             filtered_events = filter(
@@ -1099,11 +1097,7 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
 
             for event in filtered_events:
                 hot_volume = event["hot_volume"]
-                hot_temp = event["temperature"]
-
-                # if event["type"] != "PipeFlush":
-                if hot_temp < warm_temp:
-                    warm_temp = hot_temp
+                hot_temp = self.get_temp_hot_water(hot_volume)[0][0]
 
                 if math.isclose(hot_volume, 0.0, abs_tol=1e-10):
                     continue
@@ -1125,7 +1119,7 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
             HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,  # Or DOMESTIC_HOT_WATER_DIRECT if that enum exists
             energy_demand,
             cold_water_temp,  # return temperature (cold water inlet)
-            warm_temp,
+            None,
             True,
             update_heat_source_state=True,
         )
@@ -1403,19 +1397,8 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 )
             return 0.0
 
-        # For dry core, we need to consider the temperature requirements
-        # If we can't meet the temperature, we can't deliver the energy
-        if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
-            current_max_temp = self.__calculate_max_deliverable_temp(
-                temp_return_feed, volume_hot_water
-            )
-
-        if (
-            temp_output is not None
-            and service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
-            and current_max_temp < temp_output
-        ) or time_remaining <= 0:
-            # Can't meet temperature requirement for DHW
+        if time_remaining <= 0:
+            # No time left to run this service
             energy_delivered_HB = 0.0
             energy_lost = 0.0
             # Update demand tracking
