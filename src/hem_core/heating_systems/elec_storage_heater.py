@@ -469,6 +469,7 @@ class HeatStorageDryCore(ABC):
         # Initial conditions
         current_soc = self.__state_of_charge
         initial_conditions = [current_soc, 0.0, 0.0, 0.0]  # [SOC, charged, delivered, lost]
+
         if time_remaining is None:
             time_remaining = self.__simulation_time.timestep()
 
@@ -507,14 +508,6 @@ class HeatStorageDryCore(ABC):
         return (
             self.__energy_output(OutputMode.MIN)[0] * self.__n_units
         )  # called externally, factoring in all units
-
-    def __energy_output_max(self, time_remaining=None):
-        """
-        Calculates the maximum energy that can be delivered based on dry_core_max_output.
-
-        :return: Tuple containing (maximum energy deliverable in kWh, time used in hours).
-        """
-        return self.__energy_output(OutputMode.MAX, time_remaining)  # called internally, per unit
 
     def __target_electric_charge(self, time: float) -> float:
         """
@@ -1568,6 +1561,32 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         # Cap at maximum design temperature to prevent unrealistic values
         # and ensure system safety limits are respected
         return min(max_outlet_temp, self.__setpoint_temp_water)
+
+    def __energy_output_with_losses(
+        self, mode: OutputMode, time_remaining=None, target_energy=None
+    ):
+        """
+        Method for subclasses to access HeatStorageDryCore _energy_output_with_losses.
+        This method separately tracks energy losses during operation.
+
+        :param mode: 'min' for minimum energy delivery, 'max' for maximum energy delivery.
+        :param time_remaining: Maximum time available for the operation (hours)
+        :param target_energy: Target energy to deliver (kWh). If specified, solver stops when this is reached.
+        :return: Tuple containing (energy_delivered in kWh, time_used in hours, energy_charged in kWh, final_soc, energy_lost in kWh).
+        """
+        return self._energy_output_with_losses(mode, time_remaining, target_energy)
+
+    def __energy_output(self, mode: OutputMode, time_remaining=None, target_energy=None):
+        """
+        Method for subclasses to access HeatStorageDryCore _energy_output_with_losses.
+        This method separately tracks energy losses during operation.
+
+        :param mode: 'min' for minimum energy delivery, 'max' for maximum energy delivery.
+        :param time_remaining: Maximum time available for the operation (hours)
+        :param target_energy: Target energy to deliver (kWh). If specified, solver stops when this is reached.
+        :return: Tuple containing (energy_delivered in kWh, time_used in hours, energy_charged in kWh, final_soc, energy_lost in kWh).
+        """
+        return self._energy_output(mode, time_remaining, target_energy)
 
     def __energy_output_max(self, temp_output: float, time_start=0.0) -> float:
         """Calculate maximum energy output for current SOC and temperature requirements.

@@ -1866,6 +1866,21 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.external_sensor,
         )
 
+        self.charge_control_target_0 = ChargeControl(
+            ControlLogicType.HEAT_BATTERY,
+            self.schedule,
+            self.simtime,
+            0,
+            1,
+            [0.0, 0.0],
+            22,
+            None,
+            None,
+            None,
+            self.external_conditions,
+            self.external_sensor,
+        )
+
         # Create energy supply
         self.energy_supply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energy_supply_conn = self.energy_supply.connection("heat_battery")
@@ -2538,6 +2553,10 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertIsNotNone(service1)
         self.assertIsNotNone(service2)
 
+        # energy_output_max from space service
+        result1 = service1.energy_output_max(35, 10)
+        self.assertEqual(result1, 4.897563801409152)
+
         # Demand energy from services
         result1 = service1.demand_energy(1.0, 50.0, 40.0)
         self.assertGreaterEqual(result1, 0.0)
@@ -2784,3 +2803,38 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Verify all events were processed
         self.assertEqual(self.mock_cold_feed.draw_off_water.call_count, 3)
+
+    def test_heat_battery_edge_cases_with_loses(self):
+        """Test that demand_energy raises NotImplementedError"""
+        heat_battery = HeatBatteryDryCore(
+            heat_battery_dict=self.heat_battery_dict,
+            charge_control=self.charge_control_target_0,
+            energy_supply=self.energy_supply,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simtime,
+            ext_cond=self.external_conditions,
+            n_units=1,
+            output_detailed_results=False,
+        )
+
+        with self.assertRaises(ValueError) as cm:
+            heat_battery._HeatBatteryDryCore__energy_output_with_losses("MID", 0.1)
+
+        self.assertIn("Invalid mode. Choose Mode.MIN or Mode.MAX.", str(cm.exception))
+
+        with self.assertRaises(ValueError) as cm:
+            heat_battery._HeatBatteryDryCore__energy_output("MID", 0.1)
+
+        self.assertIn("Invalid mode. Choose Mode.MIN or Mode.MAX.", str(cm.exception))
+
+        self.assertEqual(heat_battery._HeatBatteryDryCore__energy_output_max(35), 2.0)
+
+        self.assertEqual(
+            heat_battery._HeatBatteryDryCore__energy_output_with_losses(OutputMode.MAX, 0.0),
+            (0.0, 0.0, 0.0, 0.0, 0.0),
+        )
+
+        self.assertEqual(
+            heat_battery._HeatBatteryDryCore__energy_output_with_losses(OutputMode.MAX),
+            (0.0, 0.0, 0.0, 0.0, 0.0),
+        )
