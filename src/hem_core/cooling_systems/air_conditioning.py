@@ -5,11 +5,12 @@ This module provides objects to air conditioning.
 """
 
 from hem_core.controls.time_control import ControlSetPoint
+from hem_core.cooling_systems.space_cool_system_base import SpaceCoolSystemBase
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 from hem_core.simulation_time import SimulationTime
 
 
-class AirConditioning:
+class AirConditioning(SpaceCoolSystemBase):
     """An object to model an air conditioning system"""
 
     def __init__(
