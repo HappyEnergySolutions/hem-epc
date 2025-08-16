@@ -1059,6 +1059,7 @@ class Project:
 
         self.__total_floor_area = sum(zone.area() for zone in self.__zones.values())
         self.__total_volume = sum(zone.volume() for zone in self.__zones.values())
+        self.__update_temp_internal_air()
 
         def convert_energy_to_Wm2(data):
             # Convert energy supplied to appliances from W to W / m2
@@ -1183,7 +1184,7 @@ class Project:
                                 throughput_exhaust_air = mech_vent.design_outdoor_air_flow_rate_m3_h
                                 # Record heat source as potentially requiring overventilation
                                 self.__heat_source_wet_names_requiring_overvent.append(name)
-                                # Only pass in proj_obj into HeatPump class for exhaust air hps
+                                # Pass in proj_obj into HeatPump class for exhaust air hps
                                 proj_obj = self
                     else:
                         raise ValueError("Ventilation object does not exist")
@@ -1224,6 +1225,10 @@ class Project:
 
                 energy_supply = self.__energy_supplies[data["EnergySupply"]]
                 energy_supply_conn_name_auxiliary = "HeatPump_auxiliary: " + name
+                if "BufferTank" in data:
+                    self.__heat_sources_wet_with_buffer_tank.append(name)
+                    # Pass in proj_obj into HeatPump class for Initialisation of Buffer Tank temperature
+                    proj_obj = self
                 heat_source = HeatPump(
                     hp_dict=data,
                     energy_supply=energy_supply,
@@ -1239,8 +1244,6 @@ class Project:
                     project=proj_obj,
                 )
                 self.__timestep_end_calcs.append(heat_source)
-                if "BufferTank" in data:
-                    self.__heat_sources_wet_with_buffer_tank.append(name)
 
             elif heat_source_type == "Boiler":
                 energy_supply = self.__energy_supplies[data["EnergySupply"]]
@@ -1819,6 +1822,7 @@ class Project:
                     data["ecodesign_controller"],
                     data["design_flow_temp"],
                     self.__simtime,
+                    self.temp_internal_air_prev_timestep(),  # Air temperature for initialisation of emitters
                     energy_supply_FC_conn,
                     self.__detailed_output_heating_cooling,
                     with_buffer_tank,
