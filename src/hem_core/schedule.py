@@ -1,15 +1,11 @@
-#!/usr/bin/env python3
-
 """
 This module provides ways to define schedules which can be expressed concisely
-and built from sub-schedules (e.g. construct a weekly schedule from daily
-schedules) in input files.
+and built from sub-schedules (e.g. construct a weekly schedule from daily schedules)
+in input files.
 """
 
-from typing import Any
-
-# Standard library imports
 from math import floor
+from typing import Any
 
 ScheduleEntry = bool | float | int | str | dict[str, Any] | None
 
