@@ -8,21 +8,22 @@ This module contains unit tests for the Time Control module
 import unittest
 from unittest.mock import MagicMock
 
-# Local imports
-from hem_core.simulation_time import SimulationTime
-from hem_core.external_conditions import ExternalConditions
 from hem_core.controls.time_control import (
-    OnOffTimeControl,
-    SetpointTimeControl,
+    ChargeControl,
     CombinationTimeControl,
     OnOffCostMinimisingTimeControl,
-    ChargeControl,
+    OnOffTimeControl,
+    SetpointTimeControl,
     SmartApplianceControl,
 )
+from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import (
-    ControlLogicType,
     ControlCombinationOperation,
+    ControlLogicType,
 )
+
+# Local imports
+from hem_core.simulation_time import SimulationTime
 
 
 class Test_OnOffTimeControl(unittest.TestCase):
@@ -626,8 +627,6 @@ class Test_ChargeControl(unittest.TestCase):
             [1.0, 0.8],
             15.5,
             None,
-            None,
-            None,
             self.external_conditions1,
             self.external_sensor,
         )
@@ -639,8 +638,6 @@ class Test_ChargeControl(unittest.TestCase):
             1,
             [1.0, 0.8],
             15.5,
-            None,
-            None,
             None,
             self.external_conditions2,
             self.external_sensor,
@@ -654,8 +651,6 @@ class Test_ChargeControl(unittest.TestCase):
             charge_level=[1.0, 0.8],
             temp_charge_cut=None,
             temp_charge_cut_delta=None,
-            min_target_charge_factor=None,
-            full_charge_temp_diff=None,
             extcond=self.external_conditions2,
             external_sensor=self.external_sensor,
         )
@@ -671,8 +666,6 @@ class Test_ChargeControl(unittest.TestCase):
             [1.0, 0.8],
             None,
             None,
-            None,
-            None,
             self.external_conditions1,
             self.external_sensor,
         )
@@ -686,8 +679,6 @@ class Test_ChargeControl(unittest.TestCase):
             0,
             1,
             [1.0, 0.8],
-            None,
-            None,
             None,
             None,
             self.external_conditions1,
@@ -716,8 +707,6 @@ class Test_ChargeControl(unittest.TestCase):
                         [1.0, 0.8],
                         None,
                         None,
-                        None,
-                        None,
                         self.external_conditions1,
                         self.external_sensor,
                     )
@@ -735,8 +724,6 @@ class Test_ChargeControl(unittest.TestCase):
                         charge_level=[1.0, 0.8],
                         temp_charge_cut=15.5,
                         temp_charge_cut_delta=None,
-                        min_target_charge_factor=None,
-                        full_charge_temp_diff=None,
                         extcond=None,
                         external_sensor=self.external_sensor,
                     )
@@ -1066,8 +1053,6 @@ class Test_ChargeControl(unittest.TestCase):
             [1.0, 0.8],
             15.5,
             None,
-            None,
-            None,
             self.external_conditions1,
             self.external_sensor,
         )
@@ -1089,8 +1074,6 @@ class Test_ChargeControl(unittest.TestCase):
             1,
             [1.0, 0.8],
             15.5,
-            None,
-            None,
             None,
             self.external_conditions1,
             self.external_sensor,
@@ -1451,8 +1434,6 @@ class TestCombinationTimeControl(unittest.TestCase):
             1,
             [1.0, 0.8],
             15.5,
-            None,
-            None,
             None,
             self.external_conditions,
             self.external_sensor,

@@ -5,13 +5,24 @@ This module provides object(s) to model the behaviour of point of use heaters
 """
 
 import math
+
 import hem_core.water_heat_demand.misc as misc
+from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.simulation_time import SimulationTime
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
 
 class PointOfUse:
     """Class to represent point of use water heaters"""
 
-    def __init__(self, efficiency, energy_supply_conn, simulation_time, cold_feed, temp_hot_water):
+    def __init__(
+        self,
+        efficiency: float,
+        energy_supply_conn: EnergySupplyConnection,
+        simulation_time: SimulationTime,
+        cold_feed: ColdWaterSource,
+        temp_hot_water: float,
+    ):
         """Construct an InstantElecHeater object
 
         Arguments:
@@ -26,38 +37,38 @@ class PointOfUse:
         self.__cold_feed = cold_feed
         self.__temp_hot_water = temp_hot_water
 
-    def get_cold_water_source(self):
+    def get_cold_water_source(self) -> ColdWaterSource:
         return self.__cold_feed
 
-    def get_temp_hot_water(self, volume_req):
+    def get_temp_hot_water(self, volume_required: float) -> list[tuple[float, float]]:
         # Always supplies the whole volume at the same temperature, so list has a single element
-        return [(self.__temp_hot_water, volume_req)]
+        return [(self.__temp_hot_water, volume_required)]
 
-    def demand_hot_water(self, usage_events):
+    def demand_hot_water(self, usage_events: list[dict[str, float]]) -> float:
         water_energy_demand = 0.0
         for event in usage_events:
             if math.isclose(event["hot_volume"], 0.0, abs_tol=1e-10):
                 continue
-            list_temp_vol = self.__cold_feed.draw_off_water(event["hot_volume"])
-            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
-                v for _, v in list_temp_vol
+            list_temp_volume = self.__cold_feed.draw_off_water(volume_needed=event["hot_volume"])
+            temp_cold_water = sum(t * v for t, v in list_temp_volume) / sum(
+                v for _, v in list_temp_volume
             )
 
             water_energy_demand += misc.water_demand_to_kWh(
-                event["hot_volume"],
-                self.__temp_hot_water,
-                temp_cold_water,
+                litres_demand=event["hot_volume"],
+                demand_temp=self.__temp_hot_water,
+                cold_temp=temp_cold_water,
             )
 
-        energy_used = self.demand_energy(water_energy_demand)
+        energy_used = self.demand_energy(energy_demand=water_energy_demand)
 
         # Assumption is that system specified has sufficient capacity to meet any realistic demand
         return energy_used
 
-    def demand_energy(self, energy_demand):
+    def demand_energy(self, energy_demand: float) -> float:
         """Demand energy (in kWh) from the heater"""
         # Energy that heater is able to supply is limited by power rating
         fuel_demand = energy_demand * (1 / self.__efficiency)
 
-        self.__energy_supply_conn.demand_energy(fuel_demand)
+        self.__energy_supply_conn.demand_energy(amount_demanded=fuel_demand)
         return fuel_demand

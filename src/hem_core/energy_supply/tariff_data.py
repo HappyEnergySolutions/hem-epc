@@ -4,19 +4,19 @@
 This module contains data on the energy tariffs
 """
 
-import os
 import csv
+import os
 
 
 class TariffData:
-    def __init__(self, relative_path):
+    def __init__(self, relative_path: str):
         """Construct a TariffData object."""
         self.__tariff_data_file_csv = os.path.normpath(relative_path)
 
         self.__tariff_mapping = self.__create_tariff_mapping()
         self.__elec_prices = self.__load_prices()
 
-    def __create_tariff_mapping(self):
+    def __create_tariff_mapping(self) -> dict[str, int]:
         """Create a mapping of tariff names to columns."""
         with open(self.__tariff_data_file_csv, "r") as elec_prices_csv:
             reader = csv.reader(elec_prices_csv)
@@ -24,7 +24,7 @@ class TariffData:
             tariff_mapping = {header: idx for idx, header in enumerate(headers)}
         return tariff_mapping
 
-    def __load_prices(self):
+    def __load_prices(self) -> dict[int, dict[str, float]]:
         """Load electricity prices from data file into a dictionary."""
         elec_prices = {}
         with open(self.__tariff_data_file_csv, "r") as elec_prices_csv:
@@ -36,7 +36,7 @@ class TariffData:
                 }
         return elec_prices
 
-    def get_price(self, tariff_name, t_idx):
+    def get_price(self, tariff_name: str, t_idx: int) -> float:
         if tariff_name in self.__tariff_mapping:
             return self.__elec_prices[t_idx][tariff_name]
             # TODO Current solution is based on tariff data file that has at least as many timesteps (whatever length)

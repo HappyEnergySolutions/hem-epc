@@ -31,7 +31,7 @@ HeatNetwork_water_heating,0.03703268026,0,0,0,0.03703268026
 HeatNetwork_space_heating: main,0.1688350997,0,0,0,0.1688350997
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,1.0,0.0,N/A
+hw cylinder,1.0,2.962614421,N/A
 
 Space heating system,Overall CoP
 main,0.9675557845

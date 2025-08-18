@@ -8,21 +8,22 @@ This module contains unit tests for the Instant Electric Heater module
 import io
 import sys
 import unittest
-import numpy as np
 from unittest import mock
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import MagicMock, Mock, patch
+
+import numpy as np
+
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.external_conditions import ExternalConditions
+from hem_core.heating_systems.emitters import Emitters
+from hem_core.input_output.enums import (
+    EcoDesignControllerClass,
+    FuelType,
+    WetEmitterType,
+)
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.heating_systems.emitters import Emitters
-from hem_core.external_conditions import ExternalConditions
-
-from hem_core.input_output.enums import (
-    WetEmitterType,
-    EcoDesignControllerClass,
-    FuelType,
-)
 
 
 class TestEmitters(unittest.TestCase):

@@ -8,17 +8,17 @@ This module contains unit tests for the Instant Electric Heater module
 import unittest
 from unittest.mock import MagicMock
 
+from hem_core.controls.time_control import SmartApplianceControl
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.input_output.enums import FuelType
+
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.space_heat_demand.internal_gains import (
-    InternalGains,
     ApplianceGains,
     EventApplianceGains,
+    InternalGains,
 )
-from hem_core.controls.time_control import SmartApplianceControl
-
-from hem_core.input_output.enums import FuelType
 
 
 class TestInternalGains(unittest.TestCase):
@@ -480,8 +480,8 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
 
         calls = self.smartcontrol.add_appliance_demand.call_args_list
         self.assertEqual(len(calls), 2)
-        self.assertEqual(calls[0].args, (5, 0.9, "mains elec"))
-        self.assertEqual(calls[1].args, (6, 0.9, "mains elec"))
+        self.assertEqual(calls[0].kwargs, {"t_idx": 5, "demand": 0.9, "energysupply": "mains elec"})
+        self.assertEqual(calls[1].kwargs, {"t_idx": 6, "demand": 0.9, "energysupply": "mains elec"})
 
     def test_weighted_loadshifting(self) -> None:
         """Test that the lowest weighted power is used for load shifting"""

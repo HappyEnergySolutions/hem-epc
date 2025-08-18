@@ -7,22 +7,23 @@ This module contains unit tests for the heat network module
 # Standard library imports
 import unittest
 from unittest.mock import MagicMock, call
+
 import pytest
+
+from hem_core.controls.time_control import OnOffTimeControl, SetpointTimeControl
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.heating_systems.heat_network import (
+    HeatNetwork,
+    HeatNetworkService,
+    HeatNetworkServiceSpace,
+    HeatNetworkServiceWaterDirect,
+    HeatNetworkServiceWaterStorage,
+)
+from hem_core.input_output.enums import FuelType
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.controls.time_control import SetpointTimeControl, OnOffTimeControl
-from hem_core.heating_systems.heat_network import (
-    HeatNetwork,
-    HeatNetworkServiceWaterDirect,
-    HeatNetworkServiceWaterStorage,
-    HeatNetworkServiceSpace,
-    HeatNetworkService,
-)
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.energy_supply.energy_supply import EnergySupply
-
-from hem_core.input_output.enums import FuelType
 
 
 class TestHeatNetworkService(unittest.TestCase):
@@ -353,7 +354,7 @@ class TestHeatNetwork(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.heat_network._HeatNetwork__demand_energy(
+                    self.heat_network.demand_energy(
                         "heat_network_test",
                         energy_output_required[t_idx],
                     ),
@@ -445,10 +446,10 @@ class TestHeatNetwork(unittest.TestCase):
 
         self.assertEqual(self.heat_network._HeatNetwork__total_time_running_current_timestep, 0.0)
         self.heat_network._HeatNetwork__energy_supply_connection_aux.demand_energy.assert_has_calls(
-            [call(10), call(0.06)]
+            [call(amount_demanded=10), call(amount_demanded=0.06)]
         )
         self.heat_network._HeatNetwork__energy_supply_connection_building_level_distribution_losses.demand_energy.assert_called_once_with(
-            20
+            amount_demanded=20
         )
 
     def test_create_service_hot_water_storage(self):
@@ -474,4 +475,4 @@ class TestHeatNetwork(unittest.TestCase):
             self.simtime,
         )
 
-        self.assertEqual(self.heat_network._HeatNetwork__demand_energy("name", 10), 0)
+        self.assertEqual(self.heat_network.demand_energy("name", 10), 0)

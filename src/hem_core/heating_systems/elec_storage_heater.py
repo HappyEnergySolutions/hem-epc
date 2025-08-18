@@ -7,25 +7,26 @@ that is shared between Electric Storage Heaters and Dry Core Heat Batteries.
 """
 
 # Third-party imports
-from enum import Enum
-from scipy.integrate import solve_ivp
-import numpy as np
-from scipy.interpolate import interp1d
-from abc import ABC, abstractmethod
 import math
+from abc import ABC, abstractmethod
+from enum import Enum
+
+import numpy as np
+from scipy.integrate import solve_ivp
+from scipy.interpolate import interp1d
 
 # Local imports
 import hem_core.units as units
-from hem_core.space_heat_demand.zone import Zone
-from hem_core.energy_supply.energy_supply import EnergySupplyConnection
-from hem_core.simulation_time import SimulationTime
 from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
+from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 from hem_core.heating_systems.enums import HeatingServiceType
-from hem_core.material_properties import WATER
 from hem_core.input_output.enums import (
     AirFlowType,
     ControlLogicType,
 )
+from hem_core.material_properties import WATER
+from hem_core.simulation_time import SimulationTime
+from hem_core.space_heat_demand.zone import Zone
 
 
 class OutputMode(Enum):
@@ -1061,16 +1062,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             service_name,
             control,
         )
-
-    def __time_available(self, time_start, timestep):
-        """Calculate time available for the current service"""
-        # Assumes that time spent on other services is evenly spread throughout
-        # the timestep so the adjustment for start time below is a proportional
-        # reduction of the overall time available, not simply a subtraction
-        time_available = (timestep - self.__total_time_running_current_timestep) * (
-            1.0 - time_start / timestep
-        )
-        return time_available
 
     def demand_energy(self, energy_demand: float) -> float:
         """This should not be called directly for heat battery services."""

@@ -6,8 +6,8 @@ simulation timestep.
 """
 
 # Standard library imports
-import math
 import datetime
+import math
 
 # Local imports
 import hem_core.units as units

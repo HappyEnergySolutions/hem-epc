@@ -11,6 +11,13 @@ from unittest.mock import MagicMock
 
 # Local imports
 from hem_core.external_conditions import ExternalConditions
+from hem_core.input_output.enums import (
+    EdgeInsulationDirection,
+    FloorType,
+    HeatFlowDirection,
+    MassDistributionClass,
+    WindShieldLocation,
+)
 from hem_core.simulation_time import SimulationTime
 from hem_core.space_heat_demand.building_element import (
     BuildingElement,
@@ -21,18 +28,10 @@ from hem_core.space_heat_demand.building_element import (
     BuildingElementTransparent,
     HeatTransferInternal,
     HeatTransferOtherSide,
-    HeatTransferThrough5Nodes,
     HeatTransferThrough3Plus2Nodes,
+    HeatTransferThrough5Nodes,
     SolarRadiationInteraction,
     SolarRadiationInteractionTransmitted,
-)
-
-from hem_core.input_output.enums import (
-    HeatFlowDirection,
-    MassDistributionClass,
-    FloorType,
-    WindShieldLocation,
-    EdgeInsulationDirection,
 )
 
 

@@ -5,15 +5,17 @@ This module contains unit tests for the elec_battery module
 """
 
 # Standard library imports
-import unittest
-import pytest
 import re
+import unittest
 
-# Local imports
-from hem_core.simulation_time import SimulationTime
+import pytest
+
 from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import BatteryLocation
+
+# Local imports
+from hem_core.simulation_time import SimulationTime
 
 
 class TestElectricBattery(unittest.TestCase):

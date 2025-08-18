@@ -6,31 +6,32 @@ This module contains unit tests for the Storage Tank module
 
 # Standard library imports
 import unittest
-from unittest.mock import MagicMock, patch
 from copy import deepcopy
+from unittest.mock import MagicMock, patch
 
-
+from hem_core.controls.time_control import SetpointTimeControl
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.external_conditions import ExternalConditions
 from hem_core.heating_systems.heat_pump import HeatPump_HWOnly
+from hem_core.heating_systems.storage_tank import (
+    ImmersionHeater,
+    PVDiverter,
+    SmartHotWaterTank,
+    SolarThermalSystem,
+    StorageTank,
+)
 from hem_core.input_output import enums
 
 # Local imports
-from hem_core.input_output.enums import SolarCollectorLoopLocation
-from hem_core.simulation_time import SimulationTime
-from hem_core.heating_systems.storage_tank import (
-    StorageTank,
-    ImmersionHeater,
-    PVDiverter,
-    SolarThermalSystem,
-    SmartHotWaterTank,
+from hem_core.input_output.enums import (
+    FuelType,
+    PipeworkContents,
+    SolarCollectorLoopLocation,
+    WaterPipeworkLocation,
 )
-from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.controls.time_control import SetpointTimeControl
-from hem_core.external_conditions import ExternalConditions
 from hem_core.pipework import Pipework
-from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents
-
-from hem_core.input_output.enums import FuelType
+from hem_core.simulation_time import SimulationTime
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
 
 def get_test_data_pairs_solthermal():
@@ -176,14 +177,6 @@ def get_test_data_pairs_immersion():
                 "temp_hot_water": [55.0, 110.59194954841298],
             },
             [
-                {
-                    "start": 6,
-                    "duration": 6,
-                    "temperature": 41.0,
-                    "type": "Shower",
-                    "name": "IES",
-                    "warm_volume": 48.0,
-                },
                 {
                     "start": 6,
                     "duration": 6,
@@ -1230,6 +1223,10 @@ class Test_StorageTank(unittest.TestCase):
             self.storagetank.additional_energy_input(heat_source, energy_input, setpnt_diverter),
             0.0,
         )
+
+        # Test it raises an error if heat_source is not in heat_source_dict
+        with self.assertRaises(ValueError):
+            self.storagetank.additional_energy_input(self.imheater2, 5.0, setpnt_diverter)
 
     def test_internal_gains(self):
         self.storagetank._StorageTank__Q_sto_h_ls_rbl = 0.05

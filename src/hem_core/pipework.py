@@ -1,7 +1,8 @@
-from math import pi, log
+from math import log, pi
+
 import hem_core.units as units
 from hem_core.input_output.enums import PipeworkContents, WaterPipeworkLocation
-from hem_core.material_properties import WATER, GLYCOL25, MaterialProperties
+from hem_core.material_properties import GLYCOL25, WATER, MaterialProperties
 
 # Set default values for heat transfer coefficients inside pipework, in W / m^2 K
 INTERNAL_HTC_WATER = 1500.0  # CIBSE Guide C, Table 3.32 #Note, consider changing to 1478.4
@@ -182,7 +183,7 @@ class Pipework(PipeworkSimple):
         elif contents == PipeworkContents.GLYCOL25:
             return INTERNAL_HTC_GLYCOL25
         else:
-            raise ValueError("Invalid pipe contents.")
+            raise ValueError("Invalid pipe contents.")  # pragma: no cover
 
     def _get_external_heat_transfer_coefficient(self, reflective: bool) -> float:
         """Get the external heat transfer coefficient based on pipe reflective surface.
@@ -252,6 +253,18 @@ class Pipework(PipeworkSimple):
             External surface resistance, in Km/W
         """
         return 1.0 / (external_htc * pi * D_insulation)
+
+    @property
+    def interior_surface_resistance(self) -> float:
+        return self.__interior_surface_resistance
+
+    @property
+    def insulation_resistance(self) -> float:
+        return self.__insulation_resistance
+
+    @property
+    def external_surface_resistance(self) -> float:
+        return self.__external_surface_resistance
 
     def c_n_equivalence(self) -> tuple[float, float, float]:
         """Return the c and n value equivalent and thermal mass for the pipework as if working like a emitter"""

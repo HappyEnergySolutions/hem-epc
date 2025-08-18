@@ -9,13 +9,14 @@ import unittest
 from unittest import mock
 from unittest.mock import mock_open, patch
 
-# Local imports
-from hem_core.simulation_time import SimulationTime
 from hem_core.external_conditions import (
     ExternalConditions,
-    init_orientation,
     create_external_conditions,
+    init_orientation,
 )
+
+# Local imports
+from hem_core.simulation_time import SimulationTime
 
 
 class TestExternalConditions(unittest.TestCase):

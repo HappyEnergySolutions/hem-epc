@@ -8,7 +8,7 @@ This module contains unit tests for the schedule module
 import unittest
 
 # Local imports
-from hem_core.schedule import expand_schedule, expand_events
+from hem_core.schedule import expand_events, expand_schedule
 
 
 class TestSchedule(unittest.TestCase):
@@ -235,11 +235,17 @@ class TestSchedule(unittest.TestCase):
         """Test that expand_schedule throws on an invalid schedule type"""
         with self.assertRaises(ValueError):
             expand_schedule(
-                sched_type=dict, sched_dict=self.schedule, sched_main="main", nullable=False
+                sched_type=dict,  # type: ignore[dict] - used to test error handling
+                sched_dict=self.schedule,
+                sched_main="main",
+                nullable=False,
             )
         with self.assertRaises(ValueError):
             expand_schedule(
-                sched_type=str, sched_dict=self.schedule, sched_main="main", nullable=False
+                sched_type=str,  # type: ignore[str] - used to test error handling
+                sched_dict=self.schedule,
+                sched_main="main",
+                nullable=False,
             )
 
     def test_expand_schedule_with_nullable_allowed(self):
@@ -264,8 +270,9 @@ class TestSchedule(unittest.TestCase):
         """Test that list of events is expanded into schedule correctly"""
         events = [
             {"start": 2, "duration": 6},
-            {"start": 2.1, "duration": 6},
+            {"start": 2.2, "duration": 6},
             {"start": 3, "duration": 6},
+            {"start": 2.1, "duration": 6},
         ]
         simulation_timestep = 0.5
         total_timesteps = 10
@@ -277,6 +284,7 @@ class TestSchedule(unittest.TestCase):
             4: [
                 {"start": 2, "duration": 6, "type": "event_type", "name": "name"},
                 {"start": 2.1, "duration": 6, "type": "event_type", "name": "name"},
+                {"start": 2.2, "duration": 6, "type": "event_type", "name": "name"},
             ],
             5: [],
             6: [{"start": 3, "duration": 6, "type": "event_type", "name": "name"}],

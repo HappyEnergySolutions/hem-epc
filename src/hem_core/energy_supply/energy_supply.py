@@ -10,7 +10,6 @@ import numpy as np
 
 # Local library inputs
 from hem_core.energy_supply.tariff_data import TariffData
-
 from hem_core.input_output.enums import FuelType
 
 

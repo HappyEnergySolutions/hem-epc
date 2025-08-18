@@ -5,29 +5,30 @@ This module contains unit tests for the heat_battery module
 """
 
 # Standard library imports
-import unittest
 import re
-import pytest
-from unittest.mock import patch, MagicMock
+import unittest
+from unittest.mock import MagicMock, patch
 
+import pytest
+
+from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.external_conditions import ExternalConditions
+from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.heating_systems.heat_battery import (
-    HeatBatteryServiceBase,
-    HeatBatteryServiceWaterRegular,
-    HeatBatteryServiceSpace,
     HeatBattery,
     HeatBatteryOperationMode,
+    HeatBatteryServiceBase,
+    HeatBatteryServiceSpace,
+    HeatBatteryServiceWaterRegular,
+)
+from hem_core.input_output.enums import (
+    ControlLogicType,
+    FuelType,
 )
 
 # Local imports
 from hem_core.schedule import expand_schedule
-from hem_core.external_conditions import ExternalConditions
-from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.controls.time_control import SetpointTimeControl, ChargeControl
-from hem_core.heating_systems.enums import HeatingServiceType
-from hem_core.input_output.enums import (
-    FuelType,
-    ControlLogicType,
-)
 from hem_core.simulation_time import SimulationTime
 
 
@@ -152,6 +153,17 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
             self.mock_heat_battery._HeatBattery__demand_energy.call_args[0][2], 6.159777777777778
         )
 
+        self.assertEqual(result, 100)
+
+        # Test it returns the correct value when fsum(hot_volume) close to 0.0
+        usage_events = [
+            {"temperature": 30, "warm_volume": 100, "hot_volume": 0.0},
+            {"temperature": 20, "warm_volume": 90, "hot_volume": 0.0},
+            {"temperature": 40, "warm_volume": 80, "hot_volume": 0.0},
+            {"temperature": 40, "warm_volume": 0.0, "hot_volume": 0.0},
+        ]
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(3.0, 1.0)]
+        result = self.heat_battery_service.demand_hot_water(usage_events)
         self.assertEqual(result, 100)
 
     def test_demand_hot_water_off(self):
@@ -432,8 +444,6 @@ class TestHeatBattery(unittest.TestCase):
             0.2,
             None,
             None,
-            None,
-            None,
             self.extcond,
             self.external_sensor,
         )
@@ -507,8 +517,6 @@ class TestHeatBattery(unittest.TestCase):
             [0.2, 0.2],
             None,
             None,
-            None,
-            None,
             self.extcond,
             self.external_sensor,
         )
@@ -540,8 +548,6 @@ class TestHeatBattery(unittest.TestCase):
             0,
             1,
             [0.2, 1],
-            None,
-            None,
             None,
             None,
             self.extcond,
@@ -582,8 +588,6 @@ class TestHeatBattery(unittest.TestCase):
             0,
             1,
             [0.2, 0.3],
-            None,
-            None,
             None,
             None,
             self.extcond,
@@ -678,8 +682,6 @@ class TestHeatBattery(unittest.TestCase):
             0,
             1,
             [0.2, 0.3],
-            None,
-            None,
             None,
             None,
             self.extcond,
@@ -812,8 +814,6 @@ class TestHeatBattery(unittest.TestCase):
                 [0.2, 0.3],
                 None,
                 None,
-                None,
-                None,
                 self.extcond,
                 self.external_sensor,
             )
@@ -925,8 +925,6 @@ class TestHeatBattery(unittest.TestCase):
             [1.0, 1.5],
             None,
             None,
-            None,
-            None,
             self.extcond,
             self.external_sensor,
         )
@@ -992,8 +990,6 @@ class TestHeatBattery(unittest.TestCase):
             0,
             1,
             [1.5, 1.6],
-            None,
-            None,
             None,
             None,
             self.extcond,
