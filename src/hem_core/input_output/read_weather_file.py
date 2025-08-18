@@ -144,7 +144,7 @@ def cibse_weather_data_to_epw(weather_filename: str) -> str:
         step=1,
     )
     external_conditions = create_external_conditions(
-        external_conditions_dict=external_conditions_dict,
+        external_conditions=external_conditions_dict,
         simtime=simulation_time,
     )
 
