@@ -166,7 +166,6 @@ exclude = [
   "./src/hem_core/energy_supply/energy_supply.py",
   "./src/hem_core/heating_systems/elec_storage_heater.py",
   "./src/hem_core/heating_systems/emitters.py",
-  "./src/hem_core/heating_systems/heat_battery.py",
   "./src/hem_core/heating_systems/heat_pump.py",
   "./src/hem_core/heating_systems/storage_tank.py",
   "./src/hem_core/heating_systems/wwhrs.py",

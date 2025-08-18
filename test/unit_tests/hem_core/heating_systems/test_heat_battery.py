@@ -126,11 +126,8 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
 
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(20.0), [(50, 20.0)])
 
-        self.assertEqual(
-            self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][0], 25
-        )
-        self.assertEqual(
-            self.mock_heat_battery._HeatBattery__get_temp_hot_water.call_args[0][1], 20
+        self.mock_heat_battery._HeatBattery__get_temp_hot_water.assert_called_once_with(
+            inlet_temp=25, volume=20
         )
 
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(0.0), [(None, 0.0)])
@@ -150,7 +147,10 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         result = self.heat_battery_service.demand_hot_water(usage_events)
 
         self.assertEqual(
-            self.mock_heat_battery._HeatBattery__demand_energy.call_args[0][2], 6.159777777777778
+            self.mock_heat_battery._HeatBattery__demand_energy.call_args_list[0].kwargs[
+                "energy_output_required"
+            ],
+            6.159777777777778,
         )
 
         self.assertEqual(result, 100)
@@ -189,7 +189,12 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
 
         self.heat_battery_service.demand_hot_water(usage_events)
 
-        self.assertEqual(self.mock_heat_battery._HeatBattery__demand_energy.call_args[0][2], 0.0)
+        self.assertEqual(
+            self.mock_heat_battery._HeatBattery__demand_energy.call_args_list[0].kwargs[
+                "energy_output_required"
+            ],
+            0.0,
+        )
 
     @patch.object(HeatBatteryServiceWaterRegular, "is_on", return_value=True)
     def test_demand_energy(self, mock_is_on):
@@ -200,12 +205,12 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         self.heat_battery_service.demand_energy(energy_demand, temp_return)
         # Check if the heat battery's demand_energy method was called correctly
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
-            self.service_name,
-            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
-            energy_demand,
-            temp_return,
-            55.0,
-            True,
+            service_name=self.service_name,
+            service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            energy_output_required=energy_demand,
+            temp_return_feed=temp_return,
+            temp_output=55.0,
+            service_on=True,
             update_heat_source_state=True,
         )
 
@@ -218,12 +223,12 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         self.heat_battery_service.demand_energy(energy_demand, temp_return)
         # Check if the heat battery's demand_energy method was called with zero energy demand
         self.mock_heat_battery._HeatBattery__demand_energy.assert_called_once_with(
-            self.service_name,
-            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
-            0.0,
-            temp_return,
-            55,
-            False,
+            service_name=self.service_name,
+            service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            energy_output_required=0.0,
+            temp_return_feed=temp_return,
+            temp_output=55,
+            service_on=False,
             update_heat_source_state=True,
         )
 
@@ -235,7 +240,9 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         # Call the method under test
         self.heat_battery_service.energy_output_max(temp_flow, temp_return)
         # Check if the heat battery's __energy_output_max method was called correctly
-        self.mock_heat_battery._HeatBattery__energy_output_max.assert_called_once_with(55)
+        self.mock_heat_battery._HeatBattery__energy_output_max.assert_called_once_with(
+            temp_output=55
+        )
 
     @patch.object(HeatBatteryServiceWaterRegular, "is_on", return_value=False)
     def test_energy_output_max_service_off(self, mock_is_on):
@@ -243,7 +250,9 @@ class TestHeatBatteryServiceWaterRegular(unittest.TestCase):
         temp_flow = 50.0
         temp_return = 40.0
         # Call the method under test
-        result = self.heat_battery_service.energy_output_max(temp_flow, temp_return)
+        result = self.heat_battery_service.energy_output_max(
+            temp_flow=temp_flow, temp_return=temp_return
+        )
         # Check the result
         self.assertEqual(result, 0.0)
 
@@ -253,8 +262,8 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
         self.simtime = SimulationTime(0, 2, 1)
         self.sched = [21.0, 21.0]
         self.setptctrl = SetpointTimeControl(
-            self.sched,
-            self.simtime,
+            schedule=self.sched,
+            simulation_time=self.simtime,
             start_day=0,
             time_series_step=1,
             setpoint_min=None,
@@ -265,7 +274,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
         self.heat_battery = MagicMock()
         self.service_name = "service_space"
         self.heat_battery_space = HeatBatteryServiceSpace(
-            self.heat_battery, self.service_name, self.setptctrl
+            heat_battery=self.heat_battery, service_name=self.service_name, control=self.setptctrl
         )
 
     def test_temp_setpnt(self):
@@ -284,17 +293,21 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
         update_heat_source_state = True
 
         self.heat_battery_space.demand_energy(
-            energy_demand, temp_flow, temp_return, time_start, update_heat_source_state
+            energy_demand=energy_demand,
+            temp_flow=temp_flow,
+            temp_return=temp_return,
+            time_start=time_start,
+            update_heat_source_state=update_heat_source_state,
         )
 
         self.heat_battery_space._heat_battery._HeatBattery__demand_energy.assert_called_once_with(
-            self.heat_battery_space._service_name,  # Correct attribute reference
-            HeatingServiceType.SPACE,
-            energy_demand,
-            temp_return,
-            temp_flow,
-            True,
-            time_start,
+            service_name=self.heat_battery_space._service_name,  # Correct attribute reference
+            service_type=HeatingServiceType.SPACE,
+            energy_output_required=energy_demand,
+            temp_return_feed=temp_return,
+            temp_output=temp_flow,
+            service_on=True,
+            time_start=time_start,
             update_heat_source_state=update_heat_source_state,  # Explicit keyword argument
         )
 
@@ -320,13 +333,13 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
 
         # Ensure the private method __demand_energy is called with energy_demand set to 0.0
         self.heat_battery_space._heat_battery._HeatBattery__demand_energy.assert_called_once_with(
-            self.heat_battery_space._service_name,  # Correct service name
-            HeatingServiceType.SPACE,
-            0.0,  # energy_demand should be 0.0
-            temp_return,
-            temp_flow,
-            False,  # service_on should be False
-            time_start,
+            service_name=self.heat_battery_space._service_name,  # Correct service name
+            service_type=HeatingServiceType.SPACE,
+            energy_output_required=0.0,  # energy_demand should be 0.0
+            temp_return_feed=temp_return,
+            temp_output=temp_flow,
+            service_on=False,  # service_on should be False
+            time_start=time_start,
             update_heat_source_state=update_heat_source_state,
         )
 
@@ -340,7 +353,7 @@ class TestHeatBatteryServiceSpace(unittest.TestCase):
         self.heat_battery_space.energy_output_max(temp_output, temp_return_feed, time_start)
 
         self.heat_battery_space._heat_battery._HeatBattery__energy_output_max.assert_called_once_with(
-            temp_output, time_start
+            temp_output=temp_output, time_start=time_start
         )
 
     @patch.object(HeatBatteryServiceSpace, "is_on", return_value=False)
@@ -906,7 +919,7 @@ class TestHeatBattery(unittest.TestCase):
         ) + (self.heatbattery._HeatBattery__power_standby * time_remaining_current_timestep)
 
         self.heatbattery._HeatBattery__energy_supply_conn.demand_energy.assert_called_once_with(
-            expected_energy_aux
+            amount_demanded=expected_energy_aux
         )
 
     def test_timestep_end(self):
@@ -1525,6 +1538,28 @@ class TestHeatBattery(unittest.TestCase):
             self.assertEqual(results_annual[key].keys(), expected_results_annual[key].keys())
             for value in expected_results_annual[key]:
                 self.assertEqual(results_annual[key][value], expected_results_annual[key][value])
+
+    def test_output_detailed_results_none(self):
+        """Test that calling output_detailed_results without detailed results throws"""
+        self.simtime = SimulationTime(0, 2, 1)
+
+        self.ctrl_true = SetpointTimeControl([21, 20], self.simtime, 0, 2)
+
+        self.heatbattery = HeatBattery(
+            self.heat_dict,
+            self.ctrl,
+            self.energysupply,
+            self.energysupplyconn,
+            self.simtime,
+            self.extcond,
+            n_zones=8,
+            hb_time_step=20,
+            minimum_time_required_to_run=120,
+            output_detailed_results=False,
+        )
+
+        with self.assertRaises(ValueError):
+            self.heatbattery.output_detailed_results(20)
 
     def test_demand_energy_low_temp_minimum_run_coverage(self):
         # Create a fresh heat battery

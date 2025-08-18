@@ -1782,6 +1782,15 @@ class TestCombinationTimeControl(unittest.TestCase):
                 "main"
             )
 
+        self.combination_control_req._CombinationTimeControl__combination = {
+            "main": {"operation": "AND", "controls": []},
+        }
+
+        with self.assertRaises(ValueError):
+            self.combination_control_req._CombinationTimeControl__evaluate_combination_in_req_period(
+                "main"
+            )
+
     def test_evaluate_combination_setpnt(self):
         """Test that evaluate_combination_setpnt returns the correct values"""
         self.combination_control_req._CombinationTimeControl__combination = {
@@ -1825,6 +1834,15 @@ class TestCombinationTimeControl(unittest.TestCase):
                     ),
                     [True, True, True, True, True, True, True, True][t_idx],
                 )
+
+        self.combination_control_req._CombinationTimeControl__combination = {
+            "main": {"operation": "AND", "controls": []},
+        }
+
+        with self.assertRaises(ValueError):
+            self.combination_control_req._CombinationTimeControl__evaluate_combination_setpnt(
+                "main"
+            )
 
     def test_evaluate_combination_setpnt_invalid(self):
         """Test that evaluate_combination_setpnt throws on invalid values"""
