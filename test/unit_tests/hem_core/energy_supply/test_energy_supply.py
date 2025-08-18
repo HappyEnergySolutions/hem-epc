@@ -13,7 +13,7 @@ from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.energy_supply.tariff_data import TariffData
 from hem_core.external_conditions import ExternalConditions
-from hem_core.input_output.enums import FuelType
+from hem_core.input_output.enums import BatteryLocation, FuelType
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
@@ -133,7 +133,7 @@ class TestEnergySupply(unittest.TestCase):
                     0.001,
                     1.5,
                     1.5,
-                    battery_location="inside",
+                    battery_location=BatteryLocation.INSIDE,
                     grid_charging_possible=True,
                     simulation_time=self.simtime,
                     external_conditions=self.__external_conditions,
@@ -151,12 +151,12 @@ class TestEnergySupply(unittest.TestCase):
         two different connections.
         """
         self.assertEqual(
-            self.energysupplyconn_1._EnergySupplyConnection__end_user_name,
+            self.energysupplyconn_1._EnergySupplyConnection__end_user_name,  # type: ignore[AttributeAccessIssue]
             "shower",
             "end user name for connection 1 not returned",
         )
         self.assertEqual(
-            self.energysupplyconn_2._EnergySupplyConnection__end_user_name,
+            self.energysupplyconn_2._EnergySupplyConnection__end_user_name,  # type: ignore[AttributeAccessIssue]
             "bath",
             "end user name for connection 2 not returned",
         )
@@ -166,12 +166,12 @@ class TestEnergySupply(unittest.TestCase):
         """
         self.assertIs(
             self.energysupply,
-            self.energysupplyconn_1._EnergySupplyConnection__energy_supply,
+            self.energysupplyconn_1._EnergySupplyConnection__energy_supply,  # type: ignore[AttributeAccessIssue]
             "energy supply for connection 1 not returned",
         )
         self.assertIs(
             self.energysupply,
-            self.energysupplyconn_2._EnergySupplyConnection__energy_supply,
+            self.energysupplyconn_2._EnergySupplyConnection__energy_supply,  # type: ignore[AttributeAccessIssue]
             "energy supply for connection 2 not returned",
         )
 
@@ -183,7 +183,8 @@ class TestEnergySupply(unittest.TestCase):
     def test_init_demand_list(self):
         """Check the initialised list of zero is returned"""
         self.assertEqual(
-            self.energysupply._EnergySupply__init_demand_list(), [0, 0, 0, 0, 0, 0, 0, 0]
+            self.energysupply._EnergySupply__init_demand_list(),  # type: ignore[AttributeAccessIssue]
+            [0, 0, 0, 0, 0, 0, 0, 0],
         )
 
     def test_energy_out(self):
@@ -193,11 +194,11 @@ class TestEnergySupply(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.energysupply._energy_out("shower", amount_demand[t_idx])
                 self.assertEqual(
-                    self.energysupply._EnergySupply__demand_total[t_idx],
+                    self.energysupply._EnergySupply__demand_total[t_idx],  # type: ignore[AttributeAccessIssue]
                     [0, 0, 0, 0, 0, 0, 0, 0][t_idx],
                 )
                 self.assertEqual(
-                    self.energysupply._EnergySupply__energy_out_by_end_user["shower"][t_idx],
+                    self.energysupply._EnergySupply__energy_out_by_end_user["shower"][t_idx],  # type: ignore[AttributeAccessIssue]
                     [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0][t_idx],
                 )
 
@@ -214,7 +215,7 @@ class TestEnergySupply(unittest.TestCase):
     def test_connect_diverter(self):
         self.diverter = MagicMock()
         self.energysupply.connect_diverter(self.diverter)
-        self.assertEqual(self.energysupply._EnergySupply__diverter, self.diverter)
+        self.assertEqual(self.energysupply._EnergySupply__diverter, self.diverter)  # type: ignore[AttributeAccessIssue]
         # Check system exits if diverter is already connected
         with self.assertRaises(RuntimeError):
             self.energysupply.connect_diverter(self.diverter)
@@ -225,11 +226,11 @@ class TestEnergySupply(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.energysupply._demand_energy("shower", amount_demanded[t_idx])
                 self.assertEqual(
-                    self.energysupply._EnergySupply__demand_total[t_idx],
+                    self.energysupply._EnergySupply__demand_total[t_idx],  # type: ignore[AttributeAccessIssue]
                     [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0][t_idx],
                 )
                 self.assertEqual(
-                    self.energysupply._EnergySupply__demand_by_end_user["shower"][t_idx],
+                    self.energysupply._EnergySupply__demand_by_end_user["shower"][t_idx],  # type: ignore[AttributeAccessIssue]
                     [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0][t_idx],
                 )
                 with self.assertRaises(RuntimeError):
@@ -241,11 +242,11 @@ class TestEnergySupply(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.energysupply._supply_energy("shower", amount_produced[t_idx])
                 self.assertEqual(
-                    self.energysupply._EnergySupply__demand_total[t_idx],
+                    self.energysupply._EnergySupply__demand_total[t_idx],  # type: ignore[AttributeAccessIssue]
                     [-10.0, -20.0, -30.0, -40.0, -50.0, -60.0, -70.0, -80.0][t_idx],
                 )
                 self.assertEqual(
-                    self.energysupply._EnergySupply__demand_by_end_user["shower"][t_idx],
+                    self.energysupply._EnergySupply__demand_by_end_user["shower"][t_idx],  # type: ignore[AttributeAccessIssue]
                     [-10.0, -20.0, -30.0, -40.0, -50.0, -60.0, -70.0, -80.0][t_idx],
                 )
 
@@ -287,10 +288,10 @@ class TestEnergySupply(unittest.TestCase):
                 self.assertEqual(
                     self.energysupply.results_by_end_user_single_step(t_idx),
                     {
-                        self.energysupplyconn_1._EnergySupplyConnection__end_user_name: demandtotal_1[
+                        self.energysupplyconn_1._EnergySupplyConnection__end_user_name: demandtotal_1[  # type: ignore[AttributeAccessIssue]
                             t_idx
                         ],
-                        self.energysupplyconn_2._EnergySupplyConnection__end_user_name: demandtotal_2[
+                        self.energysupplyconn_2._EnergySupplyConnection__end_user_name: demandtotal_2[  # type: ignore[AttributeAccessIssue]
                             t_idx
                         ],
                     },
@@ -299,7 +300,7 @@ class TestEnergySupply(unittest.TestCase):
 
                 # Case where end_user is not in __energy_out_by_end_user,
                 # (__demand_by_end_user.keys() != __energy_out_by_end_user.keys())
-                self.energysupply._EnergySupply__energy_out_by_end_user["others"] = demandtotal_1[
+                self.energysupply._EnergySupply__energy_out_by_end_user["others"] = demandtotal_1[  # type: ignore[AttributeAccessIssue]
                     t_idx
                 ]
                 self.assertEqual(
@@ -311,17 +312,17 @@ class TestEnergySupply(unittest.TestCase):
                 # Testing the edge case at the last timestep,
                 # to check when an end_user exists only in __demand_by_end_user, not in __energy_out_by_end_user.
                 if t_idx == 7:
-                    self.energysupply._EnergySupply__demand_by_end_user["others1"] = [0.0] * 8
-                    self.energysupply._EnergySupply__demand_by_end_user["others1"][t_idx] = (
+                    self.energysupply._EnergySupply__demand_by_end_user["others1"] = [0.0] * 8  # type: ignore[AttributeAccessIssue]
+                    self.energysupply._EnergySupply__demand_by_end_user["others1"][t_idx] = (  # type: ignore[AttributeAccessIssue]
                         t_idx + 1.0
                     ) * 50.0
                     self.assertEqual(
                         self.energysupply.results_by_end_user_single_step(t_idx),
                         {
-                            self.energysupplyconn_1._EnergySupplyConnection__end_user_name: demandtotal_1[
+                            self.energysupplyconn_1._EnergySupplyConnection__end_user_name: demandtotal_1[  # type: ignore[AttributeAccessIssue]
                                 t_idx
                             ],
-                            self.energysupplyconn_2._EnergySupplyConnection__end_user_name: demandtotal_2[
+                            self.energysupplyconn_2._EnergySupplyConnection__end_user_name: demandtotal_2[  # type: ignore[AttributeAccessIssue]
                                 t_idx
                             ],
                             "others1": (t_idx + 1.0) * 50.0,
@@ -415,7 +416,7 @@ class TestEnergySupply(unittest.TestCase):
                 0.001,
                 1.5,
                 maximum_discharge_rate=1.5,
-                battery_location="inside",
+                battery_location=BatteryLocation.INSIDE,
                 grid_charging_possible=True,
                 simulation_time=self.simtime,
                 external_conditions=self.__external_conditions,
@@ -423,11 +424,11 @@ class TestEnergySupply(unittest.TestCase):
             priority=["ElectricBattery", "diverter"],
         )
 
-        self.assertIsInstance(self.energysupply._EnergySupply__tariff_data, TariffData)
+        self.assertIsInstance(self.energysupply._EnergySupply__tariff_data, TariffData)  # type: ignore[AttributeAccessIssue]
         self.assertTrue(self.energysupply.has_battery())
 
         battery_state_of_health = (
-            -0.04 * self.energysupply._EnergySupply__elec_battery._ElectricBattery__battery_age + 1
+            -0.04 * self.energysupply._EnergySupply__elec_battery._ElectricBattery__battery_age + 1  # type: ignore[AttributeAccessIssue]
         )
 
         self.assertEqual(
@@ -506,7 +507,7 @@ class TestEnergySupply(unittest.TestCase):
                 0.001,
                 1.5,
                 maximum_discharge_rate=1.5,
-                battery_location="inside",
+                battery_location=BatteryLocation.INSIDE,
                 grid_charging_possible=True,
                 simulation_time=self.simtime,
                 external_conditions=self.__external_conditions,
@@ -544,7 +545,7 @@ class TestEnergySupply(unittest.TestCase):
                 0.001,
                 1.5,
                 maximum_discharge_rate=1.5,
-                battery_location="inside",
+                battery_location=BatteryLocation.INSIDE,
                 grid_charging_possible=False,
                 simulation_time=self.simtime,
                 external_conditions=self.__external_conditions,
@@ -574,7 +575,16 @@ class TestEnergySupply(unittest.TestCase):
         amount_produced = [50.0, 90.0, 130.0, 210.0, 2300.0, 290.0, 300.0, 350.0]
 
         self.elec_battery = ElectricBattery(
-            2, 0.8, 3, 0.001, 1.5, 1.5, "outside", False, self.simtime, self.__external_conditions
+            2,
+            0.8,
+            3,
+            0.001,
+            1.5,
+            1.5,
+            BatteryLocation.OUTSIDE,
+            False,
+            self.simtime,
+            self.__external_conditions,
         )
         self.energysupply = EnergySupply(
             FuelType.ELECTRICITY, self.simtime, electric_battery=self.elec_battery
@@ -621,11 +631,11 @@ class TestEnergySupply(unittest.TestCase):
         expected_battery_state_of_charge = [0, 0, 0, 0, 0, 0, 0, 0]
 
         self.assertEqual(
-            self.energysupply._EnergySupply__demand_total,
+            self.energysupply._EnergySupply__demand_total,  # type: ignore[AttributeAccessIssue]
             [0.0, 10.0, 20.0, -10.0, -2050.0, 10.0, 50.0, 50.0],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__demand_not_met,
+            self.energysupply._EnergySupply__demand_not_met,  # type: ignore[AttributeAccessIssue]
             [
                 15.138528000000004,
                 34.37872423953049,
@@ -638,7 +648,7 @@ class TestEnergySupply(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__supply_surplus,
+            self.energysupply._EnergySupply__supply_surplus,  # type: ignore[AttributeAccessIssue]
             [
                 -14.582949016875158,
                 -24.59889302603037,
@@ -674,7 +684,7 @@ class TestEnergySupply(unittest.TestCase):
         )
         self.assertEqual(self.energysupply.get_energy_diverted(), expected_diverted_energy)
         self.assertEqual(
-            self.energysupply._EnergySupply__beta_factor,
+            self.energysupply._EnergySupply__beta_factor,  # type: ignore[AttributeAccessIssue]
             [
                 0.6748,
                 0.7266789663774403,
@@ -699,11 +709,11 @@ class TestEnergySupply(unittest.TestCase):
                 self.energysupply.calc_energy_import_export_betafactor()
 
         self.assertEqual(
-            self.energysupply._EnergySupply__demand_total,
+            self.energysupply._EnergySupply__demand_total,  # type: ignore[AttributeAccessIssue]
             [0.0, 20.0, 40.0, -20.0, -4100.0, 20.0, 100.0, 100.0],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__demand_not_met,
+            self.energysupply._EnergySupply__demand_not_met,  # type: ignore[AttributeAccessIssue]
             [
                 47.65852800000002,
                 103.57651029159123,
@@ -717,7 +727,7 @@ class TestEnergySupply(unittest.TestCase):
         )
 
         self.assertEqual(
-            self.energysupply._EnergySupply__supply_surplus,
+            self.energysupply._EnergySupply__supply_surplus,  # type: ignore[AttributeAccessIssue]
             [
                 -37.10294901687516,
                 -63.79667907809112,
@@ -731,7 +741,7 @@ class TestEnergySupply(unittest.TestCase):
         )
 
         self.assertEqual(
-            self.energysupply._EnergySupply__energy_generated_consumed,
+            self.energysupply._EnergySupply__energy_generated_consumed,  # type: ignore[AttributeAccessIssue]
             [
                 101.21999999999998,
                 196.2033209219089,
@@ -745,18 +755,19 @@ class TestEnergySupply(unittest.TestCase):
         )
 
         self.assertEqual(
-            self.energysupply._EnergySupply__energy_into_battery_from_generation,
+            self.energysupply._EnergySupply__energy_into_battery_from_generation,  # type: ignore[AttributeAccessIssue]
             [-0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__energy_out_of_battery,
+            self.energysupply._EnergySupply__energy_out_of_battery,  # type: ignore[AttributeAccessIssue]
             [-0.0, -0.0, -0.0, -0.0, 0, -0.0, -0.0, -0.0],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__energy_diverted, [10, 10, 10, 10, 10, 10, 10, 10]
+            self.energysupply._EnergySupply__energy_diverted,  # type: ignore[AttributeAccessIssue]
+            [10, 10, 10, 10, 10, 10, 10, 10],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__beta_factor,
+            self.energysupply._EnergySupply__beta_factor,  # type: ignore[AttributeAccessIssue]
             [
                 0.6748,
                 0.7266789663774403,
@@ -789,11 +800,11 @@ class TestEnergySupply(unittest.TestCase):
                 self.energysupply.calc_energy_import_export_betafactor()
 
         self.assertEqual(
-            self.energysupply._EnergySupply__demand_total,
+            self.energysupply._EnergySupply__demand_total,  # type: ignore[AttributeAccessIssue]
             [0.0, 10.0, 20.0, -10.0, -2050.0, 10.0, 50.0, 50.0],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__demand_not_met,
+            self.energysupply._EnergySupply__demand_not_met,  # type: ignore[AttributeAccessIssue]
             [
                 16.260000000000005,
                 34.59889302603037,
@@ -806,7 +817,7 @@ class TestEnergySupply(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__supply_surplus,
+            self.energysupply._EnergySupply__supply_surplus,  # type: ignore[AttributeAccessIssue]
             [
                 -6.260000000000002,
                 -14.598893026030371,
@@ -819,7 +830,7 @@ class TestEnergySupply(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__energy_generated_consumed,
+            self.energysupply._EnergySupply__energy_generated_consumed,  # type: ignore[AttributeAccessIssue]
             [
                 33.739999999999995,
                 65.40110697396963,
@@ -832,18 +843,19 @@ class TestEnergySupply(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__energy_into_battery_from_generation,
+            self.energysupply._EnergySupply__energy_into_battery_from_generation,  # type: ignore[AttributeAccessIssue]
             [-0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__energy_out_of_battery,
+            self.energysupply._EnergySupply__energy_out_of_battery,  # type: ignore[AttributeAccessIssue]
             [-0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__energy_diverted, [10, 10, 10, 10, 10, 10, 10, 10]
+            self.energysupply._EnergySupply__energy_diverted,  # type: ignore[AttributeAccessIssue]
+            [10, 10, 10, 10, 10, 10, 10, 10],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__beta_factor,
+            self.energysupply._EnergySupply__beta_factor,  # type: ignore[AttributeAccessIssue]
             [
                 0.6748,
                 0.7266789663774403,
