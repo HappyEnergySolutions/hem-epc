@@ -17,8 +17,6 @@ from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
 from hem_core.water_heat_demand.bath import Bath
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
 from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents, ShowerType
-from hem_core.heating_systems.boiler import BoilerServiceWaterCombi
-from hem_core.heating_systems.storage_tank import StorageTank, SmartHotWaterTank
 
 
 class DHWDemand:
@@ -331,17 +329,19 @@ class DHWDemand:
             (pw_losses_internal + gains_internal_dhw_use) * units.W_per_kW / timestep
         )
 
-        if (
-            isinstance(self.__hot_water_sources["hw cylinder"], StorageTank)
-            or isinstance(self.__hot_water_sources["hw cylinder"], SmartHotWaterTank)
-            or isinstance(self.__hot_water_sources["hw cylinder"], BoilerServiceWaterCombi)
+        if hasattr(self.__hot_water_sources["hw cylinder"], "internal_gains") and callable(
+            self.__hot_water_sources["hw cylinder"].internal_gains
         ):
             gains_internal_dhw += self.__hot_water_sources["hw cylinder"].internal_gains()
 
-        if isinstance(self.__hot_water_sources["hw cylinder"], StorageTank) or isinstance(
-            self.__hot_water_sources["hw cylinder"], SmartHotWaterTank
+        if hasattr(
+            self.__hot_water_sources["hw cylinder"], "get_losses_from_primary_pipework_and_storage"
+        ) and callable(
+            self.__hot_water_sources["hw cylinder"].get_losses_from_primary_pipework_and_storage
         ):
-            primary_pw_losses, storage_losses = self.__hot_water_sources["hw cylinder"].toreport()
+            primary_pw_losses, storage_losses = self.__hot_water_sources[
+                "hw cylinder"
+            ].get_losses_from_primary_pipework_and_storage()
         else:
             primary_pw_losses = 0.0
             storage_losses = 0.0

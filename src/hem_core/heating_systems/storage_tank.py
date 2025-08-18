@@ -849,7 +849,7 @@ class StorageTank:
         # TODO - Check [0] is bottom layer temp and that solart thermal inlet is top layer _NB_VOL-1
         return temp_s7_n[0], temp_s7_n[self._NB_VOL - 1]
 
-    def toreport(self):
+    def get_losses_from_primary_pipework_and_storage(self):
         """Send more intermediate output parameters to report"""
         return self.__primary_pipework_losses_kWh, self.__storage_losses_kWh
 

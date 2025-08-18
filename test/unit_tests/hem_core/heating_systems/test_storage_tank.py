@@ -1302,10 +1302,13 @@ class Test_StorageTank(unittest.TestCase):
             # Restore the original method
             Pipework.calculate_cool_down_loss = original_cool_down_loss
 
-    def test_toreport(self):
+    def test_get_losses_from_primary_pipework_and_storage(self):
         usage_event = get_usage_event()
         self.storagetank.demand_hot_water(usage_event)
-        self.assertEqual(self.storagetank.toreport(), (0, 0.07050814814814815))
+        self.assertEqual(
+            self.storagetank.get_losses_from_primary_pipework_and_storage(),
+            (0, 0.07050814814814815),
+        )
 
     def test_energy_demand(self):
         usage_event = get_usage_event()
