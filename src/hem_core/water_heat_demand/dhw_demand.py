@@ -291,7 +291,9 @@ class DHWDemand:
         # the dhw_demand calculation
         # Note: Cast to list because we may need to loop over this more
         #       than once, which cannot be done with iterator object
-        filtered_events = list(filter(lambda e: e.volume_hot > 0.0, usage_events))
+        filtered_events = list(
+            filter(lambda e: not math.isclose(e.volume_hot, 0.0, abs_tol=1e-10), usage_events)
+        )
 
         hw_energy_output = self.__hot_water_sources["hw cylinder"].demand_hot_water(filtered_events)
 
@@ -308,8 +310,6 @@ class DHWDemand:
                 cold_water_source_found = True
         hw_energy_demand_incl_pipework_loss = 0.0
         for event in filtered_events:
-            if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
-                continue
             list_temp_vol = cold_water_source.get_temp_cold_water(event.volume_hot)
             cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
                 v for _, v in list_temp_vol
