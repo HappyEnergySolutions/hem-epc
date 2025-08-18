@@ -11,8 +11,7 @@ based on BS EN ISO 52010-1:2017.
 import time
 from copy import deepcopy
 from itertools import product
-from math import (acos, asin, atan, atan2, cos, degrees, floor, pi, radians,
-                  sin, sqrt, tan)
+from math import acos, asin, atan, atan2, cos, degrees, floor, pi, radians, sin, sqrt, tan
 from typing import Any
 
 import numpy as np
@@ -2032,7 +2031,7 @@ class ExternalConditions:
         if diffuse_breakdown is None:
             raise ValueError(
                 "diffuse_breakdown not calculated by self.calculated_direct_diffuse_total_irradiance."
-            )  #  pragma: no cover
+            )
 
         if direct + diffuse == 0:
             return 0.0, 0.0
