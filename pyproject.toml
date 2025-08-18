@@ -191,7 +191,6 @@ exclude = [
   "./test/batch_running_tool/post_processing/statistical_analysis.py",
   "./test/batch_running_tool/batch_tool.py",
   "./test/unit_tests/hem_core/controls/test_time_control.py",
-  "./test/unit_tests/hem_core/energy_supply/test_elec_battery.py",
   "./test/unit_tests/hem_core/energy_supply/test_energy_supply.py",
   "./test/unit_tests/hem_core/energy_supply/test_pv.py",
   "./test/unit_tests/hem_core/heating_systems/test_boiler.py",
