@@ -181,58 +181,58 @@ class TestExternalConditions(unittest.TestCase):
 
         # Test data for 24 hour timestep
         self.diffuse_horizontal_radiation = [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            136.0,
-            308.0,
-            365.0,
-            300.0,
-            128.0,
-            90.0,
-            30.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            136,
+            308,
+            365,
+            300,
+            128,
+            90,
+            30,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
 
         # Test data for 24 hour timestep
         self.direct_beam_radiation = [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            54.0,
-            113.0,
-            148.0,
-            149.0,
-            98.0,
-            50.0,
-            10.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            54,
+            113,
+            148,
+            149,
+            98,
+            50,
+            10,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
 
         self.solar_reflectivity_of_ground = [0.2] * 8760
@@ -291,7 +291,7 @@ class TestExternalConditions(unittest.TestCase):
                 self.assertAlmostEqual(
                     self.extcond.air_temp(),
                     [3.5, 4.0, 4.5, 5.0, 7.5, 10.0, 12.5, 15.0][t_idx],
-                    msg="incorrect air temp returned",
+                    "incorrect air temp returned",
                 )
 
     def test_air_temp_with_offset(self):
@@ -302,7 +302,7 @@ class TestExternalConditions(unittest.TestCase):
                 self.assertAlmostEqual(
                     self.extcond.air_temp(1),
                     [4.0, 4.5, 5.0, 7.5, 10.0, 12.5, 15.0, 19.5][t_idx],
-                    msg="incorrect air temp returned",
+                    "incorrect air temp returned",
                 )
 
     def test_air_temp_with_offset_large(self):
@@ -313,7 +313,7 @@ class TestExternalConditions(unittest.TestCase):
                 self.assertAlmostEqual(
                     self.extcond.air_temp(8760),
                     [3.5, 4.0, 4.5, 5.0, 7.5, 10.0, 12.5, 15.0][t_idx],
-                    msg="incorrect air temp returned",
+                    "incorrect air temp returned",
                 )
 
     def test_air_temp_annual_daily_average_min(self):
@@ -322,9 +322,9 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_air_temp_annual_daily_average_min_partial_year(self):
         """Test that air_temp_annual_daily_average_min throws if a partial year is given"""
-        self.extcond._ExternalConditions__air_temps = [10, 10, 10]  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__air_temps = [10, 10, 10]
         with self.assertRaises(AssertionError):
-            self.extcond.air_temp_annual_daily_average_min()
+            self.extcond.air_temp_annual_daily_average_min(), 6.75
 
     def test_air_temp_annual(self):
         """Test that ExternalConditions object returns correct annual air temperature"""
@@ -379,13 +379,13 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_wind_direction_annual_partial_wind_speeds(self):
         """Test that wind_direction_annual throws on a partial year wind speeds"""
-        self.extcond._ExternalConditions__wind_speeds = [10, 10, 10]  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__wind_speeds = [10, 10, 10]
         with self.assertRaises(AssertionError):
             self.assertAlmostEqual(self.extcond.wind_direction_annual(), 39.11296611406138)
 
     def test_wind_direction_annual_partial_wind_directions(self):
         """Test that wind_direction_annual throws on a partial year wind directions"""
-        self.extcond._ExternalConditions__wind_directions = [10, 10, 10]  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__wind_directions = [10, 10, 10]
         with self.assertRaises(AssertionError):
             self.assertAlmostEqual(self.extcond.wind_direction_annual(), 39.11296611406138)
 
@@ -464,15 +464,12 @@ class TestExternalConditions(unittest.TestCase):
                 )
 
                 # Assert that shading factors are equal
-                for reveal_shading_factor, overhang_shading_factor in zip(
-                    shading_factor_reveal, shading_factor_overhang_fin, strict=False
-                ):
-                    self.assertAlmostEqual(reveal_shading_factor, overhang_shading_factor, places=5)
+                self.assertAlmostEqual(shading_factor_reveal, shading_factor_overhang_fin, places=5)
 
     def test_init_direct_beam_radiation(self):
         # Check with direct_beam_conversion_needed =False
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_direct_beam_radiation(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_direct_beam_radiation(
                 raw_value=100, solar_altitude=5.0
             ),
             100.0,
@@ -503,7 +500,7 @@ class TestExternalConditions(unittest.TestCase):
         )
 
         self.assertAlmostEqual(
-            self.extcond_direct_beam._ExternalConditions__init_direct_beam_radiation(  # type: ignore[AttributeAccessIssue]
+            self.extcond_direct_beam._ExternalConditions__init_direct_beam_radiation(
                 raw_value=100, solar_altitude=5.0
             ),
             1147.3713245669855,
@@ -511,7 +508,7 @@ class TestExternalConditions(unittest.TestCase):
 
         # Check with solar_altitude = 0
         self.assertAlmostEqual(
-            self.extcond_direct_beam._ExternalConditions__init_direct_beam_radiation(  # type: ignore[AttributeAccessIssue]
+            self.extcond_direct_beam._ExternalConditions__init_direct_beam_radiation(
                 raw_value=10, solar_altitude=0.0
             ),
             10,
@@ -520,48 +517,45 @@ class TestExternalConditions(unittest.TestCase):
     def test_init_earth_orbit_deviation(self):
         # Check for non - leap year
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_earth_orbit_deviation(current_day=364),  # type: ignore[AttributeAccessIssue]
-            360.0,
+            self.extcond._ExternalConditions__init_earth_orbit_deviation(current_day=364), 360.0
         )
 
         # Check for leap year
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_earth_orbit_deviation(current_day=365),  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_earth_orbit_deviation(current_day=365),
             360.986301369863,
         )
 
     def test_init_solar_declination(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_declination(earth_orbit_deviation=100),  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_solar_declination(earth_orbit_deviation=100),
             8.239299094353976,
         )
 
     def test_init_equation_of_time(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_equation_of_time(current_day=1),  # type: ignore[AttributeAccessIssue]
-            3.48,
+            self.extcond._ExternalConditions__init_equation_of_time(current_day=1), 3.48
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_equation_of_time(current_day=22),  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_equation_of_time(current_day=22),
             12.001736328751521,
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_equation_of_time(current_day=137),  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_equation_of_time(current_day=137),
             -3.5547083185334247,
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_equation_of_time(current_day=242),  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_equation_of_time(current_day=242),
             0.12076422612546622,
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_equation_of_time(current_day=365),  # type: ignore[AttributeAccessIssue]
-            3.15,
+            self.extcond._ExternalConditions__init_equation_of_time(current_day=365), 3.15
         )
         with self.assertRaises(ValueError):
-            self.extcond._ExternalConditions__init_equation_of_time(current_day=366)  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_equation_of_time(current_day=366)
 
     def test_init_time_shift(self):
-        self.assertEqual(self.extcond._ExternalConditions__init_time_shift(), 0.05)  # type: ignore[AttributeAccessIssue]
+        self.assertEqual(self.extcond._ExternalConditions__init_time_shift(), 0.05)
 
         # Check for whether station in US
         self.longitude = -73
@@ -587,21 +581,20 @@ class TestExternalConditions(unittest.TestCase):
             self.shading_segments,
         )
         self.assertAlmostEqual(
-            self.extcond_us._ExternalConditions__init_time_shift(),  # type: ignore[AttributeAccessIssue]
-            -0.13333333333333375,
+            self.extcond_us._ExternalConditions__init_time_shift(), -0.13333333333333375
         )
 
     def test_init_solar_time(self):
         # Mid day without timeshift
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_time(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_solar_time(
                 hour_of_day=12, equation_of_time=5, time_shift=0
             ),
             12.916666666666666,
         )
         # Mid day with timeshift
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_time(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_solar_time(
                 hour_of_day=12, equation_of_time=5, time_shift=1
             ),
             11.916666666666666,
@@ -609,7 +602,7 @@ class TestExternalConditions(unittest.TestCase):
 
         # End of day with -ve equation and +ve timeshift
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_time(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_solar_time(
                 hour_of_day=23, equation_of_time=-2.5, time_shift=1
             ),
             23.041666666666668,
@@ -617,32 +610,28 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_init_solar_hour_angle(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_hour_angle(solar_time=23),  # type: ignore[AttributeAccessIssue]
-            -157.5,
+            self.extcond._ExternalConditions__init_solar_hour_angle(solar_time=23), -157.5
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_hour_angle(solar_time=1),  # type: ignore[AttributeAccessIssue]
-            172.5,
+            self.extcond._ExternalConditions__init_solar_hour_angle(solar_time=1), 172.5
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_hour_angle(solar_time=25),  # type: ignore[AttributeAccessIssue]
-            172.5,
+            self.extcond._ExternalConditions__init_solar_hour_angle(solar_time=25), 172.5
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_hour_angle(solar_time=-1),  # type: ignore[AttributeAccessIssue]
-            -157.5,
+            self.extcond._ExternalConditions__init_solar_hour_angle(solar_time=-1), -157.5
         )
 
     def test_init_solar_altitude(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_altitude(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_solar_altitude(
                 solar_declination=10, solar_hour_angle=50
             ),
             32.03953794285834,
         )
 
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_altitude(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_solar_altitude(
                 solar_declination=-23, solar_hour_angle=60
             ),
             0.0,
@@ -650,7 +639,7 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_init_solar_azimuth_angle(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_azimuth_angle(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_solar_azimuth_angle(
                 solar_declination=23, solar_hour_angle=0, solar_altitude=45
             ),
             9.134285141104091e-15,
@@ -658,7 +647,7 @@ class TestExternalConditions(unittest.TestCase):
 
         # Check for East
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_azimuth_angle(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_solar_azimuth_angle(
                 solar_declination=23, solar_hour_angle=-15, solar_altitude=45
             ),
             -19.49201220785029,
@@ -666,7 +655,7 @@ class TestExternalConditions(unittest.TestCase):
 
         # Check for West
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_azimuth_angle(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_solar_azimuth_angle(
                 solar_declination=23, solar_hour_angle=15, solar_altitude=45
             ),
             19.49201220785031,
@@ -674,7 +663,7 @@ class TestExternalConditions(unittest.TestCase):
 
         # Negative declination
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_azimuth_angle(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_solar_azimuth_angle(
                 solar_declination=-23, solar_hour_angle=15, solar_altitude=45
             ),
             19.49201220785031,
@@ -682,7 +671,7 @@ class TestExternalConditions(unittest.TestCase):
 
         # All negative
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_solar_azimuth_angle(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_solar_azimuth_angle(
                 solar_declination=-180, solar_hour_angle=-90, solar_altitude=-119
             ),
             5.6398805664583165,
@@ -690,12 +679,10 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_init_air_mass(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_air_mass(solar_altitude=5),  # type: ignore[AttributeAccessIssue]
-            10.323080326274896,
+            self.extcond._ExternalConditions__init_air_mass(solar_altitude=5), 10.323080326274896
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_air_mass(solar_altitude=15),  # type: ignore[AttributeAccessIssue]
-            3.8637033051562737,
+            self.extcond._ExternalConditions__init_air_mass(solar_altitude=15), 3.8637033051562737
         )
 
     def test_solar_angle_of_incidence(self):
@@ -928,21 +915,21 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_init_extra_terrestrial_radiation(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_extra_terrestrial_radiation(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_extra_terrestrial_radiation(
                 earth_orbit_deviation=0
             ),
             1412.1109999999999,
         )
 
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_extra_terrestrial_radiation(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_extra_terrestrial_radiation(
                 earth_orbit_deviation=90
             ),
             1367.0,
         )
 
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_extra_terrestrial_radiation(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_extra_terrestrial_radiation(
                 earth_orbit_deviation=180
             ),
             1321.889,
@@ -994,13 +981,13 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_init_F1(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F1(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_F1(
                 clearness_parameter=1.23, delta=1, solar_zenith_angle=30
             ),
             0.7012846705927759,
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F1(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_F1(
                 clearness_parameter=3, delta=1, solar_zenith_angle=30
             ),
             0.0,
@@ -1008,13 +995,13 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_init_F2(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F2(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_F2(
                 clearness_parameter=1.23, delta=1, solar_zenith_angle=180
             ),
             -0.09068140899333463,
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F2(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_F2(
                 clearness_parameter=3, delta=0, solar_zenith_angle=30
             ),
             0.3173215314335047,
@@ -1022,14 +1009,14 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_init_dimensionless_clearness_parameter(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_dimensionless_clearness_parameter(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_dimensionless_clearness_parameter(
                 diffuse_horizontal_radiation=0, direct_beam_radiation=5, solar_altitude=15
             ),
             999,
         )
 
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_dimensionless_clearness_parameter(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_dimensionless_clearness_parameter(
                 diffuse_horizontal_radiation=1, direct_beam_radiation=5, solar_altitude=15
             ),
             5.910652372233723,
@@ -1037,7 +1024,7 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_init_dimensionless_sky_brightness_parameter(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_dimensionless_sky_brightness_parameter(  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__init_dimensionless_sky_brightness_parameter(
                 air_mass=36.0, diffuse_horizontal_radiation=50, extra_terrestrial_radiation=1412
             ),
             1.274787535410765,
@@ -1431,7 +1418,7 @@ class TestExternalConditions(unittest.TestCase):
                     if isinstance(actual_value, dict) and isinstance(expected_value, dict):
                         for key in expected_value:
                             self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
+                    else:
                         self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
@@ -1532,7 +1519,7 @@ class TestExternalConditions(unittest.TestCase):
                     if isinstance(actual_value, dict) and isinstance(expected_value, dict):
                         for key in expected_value:
                             self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
+                    else:
                         self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
@@ -1633,7 +1620,7 @@ class TestExternalConditions(unittest.TestCase):
                     if isinstance(actual_value, dict) and isinstance(expected_value, dict):
                         for key in expected_value:
                             self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
+                    else:
                         self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
@@ -1656,11 +1643,7 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    if isinstance(actual_value, dict) and isinstance(expected_value, dict):
-                        for key in expected_value:
-                            self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
-                        self.assertAlmostEqual(actual_value, expected_value)
+                    self.assertAlmostEqual(actual_value, expected_value)
 
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -1682,11 +1665,7 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    if isinstance(actual_value, dict) and isinstance(expected_value, dict):
-                        for key in expected_value:
-                            self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
-                        self.assertAlmostEqual(actual_value, expected_value)
+                    self.assertAlmostEqual(actual_value, expected_value)
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -1707,11 +1686,7 @@ class TestExternalConditions(unittest.TestCase):
                 for actual_value, expected_value in zip(
                     actual_result, expected_result, strict=False
                 ):
-                    if isinstance(actual_value, dict) and isinstance(expected_value, dict):
-                        for key in expected_value:
-                            self.assertAlmostEqual(actual_value[key], expected_value[key])
-                    elif isinstance(actual_value, float) and isinstance(expected_value, float):
-                        self.assertAlmostEqual(actual_value, expected_value)
+                    self.assertAlmostEqual(actual_value, expected_value)
 
     def test_outside_solar_beam(self):
         for t_idx, _, _ in self.simtime:
@@ -1932,8 +1907,8 @@ class TestExternalConditions(unittest.TestCase):
 
         # Test for peak hours in July
         self.simtime = SimulationTime(4474, 4482, 1)
-        self.direct_beam_radiation_peak_Jul = ([0.0] * 4474) + [70, 71, 39, 51, 44, 26, 108, 141]
-        self.diffuse_horizontal_radiation_Jul = ([0.0] * 4474) + [
+        self.direct_beam_radiation_peak_Jul = ([0] * 4474) + [70, 71, 39, 51, 44, 26, 108, 141]
+        self.diffuse_horizontal_radiation_Jul = ([0] * 4474) + [
             232,
             310,
             342,
@@ -2079,7 +2054,7 @@ class TestExternalConditions(unittest.TestCase):
         # Test obstacle shading type
         self.simtime.reset()
         orientation = 0
-        self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__shading_segments = [
             {"number": 1, "start": 180, "end": 135},
             {
                 "number": 2,
@@ -2127,7 +2102,7 @@ class TestExternalConditions(unittest.TestCase):
                 ],
             )
 
-        self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__shading_segments = [
             {"number": 1, "start": 180, "end": 135},
             {
                 "number": 2,
@@ -2259,31 +2234,28 @@ class TestExternalConditions(unittest.TestCase):
         orientation = 0.0
         window_shading = []
 
-        expected_value = [
-            (0.0, 0.0),
-            (1.0, 1.0),
-            (0.0, 0.9948359023012616),
-            (0.0, 0.988044845054899),
-            (0.0, 0.983862781044833),
-            (1.0, 0.9816340106900042),
-            (1.0, 0.9808582136351668),
-            (1.0, 0.9791897009662986),
-        ]
-
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                actual_value = self.extcond.shading_reduction_factor_direct_diffuse(
-                    base_height,
-                    height,
-                    width,
-                    tilt,
-                    orientation,
-                    window_shading,
+                self.assertAlmostEqual(
+                    self.extcond.shading_reduction_factor_direct_diffuse(
+                        base_height,
+                        height,
+                        width,
+                        tilt,
+                        orientation,
+                        window_shading,
+                    ),
+                    [
+                        (0.0, 0.0),
+                        (1.0, 1.0),
+                        (0.0, 0.9948359023012616),
+                        (0.0, 0.988044845054899),
+                        (0.0, 0.983862781044833),
+                        (1.0, 0.9816340106900042),
+                        (1.0, 0.9808582136351668),
+                        (1.0, 0.9791897009662986),
+                    ][t_idx],
                 )
-                for actual_val, expected_val in zip(
-                    actual_value, expected_value[t_idx], strict=False
-                ):
-                    self.assertAlmostEqual(actual_val, expected_val)
         # Test window shading
         window_shading_val = [
             {"type": "overhang", "depth": 0.5, "distance": 0.5},
@@ -2515,14 +2487,14 @@ class TestExternalConditions(unittest.TestCase):
         """Test that end_day returns the correct value"""
         self.assertEqual(self.extcond.end_day(), 0)
 
-        self.extcond._ExternalConditions__end_day = 10  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__end_day = 10
         self.assertEqual(self.extcond.end_day(), 10)
 
     def test_january_first(self):
         """Test that january_first returns the correct value"""
         self.assertEqual(self.extcond.january_first(), 1)
 
-        self.extcond._ExternalConditions__january_first = 2  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__january_first = 2
         self.assertEqual(self.extcond.january_first(), 2)
 
     def test_daylight_savings(self):
@@ -2533,7 +2505,7 @@ class TestExternalConditions(unittest.TestCase):
         """Test that leap_day_included returns the correct value"""
         self.assertFalse(self.extcond.leap_day_included())
 
-        self.extcond._ExternalConditions__leap_day_included = True  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__leap_day_included = True
         self.assertTrue(self.extcond.leap_day_included())
 
     def test_sun_above_horizon(self):
@@ -2597,7 +2569,7 @@ class TestExternalConditions(unittest.TestCase):
 
         # Test missing segment start input
         with self.assertRaises(IndexError):
-            self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__shading_segments = [
                 {"number": 1, "end360": 360},
             ]
 
@@ -2614,7 +2586,7 @@ class TestExternalConditions(unittest.TestCase):
 
         # Test missing segment end input
         with self.assertRaises(IndexError):
-            self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
+            self.extcond._ExternalConditions__shading_segments = [
                 {"number": 1, "start360": 0},
             ]
 
@@ -2645,7 +2617,7 @@ class TestExternalConditions(unittest.TestCase):
         orientation = 0
         f_sky = 0
 
-        self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__shading_segments = [
             {"number": 1, "start": 180, "end": 45},
             {
                 "number": 4,
@@ -2685,7 +2657,7 @@ class TestExternalConditions(unittest.TestCase):
         orientation = 0
         f_sky = 0
 
-        self.extcond._ExternalConditions__shading_segments = []  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__shading_segments = []
 
         with self.assertRaises(ValueError):
             self.extcond.diffuse_shading_reduction_factor(
@@ -2709,7 +2681,7 @@ class TestExternalConditions(unittest.TestCase):
         f_sky = 0
         tilt = 0
         window_shading = []
-        self.extcond._ExternalConditions__shading_segments = []  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__shading_segments = []
 
         with self.assertRaises(ValueError):
             self.extcond.diffuse_shading_reduction_factor(
@@ -2743,7 +2715,7 @@ class TestExternalConditions(unittest.TestCase):
         ]
         f_sky = 0.5
 
-        self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__shading_segments = [
             {"number": 1, "start360": 180, "end360": 0},
             {
                 "number": 2,
@@ -2804,7 +2776,7 @@ class TestExternalConditions(unittest.TestCase):
             {"type": "obstacle", "depth": 0.25, "height": 10, "distance": 0.1, "transparency": 0.2},
         ]
 
-        self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
+        self.extcond._ExternalConditions__shading_segments = [
             {"number": 1, "start": 180, "end": 135},
             {"number": 2, "start": 135, "end": 90},
             {"number": 3, "start": 90, "end": 45},

@@ -225,6 +225,10 @@ class ExternalConditions:
             for t_idx, _, _ in simtime
         ]
 
+    @property
+    def direct_beam_conversion_needed(self) -> bool:
+        return self.__direct_beam_conversion_needed
+
     def testoutput_setup(self, tilt: float, orientation: float) -> None:
         """print output to a file for analysis"""
 
@@ -2139,10 +2143,6 @@ class ExternalConditions:
     def sun_above_horizon(self) -> bool:
         solar_angle = self.solar_angle_of_incidence(0, 0)
         return solar_angle < 90.0
-
-    @property
-    def direct_beam_conversion_needed(self) -> bool:
-        return self.__direct_beam_conversion_needed
 
 
 def init_orientation(orientation360: float) -> float:
