@@ -8,21 +8,19 @@ Calculation of solar radiation on a surface of a given orientation and tilt is
 based on BS EN ISO 52010-1:2017.
 """
 
-# Standard library imports
 import time
-from math import cos, sin, tan, pi, asin, acos, radians, degrees, sqrt, floor, atan2, atan
-from itertools import product
 from copy import deepcopy
+from itertools import product
+from math import (acos, asin, atan, atan2, cos, degrees, floor, pi, radians,
+                  sin, sqrt, tan)
 from typing import Any
 
-# Third-party imports
 import numpy as np
 
-# Local imports
 import hem_core.units as units
+from hem_core.input_output.enums import ShadingObjectType, WindowShadingType
 from hem_core.simulation_time import SimulationTime
 from hem_core.space_heat_demand.building_element import sky_view_factor
-from hem_core.input_output.enums import ShadingObjectType, WindowShadingType
 
 
 class ExternalConditions:
