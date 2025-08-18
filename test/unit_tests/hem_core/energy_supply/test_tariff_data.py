@@ -17,25 +17,39 @@ class TestEnergySupply(unittest.TestCase):
 
     def setUp(self):
         demo_file = Path(__file__).parent / "../../../demo_files/tariff_data_25-06-2024.csv"
-        self.tariff_data = TariffData(demo_file)
+        self.tariff_data = TariffData(str(demo_file))
 
     def test_get_price(self):
         """Test that the tariff values are read correctly"""
-        self.assertEqual(self.tariff_data.get_price("Standard Tariff", 0), 25.16)
-        self.assertEqual(self.tariff_data.get_price("7-Hour Off Peak Tariff", 0), 14.6)
-        self.assertEqual(self.tariff_data.get_price("10-Hour Off Peak Tariff", 0), 16.04)
-        self.assertEqual(self.tariff_data.get_price("Variable Time of Day Tariff", 0), 10.87017271)
-
-        self.assertEqual(self.tariff_data.get_price("Standard Tariff", 17519), 25.16)
-        self.assertEqual(self.tariff_data.get_price("7-Hour Off Peak Tariff", 17519), 29.8)
-        self.assertEqual(self.tariff_data.get_price("10-Hour Off Peak Tariff", 17519), 35.01)
+        self.assertEqual(self.tariff_data.get_price(tariff_name="Standard Tariff", t_idx=0), 25.16)
         self.assertEqual(
-            self.tariff_data.get_price("Variable Time of Day Tariff", 17519), 17.75781834
+            self.tariff_data.get_price(tariff_name="7-Hour Off Peak Tariff", t_idx=0), 14.6
+        )
+        self.assertEqual(
+            self.tariff_data.get_price(tariff_name="10-Hour Off Peak Tariff", t_idx=0), 16.04
+        )
+        self.assertEqual(
+            self.tariff_data.get_price(tariff_name="Variable Time of Day Tariff", t_idx=0),
+            10.87017271,
+        )
+
+        self.assertEqual(
+            self.tariff_data.get_price(tariff_name="Standard Tariff", t_idx=17519), 25.16
+        )
+        self.assertEqual(
+            self.tariff_data.get_price(tariff_name="7-Hour Off Peak Tariff", t_idx=17519), 29.8
+        )
+        self.assertEqual(
+            self.tariff_data.get_price(tariff_name="10-Hour Off Peak Tariff", t_idx=17519), 35.01
+        )
+        self.assertEqual(
+            self.tariff_data.get_price(tariff_name="Variable Time of Day Tariff", t_idx=17519),
+            17.75781834,
         )
 
     def test_get_price_out_of_range(self):
         """Test exceptions are thrown with out of range values"""
         with self.assertRaises(ValueError):
-            self.tariff_data.get_price("", 0)
+            self.tariff_data.get_price(tariff_name="", t_idx=0)
         with self.assertRaises(KeyError):
-            self.tariff_data.get_price("Standard Tariff", 18000)
+            self.tariff_data.get_price(tariff_name="Standard Tariff", t_idx=18000)
