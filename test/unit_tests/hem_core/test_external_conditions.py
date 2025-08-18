@@ -6,6 +6,7 @@ This module contains unit tests for the external_conditions module
 
 # Standard library imports
 import unittest
+from unittest import mock
 from unittest.mock import mock_open, patch
 
 # Local imports
@@ -2418,6 +2419,17 @@ class TestExternalConditions(unittest.TestCase):
                     actual_result, expected_result, strict=False
                 ):
                     self.assertAlmostEqual(actual_value, expected_value)
+
+    def test_shading_reduction_factor_direct_diffuse_error(self):
+        with self.assertRaises(ValueError):
+            with mock.patch.object(
+                self.extcond,
+                "calculated_direct_diffuse_total_irradiance",
+                return_value=(0.0, 0.0, 0.0, None),
+            ):
+                self.extcond.shading_reduction_factor_direct_diffuse(
+                    base_height=1, height=1.25, width=4, tilt=0, orientation=0.0, window_shading=[]
+                )
 
     def test_no_shading_segments(self):
         """Check ExternalConditions object can be created without shading_segments"""
