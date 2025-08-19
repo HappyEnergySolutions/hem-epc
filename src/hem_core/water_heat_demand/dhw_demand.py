@@ -36,7 +36,7 @@ class DHWDemand:
         wwhrs,
         energy_supplies,
         event_schedules,
-        hot_water_sources=None,
+        hot_water_sources,
         pre_heated_water_sources=None,
     ):
         """Construct a DHWDemand object"""
@@ -82,16 +82,15 @@ class DHWDemand:
 
         # Set up unmet demand connection for each hot water source
         self.__energy_supply_conn_unmet_demand = {}
-        if self.__hot_water_sources is not None:
-            for name in self.__hot_water_sources.keys():
-                try:
-                    self.__energy_supply_conn_unmet_demand[name] = self.__energy_supplies[
-                        "_unmet_demand"
-                    ].connection(name)
-                except Exception as err:
-                    raise ValueError(
-                        f"Failed to create unmet demand connection for water heating {name}: {err}"
-                    ) from err
+        for name in self.__hot_water_sources.keys():
+            try:
+                self.__energy_supply_conn_unmet_demand[name] = self.__energy_supplies[
+                    "_unmet_demand"
+                ].connection(name)
+            except Exception as err:
+                raise ValueError(
+                    f"Failed to create unmet demand connection for water heating {name}: {err}"
+                ) from err
 
     def __temp_hot_water(self, hotwatersource, volume_req_already, volume_req):
         volume_req_cumulative = volume_req + volume_req_already
@@ -127,12 +126,7 @@ class DHWDemand:
         else:
             raise ValueError(f"Tapping point not found for event: {event_name}")
 
-    def hot_water_demand(
-        self,
-        t_idx,
-        hotwatersource,
-        energy_supply_conn_unmet_demand,
-    ):
+    def hot_water_demand(self, t_idx):
         """Calculate the hot water demand for the current timestep
 
         Arguments:
@@ -161,6 +155,12 @@ class DHWDemand:
         if usage_events is not None:
             for event in usage_events:
                 tapping_point = self._get_tapping_point_for_event(event)
+                # TODO Get name of relevant hot water source name from tapping point inputs
+                hotwatersource_name = "hw cylinder"
+                hotwatersource = self.__hot_water_sources[hotwatersource_name]
+                energy_supply_conn_unmet_demand = self.__energy_supply_conn_unmet_demand[
+                    hotwatersource_name
+                ]
                 func_temp_hot_water = partial(self.__temp_hot_water, hotwatersource, hw_demand_vol)
 
                 the_cold_water_temp = tapping_point.get_cold_water_source()
@@ -261,20 +261,13 @@ class DHWDemand:
         temp_int_air,
         temp_ext_air,
     ):
-        if self.__hot_water_sources is None:
-            raise ValueError("Cannot calculate water heating: no HotWaterSource objects defined")
-
         (
             hw_demand_vol,
             hw_duration,
             no_events,
             hw_energy_demand,
             usage_events,
-        ) = self.hot_water_demand(
-            t_idx,
-            self.__hot_water_sources["hw cylinder"],
-            self.__energy_supply_conn_unmet_demand["hw cylinder"],
-        )
+        ) = self.hot_water_demand(t_idx)
 
         # Running heat sources of pre-heated tanks and updating thermal losses, etc.
         if self.__pre_heated_water_sources is not None:
