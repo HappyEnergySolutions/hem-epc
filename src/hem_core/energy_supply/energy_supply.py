@@ -41,19 +41,19 @@ class EnergySupplyConnection:
 
     def energy_out(self, amount_demanded: float):
         """Forwards the amount of energy out (in kWh) to the relevant EnergySupply object"""
-        self.__energy_supply._EnergySupply__energy_out(  # type: ignore[reportAttributeAccessIssue]
+        self.__energy_supply._energy_out(
             end_user_name=self.__end_user_name, amount_demanded=amount_demanded
         )
 
     def demand_energy(self, amount_demanded: float):
         """Forwards the amount of energy demanded (in kWh) to the relevant EnergySupply object"""
-        self.__energy_supply._EnergySupply__demand_energy(  # type: ignore[reportAttributeAccessIssue]
+        self.__energy_supply._demand_energy(
             end_user_name=self.__end_user_name, amount_demanded=amount_demanded
         )
 
     def supply_energy(self, amount_produced: float):
         """Forwards the amount of energy produced (in kWh) to the relevant EnergySupply object"""
-        self.__energy_supply._EnergySupply__supply_energy(  # type: ignore[reportAttributeAccessIssue]
+        self.__energy_supply._supply_energy(
             end_user_name=self.__end_user_name, amount_produced=amount_produced
         )
 
@@ -149,7 +149,7 @@ class EnergySupply:
         self.__energy_out_by_end_user[end_user_name] = self.__init_demand_list()
         return EnergySupplyConnection(energy_supply=self, end_user_name=end_user_name)
 
-    def __energy_out(self, end_user_name: str, amount_demanded: float):
+    def _energy_out(self, end_user_name: str, amount_demanded: float):
         # Check that end_user_name is already connected/registered
         if end_user_name not in self.__demand_by_end_user.keys():
             raise RuntimeError(
@@ -169,7 +169,7 @@ class EnergySupply:
             raise RuntimeError("Diverter already connected.")
         self.__diverter = diverter
 
-    def __demand_energy(self, end_user_name: str, amount_demanded: float):
+    def _demand_energy(self, end_user_name: str, amount_demanded: float):
         """Record energy demand (in kWh) for the end user specified.
 
         Note: Call via an EnergySupplyConnection object, not directly.
@@ -189,7 +189,7 @@ class EnergySupply:
             self.__demand_by_end_user[end_user_name][t_idx] + amount_demanded
         )
 
-    def __supply_energy(self, end_user_name: str, amount_produced: float):
+    def _supply_energy(self, end_user_name: str, amount_produced: float):
         """Record energy produced (in kWh) for the end user specified.
 
         Note: this is energy generated so it is subtracted from demand.
@@ -197,7 +197,7 @@ class EnergySupply:
         """
         # energy produced in kWh as 'negative demand'
         amount_produced = amount_produced * -1
-        self.__demand_energy(end_user_name=end_user_name, amount_demanded=amount_produced)
+        self._demand_energy(end_user_name=end_user_name, amount_demanded=amount_produced)
 
     def results_total(self) -> list[float]:
         """Return list of the total demand on this energy source for each timestep"""
