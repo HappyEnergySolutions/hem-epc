@@ -19,7 +19,6 @@ import numpy as np
 import hem_core.units as units
 from hem_core.input_output.enums import ShadingObjectType, WindowShadingType
 from hem_core.simulation_time import SimulationTime
-from hem_core.space_heat_demand.building_element import sky_view_factor
 
 
 class ExternalConditions:
@@ -2092,6 +2091,9 @@ class ExternalConditions:
             Fdir = self.direct_shading_reduction_factor(
                 base_height, height, width, orientation, window_shading_expanded
             )
+
+        # Import building_element here to avoid circular import from building_element.py
+        from hem_core.space_heat_demand.building_element import sky_view_factor
 
         f_sky = sky_view_factor(tilt)
         Fdiff = self.diffuse_shading_reduction_factor(
