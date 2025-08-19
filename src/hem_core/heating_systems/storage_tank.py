@@ -20,7 +20,7 @@ from hem_core.input_output.enums import SolarCollectorLoopLocation
 from hem_core.material_properties import WATER
 from hem_core.pipework import Pipework
 from hem_core.input_output.enums import WaterPipeworkLocation
-from hem_core.water_heat_demand.misc import WaterEventResult
+from hem_core.water_heat_demand.misc import WaterEventResult, summarise_events
 
 
 class StorageTank:
@@ -2145,24 +2145,3 @@ class SolarThermalSystem:
 
     def energy_supplied(self):
         return self.__energy_supplied
-
-
-def summarise_events(events: list[WaterEventResult]):
-    if events is None:
-        return ""
-
-    # Map event types to abbreviations
-    abbreviations = {"Shower": "S", "Bath": "B", "Other": "O", "PipeFlush": "P"}
-
-    # Generate the summary in the desired format
-    def format_event(e: WaterEventResult):
-        hot_volume = e.volume_hot
-        # Retrieve warm_volume if it exists, or use a placeholder if missing
-        warm_volume = e.volume_warm
-        temperature = e.temp_warm
-        abbrev = abbreviations.get(e.type, "?")
-        return f"{abbrev}: {hot_volume} ({warm_volume} @ {temperature})"
-
-    condensed = " | ".join([format_event(e) for e in events])
-
-    return condensed

@@ -33,6 +33,26 @@ class WaterEventResult:
     # Hot water demand volume (litres)
     volume_hot: float
 
+    def format_event(self) -> str:
+        # Map event types to abbreviations
+        abbreviations = {"Shower": "S", "Bath": "B", "Other": "O", "PipeFlush": "P"}
+
+        hot_volume = self.volume_hot
+        warm_volume = self.volume_warm
+        temperature = self.temp_warm
+        abbrev = abbreviations.get(self.type, "?")
+        return f"{abbrev}: {hot_volume} ({warm_volume} @ {temperature})"
+
+
+def summarise_events(events: list[WaterEventResult]) -> str:
+    if events is None:
+        return ""
+
+    # Generate the summary in the desired format
+    condensed = " | ".join([e.format_event() for e in events])
+
+    return condensed
+
 
 def frac_hot_water(temp_target, temp_hot, temp_cold):
     """Calculate the fraction of hot water required when mixing hot and cold
