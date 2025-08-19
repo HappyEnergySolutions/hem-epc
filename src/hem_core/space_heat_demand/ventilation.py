@@ -391,7 +391,9 @@ def get_facade_direction(
     return facade_direction
 
 
-def get_pressure_coefficient(z: float, shield_class: VentilationShieldClass) -> PressureCoefficient:
+def get_pressure_coefficient_dict(
+    z: float, shield_class: VentilationShieldClass
+) -> PressureCoefficient:
     if z < 15:
         if shield_class == VentilationShieldClass.OPEN:
             return {
@@ -461,7 +463,7 @@ def get_pressure_coefficient(z: float, shield_class: VentilationShieldClass) -> 
     raise ValueError(f"No pressure coefficient found for z ({z}) and shield_class {shield_class}")
 
 
-def get_pressure_coefficient_path(
+def get_pressure_coefficient(
     f_cross: bool,
     shield_class: VentilationShieldClass,
     z: float,
@@ -469,7 +471,7 @@ def get_pressure_coefficient_path(
     orientation: float | None = None,
     pitch: float | None = None,
     facade_direction: str | None = None,
-):
+) -> float:
     """Interpreted from Table B.7 for determining dimensionless wind pressure coefficients
 
     Arguments:
@@ -492,11 +494,9 @@ def get_pressure_coefficient_path(
             )
 
     if f_cross:
-        pressure_coefficient: PressureCoefficient = get_pressure_coefficient(
-            z=z, shield_class=shield_class
-        )
+        pressure_coefficient = get_pressure_coefficient_dict(z=z, shield_class=shield_class)
     else:
-        pressure_coefficient: PressureCoefficient = {
+        pressure_coefficient = {
             "Windward": 0.05,
             "Leeward": -0.05,
             "Neither": 0.0,
@@ -619,7 +619,7 @@ class Window:
             R_w_arg = 0
 
         # Wind pressure coefficient for the window
-        pressure_coefficient_path = get_pressure_coefficient_path(
+        pressure_coefficient_path = get_pressure_coefficient(
             f_cross=f_cross,
             shield_class=shield_class,
             z=self.__z,
@@ -850,7 +850,7 @@ class Vent:
         """
 
         # Wind pressure coefficient for the air flow path
-        pressure_coefficient_path = get_pressure_coefficient_path(
+        pressure_coefficient_path = get_pressure_coefficient(
             f_cross=f_cross,
             shield_class=shield_class,
             z=self.__z,
@@ -1000,7 +1000,7 @@ class Leaks:
         shield_class: VentilationShieldClass,
     ) -> tuple[float, float]:
         # Wind pressure coefficient for the air flow path
-        pressure_coefficient_path = get_pressure_coefficient_path(
+        pressure_coefficient_path = get_pressure_coefficient(
             f_cross=f_cross,
             shield_class=shield_class,
             z=self.__z,
@@ -1379,7 +1379,7 @@ class MechanicalVentilation:
         delta_p_exhaust = 0.0
         # Calculate pressure differences based on system type
         if self.__vent_type.has_supply():
-            pressure_coefficient_intake = get_pressure_coefficient_path(
+            pressure_coefficient_intake = get_pressure_coefficient(
                 f_cross=f_cross,
                 shield_class=shield_class,
                 z=self.__z_intake,
@@ -1398,7 +1398,7 @@ class MechanicalVentilation:
             )
 
         elif self.__vent_type.has_extract():
-            pressure_coefficient_exhaust = get_pressure_coefficient_path(
+            pressure_coefficient_exhaust = get_pressure_coefficient(
                 f_cross=f_cross,
                 shield_class=shield_class,
                 z=self.__z_exhaust,

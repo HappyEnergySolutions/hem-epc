@@ -41,7 +41,7 @@ from hem_core.space_heat_demand.ventilation import (
     get_facade_direction,
     get_fuel_flow_factor,
     get_pressure_coefficient,
-    get_pressure_coefficient_path,
+    get_pressure_coefficient_dict,
     orientation_difference,
     terrain_class_to_roughness_coeff,
     wind_speed_at_zone_level,
@@ -248,49 +248,49 @@ class TestFunctions(unittest.TestCase):
     def test_get_pressure_coefficient_path(self):
         """Test that get_pressure_coefficient_path returns the correct value or raise a ValueError based on different combinations of arguments"""
         self.assertAlmostEqual(
-            get_pressure_coefficient_path(True, "Open", 10, 0, orientation=0, pitch=70), 0.50
+            get_pressure_coefficient(True, "Open", 10, 0, orientation=0, pitch=70), 0.50
         )
         self.assertAlmostEqual(
-            get_pressure_coefficient_path(True, "Normal", 10, 0, orientation=0, pitch=70), 0.25
+            get_pressure_coefficient(True, "Normal", 10, 0, orientation=0, pitch=70), 0.25
         )
         self.assertAlmostEqual(
-            get_pressure_coefficient_path(True, "Shielded", 10, 0, orientation=0, pitch=70), 0.05
+            get_pressure_coefficient(True, "Shielded", 10, 0, orientation=0, pitch=70), 0.05
         )
         self.assertAlmostEqual(
-            get_pressure_coefficient_path(True, "Open", 30, 0, orientation=0, pitch=70), 0.65
+            get_pressure_coefficient(True, "Open", 30, 0, orientation=0, pitch=70), 0.65
         )
         self.assertAlmostEqual(
-            get_pressure_coefficient_path(True, "Normal", 30, 0, orientation=0, pitch=70), 0.45
+            get_pressure_coefficient(True, "Normal", 30, 0, orientation=0, pitch=70), 0.45
         )
         self.assertAlmostEqual(
-            get_pressure_coefficient_path(True, "Shielded", 30, 0, orientation=0, pitch=70), 0.25
+            get_pressure_coefficient(True, "Shielded", 30, 0, orientation=0, pitch=70), 0.25
         )
         self.assertAlmostEqual(
-            get_pressure_coefficient_path(True, "Open", 60, 0, orientation=0, pitch=70), 0.80
+            get_pressure_coefficient(True, "Open", 60, 0, orientation=0, pitch=70), 0.80
         )
         self.assertAlmostEqual(
-            get_pressure_coefficient_path(True, "Normal", 30, 90, orientation=0, pitch=70), 0.00
+            get_pressure_coefficient(True, "Normal", 30, 90, orientation=0, pitch=70), 0.00
         )
         self.assertAlmostEqual(
-            get_pressure_coefficient_path(False, "Normal", 10, 0, orientation=0, pitch=70), 0.05
+            get_pressure_coefficient(False, "Normal", 10, 0, orientation=0, pitch=70), 0.05
         )
         self.assertAlmostEqual(
-            get_pressure_coefficient_path(False, "Normal", 10, 0, orientation=0, pitch=45), 0.00
+            get_pressure_coefficient(False, "Normal", 10, 0, orientation=0, pitch=45), 0.00
         )
         self.assertAlmostEqual(
-            get_pressure_coefficient_path(False, "Normal", 15, 270, orientation=10, pitch=90), 0.00
+            get_pressure_coefficient(False, "Normal", 15, 270, orientation=10, pitch=90), 0.00
         )
 
         with self.assertRaises(ValueError):
-            get_pressure_coefficient_path(True, "Normal", 10, 0)
+            get_pressure_coefficient(True, "Normal", 10, 0)
 
         with self.assertRaises(ValueError):
-            get_pressure_coefficient_path(True, "Normal", 51, 0)
+            get_pressure_coefficient(True, "Normal", 51, 0)
 
     def test_get_pressure_coefficient(self):
         """Test that get_pressure_coefficient raises a ValueError if z is over 50 for any VentilationShieldClass other than OPEN"""
         with self.assertRaises(ValueError):
-            get_pressure_coefficient(51, VentilationShieldClass.SHIELDED)
+            get_pressure_coefficient_dict(51, VentilationShieldClass.SHIELDED)
 
     def test_create_infiltration_ventilation(self):
         """Test that create_infiltration_ventilation creates an InfiltrationVentilation object"""
