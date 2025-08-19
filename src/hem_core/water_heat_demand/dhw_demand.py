@@ -212,7 +212,9 @@ class DHWDemand:
                     not math.isclose(event_result.volume_hot, 0.0, abs_tol=1e-10)
                     and vol_hot_water_left_in_pipework > 0.0
                 ):
-                    temp_pipe_flush = func_temp_hot_water(vol_hot_water_left_in_pipework)
+                    temp_pipe_flush = self.__temp_hot_water(
+                        hotwatersource, hw_demand_vol, vol_hot_water_left_in_pipework
+                    )
                     usage_events_with_flushes.append(
                         WaterEventResult(
                             type="PipeFlush",

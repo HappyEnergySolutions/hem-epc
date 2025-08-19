@@ -1,39 +1,39 @@
 Overall
-energy_output_required,kWh,585.2088747
-time_running,secs,109572.8398
+energy_output_required,kWh,584.9317291
+time_running,secs,109537.5276
 energy_left_in_pipe,kWh,0.0
-energy_delivered_HB,kWh,457.4105958
+energy_delivered_HB,kWh,457.4304204
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,457.4105958
-energy_delivered_low_temp,kWh,0.5183399613
+energy_delivered_total,kWh,457.4304204
+energy_delivered_low_temp,kWh,0.5194407087
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,457.4105958
+energy_delivered_H4,kWh,457.4304204
 
 auxiliary
-energy_aux,kWh,5.182753638
+energy_aux,kWh,5.182404439
 battery_losses,kWh,36.96
-total_charge,kWh,494.8889358
-end_of_timestep_charge,kWh,494.8889358
+total_charge,kWh,494.9098611
+end_of_timestep_charge,kWh,494.9098611
 
 hb1_space_heating: main 1
-energy_output_required,kWh,496.9869583
-time_running,secs,86393.68895
+energy_output_required,kWh,497.0322353
+time_running,secs,86370.51206
 energy_left_in_pipe,kWh,0.0
-energy_delivered_HB,kWh,397.0929484
+energy_delivered_HB,kWh,397.08517
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,397.0929484
-energy_delivered_low_temp,kWh,0.4945616633
+energy_delivered_total,kWh,397.08517
+energy_delivered_low_temp,kWh,0.4959218587
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,397.0929484
+energy_delivered_H4,kWh,397.08517
 
 hb1_space_heating: main 2
-energy_output_required,kWh,88.22191641
-time_running,secs,23179.1508
+energy_output_required,kWh,87.89949375
+time_running,secs,23167.01549
 energy_left_in_pipe,kWh,0.0
-energy_delivered_HB,kWh,60.31764736
+energy_delivered_HB,kWh,60.34525036
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,60.31764736
-energy_delivered_low_temp,kWh,0.02377829793
+energy_delivered_total,kWh,60.34525036
+energy_delivered_low_temp,kWh,0.02351885001
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,60.31764736
+energy_delivered_H4,kWh,60.34525036
 
