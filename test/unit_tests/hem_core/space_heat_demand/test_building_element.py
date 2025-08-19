@@ -31,6 +31,7 @@ from hem_core.space_heat_demand.building_element import (
     HeatTransferThrough3Plus2Nodes,
     HeatTransferThrough5Nodes,
     SolarRadiationInteraction,
+    SolarRadiationInteractionAbsorbed,
     SolarRadiationInteractionTransmitted,
 )
 
@@ -1140,6 +1141,33 @@ class TestSolarRadiationInteraction(unittest.TestCase):
         self.assertEqual(self.solarRadiationInteraction.shading_factors_direct_diffuse(), (1, 1))
 
 
+class TestSolarRadiationInteractionAbsorbed(unittest.TestCase):
+    def test_orientation_none(self):
+        class SolarRadiationInteractionAbsorbedTest(SolarRadiationInteractionAbsorbed):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
+        solarRadiationInteractionAbsorbed = SolarRadiationInteractionAbsorbedTest(
+            pitch=30,
+            orientation=None,
+            shading=None,
+            base_height=0.5,
+            projected_height=0.5,
+            width=0.3,
+            solar_absorption_coeff=0.1,
+        )
+
+        self.assertEqual(solarRadiationInteractionAbsorbed._orientation, None)
+        with self.assertRaises(ValueError):
+            solarRadiationInteractionAbsorbed.i_sol_dir_dif()
+
+        with self.assertRaises(ValueError):
+            solarRadiationInteractionAbsorbed.shading_factors_direct_diffuse()
+
+
 class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
     def test_convert_g_value(self):
         """Test that convert_g_value converts its g_value based on a factor of 0.9"""
@@ -1178,6 +1206,48 @@ class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
         s._frame_area_fraction = 0.2
 
         self.assertAlmostEqual(s.solar_gains(), 0.9)
+
+    def test_solar_gains_error(self):
+        simtime = SimulationTime(0, 4, 1)
+
+        class SolarRadiationInteractionTransmittedConcrete(SolarRadiationInteractionTransmitted):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
+        s_test1 = SolarRadiationInteractionTransmittedConcrete(
+            simtime=simtime,
+            pitch=40,
+            orientation=None,
+            shading=[],
+            base_height=1,
+            projected_height=2,
+            width=2,
+            solar_absorption_coeff=0.8,
+        )
+        s_test2 = SolarRadiationInteractionTransmittedConcrete(
+            simtime=simtime,
+            pitch=40,
+            orientation=50,
+            shading=None,
+            base_height=1,
+            projected_height=2,
+            width=2,
+            solar_absorption_coeff=0.8,
+        )
+        s_test1._g_value = 0.5
+        s_test2._g_value = 0.5
+
+        with self.assertRaises(ValueError):
+            s_test1.solar_gains()
+        with self.assertRaises(ValueError):
+            s_test2.solar_gains()
+        with self.assertRaises(ValueError):
+            s_test1.shading_factors_direct_diffuse()
+        with self.assertRaises(ValueError):
+            s_test2.shading_factors_direct_diffuse()
 
 
 class TestBuildingElementTransparent(unittest.TestCase):
@@ -1547,6 +1617,42 @@ class TestBuildingElementTransparent(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             self.be._adjust_treatment()
+
+    def test_adjust_treatment_orientation_shading_error(self):
+        ec = MagicMock()
+        self.be_test1 = BuildingElementTransparent(
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=None,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading=[],
+            treatment=[],
+            ext_cond=ec,
+            simtime=self.simtime,
+        )
+        self.be_test2 = BuildingElementTransparent(
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading=None,
+            treatment=[],
+            ext_cond=ec,
+            simtime=self.simtime,
+        )
+
+        with self.assertRaises(ValueError):
+            self.be_test1._adjust_treatment()
+        with self.assertRaises(ValueError):
+            self.be_test2._adjust_treatment()
 
     def test_fabric_heat_loss(self):
         """Test that correct fabric heat loss is returned when queried"""
