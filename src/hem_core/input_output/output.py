@@ -1,5 +1,6 @@
 from functools import cached_property
 from typing import Annotated
+from types import NoneType
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
@@ -250,7 +251,7 @@ class OutputCore(StrictBaseModel):
         #      HeatBattery.output_detailed_results
     ]
     hot_water_source_results_summary: Annotated[
-        dict[HotWaterSourceKey, list[list[str | float]]],
+        dict[HotWaterSourceKey, list[list[str | float | NoneType]]],
         Field(
             description="""
                 Hot water source results summary.

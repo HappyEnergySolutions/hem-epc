@@ -359,6 +359,9 @@
                   },
                   {
                     "type": "number"
+                  },
+                  {
+                    "type": "null"
                   }
                 ]
               },
