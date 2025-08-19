@@ -66,13 +66,17 @@ class TestHeatTransferInternal(unittest.TestCase):
     """Unit tests for HeatTransferInternal class"""
 
     def setUp(self):
-        self.be_a = HeatTransferInternal()
+        class HeatTransferInternalConcrete(HeatTransferInternal):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+        self.be_a = HeatTransferInternalConcrete()
         self.be_a._pitch = 0
-        self.be_b = HeatTransferInternal()
+        self.be_b = HeatTransferInternalConcrete()
         self.be_b._pitch = 45
-        self.be_c = HeatTransferInternal()
+        self.be_c = HeatTransferInternalConcrete()
         self.be_c._pitch = 90
-        self.be_d = HeatTransferInternal()
+        self.be_d = HeatTransferInternalConcrete()
         self.be_d._pitch = 180
 
     def test_heat_flow_direction(self):
@@ -124,25 +128,47 @@ class TestHeatTransferInternal(unittest.TestCase):
 class TestHeatTransferThrough5Nodes(unittest.TestCase):
     def test_init_invalid_mass_distribution_class(self):
         """Test that the constructor throws on an invalid mass_distribution_class"""
+
+        class HeatTransferThrough5NodesConcrete(HeatTransferThrough5Nodes):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
         with self.assertRaises(ValueError):
-            HeatTransferThrough5Nodes(1, "Invalid", 1)
+            HeatTransferThrough5NodesConcrete(1, "Invalid", 1)
 
 
 class TestHeatTransferThrough3Plus2Nodes(unittest.TestCase):
     def test_init_invalid_mass_distribution_class(self):
+        class HeatTransferThrough3Plus2NodesConcrete(HeatTransferThrough3Plus2Nodes):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
         """Test that the constructor throws on an invalid mass_distribution_class"""
         with self.assertRaises(ValueError):
-            HeatTransferThrough3Plus2Nodes(1, 1, "Invalid", 1, 1)
+            HeatTransferThrough3Plus2NodesConcrete(1, 1, "Invalid", 1, 1)
 
 
 class TestHeatTransferOtherSide(unittest.TestCase):
     """Unit tests for HeatTransferOtherSide class"""
 
     def setUp(self):
-        self.be_a = HeatTransferOtherSide(f_sky=0)
-        self.be_b = HeatTransferOtherSide(f_sky=0.5)
-        self.be_c = HeatTransferOtherSide(f_sky=0.5)
-        self.be_d = HeatTransferOtherSide(f_sky=0.5)
+        class HeatTransferOtherSideConcrete(HeatTransferOtherSide):
+            def __init__(self, f_sky: float = 0):
+                super().__init__(f_sky)
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
+        self.be_a = HeatTransferOtherSideConcrete(f_sky=0)
+        self.be_b = HeatTransferOtherSideConcrete(f_sky=0.5)
+        self.be_c = HeatTransferOtherSideConcrete(f_sky=0.5)
+        self.be_d = HeatTransferOtherSideConcrete(f_sky=0.5)
 
     def test_r_se(self):
         self.assertEqual(self.be_a.r_se(), 0.041425020712510356)
@@ -1089,25 +1115,44 @@ class TestBuildingElementGround(unittest.TestCase):
 
 
 class TestSolarRadiationInteraction(unittest.TestCase):
+    def setUp(self):
+        class SolarRadiationInteractionConcrete(SolarRadiationInteraction):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
+        self.solarRadiationInteraction = SolarRadiationInteractionConcrete(
+            None, None, None, None, None, None, None
+        )
+
     def test_i_sol_dir_dif(self):
         """Test that i_sol_dir_dif returns the defaults of 0"""
-        self.assertEqual(SolarRadiationInteraction.i_sol_dir_dif(), (0, 0))
+        self.assertEqual(self.solarRadiationInteraction.i_sol_dir_dif(), (0, 0))
 
     def test_solar_gains(self):
         """Test that solar_gains returns the default of 0"""
-        self.assertEqual(SolarRadiationInteraction.solar_gains(), 0)
+        self.assertEqual(self.solarRadiationInteraction.solar_gains(), 0)
 
     def test_shading_factors_direct_diffuse(self):
         """Test that shading_factors_direct_diffuse returns the defaults of 1"""
-        self.assertEqual(SolarRadiationInteraction.shading_factors_direct_diffuse(), (1, 1))
+        self.assertEqual(self.solarRadiationInteraction.shading_factors_direct_diffuse(), (1, 1))
 
 
 class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
     def test_convert_g_value(self):
-        """Test that convert g_value converts its g_value based on a factor of 0.9"""
+        """Test that convert_g_value converts its g_value based on a factor of 0.9"""
         simtime = SimulationTime(0, 4, 1)
 
-        s = SolarRadiationInteractionTransmitted(simtime, 40, 50, False, 1, 2, 2, 0.8)
+        class SolarRadiationInteractionTransmittedConcrete(SolarRadiationInteractionTransmitted):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
+        s = SolarRadiationInteractionTransmittedConcrete(simtime, 40, 50, False, 1, 2, 2, 0.8)
         s._g_value = 0.5
 
         self.assertAlmostEqual(s.convert_g_value(), 0.45)
@@ -1118,7 +1163,14 @@ class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
         ec.surface_irradiance.return_value = 0.5
         simtime = SimulationTime(0, 4, 1)
 
-        s = SolarRadiationInteractionTransmitted(simtime, 40, 50, False, 1, 2, 2, 0.8)
+        class SolarRadiationInteractionTransmittedConcrete(SolarRadiationInteractionTransmitted):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
+        s = SolarRadiationInteractionTransmittedConcrete(simtime, 40, 50, False, 1, 2, 2, 0.8)
         s._g_value = 0.5
         s._pitch = 20
         s._external_conditions = ec
