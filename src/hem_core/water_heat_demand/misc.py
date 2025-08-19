@@ -41,7 +41,9 @@ class WaterEventResult:
         warm_volume = self.volume_warm
         temperature = self.temp_warm
         abbrev = abbreviations.get(self.type, "?")
-        return f"{abbrev}: {hot_volume} ({warm_volume} @ {temperature})"
+        # TODO Consolidate rounding to 10 significant figures below with rounding of other values
+        #      in hem.py CsvWriter class. Requires wider refactoring to avoid circular imports.
+        return f"{abbrev}: {hot_volume:.10g} ({warm_volume:.10g} @ {temperature:.10g})"
 
 
 def summarise_events(events: list[WaterEventResult]) -> str:
