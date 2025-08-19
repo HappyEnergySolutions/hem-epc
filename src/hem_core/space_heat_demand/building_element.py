@@ -877,7 +877,7 @@ class SolarRadiationInteraction(BuildingElementBase):
         self,
         pitch: float,
         orientation: float | None,
-        shading: dict[str, Any] | None,
+        shading: list[dict[str, Any]] | None,
         base_height: float,
         projected_height: float,
         width: float,
@@ -911,6 +911,11 @@ class SolarRadiationInteraction(BuildingElementBase):
 class SolarRadiationInteractionAbsorbed(SolarRadiationInteraction):
     def i_sol_dir_dif(self) -> tuple[float, float]:
         """Return calculated i_sol_dir and i_sol_dif using pitch and orientation of element"""
+        if self._orientation is None:
+            raise ValueError(
+                "Cannot compute direct and diffuse irradiance because orientation is None."
+            )
+
         i_sol_dir, i_sol_dif, _, _ = (
             self._external_conditions.calculated_direct_diffuse_total_irradiance(
                 tilt=self._external_pitch, orientation=self._orientation
@@ -919,14 +924,19 @@ class SolarRadiationInteractionAbsorbed(SolarRadiationInteraction):
         return i_sol_dir, i_sol_dif
 
     def shading_factors_direct_diffuse(self) -> tuple[float, float]:
-        """return calculated shading factor"""
+        """Return calculated shading factor"""
+        if self._orientation is None:
+            raise ValueError(
+                "Cannot compute direct and diffuse shading factors because orientation is None."
+            )
+
         return self._external_conditions.shading_reduction_factor_direct_diffuse(
             base_height=self._base_height,
             height=self._projected_height,
             width=self._width,
             tilt=self._external_pitch,
             orientation=self._orientation,
-            window_shading=False,
+            window_shading=[],
         )
 
 
@@ -936,7 +946,7 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
         simtime: SimulationTime,
         pitch: float,
         orientation: float | None,
-        shading: dict[str, Any],
+        shading: list[dict[str, Any]] | None,
         base_height: float,
         projected_height: float,
         width: float,
@@ -976,6 +986,12 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
         """Return calculated solar gains using pitch and orientation of element"""
 
         g_value = self.convert_g_value()
+
+        if self._orientation is None:
+            raise ValueError("Cannot compute surface irradiance because orientation is None.")
+        if self._shading is None:
+            raise ValueError("Cannot compute surface irradiance because window shading is None.")
+
         surf_irrad = self._external_conditions.surface_irradiance(
             base_height=self._base_height,
             projected_height=self._projected_height,
@@ -990,6 +1006,12 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
 
     def shading_factors_direct_diffuse(self) -> tuple[float, float]:
         """return calculated shading factor"""
+
+        if self._orientation is None:
+            raise ValueError("Cannot compute shading factor because orientation is None.")
+        if self._shading is None:
+            raise ValueError("Cannot compute shading factor because window shading is None.")
+
         return self._external_conditions.shading_reduction_factor_direct_diffuse(
             base_height=self._base_height,
             height=self._projected_height,
@@ -1481,7 +1503,7 @@ class BuildingElementTransparent(
         base_height: float,
         height: float,
         width: float,
-        shading: dict[str, Any],
+        shading: list[dict[str, Any]] | None,
         treatment: list[dict[str, Any]],
         ext_cond: ExternalConditions,
         simtime: SimulationTime,
@@ -1563,6 +1585,13 @@ class BuildingElementTransparent(
         # only time and solar based controls for now.
         # 'trans_red' specific to selected treatment as per BS EN 13125:2001.
         if self._treatment is not None:
+            if self._orientation is None:
+                raise ValueError("Cannot compute surface irradiance because orientation is None.")
+            if self._shading is None:
+                raise ValueError(
+                    "Cannot compute surface irradiance because window shading is None."
+                )
+
             surf_irrad = self._external_conditions.surface_irradiance(
                 base_height=self._base_height,
                 projected_height=self._projected_height,

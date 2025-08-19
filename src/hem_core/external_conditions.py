@@ -2023,7 +2023,7 @@ class ExternalConditions:
                           geographical azimuth angle of the horizontal projection of the
                           inclined surface normal, -180 to 180, in degrees;
         window_shading -- data on overhangs and side fins associated to this building element
-                          includes the shading object type, depth, anf distance from element
+                          includes the shading object type, depth, and distance from element
         """
         # first chceck if there is any radiation. This is needed to prevent a potential
         # divide by zero error in the final step, but also, if there is no radiation
