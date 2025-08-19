@@ -938,7 +938,7 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
         simtime: SimulationTime,
         pitch: float,
         orientation: float | None,
-        shading: list[dict[str, Any]] | None,
+        shading: list[dict[str, Any]],
         base_height: float,
         projected_height: float,
         width: float,
