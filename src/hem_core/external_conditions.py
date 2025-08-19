@@ -1615,7 +1615,7 @@ class ExternalConditions:
                 else:
                     f_sky_seg_front = arc_prop * min(0.5, f_sky)
 
-                # For tilted surface, segment e contribution in rear direction
+                # For tilted surface, segment f_sky contribution in rear direction
                 if 0.0 < tilt < 90.0:
                     f_sky_seg_rear = rarc_prop * max(0.0, (f_sky - 0.5))
                 else:
