@@ -12,12 +12,12 @@ method described in BS EN ISO 52016-1:2017, section 6.5.6.
 
 # Standard library imports
 from abc import ABC, abstractmethod
-from math import cos, exp, log, pi, radians, sin
+from math import exp, log, radians, sin
 from typing import Any
 
 # Local imports
 import hem_core.units as units
-from hem_core.external_conditions import ExternalConditions
+from hem_core.external_conditions import ExternalConditions, sky_view_factor
 from hem_core.input_output.enums import (
     EdgeInsulationDirection,
     FloorType,
@@ -32,14 +32,6 @@ from hem_core.simulation_time import SimulationTime
 # Difference between external air temperature and sky temperature
 # (default value for intermediate climatic region from BS EN ISO 52016-1:2017, Table B.19)
 temp_diff_sky = 11.0  # Kelvin
-
-
-def sky_view_factor(pitch: float) -> float:
-    """Calculate longwave sky view factor from pitch in degrees"""
-    # TODO account for shading
-    # TODO check longwave is correct
-    pitch_rads = pitch * pi / 180
-    return 0.5 * (1 + cos(pitch_rads))
 
 
 def projected_height(tilt: float, height: float) -> float:
@@ -1503,7 +1495,7 @@ class BuildingElementTransparent(
         base_height: float,
         height: float,
         width: float,
-        shading: list[dict[str, Any]] | None,
+        shading: list[dict[str, Any]],
         treatment: list[dict[str, Any]],
         ext_cond: ExternalConditions,
         simtime: SimulationTime,

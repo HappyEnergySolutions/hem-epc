@@ -2092,9 +2092,6 @@ class ExternalConditions:
                 base_height, height, width, orientation, window_shading_expanded
             )
 
-        # Import building_element here to avoid circular import from building_element.py
-        from hem_core.space_heat_demand.building_element import sky_view_factor
-
         f_sky = sky_view_factor(tilt)
         Fdiff = self.diffuse_shading_reduction_factor(
             diffuse_breakdown,
@@ -2195,3 +2192,11 @@ def create_external_conditions(
         if "shading_segments" in external_conditions
         else None,
     )
+
+
+def sky_view_factor(pitch: float) -> float:
+    """Calculate longwave sky view factor from pitch in degrees"""
+    # TODO account for shading
+    # TODO check longwave is correct
+    pitch_rads = pitch * pi / 180
+    return 0.5 * (1 + cos(pitch_rads))
