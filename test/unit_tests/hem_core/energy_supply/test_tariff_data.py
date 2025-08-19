@@ -17,7 +17,7 @@ class TestEnergySupply(unittest.TestCase):
 
     def setUp(self):
         demo_file = Path(__file__).parent / "../../../demo_files/tariff_data_25-06-2024.csv"
-        self.tariff_data = TariffData(str(demo_file))
+        self.tariff_data = TariffData(demo_file)
 
     def test_get_price(self):
         """Test that the tariff values are read correctly"""
