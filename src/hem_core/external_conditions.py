@@ -226,6 +226,57 @@ class ExternalConditions:
     def direct_beam_conversion_needed(self) -> bool:
         return self.__direct_beam_conversion_needed
 
+    @property
+    def latitude(self) -> float:
+        return self.__latitude
+
+    @property
+    def longitude(self) -> float:
+        return self.__longitude
+
+    @property
+    def timezone(self) -> int:
+        return self.__timezone
+
+    @property
+    def start_day(self) -> int:
+        return self.__start_day
+        # TODO possibly this input sits better within simulation_time
+        # but included here until final form decided
+        # currently used as the current day value
+
+    @property
+    def end_day(self) -> int:
+        return self.__end_day
+        # TODO possibly this input sits better within simulation_time
+        # but included here until final form decided
+        # not current used
+
+    @property
+    def january_first(self) -> int | None:
+        return self.__january_first
+        # TODO possibly this input sits better within simulation_time
+        # but included here until final form decided
+        # not current used
+
+    @property
+    def daylight_savings(self) -> str | None:
+        return self.__daylight_savings
+        # TODO possibly this input sits better within simulation_time
+        # but included here until final form decided
+        # currently unclear whether this is reffering to a choice by the user
+        # or a statement of the contents of the weather data file
+        # not current used
+
+    @property
+    def leap_day_included(self) -> bool | None:
+        return self.__leap_day_included
+        # TODO possibly this input sits better within simulation_time
+        # but included here until final form decided
+        # currently unclear whether this is reffering to a choice by the user
+        # or a statement of the contents of the weather data file
+        # not current used
+
     def testoutput_setup(self, tilt: float, orientation: float) -> None:
         """print output to a file for analysis"""
 
@@ -238,11 +289,11 @@ class ExternalConditions:
             o.write("\n")
             o.write(readable)
             o.write("\n")
-            o.write("latitude " + str(self.latitude()))
+            o.write("latitude " + str(self.latitude))
             o.write("\n")
-            o.write("longitude " + str(self.longitude()))
+            o.write("longitude " + str(self.longitude))
             o.write("\n")
-            o.write("day of year " + str(self.start_day()))
+            o.write("day of year " + str(self.start_day))
             o.write("\n")
             o.write("surface tilt " + str(tilt))
             o.write("\n")
@@ -428,57 +479,6 @@ class ExternalConditions:
             self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
         ]
 
-    def latitude(self) -> float:
-        """Return the latitude"""
-        return self.__latitude
-
-    def longitude(self) -> float:
-        """Return the longitude"""
-        return self.__longitude
-
-    def timezone(self) -> int:
-        """Return the timezone"""
-        return self.__timezone
-
-    def start_day(self) -> int:
-        """Return the start_day"""
-        return self.__start_day
-        # TODO possibly this input sits better within simulation_time
-        # but included here until final form decided
-        # currently used as the current day value
-
-    def end_day(self) -> int:
-        """Return the end_day"""
-        return self.__end_day
-        # TODO possibly this input sits better within simulation_time
-        # but included here until final form decided
-        # not current used
-
-    def january_first(self) -> int | None:
-        """Return the january_first"""
-        return self.__january_first
-        # TODO possibly this input sits better within simulation_time
-        # but included here until final form decided
-        # not current used
-
-    def daylight_savings(self) -> str | None:
-        """Return the daylight_savings"""
-        return self.__daylight_savings
-        # TODO possibly this input sits better within simulation_time
-        # but included here until final form decided
-        # currently unclear whether this is reffering to a choice by the user
-        # or a statement of the contents of the weather data file
-        # not current used
-
-    def leap_day_included(self) -> bool | None:
-        """Return the leap_day_included"""
-        return self.__leap_day_included
-        # TODO possibly this input sits better within simulation_time
-        # but included here until final form decided
-        # currently unclear whether this is reffering to a choice by the user
-        # or a statement of the contents of the weather data file
-        # not current used
-
     def __init_earth_orbit_deviation(self, current_day: int) -> float:
         """Calculate the earth orbit deviation (Rdc), as a function of the day, in degrees"""
 
@@ -548,7 +548,7 @@ class ExternalConditions:
         NOTE Daylight saving time is disregarded in tshift which is time independent
         """
 
-        tshift = self.timezone() - self.longitude() / 15
+        tshift = self.timezone - self.longitude / 15
         return tshift
 
     def __init_solar_time(
@@ -612,9 +612,9 @@ class ExternalConditions:
         # we need to convert the result back to degrees after the arcsin transformation
 
         solar_altitude_angle = asin(
-            sin(radians(solar_declination)) * sin(radians(self.latitude()))
+            sin(radians(solar_declination)) * sin(radians(self.latitude))
             + cos(radians(solar_declination))
-            * cos(radians(self.latitude()))
+            * cos(radians(self.latitude))
             * cos(radians(solar_hour_angle))
         )
 
@@ -643,8 +643,8 @@ class ExternalConditions:
 
         sin_aux1_numerator = cos(radians(solar_declination)) * sin(radians(180 - solar_hour_angle))
 
-        cos_aux1_numerator = cos(radians(self.latitude())) * sin(radians(solar_declination)) + sin(
-            radians(self.latitude())
+        cos_aux1_numerator = cos(radians(self.latitude)) * sin(radians(solar_declination)) + sin(
+            radians(self.latitude)
         ) * cos(radians(solar_declination)) * cos(radians(180 - solar_hour_angle))
 
         denominator = cos(asin(sin(radians(solar_altitude))))
@@ -696,8 +696,8 @@ class ExternalConditions:
         solar_declination = self.__solar_declination[current_day]
         sin_declination = sin(radians(solar_declination))
         cos_declination = cos(radians(solar_declination))
-        sin_lat = sin(radians(self.latitude()))
-        cos_lat = cos(radians(self.latitude()))
+        sin_lat = sin(radians(self.latitude))
+        cos_lat = cos(radians(self.latitude))
         sin_tilt = sin(radians(tilt))
         cos_tilt = cos(radians(tilt))
         sin_orientation = sin(radians(orientation))
@@ -1615,9 +1615,9 @@ class ExternalConditions:
                 else:
                     f_sky_seg_front = arc_prop * min(0.5, f_sky)
 
-                # For tilted surface, segment f_sky contribution in rear direction
+                # For tilted surface, segment e contribution in rear direction
                 f_sky_seg_rear = 0.0  # default
-                if tilt > 0.0 and tilt < 90.0:
+                if 0.0 < tilt < 90.0:
                     f_sky_seg_rear = rarc_prop * max(0.0, (f_sky - 0.5))
                 elif tilt == 0.0 or tilt >= 90.0:
                     f_sky_seg_rear = 0.0
