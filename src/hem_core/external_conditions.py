@@ -1529,10 +1529,10 @@ class ExternalConditions:
                 rarc1 = [arc_fsh, arc_srt]
                 rarc2 = [0.0, 0.0]
 
-            arc_ang = [arc1, arc2]
-            rarc_ang = [rarc1, rarc2]
+            arc_angle = [arc1, arc2]
+            rear_arc_angle = [rarc1, rarc2]
 
-            return arc_ang, rarc_ang, deg_arc
+            return arc_angle, rear_arc_angle, deg_arc
 
         def seg_angle(seg_srt: float, seg_fsh: float) -> tuple[list[list[float]], float]:
             """Returns angle ranges included in shading segment with 0/360 crossover"""
@@ -1616,10 +1616,9 @@ class ExternalConditions:
                     f_sky_seg_front = arc_prop * min(0.5, f_sky)
 
                 # For tilted surface, segment e contribution in rear direction
-                f_sky_seg_rear = 0.0  # default
                 if 0.0 < tilt < 90.0:
                     f_sky_seg_rear = rarc_prop * max(0.0, (f_sky - 0.5))
-                elif tilt == 0.0 or tilt >= 90.0:
+                else:
                     f_sky_seg_rear = 0.0
 
                 f_sky_ft = f_sky_seg_front
@@ -1628,27 +1627,30 @@ class ExternalConditions:
                 if "shading" in segment.keys():
                     for shade_obj in segment["shading"]:
                         if shade_obj["type"] == ShadingObjectType.OBSTACLE:
-                            H_shade = max(
+                            shading_object_height = max(
                                 0.0, shade_obj["height"] - base_height
                             )  # height of shading object relative to element base
 
                             if f_sky == 1.0:  # Horizontal Element (tilt = 0)
                                 alpha_obst = degrees(
-                                    atan(H_shade / shade_obj["distance"])
+                                    atan(shading_object_height / shade_obj["distance"])
                                 )  # angle between midpoint of shaded section and obstacle
                                 f_sky_ft = min(f_sky_ft, f_sky_seg_front * cos(radians(alpha_obst)))
 
                             elif f_sky > 0.0:
                                 if f_sky_seg_front > 0.0:
                                     H_above = max(
-                                        0.0, height - H_shade
+                                        0.0, height - shading_object_height
                                     )  # height element is above obstacle (zero if not)
                                     P_above = (
                                         H_above / height
                                     )  # proportion of element above obstacle
                                     alpha_obst = degrees(
                                         atan(
-                                            (H_shade - (min(height, H_shade) / 2.0))
+                                            (
+                                                shading_object_height
+                                                - (min(height, shading_object_height) / 2.0)
+                                            )
                                             / shade_obj["distance"]
                                         )
                                     )  # angle between midpoint of shaded section and obstacle
@@ -1670,9 +1672,9 @@ class ExternalConditions:
                                     H_eff = height + (
                                         shade_obj["distance"] * tan(radians(tilt))
                                     )  # Projected height of element at obstacle distance
-                                    if H_eff < H_shade:
+                                    if H_eff < shading_object_height:
                                         alpha_obst = degrees(
-                                            atan(H_shade / shade_obj["distance"])
+                                            atan(shading_object_height / shade_obj["distance"])
                                         )  # angle from element midpoint to top of obstacle
                                         # Determine new rear sky view factor directly from shading angle (alpha_obst) using standard 0.5 x cos(angle) method
                                         # as shadng is now determined by this angle not the tilt angle which is smaller
@@ -1681,13 +1683,13 @@ class ExternalConditions:
                                         )
 
                         elif shade_obj["type"] == ShadingObjectType.OVERHANG:
-                            H_shade = max(
+                            shading_object_height = max(
                                 0.0, shade_obj["height"] - base_height
                             )  # base height of overhang object relative to element base
 
                             if f_sky == 1.0:  # Horizontal Element (tilt = 0)
                                 alpha_ovh = degrees(
-                                    atan(H_shade / shade_obj["distance"])
+                                    atan(shading_object_height / shade_obj["distance"])
                                 )  # angle between midpoint of shaded section and obstacle
                                 f_sky_ft = min(
                                     f_sky_ft, f_sky_seg_front * (1.0 - cos(radians(alpha_ovh)))
@@ -1696,14 +1698,17 @@ class ExternalConditions:
                             elif f_sky > 0.0:
                                 if f_sky_seg_front > 0.0:
                                     H_below = min(
-                                        height, H_shade
+                                        height, shading_object_height
                                     )  # height element is below overhang (zero if not)
                                     P_below = (
                                         H_below / height
                                     )  # proportion of element below overhang
                                     alpha_ovh = degrees(
                                         atan(
-                                            (H_shade - (min(height, H_shade) / 2.0))
+                                            (
+                                                shading_object_height
+                                                - (min(height, shading_object_height) / 2.0)
+                                            )
                                             / shade_obj["distance"]
                                         )
                                     )  # angle between midpoint of shaded section and overhang
@@ -1718,9 +1723,9 @@ class ExternalConditions:
                                     H_eff = height + (
                                         shade_obj["distance"] * tan(radians(tilt))
                                     )  # Projected height of element at overhang distance
-                                    if H_eff < H_shade:
+                                    if H_eff < shading_object_height:
                                         alpha_ovh = degrees(
-                                            atan(H_shade / shade_obj["distance"])
+                                            atan(shading_object_height / shade_obj["distance"])
                                         )  # angle from element midpoint to top of obstacle
                                         f_sky_rr = min(
                                             f_sky_rr,
