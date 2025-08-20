@@ -39,7 +39,7 @@ class TestBuildingElement(unittest.TestCase):
     """Unit tests for BuildingElement class"""
 
     def setUp(self):
-        self.simtime = SimulationTime(starttime=0, endtime=4, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
 
         external_conditions = MagicMock(ExternalConditions)
 
@@ -211,7 +211,7 @@ class TestBuildingElementOpaque(unittest.TestCase):
 
     def setUp(self):
         """Create BuildingElementOpaque objects to be tested"""
-        self.simtime = SimulationTime(starttime=0, endtime=4, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
         ec = ExternalConditions(
             simulation_time=self.simtime,
             air_temps=[0.0, 5.0, 10.0, 15.0],
@@ -470,7 +470,7 @@ class TestBuildingElementAdjacentConditionedSpace(unittest.TestCase):
 
     def setUp(self):
         """Create BuildingElementAdjacentConditionedSpace objects to be tested"""
-        self.simtime = SimulationTime(starttime=0, endtime=4, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
         ec = ExternalConditions(
             simulation_time=self.simtime,
             air_temps=[0.0, 5.0, 10.0, 15.0],
@@ -686,7 +686,7 @@ class TestBuildingElementGround(unittest.TestCase):
 
     def setUp(self):
         """Create BuildingElementGround objects to be tested"""
-        self.simtime = SimulationTime(starttime=742, endtime=746, step=1)
+        self.simtime = SimulationTime(start_time=742, end_time=746, step=1)
 
         air_temp_day_Jan = [
             0.0,
@@ -1275,7 +1275,7 @@ class TestSolarRadiationInteraction(unittest.TestCase):
 class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
     def test_convert_g_value(self):
         """Test that convert_g_value converts its g_value based on a factor of 0.9"""
-        simtime = SimulationTime(0, 4, 1)
+        simtime = SimulationTime(start_time=0, end_time=4, step=1)
 
         class SolarRadiationInteractionTransmittedConcrete(SolarRadiationInteractionTransmitted):
             def r_se(self) -> float:
@@ -1302,7 +1302,7 @@ class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
         """Test that solar_gains returns the correct value based on the SolarRadiationInteractionTransmitted parameters"""
         ec = MagicMock()
         ec.surface_irradiance.return_value = 0.5
-        simtime = SimulationTime(starttime=0, endtime=4, step=1)
+        simtime = SimulationTime(start_time=0, end_time=4, step=1)
 
         class SolarRadiationInteractionTransmittedConcrete(SolarRadiationInteractionTransmitted):
             def r_se(self) -> float:
@@ -1335,7 +1335,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
 
     def setUp(self):
         """Create BuildingElementTransparent object to be tested"""
-        self.simtime = SimulationTime(starttime=0, endtime=4, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
         self.ec = ExternalConditions(
             simulation_time=self.simtime,
             air_temps=[0.0, 5.0, 10.0, 15.0],
@@ -1850,7 +1850,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
 class TestBuildingElementAdjacentUnconditionedSpace_Simple(unittest.TestCase):
     def setUp(self):
         """Create BuildingElementAdjacentConditionedSpace_Simple objects to be tested"""
-        self.simtime = SimulationTime(starttime=0, endtime=4, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
         ec = ExternalConditions(
             simulation_time=self.simtime,
             air_temps=[0.0, 5.0, 10.0, 15.0],
