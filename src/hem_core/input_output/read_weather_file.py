@@ -139,8 +139,8 @@ def cibse_weather_data_to_epw(weather_filename: str) -> str:
     start_day = datetime.datetime(year, 1, 1).strftime("%A")
 
     simulation_time = SimulationTime(
-        starttime=0,
-        endtime=8760,
+        start_time=0,
+        end_time=8760,
         step=1,
     )
     external_conditions = create_external_conditions(

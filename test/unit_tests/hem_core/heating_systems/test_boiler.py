@@ -78,7 +78,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             "rejected_factor_3": 0,
             "daily_HW_usage": 132.5802,
         }
-        self.simtime = SimulationTime(starttime=0, endtime=2, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=2, step=1)
         self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         self.usage_events_all_timesteps = [
             [
@@ -360,7 +360,7 @@ class TestBoilerServiceWaterRegular(unittest.TestCase):
             "electricity_standby": 0.0244,
         }
 
-        self.simtime = SimulationTime(starttime=0, endtime=2, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=2, step=1)
         self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         self.volume_demanded = [10, 2]
         self.temp_return_feed = [51.05, 60.00]
@@ -538,7 +538,7 @@ class TestBoilerServiceSpace(unittest.TestCase):
             "electricity_full_load": 0.0388,
             "electricity_standby": 0.0244,
         }
-        self.simtime = SimulationTime(starttime=0, endtime=3, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=3, step=1)
         self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         self.energy_demanded = [10.0, 2.0, 2.0]
         self.temp_flow = [55.0, 65.0, 65.0]

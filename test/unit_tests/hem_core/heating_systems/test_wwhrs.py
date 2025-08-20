@@ -19,7 +19,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
 
     def setUp(self):
         """Set up test fixtures"""
-        self.simtime = SimulationTime(starttime=0, endtime=3, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=3, step=1)
         self.cold_water_source = ColdWaterSource(
             cold_water_temps=[17.0, 17.0, 17.0],
             simulation_time=self.simtime,
@@ -530,7 +530,7 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
 
     def setUp(self):
         """Set up test fixtures"""
-        self.simtime = SimulationTime(starttime=0, endtime=3, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=3, step=1)
         self.cold_water_source = ColdWaterSource(
             cold_water_temps=[5.0, 10.0, 15.0],  # Varying temperatures
             simulation_time=self.simtime,

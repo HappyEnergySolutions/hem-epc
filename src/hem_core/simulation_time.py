@@ -25,17 +25,17 @@ class SimulationTime:
     #      (e.g. seconds, minutes or hours)
     # TODO Account for GMT/BST switchover
 
-    def __init__(self, starttime: float, endtime: float, step: float):
+    def __init__(self, start_time: float, end_time: float, step: float):
         """Construct a SimulationTime object
 
         Arguments:
-        starttime -- The start time of the simulation, in hours from the start of the year
-        endtime   -- The end time of the simulation, in hours from the start of the year
+        start_time -- The start time of the simulation, in hours from the start of the year
+        end_time   -- The end time of the simulation, in hours from the start of the year
         step      -- The time increment for each step of the calculation, in hours
 
         Other variables:
         current             -- The current simulation time, in hours from the same
-                            arbitrary zero point as starttime
+                            arbitrary zero point as start_time
         total_steps         -- Number of timesteps in simulation
         index               -- Number of timesteps already run (i.e. zero-based ordinal
                             enumeration of current timestep)
@@ -43,11 +43,11 @@ class SimulationTime:
         """
 
         self.__step = step
-        self.__end = endtime
-        self.__current = starttime
-        self.__starttime = starttime
+        self.__end_time = end_time
+        self.__current = start_time
+        self.__start_time = start_time
 
-        self.__total_steps = math.ceil((endtime - starttime) / step)
+        self.__total_steps = math.ceil((end_time - start_time) / step)
         self.__index = 0
 
         self.__first_iteration = True
@@ -67,7 +67,7 @@ class SimulationTime:
             self.__index = self.__index + 1
             self.__current = self.__current + self.__step
 
-        if self.__current >= self.__end:
+        if self.__current >= self.__end_time:
             # If we have reached the end of the simulation, stop iteration
             raise StopIteration
 
@@ -75,7 +75,7 @@ class SimulationTime:
 
     def reset(self):
         """Reset the simulation time to the start time"""
-        self.__current = self.__starttime
+        self.__current = self.__start_time
         self.__index = 0
         self.__first_iteration = True
 
@@ -151,7 +151,7 @@ class SimulationTime:
 
 def create_simulation_time(simulation_time_dict: dict):
     return SimulationTime(
-        starttime=simulation_time_dict["start"],
-        endtime=simulation_time_dict["end"],
+        start_time=simulation_time_dict["start"],
+        end_time=simulation_time_dict["end"],
         step=simulation_time_dict["step"],
     )

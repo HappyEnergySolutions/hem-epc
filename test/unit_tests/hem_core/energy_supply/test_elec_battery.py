@@ -22,7 +22,7 @@ class TestElectricBattery(unittest.TestCase):
     """Unit tests for ElectricBattery class"""
 
     def setUp(self):
-        self.simtime = SimulationTime(starttime=0, endtime=8, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=8, step=1)
         proj_dict = {
             "ExternalConditions": {
                 "air_temperatures": [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0],

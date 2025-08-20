@@ -21,7 +21,7 @@ class TestAirConditioning(unittest.TestCase):
 
     def setUp(self) -> None:
         """Create AirConditioning object to be tested"""
-        self.simtime = SimulationTime(starttime=0, endtime=4, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
         self.energysupply = EnergySupply(
             fuel_type=FuelType.ELECTRICITY, simulation_time=self.simtime
         )
