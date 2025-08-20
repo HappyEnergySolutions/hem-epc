@@ -21,7 +21,7 @@ class TestInstantElecHeater(unittest.TestCase):
 
     def setUp(self):
         """Create InstantElecHeater object to be tested"""
-        self.simtime = SimulationTime(starttime=0, endtime=4, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
         energysupply = EnergySupply(fuel_type=FuelType.ELECTRICITY, simulation_time=self.simtime)
         energysupplyconn = energysupply.connection(end_user_name="shower")
         control = SetpointTimeControl(
