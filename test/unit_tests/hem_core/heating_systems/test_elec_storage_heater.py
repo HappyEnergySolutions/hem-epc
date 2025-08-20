@@ -1987,6 +1987,10 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertGreater(hot_water_temp, self.mock_cold_feed.temperature())
         self.assertLessEqual(hot_water_temp, self.heat_battery_dict["setpoint_temp_water"])
 
+        hot_water_temp = service.get_temp_hot_water(20.0, 10.0)[0][0]
+        self.assertGreater(hot_water_temp, self.mock_cold_feed.temperature())
+        self.assertLessEqual(hot_water_temp, self.heat_battery_dict["setpoint_temp_water"])
+
     def test_heat_battery_direct_demand_energy_error(self):
         """Test that calling demand_energy directly on HeatBatteryDryCore raises error"""
         with self.assertRaises(NotImplementedError):

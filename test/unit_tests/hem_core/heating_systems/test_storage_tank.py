@@ -851,6 +851,9 @@ class Test_StorageTank(unittest.TestCase):
         self.assertEqual(
             self.storagetank.get_temp_hot_water(100.0), [(55.0, 37.5), (55.0, 37.5), (55.0, 25.0)]
         )
+        self.assertEqual(
+            self.storagetank.get_temp_hot_water(90.0, 10.0), [(55.0, 27.5), (55.0, 37.5), (55.0, 25.0)]
+        )
 
     def test_stand_by_losses_coefficient(self):
         self.assertAlmostEqual(self.storagetank.stand_by_losses_coefficient(), 1.5555555555555556)

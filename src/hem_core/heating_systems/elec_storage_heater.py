@@ -830,17 +830,34 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
     def get_cold_water_source(self):
         return self._cold_feed
 
-    def get_temp_hot_water(self, volume_req):
+    def get_temp_hot_water(self, volume_req, volume_req_already=0.0):
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
-        list_temp_vol = self._cold_feed.get_temp_cold_water(volume_req)
-        inlet_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
-        temp_hot_water = self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(
-            inlet_temp,
-            volume_req,
-        )
-        return [(temp_hot_water, volume_req)]
+        def temp_hot_water(vol):
+            list_temp_vol = self._cold_feed.get_temp_cold_water(vol)
+            inlet_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+
+            return self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(
+                inlet_temp,
+                vol,
+            )
+
+        volume_req_cumulative = volume_req + volume_req_already
+        temp_hot_water_cumulative = temp_hot_water(volume_req_cumulative)
+
+        # Base temperature on the part of the draw-off for volume_req, and
+        # ignore any volume previously considered
+        if math.isclose(volume_req_already, 0.0, abs_tol=1e-10):
+            temp_hot_water_req = temp_hot_water_cumulative
+        else:
+            temp_hot_water_req_already = temp_hot_water(volume_req_already)
+            temp_hot_water_req = (
+                temp_hot_water_cumulative * volume_req_cumulative
+                - temp_hot_water_req_already * volume_req_already
+            ) / volume_req
+
+        return [(temp_hot_water_req, volume_req)]
 
     def demand_hot_water(self, usage_events: list[WaterEventResult]):
         """Process hot water demand through dry core heat battery."""

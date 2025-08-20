@@ -798,19 +798,32 @@ class StorageTank:
     def get_cold_water_source(self):
         return self._cold_feed
 
-    def get_temp_hot_water(self, volume_req):
+    def get_temp_hot_water(self, volume_req, volume_req_already=0.0):
+        volume_req_cumulative = volume_req + volume_req_already
+
         list_temp_vol = []
         # Loop through storage layers (starting from the top)
         # TODO Handle case where we reach bottom of tank
         for layer_index in reversed(range(len(self._temp_n))):
             layer_temp = self._temp_n[layer_index]
             layer_vol = self._Vol_n[layer_index]
-            volume_from_current_layer = min(volume_req, layer_vol)
+            volume_from_current_layer = min(volume_req_cumulative, layer_vol)
             list_temp_vol.append((layer_temp, volume_from_current_layer))
+            volume_req_cumulative -= volume_from_current_layer
+            if volume_req_cumulative <= 0.0:
+                break
+
+        # Base temperature on the part of the draw-off for volume_req, and
+        # ignore any volume previously considered
+        list_temp_vol_req = []
+        for layer_temp, layer_vol in reversed(list_temp_vol):
+            volume_from_current_layer = min(volume_req, layer_vol)
+            list_temp_vol_req.append((layer_temp, volume_from_current_layer))
             volume_req -= volume_from_current_layer
             if volume_req <= 0.0:
                 break
-        return list_temp_vol
+
+        return list(reversed(list_temp_vol_req))
 
     def stand_by_losses_coefficient(self):
         """Appendix B B.2.8 Stand-by losses are usually determined in terms of energy losses during

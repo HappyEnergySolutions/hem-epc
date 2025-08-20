@@ -75,7 +75,7 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
     def get_cold_water_source(self):
         return self.__cold_feed
 
-    def get_temp_hot_water(self, volume_req):
+    def get_temp_hot_water(self, volume_req, volume_req_already=0.0):
         # Always supplies the whole volume at the same temperature, so list has a single element
         return [(self.__temp_hot_water, volume_req)]
 

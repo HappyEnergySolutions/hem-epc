@@ -23,8 +23,16 @@ class HotWaterSourceMock:
     def __init__(self, cold_feed):
         self.cold_feed = cold_feed
 
-    def get_temp_hot_water(self, volume_req_cumulative: float):
-        return [(55.0, volume_req_cumulative * 0.6), (45.0, volume_req_cumulative * 0.4)]
+    def get_temp_hot_water(self, volume_req: float, volume_req_already: float):
+        volume_req_cumulative = volume_req + volume_req_already
+        frac_volume_req_already = volume_req_already / volume_req_cumulative
+        frac_layer_1 = max(0.0, 0.6 - frac_volume_req_already)
+        frac_layer_2 = 0.4 - max(0.0, frac_volume_req_already - 0.6)
+
+        return [
+            (55.0, volume_req_cumulative * frac_layer_1),
+            (45.0, volume_req_cumulative * frac_layer_2),
+        ]
 
     def get_cold_water_source(self):
         return self.cold_feed
@@ -335,7 +343,8 @@ class TestDHWDemand(unittest.TestCase):
         }
 
         class HotWaterSourceMock:
-            def get_temp_hot_water(self, volume_req_cumulative):
+            def get_temp_hot_water(self, volume_req, volume_req_already):
+                volume_req_cumulative = volume_req + volume_req_already
                 return [(55.0, volume_req_cumulative)]
 
         dhw_demand = DHWDemand(
@@ -364,7 +373,8 @@ class TestDHWDemand(unittest.TestCase):
         energy_supply_unmet_demand_conn = MagicMock()
 
         class HotWaterSourceMock:
-            def get_temp_hot_water(self, volume_req_cumulative):
+            def get_temp_hot_water(self, volume_req, volume_req_already):
+                volume_req_cumulative = volume_req + volume_req_already
                 return [(55.0, volume_req_cumulative)]
 
         self.event_schedules[0] = [
@@ -959,7 +969,8 @@ class TestDHWDemand(unittest.TestCase):
         }
 
         class HotWaterSourceMock:
-            def get_temp_hot_water(self, volume_req_cumulative):
+            def get_temp_hot_water(self, volume_req, volume_req_already):
+                volume_req_cumulative = volume_req + volume_req_already
                 return [(55.0, volume_req_cumulative)]
 
         # Create a new DHWDemand instance with the custom event schedule
@@ -1021,7 +1032,8 @@ class TestDHWDemand(unittest.TestCase):
         }
 
         class HotWaterSourceMock:
-            def get_temp_hot_water(self, volume_req_cumulative):
+            def get_temp_hot_water(self, volume_req, volume_req_already):
+                volume_req_cumulative = volume_req + volume_req_already
                 return [(55.0, volume_req_cumulative)]
 
         # Create a new DHWDemand instance with the custom event schedule
@@ -1096,7 +1108,8 @@ class TestDHWDemand(unittest.TestCase):
         }
 
         class HotWaterSourceMock:
-            def get_temp_hot_water(self, volume_req_cumulative):
+            def get_temp_hot_water(self, volume_req, volume_req_already):
+                volume_req_cumulative = volume_req + volume_req_already
                 return [(55.0, volume_req_cumulative)]
 
         # Create a new DHWDemand instance with the custom event schedule
