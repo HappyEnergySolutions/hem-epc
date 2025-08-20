@@ -807,7 +807,7 @@ class TestWindow(unittest.TestCase):
         """Test that calculate_flow_from_internal_p returns 0 with no control"""
         self.__window._Window__on_off_ctrl_obj = None
         qm_in, qm_out = self.__window.calculate_flow_from_internal_p(
-            10, 10, 290, 300, 1, True, "Open"
+            10, 10, 290, 300, 1, True, "Open", 1
         )
         self.assertAlmostEqual(qm_in, 0)
         self.assertAlmostEqual(qm_out, 0)
@@ -818,7 +818,7 @@ class TestWindow(unittest.TestCase):
         mock_ctrl.is_on.return_value = False
         self.__window._Window__on_off_ctrl_obj = mock_ctrl
         qm_in, qm_out = self.__window.calculate_flow_from_internal_p(
-            10, 10, 290, 300, 1, True, "Open"
+            10, 10, 290, 300, 1, True, "Open", 1
         )
         self.assertAlmostEqual(qm_in, 0)
         self.assertAlmostEqual(qm_out, 0)

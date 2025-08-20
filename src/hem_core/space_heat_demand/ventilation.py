@@ -598,7 +598,7 @@ class Window:
         p_z_ref: float,
         f_cross: bool,
         shield_class: VentilationShieldClass,
-        R_w_arg: float | None = None,
+        R_w_arg: float,
     ) -> tuple[float, float]:
         """Calculate the airflow through window opening based on the how open the window is and internal pressure
 
@@ -629,7 +629,7 @@ class Window:
         )
 
         # Airflow coefficient of the window
-        C_w_path = self.calculate_flow_coeff_for_window(R_w_arg=cast(float, R_w_arg))
+        C_w_path = self.calculate_flow_coeff_for_window(R_w_arg=R_w_arg)
 
         # Sum airflow through each window part entering and leaving - based on Equation 56 and 57
         qv_in_through_window_opening = 0
