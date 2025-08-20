@@ -30,7 +30,7 @@ from hem_core.controls.time_control import (
     SetpointTimeControl,
     SmartApplianceControl,
 )
-from hem_core.cooling_systems.air_conditioning import AirConditioning
+from hem_core.cooling_systems.air_conditioning import AirConditioning, SpaceCoolSystemBase
 from hem_core.ductwork import DuctType
 from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.energy_supply.energy_supply import EnergySupply
@@ -1873,7 +1873,7 @@ class Project:
                         + '" has been defined but is not assigned to any Zone'
                     )
 
-        def dict_to_space_cool_system(name, data):
+        def dict_to_space_cool_system(name, data) -> tuple[SpaceCoolSystemBase, str]:
             ctrl = self.__controls[data["Control"]]
 
             cooling_system_type = data["type"]
