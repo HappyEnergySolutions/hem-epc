@@ -98,11 +98,13 @@ class DHWDemand:
 
         list_temp_vol = hotwatersource.get_temp_hot_water(volume_req_cumulative)
 
+        # Take only the part of the draw-off required for volume_req, and ignore
+        # any volume previously considered
         for layer_temp, layer_vol in reversed(list_temp_vol):
-            volume_from_current_layer = min(volume_req_cumulative, layer_vol)
+            volume_from_current_layer = min(volume_req, layer_vol)
             list_temp_vol_req.append((layer_temp, volume_from_current_layer))
-            volume_req_cumulative -= volume_from_current_layer
-            if volume_req_cumulative <= 0.0:
+            volume_req -= volume_from_current_layer
+            if volume_req <= 0.0:
                 break
 
         # Return average hot water temperature for the required volume
