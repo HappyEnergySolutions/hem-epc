@@ -1662,6 +1662,7 @@ class TestEmitters(unittest.TestCase):
         self.assertAlmostEqual(energy_req_from_heat_source, 0)
 
         results = self.fancoil.output_emitter_results()
+        results[0] = list(results[0].__dict__.values())
 
         self.assertEqual(results, {0: [0, 0, 45.0, 0.0, 0, "n/a", 45.0, 0, 50, 40, False, 0.0, 0]})
 
@@ -1749,8 +1750,8 @@ class TestEmitters(unittest.TestCase):
                 self.fancoil.demand_energy_flow_return(10, 10, 20, True, False, None)
 
                 results = self.fancoil.output_emitter_results()
-                temp_emitter_req = results[0][2]
-                temp_emitter = results[0][5]
+                temp_emitter_req = results[0].temp_emitter_required
+                temp_emitter = results[0].temp_emitter
 
                 self.assertAlmostEqual(temp_emitter_req, temp_emitter_req)
                 self.assertAlmostEqual(temp_emitter, temp_emitter_req)

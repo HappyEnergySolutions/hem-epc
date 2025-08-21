@@ -22,7 +22,7 @@ def epw_weather_file() -> Path:
 
 
 def test_cibse_weather_data_to_dict(cibse_weather_file: Path):
-    weather_dict = read_weather_file.cibse_weather_data_to_dict(str(cibse_weather_file))
+    weather_dict = read_weather_file.cibse_weather_data_to_dict(cibse_weather_file)
     assert weather_dict is not None
     for key, items in weather_dict.items():
         if key not in ["longitude", "latitude", "direct_beam_conversion_needed"]:
@@ -30,7 +30,7 @@ def test_cibse_weather_data_to_dict(cibse_weather_file: Path):
 
 
 def test_weather_data_to_dict(epw_weather_file: Path):
-    weather_dict = read_weather_file.epw_weather_data_to_dict(str(epw_weather_file))
+    weather_dict = read_weather_file.epw_weather_data_to_dict(epw_weather_file)
     assert weather_dict is not None
     for key, items in weather_dict.items():
         if key not in ["longitude", "latitude", "direct_beam_conversion_needed"]:
@@ -38,7 +38,7 @@ def test_weather_data_to_dict(epw_weather_file: Path):
 
 
 def test_cibse_weather_data_to_epw(cibse_weather_file: Path):
-    epw_data = read_weather_file.cibse_weather_data_to_epw(str(cibse_weather_file))
+    epw_data = read_weather_file.cibse_weather_data_to_epw(cibse_weather_file)
     assert isinstance(epw_data, str)
 
     epw_data_df = pd.read_csv(StringIO(epw_data), skiprows=8, header=None)
@@ -62,20 +62,20 @@ def test_cibse_weather_data_to_epw_with_solar_altitude(cibse_weather_file: Path,
         tmp.writelines(header_lines)
         cibse_weather_data.to_csv(tmp, index=False, header=True)
 
-    epw_data = read_weather_file.cibse_weather_data_to_epw(str(tmp_file))
+    epw_data = read_weather_file.cibse_weather_data_to_epw(tmp_file)
     epw_data_df = pd.read_csv(StringIO(epw_data), skiprows=8, header=None)
     assert len(epw_data_df) == 8760
 
 
 def test_get_cibse_file_misc_data(cibse_weather_file: Path):
-    misc_data = read_weather_file._get_cibse_file_misc_data(str(cibse_weather_file))
+    misc_data = read_weather_file._get_cibse_file_misc_data(cibse_weather_file)
     assert misc_data["elevation"] == 33
     assert misc_data["year"] == 2003
 
 
 def test_weather_dicts_match(cibse_weather_file: Path, epw_weather_file: Path):
-    weather_dict_cibse = read_weather_file.cibse_weather_data_to_dict(str(cibse_weather_file))
-    weather_dict_epw = read_weather_file.epw_weather_data_to_dict(str(epw_weather_file))
+    weather_dict_cibse = read_weather_file.cibse_weather_data_to_dict(cibse_weather_file)
+    weather_dict_epw = read_weather_file.epw_weather_data_to_dict(epw_weather_file)
     assert weather_dict_epw.keys() == weather_dict_cibse.keys()
 
     for key in weather_dict_cibse.keys():

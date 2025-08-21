@@ -13,6 +13,7 @@ from collections import OrderedDict
 from copy import deepcopy
 from datetime import datetime, timedelta
 from math import ceil
+from pathlib import Path
 
 # Third-party imports
 import numpy as np
@@ -507,7 +508,7 @@ class Project:
         print_heat_balance: bool,
         detailed_output_heating_cooling: bool,
         use_fast_solver: bool,
-        tariff_data_filename: str | None,
+        tariff_data_filename: Path | None,
         display_progress: bool = False,
     ):
         """Construct a Project object and the various components of the simulation
