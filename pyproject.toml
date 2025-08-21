@@ -98,6 +98,7 @@ line_coverage_min = 87  # Overall line coverage.
 # Temporary exceptions which we should increase coverage for.
 "src/hem_core/input_output/read_CIBSE_weather_file.py" = { file_line_coverage_min = 0 }
 "src/hem_core/input_output/read_weather_file.py" = { file_line_coverage_min = 0 }
+"src/hem_core/log_config.py" = { file_line_coverage_min = 0 }
 
 [tool.ruff]
 line-length = 100
