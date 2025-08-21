@@ -146,6 +146,18 @@ class TestFunctions(unittest.TestCase):
             0.52,
         )
 
+        with self.assertRaises(ValueError):
+            get_fuel_flow_factor(CombustionFuelType.WOOD, CombustionApplianceType.OPEN_GAS_FIRE)
+
+        with self.assertRaises(ValueError):
+            get_fuel_flow_factor(CombustionFuelType.OIL, CombustionApplianceType.OPEN_GAS_FIRE)
+
+        with self.assertRaises(ValueError):
+            get_fuel_flow_factor(CombustionFuelType.COAL, CombustionApplianceType.OPEN_GAS_FIRE)
+
+        with self.assertRaises(ValueError):
+            get_fuel_flow_factor(CombustionFuelType.GAS, CombustionApplianceType.CLOSED_FIRE)
+
     def test_get_appliance_system_factor(self):
         self.assertEqual(
             get_appliance_system_factor(
@@ -297,8 +309,8 @@ class TestFunctions(unittest.TestCase):
             "Neither",
         )
 
-    def test_get_pressure_coefficient_path(self):
-        """Test that get_pressure_coefficient_path returns the correct value or raise a ValueError based on different combinations of arguments"""
+    def test_get_pressure_coefficient(self):
+        """Test that get_pressure_coefficient returns the correct value or raise a ValueError based on different combinations of arguments"""
         self.assertAlmostEqual(
             get_pressure_coefficient(
                 f_cross=True,
@@ -431,7 +443,7 @@ class TestFunctions(unittest.TestCase):
                 f_cross=True, shield_class=VentilationShieldClass.NORMAL, z=51, wind_direction=0
             )
 
-    def test_get_pressure_coefficient(self):
+    def test_get_pressure_coefficient_dict(self):
         """Test that get_pressure_coefficient raises a ValueError if z is over 50 for any VentilationShieldClass other than OPEN"""
         with self.assertRaises(ValueError):
             get_pressure_coefficient_dict(z=51, shield_class=VentilationShieldClass.SHIELDED)

@@ -166,7 +166,7 @@ def get_fuel_flow_factor(
                 + " selected."
             )
     else:
-        raise ValueError(" fuel_type: " + str(fuel_type) + " not found.")
+        raise ValueError(" fuel_type: " + str(fuel_type) + " not found.")  # pragma: no cover
     return f_ff
 
 
@@ -194,13 +194,13 @@ def get_appliance_system_factor(
                 + " for combustion appliance."
             )
         else:
-            raise ValueError(
+            raise ValueError(  # pragma: no cover
                 "'exhaust_situation': "
                 + str(exhaust_situation)
                 + " not recognised for combustion appliance"
             )
     else:
-        raise ValueError(
+        raise ValueError(  # pragma: no cover
             "'supply_situation': "
             + str(supply_situation)
             + " not recognised for combustion appliance"
@@ -296,7 +296,7 @@ def terrain_class_to_roughness_coeff(terrain_class: TerrainClass, z: float) -> f
     }
 
     if terrain_class not in terrain_data:
-        raise ValueError(f"Unknown terrain type: {terrain_class}")
+        raise ValueError(f"Unknown terrain type: {terrain_class}")  # pragma: no cover
 
     # Retrieve the terrain parameters
     KR, z0, zmin = terrain_data[terrain_class]
@@ -1291,16 +1291,14 @@ class MechanicalVentilation:
 
             self.__orientation_exhaust = orientation_exhaust
             self.__pitch_exhaust = pitch_exhaust
-            self.__h_path_exhaust = midheight_exhaust
-            if self.__h_path_exhaust is None:
-                raise ValueError("__h_path_exhaust must be specified for MVHR vents")
+            self.__h_path_exhaust = cast(float, midheight_exhaust)  # is required for MVHR type
             self.__z_exhaust = self.__h_path_exhaust + ventilation_zone_base_height
         elif vent_type.is_extract_only():
             self.__orientation_exhaust = orientation_exhaust
             self.__pitch_exhaust = pitch_exhaust
-            self.__h_path_exhaust = midheight_exhaust
-            if self.__h_path_exhaust is None:
-                raise ValueError("__h_path_exhaust must be specified for extract_only vents")
+            self.__h_path_exhaust = cast(
+                float, midheight_exhaust
+            )  # is required for extract_only types
             self.__z_exhaust = self.__h_path_exhaust + ventilation_zone_base_height
         else:
             raise ValueError("Mechanical ventilation type not recognised")  # PRAGMA: nocover
@@ -1413,10 +1411,10 @@ class MechanicalVentilation:
                 pitch=self.__pitch_exhaust,
             )
 
-            if self.__h_path_exhaust is None:
-                raise ValueError("__h_path_exhaust must be specified for extract_only vents")
             delta_p_exhaust = calculate_pressure_difference_at_an_airflow_path(
-                h_path=self.__h_path_exhaust,
+                h_path=cast(
+                    float, self.__h_path_exhaust
+                ),  # is required for mvhr or extract_only types
                 C_p_path=pressure_coefficient_exhaust,
                 u_site=u_site,
                 T_e=T_e,
