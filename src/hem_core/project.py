@@ -7,8 +7,8 @@ initialises the relevant objects in the core model.
 
 # Standard library imports
 import importlib.metadata
+import logging
 import math
-import sys
 from collections import OrderedDict
 from copy import deepcopy
 from datetime import datetime, timedelta
@@ -102,6 +102,8 @@ from hem_core.units import Kelvin2Celcius
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.dhw_demand import FRAC_DHW_ENERGY_INTERNAL_GAINS, DHWDemand
 
+logger = logging.getLogger(__name__)
+
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
 temp_setpnt_heat_none = Kelvin2Celcius(0.0)
@@ -116,10 +118,9 @@ def progress_bar(t_idx, total_steps):
     bar = "█" * filled_length + "-" * (bar_length - filled_length)
 
     # Display the progress bar and the timesteps completed vs total
-    sys.stdout.write(
-        f"\rProgress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}"
+    logger.info(
+        f"Progress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}"
     )
-    sys.stdout.flush()
 
 
 def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_control: dict):
@@ -288,15 +289,12 @@ def init_resistance_or_u_value(name: str, data: dict) -> float:
     Return thermal resistance of construction (thermal_resistance_construction) based on alternative inputs
     User will either provide thermal_resistance_construction directly or provide u_value which needs to be converted
     """
-    # If thermal_resistance_construction has been provided directly, then use it, and print warning if
+    # If thermal_resistance_construction has been provided directly, then use it, and warning if
     # u_value has been provided in addition
     if "thermal_resistance_construction" in data.keys():
         if "u_value" in data.keys():
-            print(
-                'Warning: For BuildingElement input object "'
-                + name
-                + '" both thermal_resistance_construction and u_value have been provided. '
-                + "The value for thermal_resistance_construction will be used."
+            logger.warning(
+                f"Warning: For BuildingElement input object {name} both thermal_resistance_construction and u_value have been provided. The value for thermal_resistance_construction will be used."
             )
         return data["thermal_resistance_construction"]
     # If only u_value has been provided, use it to calculate thermal_resistance_construction
@@ -1872,10 +1870,8 @@ class Project:
                         self.__energy_supply_conn_name_for_space_heat_system[name],
                     ) = dict_to_space_heat_system(name, data)
                 else:
-                    print(
-                        'Warning: SpaceHeatSystem "'
-                        + str(name)
-                        + '" has been defined but is not assigned to any Zone'
+                    logger.warning(
+                        f"Warning: SpaceHeatSystem {str(name)} has been defined but is not assigned to any Zone"
                     )
 
         def dict_to_space_cool_system(name, data) -> tuple[SpaceCoolSystemBase, str]:
@@ -1917,10 +1913,8 @@ class Project:
                         self.__energy_supply_conn_name_for_space_cool_system[name],
                     ) = dict_to_space_cool_system(name, data)
                 else:
-                    print(
-                        'Warning: SpaceCoolSystem "'
-                        + str(name)
-                        + '" has been defined but is not assigned to any Zone'
+                    logger.warning(
+                        f"Warning: SpaceCoolSystem {str(name)} has been defined but is not assigned to any Zone"
                     )
 
         def dict_to_on_site_generation(name, data) -> OnSiteGenerationBase:
@@ -3198,7 +3192,7 @@ class Project:
             if self.__display_progress:
                 progress_bar(t_idx, self.__simtime.total_steps())
                 if t_idx + 1 == self.__simtime.total_steps():
-                    print("\n")
+                    logger.info("Run complete.")
 
         # Report detailed outputs from heat source wet objects, if requested and available
         # TODO Note that the below assumes that there is only one water
