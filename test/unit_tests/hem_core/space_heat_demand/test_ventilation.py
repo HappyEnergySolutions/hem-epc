@@ -1828,29 +1828,6 @@ class TestMechanicalVentilation(unittest.TestCase):
             )
         self.assertEqual(str(context.exception), "Unknown sup_air_flw_ctrl type")
 
-    def test_mev_missing_exhaust_positions_raises(self):
-        with self.assertRaises(ValueError) as context:
-            MechanicalVentilation(
-                sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
-                sup_air_temp_ctrl=SupplyAirTemperatureControlType.NO_CTRL,
-                Q_H_des=1.0,
-                Q_C_des=3.4,
-                vent_type=MechVentType.CENTRALISED_CONTINUOUS_MEV,
-                specific_fan_power=1.5,
-                design_outdoor_air_flow_rate=50,
-                simulation_time=self.simtime,
-                energy_supply_conn=self.energy_supply_conn,
-                total_volume=250.0,
-                altitude=0,
-                orientation_exhaust=None,
-                pitch_exhaust=None,
-                midheight_exhaust=None,
-                ventilation_zone_base_height=3,
-                ctrl_intermittent_MEV=None,
-                mvhr_eff=0.0,
-            )
-        self.assertIn("Extract-only systems require exhaust position", str(context.exception))
-
     def test_calc_req_ODA_flow_rates_unrecognized_type(self):
         """Test calc_req_ODA_flow_rates_at_ATDs with unrecognized ventilation type"""
         # Create a mechanical ventilation with MVHR

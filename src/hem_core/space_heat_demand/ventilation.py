@@ -1189,9 +1189,9 @@ class MechanicalVentilation:
         energy_supply_conn: EnergySupplyConnection,
         total_volume: float,
         altitude: float,
-        orientation_exhaust: float | None,  # For MVHR exhaust / MEV extract
-        pitch_exhaust: float | None,
-        midheight_exhaust: float | None,
+        orientation_exhaust: float,  # For MVHR exhaust / MEV extract
+        pitch_exhaust: float,
+        midheight_exhaust: float,
         ventilation_zone_base_height: float,
         ctrl_intermittent_MEV: SetpointTimeControl | None = None,
         mvhr_eff: float = 0.0,
@@ -1237,17 +1237,9 @@ class MechanicalVentilation:
                     orientation_intake,
                     pitch_intake,
                     h_path_intake,
-                    orientation_exhaust,
-                    pitch_exhaust,
-                    midheight_exhaust,
                 ]
             ):
                 raise ValueError("MVHR systems require both intake and exhaust positions")
-        elif vent_type.is_extract_only():
-            if any(v is None for v in [orientation_exhaust, pitch_exhaust, midheight_exhaust]):
-                raise ValueError("Extract-only systems require exhaust position")
-        else:
-            raise ValueError("Mechanical ventilation type not recognised")
 
         # Hard coded variables
         self.__f_ctrl = 1  # From table B.4, for residential buildings, default f_ctrl = 1
@@ -1291,14 +1283,12 @@ class MechanicalVentilation:
 
             self.__orientation_exhaust = orientation_exhaust
             self.__pitch_exhaust = pitch_exhaust
-            self.__h_path_exhaust = cast(float, midheight_exhaust)  # is required for MVHR type
+            self.__h_path_exhaust = midheight_exhaust  # is required for MVHR type
             self.__z_exhaust = self.__h_path_exhaust + ventilation_zone_base_height
         elif vent_type.is_extract_only():
             self.__orientation_exhaust = orientation_exhaust
             self.__pitch_exhaust = pitch_exhaust
-            self.__h_path_exhaust = cast(
-                float, midheight_exhaust
-            )  # is required for extract_only types
+            self.__h_path_exhaust = midheight_exhaust  # is required for extract_only types
             self.__z_exhaust = self.__h_path_exhaust + ventilation_zone_base_height
         else:
             raise ValueError("Mechanical ventilation type not recognised")  # PRAGMA: nocover
