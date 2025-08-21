@@ -1,42 +1,42 @@
 Overall
-energy_output_required,kWh,34.89101875
-time_running,secs,13008.86957
-energy_delivered_HB,kWh,30.3983201
+energy_output_required,kWh,29.3840596
+time_running,secs,10641.95576
+energy_delivered_HB,kWh,27.21010472
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,30.3983201
+energy_delivered_total,kWh,27.21010472
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,30.3983201
+energy_delivered_H4,kWh,27.21010472
 
 auxiliary
-energy_aux,kWh,0.7142432657
+energy_aux,kWh,0.6908371181
 battery_losses,kWh,2.4
-total_charge,kWh,32.7983201
-end_of_timestep_charge,kWh,32.7983201
+total_charge,kWh,29.61010472
+end_of_timestep_charge,kWh,29.61010472
 
 hb1_water_heating
-energy_output_required,kWh,4.57722957
-time_running,secs,3617.362472
-energy_delivered_HB,kWh,4.577229569
+energy_output_required,kWh,3.999632524
+time_running,secs,1745.936955
+energy_delivered_HB,kWh,3.999632523
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,4.577229569
+energy_delivered_total,kWh,3.999632523
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,4.577229569
+energy_delivered_H4,kWh,3.999632523
 
 hb1_space_heating: zone 1 radiators
-energy_output_required,kWh,14.33249201
-time_running,secs,4271.723994
-energy_delivered_HB,kWh,13.06725857
+energy_output_required,kWh,11.69960593
+time_running,secs,3542.034481
+energy_delivered_HB,kWh,11.69960593
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,13.06725857
+energy_delivered_total,kWh,11.69960593
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,13.06725857
+energy_delivered_H4,kWh,11.69960593
 
 hb1_space_heating: zone 2 radiators
-energy_output_required,kWh,15.98129718
-time_running,secs,5119.783104
-energy_delivered_HB,kWh,12.75383196
+energy_output_required,kWh,13.68482115
+time_running,secs,5353.984326
+energy_delivered_HB,kWh,11.51086626
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,12.75383196
+energy_delivered_total,kWh,11.51086626
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,12.75383196
+energy_delivered_H4,kWh,11.51086626
 

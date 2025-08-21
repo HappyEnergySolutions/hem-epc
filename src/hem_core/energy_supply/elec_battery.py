@@ -4,25 +4,26 @@
 This module contains objects that represent electric battery systems.
 """
 
+from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import BatteryLocation
+from hem_core.simulation_time import SimulationTime
 
 
 class ElectricBattery:
     """An object to represent an electric battery system"""
 
-    # TODO: Type hint all arguments
     def __init__(
         self,
-        capacity,
-        charge_discharge_efficiency,
-        battery_age,
-        minimum_charge_rate,
-        maximum_charge_rate,
-        maximum_discharge_rate,
-        battery_location,
-        grid_charging_possible,
-        simulation_time,
-        external_conditions,
+        capacity: float,
+        charge_discharge_efficiency: float,
+        battery_age: float,
+        minimum_charge_rate: float,
+        maximum_charge_rate: float,
+        maximum_discharge_rate: float,
+        battery_location: BatteryLocation,
+        grid_charging_possible: bool,
+        simulation_time: SimulationTime,
+        external_conditions: ExternalConditions,
     ):
         """Construct an ElectricBattery object
 
@@ -74,7 +75,7 @@ class ElectricBattery:
     # TODO Revisit available research to improve charge/discharge rate dependency with state of charge
     #      Consider paper "Joint State of Charge (SOC) and State of Health (SOH) Estimation for Lithium-Ion Batteries
     #      Packs of Electric Vehicles. Principal Author: Panpan Hu
-    def __charge_rate_soc_equ(self, x):
+    def __charge_rate_soc_equ(self, state_of_charge: float) -> float:
         return 1
 
     # Equation for discharge rate as function of state of charge (used for calculating the maximum discharge rate)
@@ -84,31 +85,31 @@ class ElectricBattery:
     # TODO Revisit available research to improve charge/discharge rate dependency with state of charge
     #      Consider paper "Joint State of Charge (SOC) and State of Health (SOH) Estimation for Lithium-Ion Batteries
     #      Packs of Electric Vehicles. Principal Author: Panpan Hu
-    def __discharge_rate_soc_equ(self, x):
+    def __discharge_rate_soc_equ(self, state_of_charge: float) -> float:
         return 1
 
     # Equation for battery capacity as function of external air temperature (only used if battery is outside)
     # Based on manufacturer data (graph): https://www.bonnenbatteries.com/the-effect-of-low-temperature-on-lithium-batteries/
     # TODO Revisit available research to improve capacity temperature dependency
-    def __capacity_temp_equ(self, x):
-        if x > 20:
+    def __capacity_temp_equ(self, air_temp: float) -> float:
+        if air_temp > 20:
             y = 1
         else:
-            y = 0.8496 + 0.01208 * x - 0.000228 * x**2
+            y = 0.8496 + 0.01208 * air_temp - 0.000228 * air_temp**2
         return y
 
     # Equation for battery state of health as function of battery age
     # Based on manufacturer guarantee of 60% remaining capacity after 10 years - i.e. 4% drop per year.
     # Guaranteed performance is probably quite conservative. Seek to refine this in future.
     # TODO Seek less conservative source
-    def __state_of_health_equ(self, x):
-        return -0.04 * x + 1
+    def __state_of_health_equ(self, battery_age: float) -> float:
+        return -0.04 * battery_age + 1
 
-    def get_charge_efficiency(self):
+    def get_charge_efficiency(self) -> float:
         air_temp_capacity_factor = self.__limit_capacity_due_to_temp()
         return self.__one_way_battery_efficiency * self.__state_of_health * air_temp_capacity_factor
 
-    def get_discharge_efficiency(self):
+    def get_discharge_efficiency(self) -> float:
         air_temp_capacity_factor = self.__limit_capacity_due_to_temp()
         return (
             self.__reverse_one_way_battery_efficiency
@@ -116,19 +117,21 @@ class ElectricBattery:
             * air_temp_capacity_factor
         )
 
-    def is_grid_charging_possible(self):
+    def is_grid_charging_possible(self) -> bool:
         return self.__grid_charging_possible
 
-    def get_state_of_charge(self):
+    def get_state_of_charge(self) -> float:
         return self.__current_energy_stored / self.__max_capacity
 
-    def get_max_capacity(self):
+    def get_max_capacity(self) -> float:
         return self.__max_capacity
 
-    def charge_discharge_battery(self, elec_demand, charging_from_grid=False):
+    def charge_discharge_battery(
+        self, energy_flow: float, charging_from_grid: bool = False
+    ) -> float:
         """
         Arguments:
-        elec_demand -- the supply (-ve) or demand (+ve) to/on the electric battery (kWh)
+        energy_flow -- the supply (-ve) or demand (+ve) to/on the electric battery (kWh)
         charging_from_grid        -- Charging from charging_from_grid, not PV.
 
         Other variables:
@@ -141,7 +144,7 @@ class ElectricBattery:
         """
         timestep = self.__simulation_time.timestep()
 
-        if timestep <= self.__total_time_charging_current_timestep and elec_demand < 0:
+        if timestep <= self.__total_time_charging_current_timestep and energy_flow < 0:
             # No more scope for charging
             return 0.0
 
@@ -157,20 +160,21 @@ class ElectricBattery:
         state_of_charge = min(state_of_charge, 1)
         state_of_charge = max(state_of_charge, 0)
 
-        # Convert elec_demand (in kWh) to a power (in kW) by dividing energy by timestep (in hours)
-        elec_demand_power = elec_demand / self.__simulation_time.timestep()
-        if elec_demand < 0:  # Charging battery
-            # Convert elec_demand (in kWh) to a power (in kW) by dividing energy by ime available for charging (in hours)
-            elec_demand_power = elec_demand / (
+        # Convert energy_flow (in kWh) to a power (in kW) by dividing energy by timestep (in hours)
+        if energy_flow < 0:  # Charging battery
+            # Convert energy_flow (in kWh) to a power (in kW) by dividing energy by ime available for charging (in hours)
+            energy_flow_power = energy_flow / (
                 timestep - self.__total_time_charging_current_timestep
             )
             # If supply is less than minimum charge rate, do not add charge to the battery
-            if not charging_from_grid and -elec_demand_power < self.__minimum_charge_rate:
+            if not charging_from_grid and -energy_flow_power < self.__minimum_charge_rate:
                 energy_available_to_charge_battery = 0
             else:
-                max_charge, max_charge_rate = self.__calculate_max_charge(state_of_charge)
+                max_charge, max_charge_rate = self.__calculate_max_charge(
+                    state_of_charge=state_of_charge
+                )
                 energy_available_to_charge_battery = min(
-                    -elec_demand
+                    -energy_flow
                     * self.__one_way_battery_efficiency
                     * self.__state_of_health
                     * air_temp_capacity_factor,
@@ -182,10 +186,10 @@ class ElectricBattery:
                 max_discharge = 0
             else:
                 max_discharge = self.calculate_max_discharge(
-                    state_of_charge
+                    state_of_charge=state_of_charge
                 )  # max charge energy the battery can supply in the timestep
             energy_available_to_charge_battery = (
-                max(-elec_demand, max_discharge)
+                max(-energy_flow, max_discharge)
                 / self.__one_way_battery_efficiency
                 * self.__state_of_health
                 * air_temp_capacity_factor
@@ -203,7 +207,7 @@ class ElectricBattery:
         )
         energy_accepted_by_battery = self.__current_energy_stored - prev_energy_stored
         # Return the supply/demand energy the battery can accept (including charging/discharging losses)
-        if elec_demand < 0:  # Charging battery
+        if energy_flow < 0:  # Charging battery
             # Calculate charging time of battery
             if max_charge_rate is not None and max_charge_rate >= 0.0:
                 time_charging_current_load = min(
@@ -224,7 +228,7 @@ class ElectricBattery:
         else:  # Discharging battery
             return -energy_accepted_by_battery * self.__one_way_battery_efficiency
 
-    def __limit_capacity_due_to_temp(self):
+    def __limit_capacity_due_to_temp(self) -> float:
         # Raw string from JSON works due to StrEnum comparators
         if self.__battery_location == BatteryLocation.OUTSIDE:
             air_temp = self.__external_conditions.air_temp()
@@ -235,16 +239,18 @@ class ElectricBattery:
                 f"Invalid battery location: {self.__battery_location}. Valid options are: {[loc.value for loc in BatteryLocation]}"
             )
 
-        capacity_reduction_due_to_temp = max(0, min(1, self.__capacity_temp_equ(air_temp)))
+        capacity_reduction_due_to_temp = max(
+            0.0, min(1.0, self.__capacity_temp_equ(air_temp=air_temp))
+        )
 
         return capacity_reduction_due_to_temp
 
-    def __calculate_max_charge(self, state_of_charge):
+    def __calculate_max_charge(self, state_of_charge: float) -> tuple[float, float]:
         """Calculate the maximum rate of charge rate based on the current state of charge of the battery
         Arguments:
         state_of_charge -- the current state of charge (0 - 1) of the battery
         """
-        charge_factor_for_soc = self.__charge_rate_soc_equ(state_of_charge)
+        charge_factor_for_soc = self.__charge_rate_soc_equ(state_of_charge=state_of_charge)
 
         max_charge_rate = self.__maximum_charge_rate * charge_factor_for_soc
 
@@ -254,13 +260,13 @@ class ElectricBattery:
 
         return max_charge, max_charge_rate
 
-    def calculate_max_discharge(self, state_of_charge):
+    def calculate_max_discharge(self, state_of_charge: float) -> float:
         """Calculate the maximum amount of discharge possible based on the current state of charge of the battery
         Arguments:
         state_of_charge -- the current state of charge (0 - 1) of the battery
         """
 
-        discharge_factor_for_soc = self.__discharge_rate_soc_equ(state_of_charge)
+        discharge_factor_for_soc = self.__discharge_rate_soc_equ(state_of_charge=state_of_charge)
 
         max_discharge = (
             self.__maximum_discharge_rate
@@ -273,8 +279,8 @@ class ElectricBattery:
     def timestep_end(self):
         """ " Calculations to be done at the end of each timestep"""
 
-        # Variabales below need to be reset at the end of each timestep
+        # Variables below need to be reset at the end of each timestep
         self.__total_time_charging_current_timestep = 0.0
 
-    def get_charge_discharge_efficiency(self):
+    def get_charge_discharge_efficiency(self) -> float:
         return self.__charge_discharge_efficiency

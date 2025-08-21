@@ -5,19 +5,19 @@ This module contains unit tests for the Photovoltaic System module
 """
 
 # Standard library imports
+import re
 import unittest
 from unittest.mock import MagicMock
+
 import pytest
-import re
+
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.energy_supply.pv import PhotovoltaicPanel, PhotovoltaicSystem
+from hem_core.external_conditions import ExternalConditions
+from hem_core.input_output.enums import FuelType, InverterType
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
-from hem_core.external_conditions import ExternalConditions
-from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.energy_supply.pv import PhotovoltaicSystem, PhotovoltaicPanel
-from hem_core.input_output.enums import InverterType
-
-from hem_core.input_output.enums import FuelType
 
 
 class TestPhotovoltaicSystem(unittest.TestCase):
@@ -26,7 +26,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
     def setUp(self):
         """Create PhotovoltaicSystem object to be tested"""
         # simulation time: start, end, step
-        self.simtime = SimulationTime(starttime=0, endtime=8, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=8, step=1)
         proj_dict = {
             "ExternalConditions": {
                 "air_temperatures": [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0],

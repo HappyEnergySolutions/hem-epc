@@ -8,33 +8,34 @@ BS EN 15316-4-2:2017 and is described in the SAP calculation method CALCM-01.
 """
 
 # Standard library imports
+import math
 import typing
 from copy import deepcopy
 from enum import Enum, auto
-import math
 
 # Third-party imports
 import numpy as np
 from numpy.polynomial.polynomial import polyfit
 
+from hem_core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
+from hem_core.heating_systems.emitters import INITIAL_EMITTER_CIRCUIT_TEMP
+from hem_core.heating_systems.enums import HeatingServiceType
+from hem_core.input_output.enums import (
+    HeatPumpBackupControlType,
+    HeatPumpSinkType,
+)
+from hem_core.material_properties import WATER
+from hem_core.schedule import expand_schedule
+
 # Local imports
 from hem_core.units import (
     Celcius2Kelvin,
     Kelvin2Celcius,
-    hours_per_day,
     W_per_kW,
+    hours_per_day,
     kJ_per_kWh,
     seconds_per_minute,
 )
-from hem_core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
-from hem_core.schedule import expand_schedule
-from hem_core.material_properties import WATER
-from hem_core.heating_systems.enums import HeatingServiceType
-from hem_core.input_output.enums import (
-    HeatPumpSinkType,
-    HeatPumpBackupControlType,
-)
-from hem_core.heating_systems.emitters import INITIAL_EMITTER_CIRCUIT_TEMP
 
 # Constants
 N_EXER = 3.0
@@ -2584,7 +2585,11 @@ class HeatPump:
             load_ratio_continuous_min = 1.0
 
         # Determine whether or not HP is operating in on/off mode
-        hp_operating_in_onoff_mode = load_ratio > 0.0 and load_ratio < load_ratio_continuous_min
+        hp_operating_in_onoff_mode = (
+            load_ratio > 0
+            and not math.isclose(load_ratio, 0.0, abs_tol=1e-10)
+            and load_ratio < load_ratio_continuous_min
+        )
 
         return load_ratio, load_ratio_continuous_min, hp_operating_in_onoff_mode
 
@@ -2745,7 +2750,7 @@ class HeatPump:
                         Kelvin2Celcius(temp_output),
                         Kelvin2Celcius(temp_return_feed),
                         time_start=time_start,
-                        hybrid_service_bool=hybrid_service_bool,
+                        hybrid_service=hybrid_service_bool,
                         time_elapsed_hp=time_elapsed_hp,
                         update_heat_source_state=update_heat_source_state,
                     )

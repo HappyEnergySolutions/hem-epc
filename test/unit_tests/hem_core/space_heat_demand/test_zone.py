@@ -5,29 +5,28 @@ This module contains unit tests for the building_element module
 """
 
 # Standard library imports
-import numpy as np
 import unittest
 from unittest.mock import MagicMock, patch
 
+import numpy as np
+
 # Local imports
 from hem_core.external_conditions import ExternalConditions
-from hem_core.simulation_time import SimulationTime
-from hem_core.space_heat_demand.building_element import (
-    BuildingElementOpaque,
-    BuildingElementGround,
-    BuildingElementTransparent,
-    BuildingElementAdjacentConditionedSpace,
-    BuildingElementAdjacentUnconditionedSpace_Simple,
-)
-from hem_core.space_heat_demand.zone import Zone
-from hem_core.space_heat_demand.ventilation import Window, InfiltrationVentilation, Vent
-from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
-from hem_core.input_output.enums import ZoneTemperatureControlBasis
-
-
 from hem_core.input_output.enums import (
     WindShieldLocation,
+    ZoneTemperatureControlBasis,
 )
+from hem_core.simulation_time import SimulationTime
+from hem_core.space_heat_demand.building_element import (
+    BuildingElementAdjacentConditionedSpace,
+    BuildingElementAdjacentUnconditionedSpace_Simple,
+    BuildingElementGround,
+    BuildingElementOpaque,
+    BuildingElementTransparent,
+)
+from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
+from hem_core.space_heat_demand.ventilation import InfiltrationVentilation, Vent, Window
+from hem_core.space_heat_demand.zone import Zone
 
 
 class TestZone(unittest.TestCase):
@@ -238,9 +237,9 @@ class TestZone(unittest.TestCase):
 
         window_part_list = [{"mid_height_air_flow_path": 1.5}]
         window_obj = Window(
-            h_w_fa=1.6,
-            h_w_path=1,
-            A_w_max=3,
+            free_area_height=1.6,
+            midheight=1,
+            max_opening_area=3,
             window_part_list=window_part_list,
             orientation=0,
             pitch=0,
@@ -251,8 +250,8 @@ class TestZone(unittest.TestCase):
         self.window = {"window 0": window_obj}
 
         vent_obj = Vent(
-            h_path=1.5,
-            A_vent=100.0,
+            midheight=1.5,
+            area=100.0,
             delta_p_vent_ref=20.0,
             orientation=180.0,
             pitch=60.0,

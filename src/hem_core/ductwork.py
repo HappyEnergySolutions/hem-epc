@@ -5,7 +5,8 @@ This module provides object(s) to represent ductwork
 """
 
 # Standard library imports
-from math import pi, log
+from math import log, pi
+
 from hem_core.input_output.enums import DuctShape, DuctType, MVHRLocation
 
 # Set default value for the heat transfer coefficient inside the duct, in W / m^2 K

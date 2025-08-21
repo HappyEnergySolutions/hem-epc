@@ -5,30 +5,31 @@ This module contains unit tests for the heat_battery module
 """
 
 # Standard library imports
-import unittest
 import re
-import pytest
-from unittest.mock import Mock, patch, MagicMock
+import unittest
+from unittest.mock import MagicMock, Mock, patch
 
+import pytest
+
+from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.external_conditions import ExternalConditions
+from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.heating_systems.heat_battery import (
-    HeatBatteryPCMServiceBase,
-    HeatBatteryPCMServiceWaterRegular,
-    HeatBatteryPCMServiceWaterDirect,
-    HeatBatteryPCMServiceSpace,
     HeatBatteryPCM,
     HeatBatteryPCMOperationMode,
+    HeatBatteryPCMServiceBase,
+    HeatBatteryPCMServiceSpace,
+    HeatBatteryPCMServiceWaterDirect,
+    HeatBatteryPCMServiceWaterRegular,
+)
+from hem_core.input_output.enums import (
+    ControlLogicType,
+    FuelType,
 )
 
 # Local imports
 from hem_core.schedule import expand_schedule
-from hem_core.external_conditions import ExternalConditions
-from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.controls.time_control import SetpointTimeControl, ChargeControl
-from hem_core.heating_systems.enums import HeatingServiceType
-from hem_core.input_output.enums import (
-    FuelType,
-    ControlLogicType,
-)
 from hem_core.simulation_time import SimulationTime
 
 
@@ -403,8 +404,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             0.2,
             None,
             None,
-            None,
-            None,
             self.extcond,
             self.external_sensor,
         )
@@ -489,8 +488,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             [0.2, 0.2],
             None,
             None,
-            None,
-            None,
             self.extcond,
             self.external_sensor,
         )
@@ -521,8 +518,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             0,
             1,
             [0.2, 1],
-            None,
-            None,
             None,
             None,
             self.extcond,
@@ -562,8 +557,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             0,
             1,
             [0.2, 0.3],
-            None,
-            None,
             None,
             None,
             self.extcond,
@@ -657,8 +650,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             0,
             1,
             [0.2, 0.3],
-            None,
-            None,
             None,
             None,
             self.extcond,
@@ -789,8 +780,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 0,
                 1,
                 [0.2, 0.3],
-                None,
-                None,
                 None,
                 None,
                 self.extcond,
@@ -936,8 +925,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             [1.0, 1.5],
             None,
             None,
-            None,
-            None,
             self.extcond,
             self.external_sensor,
         )
@@ -1003,8 +990,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             0,
             1,
             [1.5, 1.6],
-            None,
-            None,
             None,
             None,
             self.extcond,

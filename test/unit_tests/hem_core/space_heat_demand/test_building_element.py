@@ -11,6 +11,13 @@ from unittest.mock import MagicMock
 
 # Local imports
 from hem_core.external_conditions import ExternalConditions
+from hem_core.input_output.enums import (
+    EdgeInsulationDirection,
+    FloorType,
+    HeatFlowDirection,
+    MassDistributionClass,
+    WindShieldLocation,
+)
 from hem_core.simulation_time import SimulationTime
 from hem_core.space_heat_demand.building_element import (
     BuildingElement,
@@ -21,18 +28,10 @@ from hem_core.space_heat_demand.building_element import (
     BuildingElementTransparent,
     HeatTransferInternal,
     HeatTransferOtherSide,
-    HeatTransferThrough5Nodes,
     HeatTransferThrough3Plus2Nodes,
+    HeatTransferThrough5Nodes,
     SolarRadiationInteraction,
     SolarRadiationInteractionTransmitted,
-)
-
-from hem_core.input_output.enums import (
-    HeatFlowDirection,
-    MassDistributionClass,
-    FloorType,
-    WindShieldLocation,
-    EdgeInsulationDirection,
 )
 
 
@@ -40,21 +39,21 @@ class TestBuildingElement(unittest.TestCase):
     """Unit tests for BuildingElement class"""
 
     def setUp(self):
-        self.simtime = SimulationTime(0, 4, 1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
 
-        external_conditions = None
+        external_conditions = MagicMock(ExternalConditions)
 
         self.be_a = BuildingElement(
-            external_conditions, area=3.0, pitch=0
+            ext_cond=external_conditions, area=3.0, pitch=0
         )  # solar_absorption_coeff=0.6, f_sky=0)
         self.be_b = BuildingElement(
-            external_conditions, area=6.0, pitch=45
+            ext_cond=external_conditions, area=6.0, pitch=45
         )  # solar_absorption_coeff=0.7, f_sky=0.5)
         self.be_c = BuildingElement(
-            external_conditions, area=6.0, pitch=90
+            ext_cond=external_conditions, area=6.0, pitch=90
         )  # solar_absorption_coeff=0.7, f_sky=0.5)
         self.be_d = BuildingElement(
-            external_conditions, area=6.0, pitch=180
+            ext_cond=external_conditions, area=6.0, pitch=180
         )  # solar_absorption_coeff=0.7, f_sky=0.5)
 
     def test_convert_uvalue_to_resistance(self):
@@ -67,40 +66,55 @@ class TestHeatTransferInternal(unittest.TestCase):
     """Unit tests for HeatTransferInternal class"""
 
     def setUp(self):
-        self.be_a = HeatTransferInternal()
+        class HeatTransferInternalConcrete(HeatTransferInternal):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+        self.be_a = HeatTransferInternalConcrete()
         self.be_a._pitch = 0
-        self.be_b = HeatTransferInternal()
+        self.be_b = HeatTransferInternalConcrete()
         self.be_b._pitch = 45
-        self.be_c = HeatTransferInternal()
+        self.be_c = HeatTransferInternalConcrete()
         self.be_c._pitch = 90
-        self.be_d = HeatTransferInternal()
+        self.be_d = HeatTransferInternalConcrete()
         self.be_d._pitch = 180
 
     def test_heat_flow_direction(self):
-        self.assertEqual(self.be_b.heat_flow_direction(20, 25), HeatFlowDirection.DOWNWARDS)
+        self.assertEqual(
+            self.be_b.heat_flow_direction(temp_int_air=20, temp_int_surface=25),
+            HeatFlowDirection.DOWNWARDS,
+        )
 
-        self.assertEqual(self.be_c.heat_flow_direction(20, 25), HeatFlowDirection.HORIZONTAL)
+        self.assertEqual(
+            self.be_c.heat_flow_direction(temp_int_air=20, temp_int_surface=25),
+            HeatFlowDirection.HORIZONTAL,
+        )
 
-        self.assertEqual(self.be_d.heat_flow_direction(20, 25), HeatFlowDirection.UPWARDS)
+        self.assertEqual(
+            self.be_d.heat_flow_direction(temp_int_air=20, temp_int_surface=25),
+            HeatFlowDirection.UPWARDS,
+        )
 
     def test_convert_uvalue_to_resistance(self):
         """Test that convert_uvalue_to_resistance returns the correct value"""
-        self.assertEqual(self.be_a.convert_uvalue_to_resistance(1, 180), 0.7870483926665635)
+        self.assertEqual(
+            self.be_a.convert_uvalue_to_resistance(u_value=1, pitch=180), 0.7870483926665635
+        )
 
     def test_r_si(self):
         self.assertEqual(self.be_a.r_si(), 0.0987166831194472)
 
     def test_r_si_pitch(self):
         # r_si_horizontal
-        result = self.be_a._HeatTransferInternal__r_si(90.0)
+        result = self.be_a._HeatTransferInternal__r_si(pitch=90.0)
         self.assertEqual(result, 0.1310615989515072)
 
         # r_si_upwards
-        result = self.be_a._HeatTransferInternal__r_si(30.0)
+        result = self.be_a._HeatTransferInternal__r_si(pitch=30.0)
         self.assertEqual(result, 0.0987166831194472)
 
         # r_si_downwards
-        result = self.be_a._HeatTransferInternal__r_si(150.0)
+        result = self.be_a._HeatTransferInternal__r_si(pitch=150.0)
         self.assertEqual(result, 0.17152658662092624)
 
     def test_r_si_invalid_pitch(self):
@@ -109,14 +123,14 @@ class TestHeatTransferInternal(unittest.TestCase):
             self.be_a._HeatTransferInternal__r_si(math.nan)
 
     def test_pitch_class(self):
-        self.assertEqual(self.be_a.pitch_class(90.0), HeatFlowDirection.HORIZONTAL)
-        self.assertEqual(self.be_a.pitch_class(30.0), HeatFlowDirection.UPWARDS)
-        self.assertEqual(self.be_a.pitch_class(150.0), HeatFlowDirection.DOWNWARDS)
+        self.assertEqual(self.be_a.pitch_class(pitch=90.0), HeatFlowDirection.HORIZONTAL)
+        self.assertEqual(self.be_a.pitch_class(pitch=30.0), HeatFlowDirection.UPWARDS)
+        self.assertEqual(self.be_a.pitch_class(pitch=150.0), HeatFlowDirection.DOWNWARDS)
 
     def test_pitch_class_invalid(self):
         """Test that pitch_class throws on an invalid pitch"""
         with self.assertRaises(ValueError):
-            self.be_a.pitch_class(math.nan)
+            self.be_a.pitch_class(pitch=math.nan)
 
     def test_h_ri(self):
         self.assertEqual(self.be_a.h_ri(), 5.13)
@@ -125,25 +139,57 @@ class TestHeatTransferInternal(unittest.TestCase):
 class TestHeatTransferThrough5Nodes(unittest.TestCase):
     def test_init_invalid_mass_distribution_class(self):
         """Test that the constructor throws on an invalid mass_distribution_class"""
+
+        class HeatTransferThrough5NodesConcrete(HeatTransferThrough5Nodes):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
         with self.assertRaises(ValueError):
-            HeatTransferThrough5Nodes(1, "Invalid", 1)
+            HeatTransferThrough5NodesConcrete(
+                thermal_resistance_construction=1,
+                mass_distribution_class="Invalid",  # type: ignore[arg-type] # Testing error handling for invalid type
+                areal_heat_capacity=1,
+            )
 
 
 class TestHeatTransferThrough3Plus2Nodes(unittest.TestCase):
     def test_init_invalid_mass_distribution_class(self):
+        class HeatTransferThrough3Plus2NodesConcrete(HeatTransferThrough3Plus2Nodes):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
         """Test that the constructor throws on an invalid mass_distribution_class"""
         with self.assertRaises(ValueError):
-            HeatTransferThrough3Plus2Nodes(1, 1, "Invalid", 1, 1)
+            HeatTransferThrough3Plus2NodesConcrete(
+                thermal_resistance_floor_construction=1,
+                r_gr=1,
+                mass_distribution_class="Invalid",  # type: ignore[arg-type] # Testing error handling for invalid type
+                k_gr=1,
+                areal_heat_capacity=1,
+            )
 
 
 class TestHeatTransferOtherSide(unittest.TestCase):
     """Unit tests for HeatTransferOtherSide class"""
 
     def setUp(self):
-        self.be_a = HeatTransferOtherSide(f_sky=0)
-        self.be_b = HeatTransferOtherSide(f_sky=0.5)
-        self.be_c = HeatTransferOtherSide(f_sky=0.5)
-        self.be_d = HeatTransferOtherSide(f_sky=0.5)
+        class HeatTransferOtherSideConcrete(HeatTransferOtherSide):
+            def __init__(self, f_sky: float = 0):
+                super().__init__(f_sky)
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
+        self.be_a = HeatTransferOtherSideConcrete(f_sky=0)
+        self.be_b = HeatTransferOtherSideConcrete(f_sky=0.5)
+        self.be_c = HeatTransferOtherSideConcrete(f_sky=0.5)
+        self.be_d = HeatTransferOtherSideConcrete(f_sky=0.5)
 
     def test_r_se(self):
         self.assertEqual(self.be_a.r_se(), 0.041425020712510356)
@@ -165,37 +211,100 @@ class TestBuildingElementOpaque(unittest.TestCase):
 
     def setUp(self):
         """Create BuildingElementOpaque objects to be tested"""
-        self.simtime = SimulationTime(0, 4, 1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
         ec = ExternalConditions(
-            self.simtime,
-            [0.0, 5.0, 10.0, 15.0],
-            None,
-            None,
-            [0.0] * 4,  # Diffuse horizontal radiation
-            [0.0] * 4,  # Direct beam radiation
-            None,
-            55.0,  # Latitude
-            0.0,  # Longitude
-            0.0,  # Timezone
-            0,  # Start day
-            None,
-            1,  # Time-series step,
-            None,
-            None,
-            None,
-            None,
-            None,
+            simulation_time=self.simtime,
+            air_temps=[0.0, 5.0, 10.0, 15.0],
+            wind_speeds=[],
+            wind_directions=[],
+            diffuse_horizontal_radiation=[0.0] * 4,
+            direct_beam_radiation=[0.0] * 4,
+            solar_reflectivity_of_ground=[],
+            latitude=55.0,
+            longitude=0.0,
+            timezone=0,
+            start_day=0,
+            end_day=0,
+            time_series_step=1,
+            january_first=1,
+            daylight_savings=None,
+            leap_day_included=False,
+            direct_beam_conversion_needed=False,
+            shading_segments=False,
         )
         # TODO implement rest of external conditions in unit tests
 
         # Create an object for each mass distribution class
-        be_I = BuildingElementOpaque(20, False, 180, 0.60, 0.25, 19000.0, "I", 0, 0, 2, 10, ec)
-        be_E = BuildingElementOpaque(
-            22.5, False, 135, 0.61, 0.50, 18000.0, "E", 180, 0, 2.25, 10, ec
+        be_I = BuildingElementOpaque(
+            area=20,
+            is_unheated_pitched_roof=False,
+            pitch=180,
+            solar_absorption_coeff=0.60,
+            thermal_resistance_construction=0.25,
+            areal_heat_capacity=19000.0,
+            mass_distribution_class=MassDistributionClass.I,
+            orientation=0,
+            base_height=0,
+            height=2,
+            width=10,
+            ext_cond=ec,
         )
-        be_IE = BuildingElementOpaque(25, False, 90, 0.62, 0.75, 17000.0, "IE", 90, 0, 2.5, 10, ec)
-        be_D = BuildingElementOpaque(27.5, True, 45, 0.63, 0.80, 16000.0, "D", -90, 0, 2.75, 10, ec)
-        be_M = BuildingElementOpaque(30, False, 0, 0.64, 0.40, 15000.0, "M", 0, 0, 3, 10, ec)
+        be_E = BuildingElementOpaque(
+            area=22.5,
+            is_unheated_pitched_roof=False,
+            pitch=135,
+            solar_absorption_coeff=0.61,
+            thermal_resistance_construction=0.50,
+            areal_heat_capacity=18000.0,
+            mass_distribution_class=MassDistributionClass.E,
+            orientation=180,
+            base_height=0,
+            height=2.25,
+            width=10,
+            ext_cond=ec,
+        )
+        be_IE = BuildingElementOpaque(
+            area=25,
+            is_unheated_pitched_roof=False,
+            pitch=90,
+            solar_absorption_coeff=0.62,
+            thermal_resistance_construction=0.75,
+            areal_heat_capacity=17000.0,
+            mass_distribution_class=MassDistributionClass.IE,
+            orientation=90,
+            base_height=0,
+            height=2.5,
+            width=10,
+            ext_cond=ec,
+        )
+        be_D = BuildingElementOpaque(
+            area=27.5,
+            is_unheated_pitched_roof=True,
+            pitch=45,
+            solar_absorption_coeff=0.63,
+            thermal_resistance_construction=0.80,
+            areal_heat_capacity=16000.0,
+            mass_distribution_class=MassDistributionClass.D,
+            orientation=-90,
+            base_height=0,
+            height=2.75,
+            width=10,
+            ext_cond=ec,
+        )
+        be_M = BuildingElementOpaque(
+            area=30,
+            is_unheated_pitched_roof=False,
+            pitch=0,
+            solar_absorption_coeff=0.64,
+            thermal_resistance_construction=0.40,
+            areal_heat_capacity=15000.0,
+            mass_distribution_class=MassDistributionClass.M,
+            orientation=0,
+            base_height=0,
+            height=3,
+            width=10,
+            ext_cond=ec,
+        )
 
         # Put objects in a list that can be iterated over
         self.test_be_objs = [be_I, be_E, be_IE, be_D, be_M]
@@ -230,8 +339,10 @@ class TestBuildingElementOpaque(unittest.TestCase):
 
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
-                self.assertAlmostEqual(
-                    be.heat_flow_direction(temp_int_air, temp_int_surface[i]),
+                self.assertEqual(
+                    be.heat_flow_direction(
+                        temp_int_air=temp_int_air, temp_int_surface=temp_int_surface[i]
+                    ),
                     results[i],
                     msg="incorrect heat flow direction returned",
                 )
@@ -253,7 +364,7 @@ class TestBuildingElementOpaque(unittest.TestCase):
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
                 self.assertAlmostEqual(
-                    be.h_ci(temp_int_air, temp_int_surface[i]),
+                    be.h_ci(temp_int_air=temp_int_air, temp_int_surface=temp_int_surface[i]),
                     results[i],
                     msg="incorrect h_ci returned",
                 )
@@ -359,33 +470,69 @@ class TestBuildingElementAdjacentConditionedSpace(unittest.TestCase):
 
     def setUp(self):
         """Create BuildingElementAdjacentConditionedSpace objects to be tested"""
-        self.simtime = SimulationTime(0, 4, 1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
         ec = ExternalConditions(
-            self.simtime,
-            [0.0, 5.0, 10.0, 15.0],
-            None,
-            None,
-            [0.0] * 4,  # Diffuse horizontal radiation
-            [0.0] * 4,  # Direct beam radiation
-            None,
-            55.0,  # Latitude
-            0.0,  # Longitude
-            0.0,  # Timezone
-            0,  # Start day
-            None,
-            1,  # Time-series step
-            None,
-            None,
-            None,
-            None,
-            None,
+            simulation_time=self.simtime,
+            air_temps=[0.0, 5.0, 10.0, 15.0],
+            wind_speeds=[],
+            wind_directions=[],
+            diffuse_horizontal_radiation=[0.0] * 4,
+            direct_beam_radiation=[0.0] * 4,
+            solar_reflectivity_of_ground=[],
+            latitude=55.0,
+            longitude=0.0,
+            timezone=0,
+            start_day=0,
+            end_day=0,
+            time_series_step=1,
+            january_first=1,
+            daylight_savings=None,
+            leap_day_included=False,
+            direct_beam_conversion_needed=False,
+            shading_segments=None,
         )
+
         # Create an object for each mass distribution class
-        be_I = BuildingElementAdjacentConditionedSpace(20.0, 180, 0.25, 19000.0, "I", ec)
-        be_E = BuildingElementAdjacentConditionedSpace(22.5, 135, 0.50, 18000.0, "E", ec)
-        be_IE = BuildingElementAdjacentConditionedSpace(25.0, 90, 0.75, 17000.0, "IE", ec)
-        be_D = BuildingElementAdjacentConditionedSpace(27.5, 45, 0.80, 16000.0, "D", ec)
-        be_M = BuildingElementAdjacentConditionedSpace(30.0, 0, 0.40, 15000.0, "M", ec)
+        be_I = BuildingElementAdjacentConditionedSpace(
+            area=20.0,
+            pitch=180,
+            thermal_resistance_construction=0.25,
+            areal_heat_capacity=19000.0,
+            mass_distribution_class=MassDistributionClass.I,
+            ext_cond=ec,
+        )
+        be_E = BuildingElementAdjacentConditionedSpace(
+            area=22.5,
+            pitch=135,
+            thermal_resistance_construction=0.50,
+            areal_heat_capacity=18000.0,
+            mass_distribution_class=MassDistributionClass.E,
+            ext_cond=ec,
+        )
+        be_IE = BuildingElementAdjacentConditionedSpace(
+            area=25.0,
+            pitch=90,
+            thermal_resistance_construction=0.75,
+            areal_heat_capacity=17000.0,
+            mass_distribution_class=MassDistributionClass.IE,
+            ext_cond=ec,
+        )
+        be_D = BuildingElementAdjacentConditionedSpace(
+            area=27.5,
+            pitch=45,
+            thermal_resistance_construction=0.80,
+            areal_heat_capacity=16000.0,
+            mass_distribution_class=MassDistributionClass.D,
+            ext_cond=ec,
+        )
+        be_M = BuildingElementAdjacentConditionedSpace(
+            area=30.0,
+            pitch=0,
+            thermal_resistance_construction=0.40,
+            areal_heat_capacity=15000.0,
+            mass_distribution_class=MassDistributionClass.M,
+            ext_cond=ec,
+        )
 
         # Put objects in a list that can be iterated over
         self.test_be_objs = [be_I, be_E, be_IE, be_D, be_M]
@@ -420,8 +567,10 @@ class TestBuildingElementAdjacentConditionedSpace(unittest.TestCase):
 
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
-                self.assertAlmostEqual(
-                    be.heat_flow_direction(temp_int_air, temp_int_surface[i]),
+                self.assertEqual(
+                    be.heat_flow_direction(
+                        temp_int_air=temp_int_air, temp_int_surface=temp_int_surface[i]
+                    ),
                     results[i],
                     msg="incorrect heat flow direction returned",
                 )
@@ -443,7 +592,7 @@ class TestBuildingElementAdjacentConditionedSpace(unittest.TestCase):
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
                 self.assertAlmostEqual(
-                    be.h_ci(temp_int_air, temp_int_surface[i]),
+                    be.h_ci(temp_int_air=temp_int_air, temp_int_surface=temp_int_surface[i]),
                     results[i],
                     msg="incorrect h_ci returned",
                 )
@@ -537,7 +686,7 @@ class TestBuildingElementGround(unittest.TestCase):
 
     def setUp(self):
         """Create BuildingElementGround objects to be tested"""
-        self.simtime = SimulationTime(742, 746, 1)
+        self.simtime = SimulationTime(start_time=742, end_time=746, step=1)
 
         air_temp_day_Jan = [
             0.0,
@@ -592,24 +741,24 @@ class TestBuildingElementGround(unittest.TestCase):
         airtemp.extend(air_temp_day_Dec * 31)
 
         ec = ExternalConditions(
-            self.simtime,
-            airtemp,
-            [2] * 8760,
-            [180] * 8760,
-            [0.0] * 8760,  # Diffuse horizontal radiation
-            [0.0] * 8760,  # Direct beam radiation
-            None,
-            55.0,  # Latitude
-            0.0,  # Longitude
-            0.0,  # Timezone
-            0,  # Start day
-            None,
-            1,  # Time-series step
-            None,
-            None,
-            None,
-            None,
-            None,
+            simulation_time=self.simtime,
+            air_temps=airtemp,
+            wind_speeds=[2] * 8760,
+            wind_directions=[180] * 8760,
+            diffuse_horizontal_radiation=[0.0] * 8760,
+            direct_beam_radiation=[0.0] * 8760,
+            solar_reflectivity_of_ground=[],
+            latitude=55.0,
+            longitude=0.0,
+            timezone=0,
+            start_day=0,
+            end_day=0,
+            time_series_step=1,
+            january_first=0,
+            daylight_savings=False,
+            leap_day_included=False,
+            direct_beam_conversion_needed=False,
+            shading_segments=None,
         )
         # TODO implement rest of external conditions in unit tests
 
@@ -625,15 +774,15 @@ class TestBuildingElementGround(unittest.TestCase):
             floor_type=FloorType.SUSPENDED_FLOOR,
             edge_insulation=None,
             h_upper=0.5,
-            u_f_s=None,
+            u_f_s=0.0,
             u_w=0.5,
             area_per_perimeter_vent=0.01,
             shield_fact_location=WindShieldLocation.SHELTERED,
             d_we=0.3,
             r_f_ins=7,
-            z_b=None,
-            r_w_b=None,
-            h_w=None,
+            z_b=0.0,
+            r_w_b=0.0,
+            h_w=0.0,
             perimeter=18.0,
             psi_wall_floor_junc=0.5,
             ext_cond=ec,
@@ -649,16 +798,16 @@ class TestBuildingElementGround(unittest.TestCase):
             mass_distribution_class=MassDistributionClass.E,
             floor_type=FloorType.SLAB_NO_EDGE_INSULATION,
             edge_insulation=None,
-            h_upper=None,
-            u_f_s=None,
-            u_w=None,
-            area_per_perimeter_vent=None,
+            h_upper=0.0,
+            u_f_s=0.0,
+            u_w=0.0,
+            area_per_perimeter_vent=0.0,
             shield_fact_location=None,
             d_we=0.3,
-            r_f_ins=None,
-            z_b=None,
-            r_w_b=None,
-            h_w=None,
+            r_f_ins=0.0,
+            z_b=0.0,
+            r_w_b=0.0,
+            h_w=0.0,
             perimeter=19.0,
             psi_wall_floor_junc=0.6,
             ext_cond=ec,
@@ -685,16 +834,16 @@ class TestBuildingElementGround(unittest.TestCase):
                     "edge_thermal_resistance": 2.0,
                 },
             ],
-            h_upper=None,
-            u_f_s=None,
-            u_w=None,
-            area_per_perimeter_vent=None,
+            h_upper=0.0,
+            u_f_s=0.0,
+            u_w=0.0,
+            area_per_perimeter_vent=0.0,
             shield_fact_location=None,
             d_we=0.3,
-            r_f_ins=None,
-            z_b=None,
-            r_w_b=None,
-            h_w=None,
+            r_f_ins=0.0,
+            z_b=0.0,
+            r_w_b=0.0,
+            h_w=0.0,
             perimeter=20.0,
             psi_wall_floor_junc=0.7,
             ext_cond=ec,
@@ -709,17 +858,17 @@ class TestBuildingElementGround(unittest.TestCase):
             areal_heat_capacity=16000.0,
             mass_distribution_class=MassDistributionClass.D,
             floor_type=FloorType.HEATED_BASEMENT,
-            edge_insulation=None,
-            h_upper=None,
-            u_f_s=None,
-            u_w=None,
-            area_per_perimeter_vent=None,
+            edge_insulation=0.0,
+            h_upper=0.0,
+            u_f_s=0.0,
+            u_w=0.0,
+            area_per_perimeter_vent=0.0,
             shield_fact_location=None,
             d_we=0.3,
-            r_f_ins=None,
+            r_f_ins=0.0,
             z_b=2.3,
             r_w_b=6,
-            h_w=None,
+            h_w=0.0,
             perimeter=21.0,
             psi_wall_floor_junc=0.8,
             ext_cond=ec,
@@ -734,14 +883,14 @@ class TestBuildingElementGround(unittest.TestCase):
             areal_heat_capacity=15000.0,
             mass_distribution_class=MassDistributionClass.M,
             floor_type=FloorType.UNHEATED_BASEMENT,
-            edge_insulation=None,
-            h_upper=None,
+            edge_insulation=0.0,
+            h_upper=0.0,
             u_f_s=1.2,
             u_w=0.5,
-            area_per_perimeter_vent=None,
+            area_per_perimeter_vent=0.0,
             shield_fact_location=None,
             d_we=0.3,
-            r_f_ins=None,
+            r_f_ins=0.0,
             z_b=2.3,
             r_w_b=0.15,
             h_w=2.3,
@@ -765,21 +914,21 @@ class TestBuildingElementGround(unittest.TestCase):
                 thermal_resistance_floor_construction=0.3,
                 areal_heat_capacity=15000.0,
                 mass_distribution_class=MassDistributionClass.M,
-                floor_type="invalid",
+                floor_type="invalid",  # type: ignore[arg-type] # Testing error handling for invalid type
                 edge_insulation=None,
-                h_upper=None,
+                h_upper=0.0,
                 u_f_s=1.2,
                 u_w=0.5,
-                area_per_perimeter_vent=None,
+                area_per_perimeter_vent=0.0,
                 shield_fact_location=None,
                 d_we=0.3,
-                r_f_ins=None,
+                r_f_ins=0.0,
                 z_b=2.3,
                 r_w_b=0.15,
                 h_w=2.3,
                 perimeter=22.0,
                 psi_wall_floor_junc=0.9,
-                ext_cond=None,
+                ext_cond=MagicMock(ExternalConditions),
                 simulation_time=self.simtime,
             )
 
@@ -797,19 +946,19 @@ class TestBuildingElementGround(unittest.TestCase):
                 mass_distribution_class=MassDistributionClass.M,
                 floor_type=FloorType.SLAB_EDGE_INSULATION,
                 edge_insulation=edges,
-                h_upper=None,
+                h_upper=0.0,
                 u_f_s=1.2,
                 u_w=0.5,
-                area_per_perimeter_vent=None,
+                area_per_perimeter_vent=0.0,
                 shield_fact_location=None,
                 d_we=0.3,
-                r_f_ins=None,
+                r_f_ins=0.0,
                 z_b=2.3,
                 r_w_b=0.15,
                 h_w=2.3,
                 perimeter=22.0,
                 psi_wall_floor_junc=0.9,
-                ext_cond=None,
+                ext_cond=MagicMock(ExternalConditions),
                 simulation_time=self.simtime,
             )
 
@@ -823,24 +972,24 @@ class TestBuildingElementGround(unittest.TestCase):
         }
 
         ec = ExternalConditions(
-            self.simtime,
-            [1] * 8760,
-            [1] * 8760,
-            None,
-            [0.0] * 8760,  # Diffuse horizontal radiation
-            [0.0] * 8760,  # Direct beam radiation
-            None,
-            55.0,  # Latitude
-            0.0,  # Longitude
-            0.0,  # Timezone
-            0,  # Start day
-            None,
-            1,  # Time-series step
-            None,
-            None,
-            None,
-            None,
-            None,
+            simulation_time=self.simtime,
+            air_temps=[1] * 8760,
+            wind_speeds=[1] * 8760,
+            wind_directions=[],
+            diffuse_horizontal_radiation=[0.0] * 8760,
+            direct_beam_radiation=[0.0] * 8760,
+            solar_reflectivity_of_ground=[],
+            latitude=55.0,
+            longitude=0.0,
+            timezone=0,
+            start_day=0,
+            end_day=0,
+            time_series_step=1,
+            january_first=0,
+            daylight_savings=False,
+            leap_day_included=False,
+            direct_beam_conversion_needed=False,
+            shading_segments=None,
         )
 
         for shield_fact_location in expected.keys():
@@ -882,24 +1031,24 @@ class TestBuildingElementGround(unittest.TestCase):
         """Test that the constructor throws on an invalid shield_fact_location"""
 
         ec = ExternalConditions(
-            self.simtime,
-            [1] * 8760,
-            [1] * 8760,
-            None,
-            [0.0] * 8760,  # Diffuse horizontal radiation
-            [0.0] * 8760,  # Direct beam radiation
-            None,
-            55.0,  # Latitude
-            0.0,  # Longitude
-            0.0,  # Timezone
-            0,  # Start day
-            None,
-            1,  # Time-series step
-            None,
-            None,
-            None,
-            None,
-            None,
+            simulation_time=self.simtime,
+            air_temps=[1] * 8760,
+            wind_speeds=[1] * 8760,
+            wind_directions=[],
+            diffuse_horizontal_radiation=[0.0] * 8760,
+            direct_beam_radiation=[0.0] * 8760,
+            solar_reflectivity_of_ground=[],
+            latitude=55.0,
+            longitude=0.0,
+            timezone=0,
+            start_day=0,
+            end_day=0,
+            time_series_step=1,
+            january_first=0,
+            daylight_savings=False,
+            leap_day_included=False,
+            direct_beam_conversion_needed=False,
+            shading_segments=None,
         )
 
         with self.assertRaises(ValueError):
@@ -917,7 +1066,7 @@ class TestBuildingElementGround(unittest.TestCase):
                 u_f_s=1.2,
                 u_w=0.5,
                 area_per_perimeter_vent=1,
-                shield_fact_location="invalid",
+                shield_fact_location="invalid",  # type: ignore[arg-type] # Testing error handling for invalid type
                 d_we=0.3,
                 r_f_ins=1,
                 z_b=2.3,
@@ -960,7 +1109,9 @@ class TestBuildingElementGround(unittest.TestCase):
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
                 self.assertEqual(
-                    be.heat_flow_direction(temp_int_air, temp_int_surface[i]),
+                    be.heat_flow_direction(
+                        temp_int_air=temp_int_air, temp_int_surface=temp_int_surface[i]
+                    ),
                     results[i],
                     msg="incorrect heat flow direction returned",
                 )
@@ -1090,25 +1241,59 @@ class TestBuildingElementGround(unittest.TestCase):
 
 
 class TestSolarRadiationInteraction(unittest.TestCase):
+    def setUp(self):
+        class SolarRadiationInteractionConcrete(SolarRadiationInteraction):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
+        self.solarRadiationInteraction = SolarRadiationInteractionConcrete(
+            pitch=0.0,
+            orientation=None,
+            shading=None,
+            base_height=0.0,
+            projected_height=0.0,
+            width=0.0,
+            solar_absorption_coeff=0.0,
+        )
+
     def test_i_sol_dir_dif(self):
         """Test that i_sol_dir_dif returns the defaults of 0"""
-        self.assertEqual(SolarRadiationInteraction.i_sol_dir_dif(), (0, 0))
+        self.assertEqual(self.solarRadiationInteraction.i_sol_dir_dif(), (0, 0))
 
     def test_solar_gains(self):
         """Test that solar_gains returns the default of 0"""
-        self.assertEqual(SolarRadiationInteraction.solar_gains(), 0)
+        self.assertEqual(self.solarRadiationInteraction.solar_gains(), 0)
 
     def test_shading_factors_direct_diffuse(self):
         """Test that shading_factors_direct_diffuse returns the defaults of 1"""
-        self.assertEqual(SolarRadiationInteraction.shading_factors_direct_diffuse(), (1, 1))
+        self.assertEqual(self.solarRadiationInteraction.shading_factors_direct_diffuse(), (1, 1))
 
 
 class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
     def test_convert_g_value(self):
-        """Test that convert g_value converts its g_value based on a factor of 0.9"""
-        simtime = SimulationTime(0, 4, 1)
+        """Test that convert_g_value converts its g_value based on a factor of 0.9"""
+        simtime = SimulationTime(start_time=0, end_time=4, step=1)
 
-        s = SolarRadiationInteractionTransmitted(simtime, 40, 50, False, 1, 2, 2, 0.8)
+        class SolarRadiationInteractionTransmittedConcrete(SolarRadiationInteractionTransmitted):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
+        s = SolarRadiationInteractionTransmittedConcrete(
+            simtime=simtime,
+            pitch=40,
+            orientation=50,
+            shading={},
+            base_height=1,
+            projected_height=2,
+            width=2,
+            solar_absorption_coeff=0.8,
+        )
         s._g_value = 0.5
 
         self.assertAlmostEqual(s.convert_g_value(), 0.45)
@@ -1117,9 +1302,25 @@ class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
         """Test that solar_gains returns the correct value based on the SolarRadiationInteractionTransmitted parameters"""
         ec = MagicMock()
         ec.surface_irradiance.return_value = 0.5
-        simtime = SimulationTime(0, 4, 1)
+        simtime = SimulationTime(start_time=0, end_time=4, step=1)
 
-        s = SolarRadiationInteractionTransmitted(simtime, 40, 50, False, 1, 2, 2, 0.8)
+        class SolarRadiationInteractionTransmittedConcrete(SolarRadiationInteractionTransmitted):
+            def r_se(self) -> float:
+                raise NotImplementedError
+
+            def r_si(self) -> float:
+                raise NotImplementedError
+
+        s = SolarRadiationInteractionTransmittedConcrete(
+            simtime=simtime,
+            pitch=40,
+            orientation=50,
+            shading={},
+            base_height=1,
+            projected_height=2,
+            width=2,
+            solar_absorption_coeff=0.8,
+        )
         s._g_value = 0.5
         s._pitch = 20
         s._external_conditions = ec
@@ -1134,30 +1335,42 @@ class TestBuildingElementTransparent(unittest.TestCase):
 
     def setUp(self):
         """Create BuildingElementTransparent object to be tested"""
-        self.simtime = SimulationTime(0, 4, 1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
         self.ec = ExternalConditions(
-            self.simtime,
-            [0.0, 5.0, 10.0, 15.0],
-            None,
-            None,
-            [0.0] * 4,  # Diffuse horizontal radiation
-            [0.0] * 4,  # Direct beam radiation
-            [0.0] * 4,
-            55.0,  # Latitude
-            0.0,  # Longitude
-            0.0,  # Timezone
-            0,  # Start day
-            None,
-            1,  # Time-series step
-            None,
-            None,
-            None,
-            None,
-            None,
+            simulation_time=self.simtime,
+            air_temps=[0.0, 5.0, 10.0, 15.0],
+            wind_speeds=[],
+            wind_directions=[],
+            diffuse_horizontal_radiation=[0.0] * 4,
+            direct_beam_radiation=[0.0] * 4,
+            solar_reflectivity_of_ground=[0.0] * 4,
+            latitude=55.0,
+            longitude=0.0,
+            timezone=0,
+            start_day=0,
+            end_day=0,
+            time_series_step=1,
+            january_first=1,
+            daylight_savings=None,
+            leap_day_included=False,
+            direct_beam_conversion_needed=False,
+            shading_segments=None,
         )
+
         # TODO implement rest of external conditions in unit tests
         self.be = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, None, self.ec, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading={},
+            treatment=[],
+            ext_cond=self.ec,
+            simtime=self.simtime,
         )
 
     def test_no_of_nodes(self):
@@ -1172,7 +1385,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
     def test_heat_flow_direction(self):
         """Test that correct heat flow direction is returned when queried"""
         self.assertEqual(
-            self.be.heat_flow_direction(None, None),
+            self.be.heat_flow_direction(temp_int_air=10.0, temp_int_surface=10.0),
             HeatFlowDirection.HORIZONTAL,
             "incorrect heat flow direction returned",
         )
@@ -1183,7 +1396,9 @@ class TestBuildingElementTransparent(unittest.TestCase):
 
     def test_h_ci(self):
         """Test that correct h_ci is returned when queried"""
-        self.assertEqual(self.be.h_ci(None, None), 2.5, "incorrect h_ci returned")
+        self.assertEqual(
+            self.be.h_ci(temp_int_air=10.0, temp_int_surface=10.0), 2.5, "incorrect h_ci returned"
+        )
 
     def test_h_ri(self):
         """Test that correct h_ri is returned when queried"""
@@ -1228,7 +1443,18 @@ class TestBuildingElementTransparent(unittest.TestCase):
         ]
 
         self.be = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, self.ec, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading={},
+            treatment=treatment,
+            ext_cond=self.ec,
+            simtime=self.simtime,
         )
 
         for i in range(0, self.be.no_of_nodes() - 1):
@@ -1257,7 +1483,18 @@ class TestBuildingElementTransparent(unittest.TestCase):
         ec.surface_irradiance.return_value = 10
 
         self.be = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, None, ec, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading={},
+            treatment=[],
+            ext_cond=ec,
+            simtime=self.simtime,
         )
         self.assertEqual(self.be.solar_gains(), 25.3125)
 
@@ -1280,7 +1517,18 @@ class TestBuildingElementTransparent(unittest.TestCase):
         ]
 
         self.be = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading={},
+            treatment=treatment,
+            ext_cond=ec,
+            simtime=self.simtime,
         )
         self.assertEqual(self.be.solar_gains(), 17.71875)
 
@@ -1310,7 +1558,18 @@ class TestBuildingElementTransparent(unittest.TestCase):
         ]
 
         self.be = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading={},
+            treatment=treatment,
+            ext_cond=ec,
+            simtime=self.simtime,
         )
 
         self.be._adjust_treatment()
@@ -1340,7 +1599,18 @@ class TestBuildingElementTransparent(unittest.TestCase):
         ]
 
         self.be = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading={},
+            treatment=treatment,
+            ext_cond=ec,
+            simtime=self.simtime,
         )
 
         self.be._adjust_treatment()
@@ -1370,7 +1640,18 @@ class TestBuildingElementTransparent(unittest.TestCase):
         ]
 
         self.be = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading={},
+            treatment=treatment,
+            ext_cond=ec,
+            simtime=self.simtime,
         )
 
         self.be._adjust_treatment()
@@ -1400,7 +1681,18 @@ class TestBuildingElementTransparent(unittest.TestCase):
         ]
 
         self.be = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading={},
+            treatment=treatment,
+            ext_cond=ec,
+            simtime=self.simtime,
         )
 
         self.be._adjust_treatment()
@@ -1431,7 +1723,18 @@ class TestBuildingElementTransparent(unittest.TestCase):
         ]
 
         self.be = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading={},
+            treatment=treatment,
+            ext_cond=ec,
+            simtime=self.simtime,
         )
 
         self.be._adjust_treatment()
@@ -1461,7 +1764,18 @@ class TestBuildingElementTransparent(unittest.TestCase):
         ]
 
         self.be = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading={},
+            treatment=treatment,
+            ext_cond=ec,
+            simtime=self.simtime,
         )
 
         self.be._adjust_treatment()
@@ -1491,7 +1805,18 @@ class TestBuildingElementTransparent(unittest.TestCase):
         ]
 
         self.be = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, treatment, ec, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading={},
+            treatment=treatment,
+            ext_cond=ec,
+            simtime=self.simtime,
         )
 
         with self.assertRaises(ValueError):
@@ -1500,65 +1825,97 @@ class TestBuildingElementTransparent(unittest.TestCase):
     def test_fabric_heat_loss(self):
         """Test that correct fabric heat loss is returned when queried"""
         self.assertAlmostEqual(
-            self.be.fabric_heat_loss(), 8.16, 2, "incorrect fabric heat loss returned"
+            self.be.fabric_heat_loss(), 8.16, 2, msg="incorrect fabric heat loss returned"
         )
 
     def test_heat_capacity(self):
         """Test that the correct heat capacity is returned when queried"""
-        self.assertEqual(self.be.heat_capacity(), 0, "incorrect heat capacity returned")
+        self.assertEqual(self.be.heat_capacity(), 0, msg="incorrect heat capacity returned")
 
     def test_projected_height(self):
         """Test that the correct projected_height is returned when queried"""
         self.assertAlmostEqual(
-            self.be.projected_height(), 1.25, "incorrect projected_height returned"
+            self.be.projected_height(), 1.25, msg="incorrect projected_height returned"
         )
 
     def test_mid_height(self):
         """Test that the correct mid_height is returned when queried"""
-        self.assertAlmostEqual(self.be.mid_height(), 1.625, "incorrect min_height returned")
+        self.assertAlmostEqual(self.be.mid_height(), 1.625, msg="incorrect min_height returned")
 
     def test_orientation(self):
         """Test that the correct orientation is returned when queried"""
-        self.assertEqual(self.be.orientation(), 180, "incorrect orientation returned")
+        self.assertEqual(self.be.orientation(), 180, msg="incorrect orientation returned")
 
 
 class TestBuildingElementAdjacentUnconditionedSpace_Simple(unittest.TestCase):
     def setUp(self):
         """Create BuildingElementAdjacentConditionedSpace_Simple objects to be tested"""
-        self.simtime = SimulationTime(0, 4, 1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
         ec = ExternalConditions(
-            self.simtime,
-            [0.0, 5.0, 10.0, 15.0],
-            None,
-            None,
-            [0.0] * 4,  # Diffuse horizontal radiation
-            [0.0] * 4,  # Direct beam radiation
-            None,
-            55.0,  # Latitude
-            0.0,  # Longitude
-            0.0,  # Timezone
-            0,  # Start day
-            None,
-            1,  # Time-series step
-            None,
-            None,
-            None,
-            None,
-            None,
+            simulation_time=self.simtime,
+            air_temps=[0.0, 5.0, 10.0, 15.0],
+            wind_speeds=[],
+            wind_directions=[],
+            diffuse_horizontal_radiation=[0.0] * 4,
+            direct_beam_radiation=[0.0] * 4,
+            solar_reflectivity_of_ground=[],
+            latitude=55.0,
+            longitude=0.0,
+            timezone=0,
+            start_day=0,
+            end_day=0,
+            time_series_step=1,
+            january_first=0,
+            daylight_savings=False,
+            leap_day_included=False,
+            direct_beam_conversion_needed=False,
+            shading_segments=None,
         )
         # Create an object for each mass distribution class
         be_I = BuildingElementAdjacentUnconditionedSpace_Simple(
-            20.0, 180, 0.25, 0.5, 19000.0, "I", ec
+            area=20.0,
+            pitch=180,
+            thermal_resistance_construction=0.25,
+            thermal_resistance_unconditioned_space=0.5,
+            areal_heat_capacity=19000.0,
+            mass_distribution_class=MassDistributionClass.I,
+            ext_cond=ec,
         )
         be_E = BuildingElementAdjacentUnconditionedSpace_Simple(
-            22.5, 135, 0.50, 1, 18000.0, "E", ec
+            area=22.5,
+            pitch=135,
+            thermal_resistance_construction=0.50,
+            thermal_resistance_unconditioned_space=1,
+            areal_heat_capacity=18000.0,
+            mass_distribution_class=MassDistributionClass.E,
+            ext_cond=ec,
         )
         be_IE = BuildingElementAdjacentUnconditionedSpace_Simple(
-            25.0, 90, 0.75, 1.5, 17000.0, "IE", ec
+            area=25.0,
+            pitch=90,
+            thermal_resistance_construction=0.75,
+            thermal_resistance_unconditioned_space=1.5,
+            areal_heat_capacity=17000.0,
+            mass_distribution_class=MassDistributionClass.IE,
+            ext_cond=ec,
         )
-        be_D = BuildingElementAdjacentUnconditionedSpace_Simple(27.5, 45, 0.80, 2, 16000.0, "D", ec)
+        be_D = BuildingElementAdjacentUnconditionedSpace_Simple(
+            area=27.5,
+            pitch=45,
+            thermal_resistance_construction=0.80,
+            thermal_resistance_unconditioned_space=2,
+            areal_heat_capacity=16000.0,
+            mass_distribution_class=MassDistributionClass.D,
+            ext_cond=ec,
+        )
         be_M = BuildingElementAdjacentUnconditionedSpace_Simple(
-            30.0, 0, 0.40, 2.5, 15000.0, "M", ec
+            area=30.0,
+            pitch=0,
+            thermal_resistance_construction=0.40,
+            thermal_resistance_unconditioned_space=2.5,
+            areal_heat_capacity=15000.0,
+            mass_distribution_class=MassDistributionClass.M,
+            ext_cond=ec,
         )
 
         # Put objects in a list that can be iterated over

@@ -32,7 +32,7 @@ HeatPump_auxiliary: hp,0.0004168527912,0,0.0004168527912
 Smart_hot_water_tank_pump: hw cylinder,0.0,0,0.0
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,94.21192772,0.0,N/A
+hw cylinder,94.21192772,3.093044427,N/A
 
 Space heating system,Overall CoP
 zone 1 radiators,3.540780941

@@ -7,13 +7,13 @@ This module contains unit tests for the Instant Electric Heater module
 # Standard library imports
 import unittest
 
-# Local imports
-from hem_core.simulation_time import SimulationTime
+from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
-from hem_core.controls.time_control import SetpointTimeControl
-
 from hem_core.input_output.enums import FuelType
+
+# Local imports
+from hem_core.simulation_time import SimulationTime
 
 
 class TestInstantElecHeater(unittest.TestCase):
@@ -21,7 +21,7 @@ class TestInstantElecHeater(unittest.TestCase):
 
     def setUp(self):
         """Create InstantElecHeater object to be tested"""
-        self.simtime = SimulationTime(starttime=0, endtime=4, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
         energysupply = EnergySupply(fuel_type=FuelType.ELECTRICITY, simulation_time=self.simtime)
         energysupplyconn = energysupply.connection(end_user_name="shower")
         control = SetpointTimeControl(

@@ -11,11 +11,10 @@ from unittest.mock import MagicMock, call
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
+from hem_core.input_output.enums import FuelType
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.dhw_demand import DHWDemand
-
-from hem_core.input_output.enums import FuelType
 
 
 class TestDHWDemand(unittest.TestCase):
