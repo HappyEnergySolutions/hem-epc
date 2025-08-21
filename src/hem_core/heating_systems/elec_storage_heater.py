@@ -1440,11 +1440,12 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 # Top up with instant heater if available
                 if self.__pwr_instant:
                     self.__energy_instant = min(
-                        energy_output_required - energy_delivered_HB, self.__pwr_instant * timestep
+                        energy_output_required - energy_delivered_HB,
+                        self.__pwr_instant * time_remaining,
                     )  # kWh
                     time_instant = self.__energy_instant / self.__pwr_instant
                     time_running_current_service += time_instant
-                    time_running_current_service = min(time_running_current_service, timestep)
+                    time_running_current_service = min(time_running_current_service, time_remaining)
 
             # The losses are now accurately integrated during the service delivery
             self.__battery_losses += energy_lost
@@ -1464,8 +1465,9 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             )
             # Add energy for fan to internal gains or core or service... TBD
 
-            # Track time running
-            self.__total_time_running_current_timestep += time_running_current_service
+            if update_heat_source_state:
+                # Track time running
+                self.__total_time_running_current_timestep += time_running_current_service
 
         if update_heat_source_state:
             # Log the energy charged, fan energy, and total energy delivered
