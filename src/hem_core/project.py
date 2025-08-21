@@ -34,7 +34,7 @@ from hem_core.cooling_systems.air_conditioning import AirConditioning, SpaceCool
 from hem_core.ductwork import DuctType
 from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.energy_supply.pv import PhotovoltaicPanel, PhotovoltaicSystem
+from hem_core.energy_supply.pv import OnSiteGenerationBase, PhotovoltaicPanel, PhotovoltaicSystem
 from hem_core.external_conditions import create_external_conditions, init_orientation
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
@@ -1918,7 +1918,7 @@ class Project:
                         + '" has been defined but is not assigned to any Zone'
                     )
 
-        def dict_to_on_site_generation(name, data):
+        def dict_to_on_site_generation(name, data) -> OnSiteGenerationBase:
             """Parse dictionary of on site generation data and
             return approprate on site generation object"""
             on_site_generation_type = data["type"]
