@@ -9,6 +9,7 @@ import argparse
 import calendar
 import csv
 import json
+import logging
 import os
 import re
 import shutil
@@ -37,7 +38,10 @@ from hem_core.input_output.read_weather_file import (
     cibse_weather_data_to_dict,
     epw_weather_data_to_dict,
 )
+from hem_core.log_config import setup_logging
 from hem_core.project import Project
+
+logger = logging.getLogger(__name__)
 
 # Ensure numpy errors get raised properly
 # np.seterr('raise')
@@ -79,7 +83,7 @@ def validate_json_input(
     try:
         input = Input.model_validate(project_dict)
         if display_progress:
-            print(f"✓ JSON validation passed for {file_path}")
+            logger.info(f"✓ JSON validation passed for {file_path}")
         return input
     except ValidationError as e:
         exception_text = f"""
@@ -101,10 +105,10 @@ def run_project_from_input_file(
     skip_validation: bool = False,
 ):
     if not input_file.exists():
-        print("Error: Input file does not exist!︝")
+        logger.error("Error: Input file does not exist!︝")
         return
     if display_progress:
-        print(input_file)
+        logger.info(input_file)
 
     project_name = input_file.stem
     project_input, project_dict = read_input_file(
@@ -1003,6 +1007,13 @@ def define_cli_argument_parser():
         default=False,
         help=("stop running as soon as an error is encountered "),
     )
+    parser.add_argument(
+        "--log-level",
+        action="store",
+        default="INFO",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+        help="set the logging level for the application",
+    )
     return parser
 
 
@@ -1023,6 +1034,9 @@ def main(args: list[str] | None = None) -> int:
     display_progress = cli_args.display_progress
     skip_validation = cli_args.permissive_json
     fail_fast = cli_args.fail_fast
+    log_level = cli_args.log_level
+
+    setup_logging(log_level)
 
     return run(
         input_files=inp_files,
@@ -1072,7 +1086,7 @@ def run(
     if external_conditions_dict is None:
         external_conditions_dict = {}
     if parallel_threads == 0:
-        print(f"Running {len(input_files)} cases in series")
+        logger.info(f"Running {len(input_files)} cases in series")
         for input_file in input_files:
             try:
                 run_project_from_input_file(
@@ -1089,14 +1103,14 @@ def run(
             except Exception as e:
                 if fail_fast:
                     raise e
-                print(f"Error running {input_file}")
+                logger.error(f"Error running {input_file}")
                 print_exc()
                 exit_code = 1
 
     else:
         import multiprocessing as mp
 
-        print(f"Running {len(input_files)} cases in parallel ({parallel_threads} at a time)")
+        logger.info(f"Running {len(input_files)} cases in parallel ({parallel_threads} at a time)")
 
         run_project_args = [
             (
@@ -1113,13 +1127,17 @@ def run(
             for input_file in input_files
         ]
 
-        pool = mp.Pool(processes=parallel_threads)
+        pool = mp.Pool(
+            processes=parallel_threads,
+            initializer=setup_logging,
+            initargs=(logging.getLevelName(logger.level),),
+        )
         results = []
 
         def handle_error(e):
-            print(f"Worker failed with error: {e}\n ")
+            logger.error(f"Worker failed with error: {e}\n ")
             if fail_fast:
-                print(
+                logger.info(
                     "--fail-fast option is set, all workers will be terminated so other input files may not be completed."
                 )
                 pool.terminate()  # Stop all workers immediately
@@ -1142,7 +1160,7 @@ def run(
             pool.join()
 
         except Exception as e:
-            print(f"Error during parallel execution:\n{e}")
+            logger.error(f"Error during parallel execution:\n{e}")
             pool.terminate()
             pool.join()
 
