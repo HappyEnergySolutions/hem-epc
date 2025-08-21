@@ -156,6 +156,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
         )
 
         self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
@@ -198,6 +199,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -226,6 +228,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
                 self.energysupplyconn,
             )
 
@@ -251,6 +254,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
                 self.energysupplyconn,
             )
 
@@ -275,6 +279,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -300,6 +305,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
                 self.energysupplyconn,
             )
 
@@ -324,6 +330,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -348,6 +355,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
         self.assertEqual(self.fancoil._Emitters__bypass_fraction_recirculated, 0)
@@ -371,6 +379,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
                 self.energysupplyconn,
             )
 
@@ -393,6 +402,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
                 self.energysupplyconn,
             )
 
@@ -417,6 +427,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
             emitters_detailed_results,
         )
@@ -440,6 +451,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
             emitters_detailed_results,
         )
@@ -473,6 +485,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
                 self.energysupplyconn,
             )
 
@@ -504,6 +517,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
         self.assertEqual(emitter._Emitters__thermal_mass, 0)
@@ -534,6 +548,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -563,6 +578,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
                 self.energysupplyconn,
             )
 
@@ -592,6 +608,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
                 self.energysupplyconn,
             )
 
@@ -624,6 +641,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
                 self.energysupplyconn,
             )
 
@@ -661,6 +679,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
                 self.energysupplyconn,
             )
 
@@ -701,6 +720,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -758,6 +778,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -807,6 +828,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             60.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -857,6 +879,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             10.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -895,6 +918,7 @@ class TestEmitters(unittest.TestCase):
             ecodesign_controller,
             10.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -929,6 +953,7 @@ class TestEmitters(unittest.TestCase):
             ecodesign_controller,
             80.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -1038,6 +1063,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
         )
 
         flow_temp, return_temp = self.emitters.temp_flow_return()
@@ -1075,6 +1101,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
         )
 
         flow_temp, return_temp = self.emitters.temp_flow_return()
@@ -1113,6 +1140,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
         )
 
         flow_temp, return_temp = self.emitters.temp_flow_return()
@@ -1151,6 +1179,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
             )
 
     def test_power_output_emitter(self):
@@ -1185,6 +1214,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
         )
         temp_emitter = 15.0
         temp_rm = 10.0
@@ -1225,6 +1255,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
         )
         temp_emitter = 15.0
         temp_rm = 10.0
@@ -1543,6 +1574,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
         )
         self.assertAlmostEqual(self.emitters.energy_output_min(), 0.2780866841016483)
 
@@ -1617,6 +1649,7 @@ class TestEmitters(unittest.TestCase):
                 self.ecodesign_controller,
                 55.0,
                 self.simtime,
+                20,
                 self.energysupplyconn,
                 True,
             )
@@ -1650,6 +1683,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
             True,
         )
@@ -1700,6 +1734,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
             True,
             True,
@@ -1743,6 +1778,7 @@ class TestEmitters(unittest.TestCase):
                     self.ecodesign_controller,
                     55.0,
                     self.simtime,
+                    20,
                     self.energysupplyconn,
                     True,
                     True,
@@ -1817,6 +1853,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -1861,6 +1898,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
         )
 
         # Restore stdout
@@ -1908,6 +1946,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
         )
 
         # Check that a new radiator was added for uninsulated pipework
@@ -1958,6 +1997,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
         )
 
         # Check that no new radiator was added for external pipework
@@ -2018,6 +2058,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
         )
 
         # Check that only uninsulated internal pipework was added as a radiator
@@ -2077,6 +2118,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
         )
 
@@ -2142,6 +2184,7 @@ class TestEmitters(unittest.TestCase):
             self.ecodesign_controller,
             55.0,
             self.simtime,
+            20,
             self.energysupplyconn,
             output_detailed_results=True,
         )

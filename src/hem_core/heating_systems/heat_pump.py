@@ -18,7 +18,6 @@ import numpy as np
 from numpy.polynomial.polynomial import polyfit
 
 from hem_core.heating_systems.boiler import BoilerServiceSpace, BoilerServiceWaterRegular
-from hem_core.heating_systems.emitters import INITIAL_EMITTER_CIRCUIT_TEMP
 from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.input_output.enums import (
     HeatPumpBackupControlType,
@@ -272,9 +271,9 @@ class BufferTank:
         pump_power_at_flow_rate,
         number_of_zones,
         simulation_time,
+        initial_temp: float,
         contents=WATER,
         output_detailed_results=False,
-        initial_temp: float = INITIAL_EMITTER_CIRCUIT_TEMP,
     ):
         """Construct a BufferTank object
 
@@ -289,7 +288,7 @@ class BufferTank:
         output_detailed_results -- if true, save detailed results from each timestep
                                    for later reporting
                                    TODO: Detailed reporting has not yet been implemented for Buffer Tanks
-        initial_temp -- initial temperature of the buffer tank, in Celsius.  Default is 20C, references INITIAL_EMITTER_CIRCUIT_TEMP from emitters.py
+        initial_temp -- initial temperature of the buffer tank, in Celsius.
         """
         self.__daily_losses = daily_losses
         self.__volume = volume
@@ -1672,6 +1671,7 @@ class HeatPump:
                 number_of_zones=number_of_zones,
                 simulation_time=self.__simulation_time,
                 contents=WATER,
+                initial_temp=self.__project.temp_internal_air_prev_timestep(),
                 output_detailed_results=output_detailed_results,
             )
         else:

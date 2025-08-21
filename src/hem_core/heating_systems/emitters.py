@@ -42,10 +42,6 @@ def convert_flow_to_return_temp(flow_temp_celsius: float) -> float:
     return (6.0 / 7.0) * flow_temp_celsius
 
 
-# Define a shared constant for initial emitter/buffer temperature
-INITIAL_EMITTER_CIRCUIT_TEMP = 20.0
-
-
 class Emitters:
     def __init__(
         self,
@@ -64,10 +60,10 @@ class Emitters:
         ecodesign_controller,
         design_flow_temp,
         simulation_time,
+        initial_temp: float,
         energy_supply_fan_coil_conn=None,
         output_detailed_results=False,
         with_buffer_tank=False,
-        initial_temp: float = INITIAL_EMITTER_CIRCUIT_TEMP,
     ):
         """Construct an Emitters object
 
