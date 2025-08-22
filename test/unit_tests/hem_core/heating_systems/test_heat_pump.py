@@ -429,11 +429,14 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
         )
 
         # Test for warning when different test points provided for different air flow rates
-        with patch("builtins.print") as mock_print:
+        with self.assertLogs("hem_core.heating_systems.heat_pump", "WARNING") as cm:
             data_eahp[1]["temp_source"] = 21
             interpolate_exhaust_air_heat_pump_test_data(140.0, data_eahp, source_type)
-            mock_print.assert_called_once_with(
-                "Warning: Different test points have been provided for different air flow rates"
+            self.assertEqual(
+                cm.output,
+                [
+                    "WARNING:hem_core.heating_systems.heat_pump:Different test points have been provided for different air flow rates"
+                ],
             )
 
     def test_interpolate_exhaust_air_heat_pump_test_data_error(self):
@@ -1042,10 +1045,13 @@ class TestHeatPumpTestData(unittest.TestCase):
             },
         ]
 
-        with patch("builtins.print") as mock_print:
+        with self.assertLogs("hem_core.heating_systems.heat_pump", "WARNING") as cm:
             HeatPumpTestData(data)
-            mock_print.assert_called_once_with(
-                "Warning: Test data for a maximum of 4 design flow temperatures is expected. 5 have been provided."
+            self.assertEqual(
+                cm.output,
+                [
+                    "WARNING:hem_core.heating_systems.heat_pump:Test data for a maximum of 4 design flow temperatures is expected. 5 have been provided."
+                ],
             )
 
     def test_init_expected_letter(self):
