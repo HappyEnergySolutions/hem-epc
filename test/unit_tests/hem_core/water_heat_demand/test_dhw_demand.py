@@ -8,13 +8,14 @@ This module contains unit tests for the shower module
 import unittest
 from unittest.mock import MagicMock, call
 import pytest
+import re
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.water_heat_demand.dhw_demand import DHWDemand, WaterEventResult
+from hem_core.water_heat_demand.dhw_demand import DHWDemand, OutletType, WaterEventResult
 
 from hem_core.input_output.enums import FuelType
 
@@ -1346,3 +1347,133 @@ class TestDHWDemand(unittest.TestCase):
             dhw_demand.hot_water_demand(13)
         with self.assertRaises(ValueError):
             dhw_demand.hot_water_demand(14)
+
+    def test_hot_water_source_assignment(self):
+        # Use unique, minimal test data
+        showers_dict = {
+            "sh2": {
+                "type": "MixerShower",
+                "flowrate": 8.0,
+                "ColdWaterSource": "cw2",
+                "HotWaterSource": "hw_cylinder",
+            }
+        }
+        baths_dict = {}
+        other_hw_users_dict = {
+            "oth1": {"flowrate": 10.0, "ColdWaterSource": "cw2", "HotWaterSource": "combi_boiler"}
+        }
+        hw_pipework_list = []
+        cold_water_sources = {"cw2": self.coldwatersource}
+        wwhrs = {}
+        energy_supplies = {
+            "es2": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+        }
+        event_schedules = {}
+        hot_water_sources = {"hw_cylinder": object(), "combi_boiler": object()}
+        dhw = DHWDemand(
+            showers_dict=showers_dict,
+            baths_dict=baths_dict,
+            other_hw_users_dict=other_hw_users_dict,
+            hw_pipework_list=hw_pipework_list,
+            cold_water_sources=cold_water_sources,
+            wwhrs=wwhrs,
+            energy_supplies=energy_supplies,
+            event_schedules=event_schedules,
+            hot_water_sources=hot_water_sources,
+        )
+        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh2")] == "hw_cylinder"
+        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.OTHER, "oth1")] == "combi_boiler"
+
+    def test_default_hot_water_source_assignment(self):
+        """Test default HotWaterSource is used if outlet does not specify one."""
+        # Use unique, minimal test data
+        showers_dict = {"sh3": {"type": "MixerShower", "flowrate": 8.0, "ColdWaterSource": "cw3"}}
+        baths_dict = {}
+        other_hw_users_dict = {}
+        hw_pipework_list = []
+        cold_water_sources = {"cw3": self.coldwatersource}
+        wwhrs = {}
+        energy_supplies = {
+            "es3": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+        }
+        event_schedules = {}
+        hot_water_sources = {"hw_cylinder": object()}
+        dhw = DHWDemand(
+            showers_dict=showers_dict,
+            baths_dict=baths_dict,
+            other_hw_users_dict=other_hw_users_dict,
+            hw_pipework_list=hw_pipework_list,
+            cold_water_sources=cold_water_sources,
+            wwhrs=wwhrs,
+            energy_supplies=energy_supplies,
+            event_schedules=event_schedules,
+            hot_water_sources=hot_water_sources,
+        )
+        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh3")] == "hw_cylinder"
+
+    def test_invalid_hot_water_source_assignment(self):
+        # Use unique, minimal test data
+        showers_dict = {
+            "sh2": {
+                "type": "MixerShower",
+                "flowrate": 8.0,
+                "ColdWaterSource": "cw2",
+                "HotWaterSource": "invalid_name",
+            }
+        }
+        baths_dict = {}
+        other_hw_users_dict = {}
+        hw_pipework_list = []
+        cold_water_sources = {"cw2": self.coldwatersource}
+        wwhrs = {}
+        energy_supplies = {
+            "es2": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+        }
+        event_schedules = {}
+        hot_water_sources = {"hw_cylinder": object(), "combi_boiler": object()}
+
+        expected_message = "Invalid HotWaterSource specified for tapping point sh2 of type Shower"
+        with pytest.raises(ValueError, match=re.escape(expected_message)):
+            DHWDemand(
+                showers_dict=showers_dict,
+                baths_dict=baths_dict,
+                other_hw_users_dict=other_hw_users_dict,
+                hw_pipework_list=hw_pipework_list,
+                cold_water_sources=cold_water_sources,
+                wwhrs=wwhrs,
+                energy_supplies=energy_supplies,
+                event_schedules=event_schedules,
+                hot_water_sources=hot_water_sources,
+            )
+
+    def test_missing_hot_water_source_assignment(self):
+        # Use unique, minimal test data
+        showers_dict = {"sh2": {"type": "MixerShower", "flowrate": 8.0, "ColdWaterSource": "cw2"}}
+        baths_dict = {}
+        other_hw_users_dict = {}
+        hw_pipework_list = []
+        cold_water_sources = {"cw2": self.coldwatersource}
+        wwhrs = {}
+        energy_supplies = {
+            "es2": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+        }
+        event_schedules = {}
+        hot_water_sources = {"hw_cylinder": object(), "combi_boiler": object()}
+
+        expected_message = "HotWaterSource not specified for tapping point sh2 of type Shower"
+        with pytest.raises(ValueError, match=re.escape(expected_message)):
+            DHWDemand(
+                showers_dict=showers_dict,
+                baths_dict=baths_dict,
+                other_hw_users_dict=other_hw_users_dict,
+                hw_pipework_list=hw_pipework_list,
+                cold_water_sources=cold_water_sources,
+                wwhrs=wwhrs,
+                energy_supplies=energy_supplies,
+                event_schedules=event_schedules,
+                hot_water_sources=hot_water_sources,
+            )

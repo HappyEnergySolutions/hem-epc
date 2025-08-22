@@ -5,6 +5,7 @@ This module contains the hot water demand calculations.
 """
 
 # Standard library imports
+from enum import StrEnum
 from functools import partial
 import math
 
@@ -17,6 +18,12 @@ from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
 from hem_core.water_heat_demand.bath import Bath
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
 from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents, ShowerType
+
+
+class OutletType(StrEnum):
+    SHOWER = "Shower"
+    BATH = "Bath"
+    OTHER = "Other"
 
 
 class DHWDemand:
@@ -92,6 +99,32 @@ class DHWDemand:
                     f"Failed to create unmet demand connection for water heating {name}: {err}"
                 ) from err
 
+        self.__source_supplying_outlet = self.__init_outlet_to_source_mapping(
+            showers_dict, baths_dict, other_hw_users_dict
+        )
+
+    def __init_outlet_to_source_mapping(self, showers_dict, baths_dict, other_hw_users_dict):
+        mapping = {}
+        for outlet_type, outlets_dict in [
+            (OutletType.SHOWER, showers_dict),
+            (OutletType.BATH, baths_dict),
+            (OutletType.OTHER, other_hw_users_dict),
+        ]:
+            for outlet_name, outlet_data in outlets_dict.items():
+                if "HotWaterSource" in outlet_data:
+                    if outlet_data["HotWaterSource"] not in self.__hot_water_sources.keys():
+                        raise ValueError(
+                            f"Invalid HotWaterSource specified for tapping point {outlet_name} of type {outlet_type}"
+                        )
+                    mapping[(outlet_type, outlet_name)] = outlet_data["HotWaterSource"]
+                elif len(self.__hot_water_sources) == 1:
+                    mapping[(outlet_type, outlet_name)] = list(self.__hot_water_sources.keys())[0]
+                else:
+                    raise ValueError(
+                        f"HotWaterSource not specified for tapping point {outlet_name} of type {outlet_type}"
+                    )
+        return mapping
+
     def __temp_hot_water(self, hotwatersource, volume_req_already, volume_req):
         list_temp_vol_req = hotwatersource.get_temp_hot_water(volume_req, volume_req_already)
 
@@ -104,15 +137,18 @@ class DHWDemand:
 
         if event_type == "Shower":
             lookup = self.__showers
+            tapping_point_type = OutletType.SHOWER
         elif event_type == "Bath":
             lookup = self.__baths
+            tapping_point_type = OutletType.BATH
         elif event_type == "Other":
             lookup = self.__other_hw_users
+            tapping_point_type = OutletType.OTHER
         else:
             raise ValueError(f"Event type not recognised: {event_type}")
 
         if event_name in lookup.keys():
-            return lookup[event_name]
+            return lookup[event_name], tapping_point_type, event_name
         else:
             raise ValueError(f"Tapping point not found for event: {event_name}")
 
@@ -144,9 +180,12 @@ class DHWDemand:
 
         if usage_events is not None:
             for event in usage_events:
-                tapping_point = self._get_tapping_point_for_event(event)
-                # TODO Get name of relevant hot water source name from tapping point inputs
-                hotwatersource_name = "hw cylinder"
+                tapping_point, tapping_point_type, tapping_point_name = (
+                    self._get_tapping_point_for_event(event)
+                )
+                hotwatersource_name = self.__source_supplying_outlet[
+                    (tapping_point_type, tapping_point_name)
+                ]
                 hotwatersource = self.__hot_water_sources[hotwatersource_name]
                 energy_supply_conn_unmet_demand = self.__energy_supply_conn_unmet_demand[
                     hotwatersource_name
