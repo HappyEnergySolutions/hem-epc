@@ -1280,7 +1280,7 @@ class HeatBatteryPCM:
         inlet_temp_C = temp_return_feed
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
 
-        if energy_output_required <= 0:
+        if energy_output_required < 0 or math.isclose(energy_output_required, 0.0, abs_tol=1e-10):
             if update_heat_source_state:
                 self.__service_results.append(
                     {

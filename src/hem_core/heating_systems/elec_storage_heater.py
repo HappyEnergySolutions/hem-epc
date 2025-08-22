@@ -1375,7 +1375,11 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         time_running_current_service = 0
 
         """Process energy demand from a specific service."""
-        if not service_on or energy_output_required <= 0:
+        if (
+            not service_on
+            or energy_output_required < 0
+            or math.isclose(energy_output_required, 0.0, abs_tol=1e-10)
+        ):
             if update_heat_source_state:
                 self.__service_results.append(
                     {
@@ -1398,7 +1402,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 )
             return 0.0
 
-        if time_remaining <= 0:
+        if time_remaining < 0 or math.isclose(time_remaining, 0.0, abs_tol=1e-10):
             # No time left to run this service
             energy_delivered_HB = 0.0
             energy_lost = 0.0
@@ -1418,7 +1422,9 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             #     q_released_max = max(0, q_released_max)
 
             # Determine how to deliver the energy
-            if q_released_max >= energy_output_required:
+            if q_released_max > energy_output_required or math.isclose(
+                q_released_max - energy_output_required, 0.0, abs_tol=1e-10
+            ):
                 # Can meet demand - use exact target with loss tracking
                 (
                     energy_delivered_HB,
