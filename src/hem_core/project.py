@@ -40,7 +40,7 @@ from hem_core.external_conditions import create_external_conditions, init_orient
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
 from hem_core.heating_systems.emitters import Emitters, WetEmitterType
-from hem_core.heating_systems.heat_battery import HeatBattery
+from hem_core.heating_systems.heat_battery import HeatBatteryPCM
 from hem_core.heating_systems.heat_network import HeatNetwork
 from hem_core.heating_systems.heat_pump import (
     HeatPump,
@@ -1164,7 +1164,7 @@ class Project:
 
         def dict_to_heat_source_wet(
             name: str, data: dict
-        ) -> HeatPump | Boiler | HeatNetwork | HeatBattery:
+        ) -> HeatPump | Boiler | HeatNetwork | HeatBatteryPCM | HeatBatteryDryCore:
             heat_source_type = data["type"]
 
             if heat_source_type == enums.HeatSourceWetType.HEAT_PUMP:
@@ -1303,9 +1303,7 @@ class Project:
                 charge_control: ChargeControl = self.__controls[data["ControlCharge"]]
 
                 # Check battery type and create appropriate instance
-                battery_type = data.get(
-                    "battery_type", "pcm"
-                )  # Default to PCM for backward compatibility
+                battery_type = data["battery_type"]
 
                 if battery_type == "dry_core":
                     heat_source = HeatBatteryDryCore(
@@ -1318,8 +1316,8 @@ class Project:
                         n_units=data.get("number_of_units", 1),
                         output_detailed_results=self.__detailed_output_heating_cooling,
                     )
-                else:  # PCM or unspecified - use existing HeatBattery
-                    heat_source = HeatBattery(
+                elif battery_type == "pcm":
+                    heat_source = HeatBatteryPCM(
                         heat_battery_dict=data,
                         charge_control=charge_control,
                         energy_supply=energy_supply,
@@ -1327,6 +1325,10 @@ class Project:
                         simulation_time=self.__simtime,
                         ext_cond=self.__external_conditions,
                         output_detailed_results=self.__detailed_output_heating_cooling,
+                    )
+                else:
+                    raise ValueError(
+                        f"Heat battery type: '{battery_type}' not recognised for heat battery: '{name}'"
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
@@ -1426,9 +1428,13 @@ class Project:
                     heat_source = heat_source_wet.create_service_hot_water_storage(
                         energy_supply_conn_name, ctrlmin, ctrlmax
                     )
-                elif isinstance(heat_source_wet, HeatBattery):
+                elif isinstance(heat_source_wet, HeatBatteryPCM):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
-                        data, energy_supply_conn_name, cold_water_source, ctrlmin, ctrlmax
+                        energy_supply_conn_name, cold_water_source, ctrlmin, ctrlmax
+                    )
+                elif isinstance(heat_source_wet, HeatBatteryDryCore):
+                    heat_source = heat_source_wet.create_service_hot_water_regular(
+                        energy_supply_conn_name, cold_water_source, ctrlmin, ctrlmax
                     )
                 else:
                     raise ValueError(
@@ -1504,8 +1510,6 @@ class Project:
                 else:
                     primary_pipework_lst = []
 
-                heat_source_dict = {}
-                heat_source_names_dict = {}
                 for heat_source_data in data["HeatSource"].values():
                     # heat exchanger area
                     if "HeatPump_HWOnly" in heat_source_data["type"]:
@@ -1651,12 +1655,8 @@ class Project:
                 cold_water_source = self.__cold_water_sources[data["ColdWaterSource"]]
                 hw_source = self.__heat_sources_wet[
                     data["HeatSourceWet"]
-                ].create_service_hot_water_regular(
-                    data,
-                    energy_supply_conn_name,
-                    cold_water_source,
-                    controlmin=None,
-                    controlmax=None,
+                ].create_service_hot_water_direct(
+                    energy_supply_conn_name, data["setpoint_temp"], cold_water_source
                 )
             else:
                 raise ValueError(
@@ -1735,6 +1735,7 @@ class Project:
                     dry_core_min_output=data["dry_core_min_output"],
                     dry_core_max_output=data["dry_core_max_output"],
                     ext_cond=self.__external_conditions,
+                    state_of_charge_init=data["state_of_charge_init"],
                     output_detailed_results=self.__detailed_output_heating_cooling,
                 )
             elif space_heater_type == "WetDistribution":
@@ -1783,7 +1784,7 @@ class Project:
                         energy_supply_conn_name,
                         ctrl,
                     )
-                elif isinstance(heat_source, HeatBattery):
+                elif isinstance(heat_source, HeatBatteryPCM):
                     heat_source_service = heat_source.create_service_space_heating(
                         energy_supply_conn_name,
                         ctrl,
@@ -2121,12 +2122,13 @@ class Project:
         self,
         zone: Zone,
         gains_internal_dhw: float,
+        gains_internal_hb: float,
         internal_gains_ductwork_per_m3: float,
         gains_internal_buffer_tank: float,
     ):
         # Initialise to dhw internal gains split proportionally to zone floor area
         gains_internal_zone = (
-            (gains_internal_buffer_tank + gains_internal_dhw)
+            (gains_internal_buffer_tank + gains_internal_dhw + gains_internal_hb)
             * zone.area()
             / self.__total_floor_area
         )
@@ -2302,12 +2304,15 @@ class Project:
         }
         return hc_output_convective, hc_output_radiative, hc_output_min
 
-    def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float):
+    def __calc_space_heating(
+        self, delta_t_h: float, gains_internal_dhw: float, gains_internal_hb: float
+    ):
         """Calculate space heating demand, heating system output and temperatures
 
         Arguments:
         delta_t_h -- calculation timestep, in hours
         gains_internal_dhw -- internal gains from hot water system for this timestep, in W
+        gains_internal_hb  -- internal gains from central heat battery systems for this timestep, in W
         """
         wind_speed = self.__external_conditions.wind_speed()
         wind_direction = self.__external_conditions.wind_direction()
@@ -2408,6 +2413,7 @@ class Project:
             gains_internal_zone[z_name] = self.__space_heat_internal_gains_for_zone(
                 zone,
                 gains_internal_dhw,
+                gains_internal_hb,
                 internal_gains_ductwork_per_m3,
                 internal_gains_buffer_tank,
             )
@@ -3093,6 +3099,18 @@ class Project:
             ):
                 gains_internal_dhw += self.__hot_water_sources["hw cylinder"].internal_gains()
 
+            gains_internal_hb = 0.0
+            # Adding heat battery losses to internal gains
+            for __, heat_source_wet in self.__heat_sources_wet.items():
+                if isinstance(heat_source_wet, HeatBatteryPCM) or isinstance(
+                    heat_source_wet, HeatBatteryDryCore
+                ):
+                    gains_internal_hb += (
+                        heat_source_wet.get_battery_losses()
+                        * units.W_per_kW
+                        / self.__simtime.timestep()
+                    )
+
             # loop through on-site energy generation
             for g_name in self.__on_site_generation.keys():
                 pv = self.__on_site_generation[g_name]
@@ -3124,7 +3142,7 @@ class Project:
                 space_cool_provided,
                 ductwork_gains,
                 heat_balance_dict,
-            ) = self.__calc_space_heating(delta_t_h, gains_internal_dhw)
+            ) = self.__calc_space_heating(delta_t_h, gains_internal_dhw, gains_internal_hb)
 
             # Perform calculations that can only be done after all heating
             # services have been calculated.

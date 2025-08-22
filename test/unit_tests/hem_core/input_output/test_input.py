@@ -664,6 +664,7 @@ class TestInput:
             "pwr_in": 3.7,
             "rated_power_instant": 2.5,
             "storage_capacity": 20,
+            "state_of_charge_init": 0,
             "air_flow_type": "fan-assisted",
             "frac_convective": 0.7,
             "fan_pwr": 11.0,
@@ -1127,6 +1128,7 @@ class TestHeatSourceWetHeatBattery:
             heat_storage_zone_material_kJ_per_K_during_Phase_transition=1539.625,
             heat_exchanger_surface_area_m2=8.83,
             max_temperature=25,
+            temp_init=25,
             max_rated_losses=0.22,
             number_of_units=1,
             phase_transition_temperature_lower=57,
@@ -4299,6 +4301,7 @@ class TestSpaceHeatSystemElectricStorageHeater:
             n_units=1,
             frac_convective=0.2,
             fan_pwr=11.0,
+            state_of_charge_init=0,
         )
 
     @pytest.mark.parametrize(

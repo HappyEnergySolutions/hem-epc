@@ -3704,6 +3704,13 @@
           "title": "Pwr In",
           "type": "number"
         },
+        "state_of_charge_init": {
+          "description": "State of charge at initialisation of dry core heat storage (ratio)",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "State Of Charge Init",
+          "type": "number"
+        },
         "rated_power_instant": {
           "description": "Rated instantaneous power output (kW)",
           "title": "Rated Power Instant",
@@ -3764,6 +3771,7 @@
         "electricity_circ_pump",
         "electricity_standby",
         "pwr_in",
+        "state_of_charge_init",
         "rated_power_instant",
         "heat_storage_capacity",
         "number_of_units",
@@ -3908,6 +3916,12 @@
           "exclusiveMinimum": 0,
           "title": "Velocity In Hex Tube At 1 L Per Min M Per S",
           "type": "number"
+        },
+        "temp_init": {
+          "description": "Initial temperature of the PCM heat battery at the start of simulation (unit: \u02daC)",
+          "minimum": -273.15,
+          "title": "Temp Init",
+          "type": "number"
         }
       },
       "required": [
@@ -3932,7 +3946,8 @@
         "phase_transition_temperature_lower",
         "rated_charge_power",
         "simultaneous_charging_and_discharging",
-        "velocity_in_HEX_tube_at_1_l_per_min_m_per_s"
+        "velocity_in_HEX_tube_at_1_l_per_min_m_per_s",
+        "temp_init"
       ],
       "title": "HeatSourceWetHeatBatteryPCM",
       "type": "object"
@@ -4633,12 +4648,19 @@
           "reference_to": "$.heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
+        },
+        "setpoint_temp": {
+          "description": "Temperature setpoint for the heat battery hot water output (unit: \u02daC)",
+          "minimum": -273.15,
+          "title": "Setpoint Temp",
+          "type": "number"
         }
       },
       "required": [
         "type",
         "ColdWaterSource",
-        "HeatSourceWet"
+        "HeatSourceWet",
+        "setpoint_temp"
       ],
       "title": "HotWaterSourceHeatBattery",
       "type": "object"
@@ -6579,6 +6601,13 @@
           "title": "Pwr In",
           "type": "number"
         },
+        "state_of_charge_init": {
+          "description": "State of charge at initialisation of dry core heat storage (ratio)",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "State Of Charge Init",
+          "type": "number"
+        },
         "rated_power_instant": {
           "description": "The rated power output of the instantaneous backup heater (unit: kW)",
           "minimum": 0,
@@ -6610,6 +6639,7 @@
         "frac_convective",
         "n_units",
         "pwr_in",
+        "state_of_charge_init",
         "rated_power_instant",
         "storage_capacity",
         "Zone"
