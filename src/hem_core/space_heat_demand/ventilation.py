@@ -1199,6 +1199,7 @@ class MechanicalVentilation:
         orientation_intake: float | None = None,  # For MVHR intake
         pitch_intake: float | None = None,
         h_path_intake: float | None = None,
+        sfp_in_use_factor: float = 1.0,
     ):
         """Construct a Mechanical Ventilation object
 
@@ -1208,7 +1209,7 @@ class MechanicalVentilation:
             Q_H_des -- design zone heating need to be covered by the mechanical ventilation system
             Q_C_des -- design zone cooling need to be covered by the mechanical ventilation system
             vent_type -- ventilation system type
-            specific_fan_power -- in W / (litre / second), inclusive of any in use factors
+            specific_fan_power -- in W / (litre / second), assumed inclusive of any in use factors if sfp_in_use_factor not supplied
             design_outdoor_air_flow_rate -- design outdoor air flow rate in m3/h
             simulation_time -- reference to Simulation time object
             energy_supply_conn -- Energy supply connection
@@ -1225,6 +1226,7 @@ class MechanicalVentilation:
             orientation_intake -- orientation of the intake (degrees) - for MVHR
             pitch_intake -- pitch of the intake (degrees) - for MVHR
             h_path_intake -- mid height of intake air flow path relative to ventilation zone (m) - for MVHR
+            sfp_in_use_factor -- in-use factor to be applied to specific_fan_power. default of 1 if not supplied
         """
 
         # Validate that required positions are provided
@@ -1269,7 +1271,7 @@ class MechanicalVentilation:
         self.vent_type = vent_type
         self.total_volume = total_volume
         self.__ctrl_intermittent_MEV = ctrl_intermittent_MEV
-        self.__sfp = specific_fan_power
+        self.__sfp = specific_fan_power * sfp_in_use_factor
         self.__simtime = simulation_time
         self.__energy_supply_conn = energy_supply_conn
         self.__altitude = altitude
@@ -2400,6 +2402,8 @@ def create_infiltration_ventilation(
             else:
                 ctrl_intermittent_MEV = None
 
+            SFP_in_use_factor = mech_vents_data.get("SFP_in_use_factor", 1.0)
+
             energy_supply = energy_supplies[mech_vents_data["EnergySupply"]]
             # TODO Need to handle error if EnergySupply name is invalid.
             energy_supply_conn = energy_supply.connection(end_user_name=mech_vents_name)
@@ -2432,6 +2436,7 @@ def create_infiltration_ventilation(
                     orientation_intake=mech_vents_data["position_intake"]["orientation360"],
                     pitch_intake=mech_vents_data["position_intake"]["pitch"],
                     h_path_intake=mech_vents_data["position_intake"]["mid_height_air_flow_path"],
+                    sfp_in_use_factor=SFP_in_use_factor,
                 )
             elif mech_vents_data["vent_type"] in (
                 MechVentType.INTERMITTENT_MEV,
@@ -2459,6 +2464,7 @@ def create_infiltration_ventilation(
                     midheight_exhaust=mech_vents_data["mid_height_air_flow_path"],
                     ventilation_zone_base_height=ventilation_zone_base_height,
                     ctrl_intermittent_MEV=ctrl_intermittent_MEV,
+                    sfp_in_use_factor=SFP_in_use_factor,
                 )
             else:
                 raise ValueError("Mechanical ventilation type not recognised")

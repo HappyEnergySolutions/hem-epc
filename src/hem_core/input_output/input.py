@@ -2095,10 +2095,18 @@ class MechanicalVentilation(StrictBaseModel):
         float,
         Field(
             alias="SFP",
-            description="Specific fan power, inclusive of any in use factors (unit: W/l/s)",
+            description="Specific fan power, assumed inclusive of any in use factors unless SFP_in_use_factor also provided (unit: W/l/s)",
             ge=0,
         ),
     ]
+    sfp_in_use_factor: Annotated[
+        float | None,
+        Field(
+            alias="SFP_in_use_factor",
+            description="Adjustment factor to be applied to SFP to account for e.g. type of ducting. Typical range 1 - 2.5",
+            ge=1,
+        ),
+    ] = 1
     design_outdoor_air_flow_rate: Annotated[float, Field(description="(unit: m³/hour)", ge=0)]
     ductwork: Annotated[
         list[MechanicalVentilationDuctwork] | None,

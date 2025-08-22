@@ -245,6 +245,7 @@
                 "vent_type": "MVHR",
                 "mvhr_eff": 0.80,
                 "SFP":1.5,
+                "SFP_in_use_factor":1.75,
                 "EnergySupply": "mains elec",
                 "design_outdoor_air_flow_rate": 80,
                 "position_intake": {
