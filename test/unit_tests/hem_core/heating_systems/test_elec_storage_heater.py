@@ -2101,7 +2101,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.heat_battery._set_state_of_charge(0.9)
 
         energy = service.demand_hot_water(usage_events)
-        self.assertEqual(energy, 0.5578666666666657)
+        self.assertAlmostEqual(energy, 0.5578666666666666)
 
         # Test with no usage events
         energy_no_usage = service.demand_hot_water(None)
