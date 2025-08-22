@@ -198,9 +198,7 @@ class HeatStorageDryCore(ABC):
 
         # Select the SOC and power arrays for OutputMode.MIN
         soc_array = self.__soc_min_array
-        power_func = self.__power_min_func
-        power_values = power_func(soc_array)
-        power_values = np.asarray(power_values, dtype=float)
+        power_values: np.ndarray = self.__power_min_func(self.__soc_min_array)
 
         # Set up interpolation function for Power vs SOC
         power_interp = interp1d(
@@ -227,7 +225,7 @@ class HeatStorageDryCore(ABC):
             # SOC rate of change (discharging), divided by storage capacity
             dsoc_dt = -ddelivered_dt / self.__storage_capacity
 
-            return np.array([dsoc_dt])
+            return dsoc_dt
 
         # Solve the ODE for SOC and cumulative energy delivered
         sol = solve_ivp(
