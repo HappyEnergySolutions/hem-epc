@@ -2095,7 +2095,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         )
 
         # Simulate a few timesteps
-        hot_water_energy = []
+        hot_water_energy = {"hw cylinder": []}
         timestep_idx = 0
         for _ in self.simtime:
             if timestep_idx >= 3:
@@ -2110,7 +2110,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
                 ),
             ]
             dhw_energy = dhw_service.demand_hot_water(usage_events)
-            hot_water_energy.append(dhw_energy)
+            hot_water_energy["hw cylinder"].append(dhw_energy)
 
             # Space heating demand
             space_service.demand_energy(1.5, 55.0, 45.0)
@@ -2121,7 +2121,24 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Get detailed results
         results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
-            hot_water_energy
+            hot_water_energy, {"dhw_service": "hw cylinder"}
+        )
+
+        # Check structure of results
+        self.assertIn("auxiliary", results_per_timestep)
+        self.assertIn("dhw_service", results_per_timestep)
+        self.assertIn("space_service", results_per_timestep)
+
+        # Check annual results
+        self.assertIn("Overall", results_annual)
+        self.assertIn("auxiliary", results_annual)
+        self.assertIn("dhw_service", results_annual)
+        self.assertIn("space_service", results_annual)
+
+        # === Test case where hot water source is not in hot water energy source data ===
+
+        results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
+            {"hwsname": [100]}, {"dhw_service": "hwsname_other"}
         )
 
         # Check structure of results
@@ -2146,7 +2163,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             {"timestep": 1, "services": [], "soc": 0.3},
         ]
 
-        results_per_timestep, results_annual = self.heat_battery.output_detailed_results([0.0])
+        results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
+            {"test": [0.0]}, {}
+        )
         assert results_per_timestep["auxiliary"]["energy_aux", "kWh"][0] == 0.0
 
     def test_heat_battery_without_detailed_results(self):

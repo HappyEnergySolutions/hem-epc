@@ -3040,7 +3040,9 @@ class HeatPump:
         self.__total_time_running_current_timestep_full_load = 0.0
         self.__service_results = []
 
-    def output_detailed_results(self, hot_water_energy_output):
+    def output_detailed_results(
+        self, hot_water_energy_output, hotwatersource_name_for_heatpump_service
+    ):
         """Output detailed results of heat pump calculation"""
 
         # Define parameters to output
@@ -3098,15 +3100,14 @@ class HeatPump:
                 == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
             ):
                 # For DHW, need to include storage and primary circuit losses.
-                # Can do this by replacing H4 numerator with total energy
+                # Can do this by replacing H5 numerator with total energy
                 # draw-off from hot water cylinder.
-                # TODO Note that the below assumes that there is only one water
-                #      heating service and therefore that all hot water energy
-                #      output is assigned to that service. If the model changes in
-                #      future to allow more than one hot water system, this code may
-                #      need to be revised to handle that scenario.
+                hws_name = hotwatersource_name_for_heatpump_service[service_name]
                 results_per_timestep[service_name][("energy_delivered_H5", "kWh")] = (
-                    hot_water_energy_output
+                    [None]
+                    * len(results_per_timestep[service_name][("energy_delivered_total", "kWh")])
+                    if hws_name not in hot_water_energy_output.keys()
+                    else hot_water_energy_output[hws_name]
                 )
             else:
                 # TODO Note that the below assumes there is no buffer tank for
@@ -3142,12 +3143,19 @@ class HeatPump:
                     )
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
                     results_annual["Overall"][(parameter, param_unit)] += parameter_annual_total
-            results_annual[service_name][("energy_delivered_H5", "kWh")] = sum(
-                results_per_timestep[service_name][("energy_delivered_H5", "kWh")]
-            )
-            results_annual["Overall"][("energy_delivered_H5", "kWh")] += results_annual[
-                service_name
-            ][("energy_delivered_H5", "kWh")]
+
+            if None in results_per_timestep[service_name][("energy_delivered_H5", "kWh")]:
+                results_annual[service_name][("energy_delivered_H5", "kWh")] = None
+                results_annual["Overall"][("energy_delivered_H5", "kWh")] = None
+            else:
+                results_annual[service_name][("energy_delivered_H5", "kWh")] = sum(
+                    results_per_timestep[service_name][("energy_delivered_H5", "kWh")]
+                )
+                if results_annual["Overall"][("energy_delivered_H5", "kWh")] is not None:
+                    results_annual["Overall"][("energy_delivered_H5", "kWh")] += results_annual[
+                        service_name
+                    ][("energy_delivered_H5", "kWh")]
+
             # For each service, calculate CoP at different system boundaries
             self.__calc_service_cop(results_annual[service_name])
 
@@ -3180,8 +3188,6 @@ class HeatPump:
         cop_h5_numerator = results_totals[("energy_delivered_H5", "kWh")]
         cop_h5_denominator = cop_h4_denominator
 
-        cop_h5_note = "Note: For water heating services, only valid when HP is only heat source"
-
         if cop_h1_denominator == 0.0:
             results_totals[("CoP (H1)", None)] = 0.0
         else:
@@ -3204,7 +3210,11 @@ class HeatPump:
 
         if cop_h5_denominator == 0.0:
             results_totals[("CoP (H5)", None)] = 0.0
+        elif cop_h5_numerator is None:
+            cop_h5_note = "Note: Cannot calculate CoP (H5) when HP is heating a pre-heat tank"
+            results_totals[("CoP (H5)", cop_h5_note)] = None
         else:
+            cop_h5_note = "Note: For water heating services, only valid when HP is only heat source"
             results_totals[("CoP (H5)", cop_h5_note)] = cop_h5_numerator / cop_h5_denominator
 
         return results_totals

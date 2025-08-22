@@ -1533,7 +1533,7 @@ class HeatBattery:
         self.__service_results = []
         self.__energy_charged = 0.0
 
-    def output_detailed_results(self, hot_water_energy_output):
+    def output_detailed_results(self, hot_water_energy_output, hotwatersource_name_for_heatbatt_service):
         """Output detailed results of heat battery calculation"""
 
         # Define parameters to output
@@ -1626,13 +1626,14 @@ class HeatBattery:
                 # For DHW, need to include storage and primary circuit losses.
                 # Can do this by replacing H4 numerator with total energy
                 # draw-off from hot water cylinder.
-                # TODO Note that the below assumes that there is only one water
-                #      heating service and therefore that all hot water energy
-                #      output is assigned to that service. If the model changes in
-                #      future to allow more than one hot water system, this code may
-                #      need to be revised to handle that scenario.
+                # TODO Need to default to None here because HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
+                #      is being used for direct hot water service as well. This is a bug that is
+                #      being addressed on another branch.
+                hws_name = hotwatersource_name_for_heatbatt_service.get(service_name, None)
                 results_per_timestep[service_name][("energy_delivered_H4", "kWh")] = (
-                    hot_water_energy_output
+                    [None] * len(results_per_timestep[service_name][("energy_delivered_total", "kWh")])
+                    if hws_name not in hot_water_energy_output.keys()
+                    else hot_water_energy_output[hws_name]
                 )
             else:
                 # TODO Note that the below assumes there is no buffer tank for
@@ -1668,11 +1669,17 @@ class HeatBattery:
                     )
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
                     results_annual["Overall"][(parameter, param_unit)] += parameter_annual_total
-            results_annual[service_name][("energy_delivered_H4", "kWh")] = math.fsum(
-                results_per_timestep[service_name][("energy_delivered_H4", "kWh")]
-            )
-            results_annual["Overall"][("energy_delivered_H4", "kWh")] += results_annual[
-                service_name
-            ][("energy_delivered_H4", "kWh")]
+            
+            if None in results_per_timestep[service_name][("energy_delivered_H4", "kWh")]:
+                results_annual[service_name][("energy_delivered_H4", "kWh")] = None
+                results_annual["Overall"][("energy_delivered_H4", "kWh")] = None
+            else:
+                results_annual[service_name][("energy_delivered_H4", "kWh")] = math.fsum(
+                    results_per_timestep[service_name][("energy_delivered_H4", "kWh")]
+                )
+                if results_annual["Overall"][("energy_delivered_H4", "kWh")] is not None:
+                    results_annual["Overall"][("energy_delivered_H4", "kWh")] += results_annual[
+                        service_name
+                    ][("energy_delivered_H4", "kWh")]
 
         return results_per_timestep, results_annual

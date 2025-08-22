@@ -205,136 +205,264 @@ class TestDHWDemand(unittest.TestCase):
 
     def test_hot_water_demand(self):
         expected_results = [
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
             (
-                0.0,
-                0.0,
-                0.0,
-                0.0,
-                [
-                    WaterEventResult(
-                        temp_warm=41.0,
-                        type="Shower",
-                        volume_warm=20.378383818053738,
-                        volume_hot=0.0,
-                    ),
-                    WaterEventResult(
-                        temp_warm=41.0,
-                        type="Shower",
-                        volume_warm=20.378383818053738,
-                        volume_hot=0.0,
-                    ),
-                ],
-            ),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (
-                81.141483189812,
-                12.5,
-                1.0,
-                4.532666666666667,
-                [
-                    WaterEventResult(
-                        temp_warm=41.0,
-                        type="Shower",
-                        volume_warm=19.85586115605236,
-                        volume_hot=0.0,
-                    ),
-                    WaterEventResult(
-                        temp_warm=41.0,
-                        type="Bath",
-                        volume_warm=100,
-                        volume_hot=73.58490566037736,
-                    ),
-                    WaterEventResult(
-                        temp_warm=55.0,
-                        type="PipeFlush",
-                        volume_warm=7.556577529434648,
-                        volume_hot=7.556577529434648,
-                    ),
-                ],
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
             ),
             (
-                53.58989404060333,
-                7.0,
-                2.0,
-                2.473208888888889,
-                [
-                    WaterEventResult(
-                        temp_warm=41.0,
-                        type="Shower",
-                        volume_warm=48.0,
-                        volume_hot=32.63058513558019,
-                    ),
-                    WaterEventResult(
-                        temp_warm=55.0,
-                        type="PipeFlush",
-                        volume_warm=7.556577529434648,
-                        volume_hot=7.556577529434648,
-                    ),
-                    WaterEventResult(
-                        temp_warm=41.0,
-                        type="PipeFlush",
-                        volume_warm=8.0,
-                        volume_hot=5.846153846153845,
-                    ),
-                    WaterEventResult(
-                        temp_warm=55.0,
-                        type="PipeFlush",
-                        volume_warm=7.556577529434648,
-                        volume_hot=7.556577529434648,
-                    ),
-                ],
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
             ),
             (
-                64.89041357202146,
-                9.0,
-                2.0,
-                3.09616,
-                [
-                    WaterEventResult(
-                        temp_warm=41.0,
-                        type="PipeFlush",
-                        volume_warm=48.0,
-                        volume_hot=32.365493807269814,
-                    ),
-                    WaterEventResult(
-                        temp_warm=55.0,
-                        type="PipeFlush",
-                        volume_warm=7.556577529434648,
-                        volume_hot=7.556577529434648,
-                    ),
-                    WaterEventResult(
-                        temp_warm=55.0,
-                        type="Bath",
-                        volume_warm=24.0,
-                        volume_hot=17.41176470588235,
-                    ),
-                    WaterEventResult(
-                        temp_warm=54.99999999999999,
-                        type="PipeFlush",
-                        volume_warm=7.556577529434648,
-                        volume_hot=7.556577529434648,
-                    ),
-                ],
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
             ),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {
+                    "hw cylinder": [
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="Shower",
+                            volume_warm=20.378383818053738,
+                            volume_hot=0.0,
+                        ),
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="Shower",
+                            volume_warm=20.378383818053738,
+                            volume_hot=0.0,
+                        ),
+                    ]
+                },
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 81.141483189812},
+                {"hw cylinder": 12.5},
+                {"hw cylinder": 1.0},
+                {"hw cylinder": 4.532666666666667},
+                {
+                    "hw cylinder": [
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="Shower",
+                            volume_warm=19.85586115605236,
+                            volume_hot=0.0,
+                        ),
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="Bath",
+                            volume_warm=100,
+                            volume_hot=73.58490566037736,
+                        ),
+                        WaterEventResult(
+                            temp_warm=55.0,
+                            type="PipeFlush",
+                            volume_warm=7.556577529434648,
+                            volume_hot=7.556577529434648,
+                        ),
+                    ]
+                },
+            ),
+            (
+                {"hw cylinder": 53.58989404060333},
+                {"hw cylinder": 7.0},
+                {"hw cylinder": 2.0},
+                {"hw cylinder": 2.473208888888889},
+                {
+                    "hw cylinder": [
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="Shower",
+                            volume_warm=48.0,
+                            volume_hot=32.63058513558019,
+                        ),
+                        WaterEventResult(
+                            temp_warm=55.0,
+                            type="PipeFlush",
+                            volume_warm=7.556577529434648,
+                            volume_hot=7.556577529434648,
+                        ),
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="PipeFlush",
+                            volume_warm=8.0,
+                            volume_hot=5.846153846153845,
+                        ),
+                        WaterEventResult(
+                            temp_warm=55.0,
+                            type="PipeFlush",
+                            volume_warm=7.556577529434648,
+                            volume_hot=7.556577529434648,
+                        ),
+                    ]
+                },
+            ),
+            (
+                {"hw cylinder": 64.89041357202146},
+                {"hw cylinder": 9.0},
+                {"hw cylinder": 2.0},
+                {"hw cylinder": 3.09616},
+                {
+                    "hw cylinder": [
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="PipeFlush",
+                            volume_warm=48.0,
+                            volume_hot=32.365493807269814,
+                        ),
+                        WaterEventResult(
+                            temp_warm=55.0,
+                            type="PipeFlush",
+                            volume_warm=7.556577529434648,
+                            volume_hot=7.556577529434648,
+                        ),
+                        WaterEventResult(
+                            temp_warm=55.0,
+                            type="Bath",
+                            volume_warm=24.0,
+                            volume_hot=17.41176470588235,
+                        ),
+                        WaterEventResult(
+                            temp_warm=54.99999999999999,
+                            type="PipeFlush",
+                            volume_warm=7.556577529434648,
+                            volume_hot=7.556577529434648,
+                        ),
+                    ]
+                },
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 0.0},
+                {"hw cylinder": []},
+            ),
         ]
 
         energy_supplies = {
@@ -404,7 +532,13 @@ class TestDHWDemand(unittest.TestCase):
 
         self.assertEqual(
             dhw_demand.hot_water_demand(0),
-            (0.0, 19.5, 3.0, 14.746275555555554, []),
+            (
+                {"hw cylinder": 0.0},
+                {"hw cylinder": 19.5},
+                {"hw cylinder": 3.0},
+                {"hw cylinder": 14.746275555555554},
+                {"hw cylinder": []},
+            ),
         )
         energy_supply_unmet_demand_conn.demand_energy.assert_has_calls(
             [
@@ -484,48 +618,52 @@ class TestDHWDemand(unittest.TestCase):
             )
 
             self.assertAlmostEqual(
-                hw_demand_vol,
+                hw_demand_vol["hw cylinder"],
                 hw_demand_vol_expected[t_idx],
                 msg="Incorrect hot water demand volume",
             )
             self.assertAlmostEqual(
-                hw_duration, hw_duration_expected[t_idx], msg="Incorrect hot water duration"
+                hw_duration["hw cylinder"],
+                hw_duration_expected[t_idx],
+                msg="Incorrect hot water duration",
             )
             self.assertAlmostEqual(
-                no_events, no_events_expected[t_idx], msg="Incorrect number of hot water events"
+                no_events["hw cylinder"],
+                no_events_expected[t_idx],
+                msg="Incorrect number of hot water events",
             )
             self.assertAlmostEqual(
-                hw_energy_demand,
+                hw_energy_demand["hw cylinder"],
                 hw_energy_demand_expected[t_idx],
                 msg="Incorrect hot water demand energy",
             )
             self.assertAlmostEqual(
-                hw_energy_demand_incl_pipework_loss,
+                hw_energy_demand_incl_pipework_loss["hw cylinder"],
                 hw_energy_demand_incl_pipework_loss_expected[t_idx],
                 msg="Incorrect hot water demand energy incl. pipework losses",
             )
             self.assertAlmostEqual(
-                hw_energy_output,
+                hw_energy_output["hw cylinder"],
                 hw_energy_output_expected[t_idx],
                 msg="Incorrect hot water energy output",
             )
             self.assertAlmostEqual(
-                dist_pw_losses,
+                dist_pw_losses["hw cylinder"],
                 dist_pw_losses_expected[t_idx],
                 msg="Incorrect hot water distribution pipework losses",
             )
             self.assertAlmostEqual(
-                primary_pw_losses,
+                primary_pw_losses["hw cylinder"],
                 primary_pw_losses_expected[t_idx],
                 msg="Incorrect primary pipework losses",
             )
             self.assertAlmostEqual(
-                storage_losses,
+                storage_losses["hw cylinder"],
                 storage_losses_expected[t_idx],
                 msg="Incorrect hot water storage losses",
             )
             self.assertAlmostEqual(
-                gains_internal_dhw,
+                gains_internal_dhw["hw cylinder"],
                 gains_internal_dhw_expected[t_idx],
                 msg="Incorrect hot water internal gains",
             )
@@ -609,48 +747,52 @@ class TestDHWDemand(unittest.TestCase):
             )
 
             self.assertAlmostEqual(
-                hw_demand_vol,
+                hw_demand_vol["hw cylinder"],
                 hw_demand_vol_expected[t_idx],
                 msg="Incorrect hot water demand volume",
             )
             self.assertAlmostEqual(
-                hw_duration, hw_duration_expected[t_idx], msg="Incorrect hot water duration"
+                hw_duration["hw cylinder"],
+                hw_duration_expected[t_idx],
+                msg="Incorrect hot water duration",
             )
             self.assertAlmostEqual(
-                no_events, no_events_expected[t_idx], msg="Incorrect number of hot water events"
+                no_events["hw cylinder"],
+                no_events_expected[t_idx],
+                msg="Incorrect number of hot water events",
             )
             self.assertAlmostEqual(
-                hw_energy_demand,
+                hw_energy_demand["hw cylinder"],
                 hw_energy_demand_expected[t_idx],
                 msg="Incorrect hot water demand energy",
             )
             self.assertAlmostEqual(
-                hw_energy_demand_incl_pipework_loss,
+                hw_energy_demand_incl_pipework_loss["hw cylinder"],
                 hw_energy_demand_incl_pipework_loss_expected[t_idx],
                 msg="Incorrect hot water demand energy incl. pipework losses",
             )
             self.assertAlmostEqual(
-                hw_energy_output,
+                hw_energy_output["hw cylinder"],
                 hw_energy_output_expected[t_idx],
                 msg="Incorrect hot water energy output",
             )
             self.assertAlmostEqual(
-                dist_pw_losses,
+                dist_pw_losses["hw cylinder"],
                 dist_pw_losses_expected[t_idx],
                 msg="Incorrect hot water distribution pipework losses",
             )
             self.assertAlmostEqual(
-                primary_pw_losses,
+                primary_pw_losses["hw cylinder"],
                 primary_pw_losses_expected[t_idx],
                 msg="Incorrect primary pipework losses",
             )
             self.assertAlmostEqual(
-                storage_losses,
+                storage_losses["hw cylinder"],
                 storage_losses_expected[t_idx],
                 msg="Incorrect hot water storage losses",
             )
             self.assertAlmostEqual(
-                gains_internal_dhw,
+                gains_internal_dhw["hw cylinder"],
                 gains_internal_dhw_expected[t_idx],
                 msg="Incorrect hot water internal gains",
             )
@@ -989,9 +1131,9 @@ class TestDHWDemand(unittest.TestCase):
         # Test timestep 13 with Other event
         result = dhw_demand_other.hot_water_demand(13)
         # Verify that the Other event was processed
-        self.assertIsNotNone(result[4])  # events list should not be None
-        self.assertEqual(len(result[4]), 2)  # should have 1 event + 1 pipe flush
-        self.assertEqual(result[4][0].type, "Other")
+        self.assertIsNotNone(result[4]["hw cylinder"])  # events list should not be None
+        self.assertEqual(len(result[4]["hw cylinder"]), 2)  # should have 1 event + 1 pipe flush
+        self.assertEqual(result[4]["hw cylinder"][0].type, "Other")
 
     def test_hot_water_demand_mixer_new_temp(self):
         """Test mixer shower with new temperature for coverage of line 186"""
@@ -1052,9 +1194,9 @@ class TestDHWDemand(unittest.TestCase):
         # Test timestep 14 with mixer shower at new temperature
         result = dhw_demand_mixer.hot_water_demand(14)
         # Verify that the mixer shower event was processed
-        self.assertIsNotNone(result[4])  # events list should not be None
-        self.assertEqual(len(result[4]), 2)  # should have 1 event + 1 pipe flush
-        self.assertEqual(result[4][0].type, "Shower")
+        self.assertIsNotNone(result[4]["hw cylinder"])  # events list should not be None
+        self.assertEqual(len(result[4]["hw cylinder"]), 2)  # should have 1 event + 1 pipe flush
+        self.assertEqual(result[4]["hw cylinder"][0].type, "Shower")
 
     def test_hot_water_demand_multiple_mixer_same_temp(self):
         """Test multiple mixer showers with same temperature for line 186 coverage"""
@@ -1129,12 +1271,12 @@ class TestDHWDemand(unittest.TestCase):
         result = dhw_demand_multi.hot_water_demand(13)
 
         # Verify that both mixer shower events were processed
-        self.assertIsNotNone(result[4])  # events list should not be None
-        self.assertEqual(len(result[4]), 4)  # should have 2 events + 2 pipe flushes
-        self.assertEqual(result[4][0].type, "Shower")
-        self.assertEqual(result[4][1].type, "PipeFlush")
-        self.assertEqual(result[4][2].type, "Shower")
-        self.assertEqual(result[4][3].type, "PipeFlush")
+        self.assertIsNotNone(result[4]["hw cylinder"])  # events list should not be None
+        self.assertEqual(len(result[4]["hw cylinder"]), 4)  # should have 2 events + 2 pipe flushes
+        self.assertEqual(result[4]["hw cylinder"][0].type, "Shower")
+        self.assertEqual(result[4]["hw cylinder"][1].type, "PipeFlush")
+        self.assertEqual(result[4]["hw cylinder"][2].type, "Shower")
+        self.assertEqual(result[4]["hw cylinder"][3].type, "PipeFlush")
 
     def test_hot_water_demand_invalid_events(self):
         event_schedules = {

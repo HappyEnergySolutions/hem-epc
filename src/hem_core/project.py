@@ -1307,6 +1307,7 @@ class Project:
 
         def dict_to_heat_source(
             name,
+            hot_water_source_name,
             data,
             cold_water_source,
             volume,
@@ -1367,7 +1368,10 @@ class Project:
                 )
 
             elif heat_source_type == "HeatSourceWet":
-                energy_supply_conn_name = data["name"] + "_water_heating"
+                energy_supply_conn_name = data["name"] + "_water_heating: " + hot_water_source_name
+                self.__hotwatersource_name_for_heatsourcewet_service[energy_supply_conn_name] = (
+                    hot_water_source_name
+                )
 
                 heat_source_wet = self.__heat_sources_wet[data["name"]]
                 if isinstance(heat_source_wet, HeatPump):
@@ -1476,6 +1480,7 @@ class Project:
                     for heat_source_name, heat_source_data in data["HeatSource"].items():
                         heat_source, conn_name = dict_to_heat_source(
                             heat_source_name,
+                            name,
                             heat_source_data,
                             cold_water_source,
                             data["volume"],
@@ -1621,6 +1626,8 @@ class Project:
 
         # Connection for pre-heated and hot water sources
         self.__energy_supply_conn_names_for_hot_water_source = {}
+        # Record which hot water source is supplied by each heatsourcewet service
+        self.__hotwatersource_name_for_heatsourcewet_service = {}
         # Track the heat sources to ensure heat source object must have unique names
         self.__used_heat_source_names = set()
 
@@ -2960,16 +2967,20 @@ class Project:
             for c_name in z_c_names:
                 space_cool_provided_dict[c_name] = []
 
-        hot_water_demand = []
-        hot_water_energy_demand = []
-        hot_water_energy_demand_incl_pipework = []
-        hot_water_energy_output = []
-        hot_water_duration = []
-        hot_water_no_events = []
-        hot_water_pipework = []
+        hot_water_demand = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
+        hot_water_energy_demand_at_tapping_points = {
+            hws_name: [] for hws_name in self.__hot_water_sources.keys()
+        }
+        hot_water_energy_demand_at_hot_water_source = {
+            hws_name: [] for hws_name in self.__hot_water_sources.keys()
+        }
+        hot_water_energy_output = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
+        hot_water_duration = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
+        hot_water_no_events = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
+        hot_water_pipework = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
+        hot_water_primary_pipework = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
+        hot_water_storage_losses = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
         ductwork_gains_list = []
-        hot_water_primary_pipework = []
-        hot_water_storage_losses = []
         self.__initial_loop = True
         self.__internal_pressure_window = {}
 
@@ -2982,8 +2993,8 @@ class Project:
                 hw_demand_vol,
                 hw_duration,
                 no_events,
-                hw_energy_demand,
-                hw_energy_demand_incl_pipework_loss,
+                hw_energy_demand_at_tapping_points,
+                hw_energy_demand_at_hot_water_source,
                 hw_energy_output,
                 pw_losses_total,
                 primary_pw_losses,
@@ -2996,6 +3007,8 @@ class Project:
                 self.__external_conditions.air_temp(),
             )
 
+            gains_internal_dhw_on_site_generation = sum(gains_internal_dhw.values())
+
             # loop through on-site energy generation
             for g_name in self.__on_site_generation.keys():
                 pv = self.__on_site_generation[g_name]
@@ -3003,7 +3016,9 @@ class Project:
                 energy_produced, energy_lost = pv.produce_energy()
                 # Add the energy lost figure to the internal gains if it is considered inside the building
                 if pv.inverter_is_inside():
-                    gains_internal_dhw += energy_lost * units.W_per_kW / self.__simtime.timestep()
+                    gains_internal_dhw_on_site_generation += (
+                        energy_lost * units.W_per_kW / self.__simtime.timestep()
+                    )
 
             (
                 gains_internal_zone,
@@ -3016,7 +3031,7 @@ class Project:
                 space_cool_provided,
                 ductwork_gains,
                 heat_balance_dict,
-            ) = self.__calc_space_heating(delta_t_h, gains_internal_dhw)
+            ) = self.__calc_space_heating(delta_t_h, gains_internal_dhw_on_site_generation)
 
             # Perform calculations that can only be done after all heating
             # services have been calculated.
@@ -3066,16 +3081,22 @@ class Project:
                                     heat_gains_losses_value
                                 ]
 
-            hot_water_demand.append(hw_demand_vol)
-            hot_water_energy_demand.append(hw_energy_demand)
-            hot_water_energy_demand_incl_pipework.append(hw_energy_demand_incl_pipework_loss)
-            hot_water_energy_output.append(hw_energy_output)
-            hot_water_duration.append(hw_duration)
-            hot_water_no_events.append(no_events)
-            hot_water_pipework.append(pw_losses_total)
+            for hws_name in self.__hot_water_sources.keys():
+                hot_water_demand[hws_name].append(hw_demand_vol[hws_name])
+                hot_water_energy_demand_at_tapping_points[hws_name].append(
+                    hw_energy_demand_at_tapping_points[hws_name]
+                )
+                hot_water_energy_demand_at_hot_water_source[hws_name].append(
+                    hw_energy_demand_at_hot_water_source[hws_name]
+                )
+                hot_water_energy_output[hws_name].append(hw_energy_output[hws_name])
+                hot_water_duration[hws_name].append(hw_duration[hws_name])
+                hot_water_no_events[hws_name].append(no_events[hws_name])
+                hot_water_pipework[hws_name].append(pw_losses_total[hws_name])
+                hot_water_primary_pipework[hws_name].append(primary_pw_losses[hws_name])
+                hot_water_storage_losses[hws_name].append(storage_losses[hws_name])
+
             ductwork_gains_list.append(ductwork_gains)
-            hot_water_primary_pipework.append(primary_pw_losses)
-            hot_water_storage_losses.append(storage_losses)
 
             for _, supply in self.__energy_supplies.items():
                 supply.calc_energy_import_export_betafactor()
@@ -3093,11 +3114,6 @@ class Project:
                     print("\n")
 
         # Report detailed outputs from heat source wet objects, if requested and available
-        # TODO Note that the below assumes that there is only one water
-        #      heating service and therefore that all hot water energy
-        #      output is assigned to that service. If the model changes in
-        #      future to allow more than one hot water system, this code may
-        #      need to be revised to handle that scenario.
         if self.__detailed_output_heating_cooling:
             for name, heat_source_wet in self.__heat_sources_wet.items():
                 if hasattr(heat_source_wet, "output_detailed_results") and callable(
@@ -3106,7 +3122,10 @@ class Project:
                     (
                         heat_source_wet_results_dict[name],
                         heat_source_wet_results_annual_dict[name],
-                    ) = heat_source_wet.output_detailed_results(hot_water_energy_output)
+                    ) = heat_source_wet.output_detailed_results(
+                        hot_water_energy_output,
+                        self.__hotwatersource_name_for_heatsourcewet_service,
+                    )
 
             # Emitter detailed output results are stored with respect to heat_system_name
             for heat_system_name, heat_system in self.__space_heat_systems.items():
@@ -3163,9 +3182,8 @@ class Project:
             energy_diverted[name] = supply.get_energy_diverted()
             betafactor[name] = supply.get_beta_factor()
 
-        hot_water_energy_out = {"hw cylinder": hot_water_energy_output}
         dhw_cop_dict = self.__heat_cool_cop(
-            hot_water_energy_out,
+            hot_water_energy_output,
             results_end_user,
             self.__energy_supply_conn_names_for_hot_water_source,
         )
@@ -3208,8 +3226,8 @@ class Project:
             ),
             hot_water_systems=OutputHotWaterSystems(
                 demand=hot_water_demand,
-                energy_demand_incl_pipework=hot_water_energy_demand_incl_pipework,
-                energy_demand=hot_water_energy_demand,
+                energy_demand_at_hot_water_source=hot_water_energy_demand_at_hot_water_source,
+                energy_demand_at_tapping_points=hot_water_energy_demand_at_tapping_points,
                 duration=hot_water_duration,
                 events_count=hot_water_no_events,
                 losses_pipework=hot_water_pipework,
@@ -3346,10 +3364,15 @@ class Project:
                             delivered_energy_dict["total"][end_use] += sum(delivered_energy)
                         delivered_energy_dict["total"]["total"] += sum(delivered_energy)
 
-        daily_hw_demand = units.convert_profile_to_daily(
-            output_core.hot_water_systems.energy_demand_incl_pipework,
-            self.__project_input.simulation_time.step,
-        )
+        hot_water_demand_daily_75th_percentile_dict = {}
+        for hws_name in self.__hot_water_sources.keys():
+            daily_hw_demand = units.convert_profile_to_daily(
+                output_core.hot_water_systems.energy_demand_at_hot_water_source[hws_name],
+                self.__project_input.simulation_time.step,
+            )
+            hot_water_demand_daily_75th_percentile_dict[hws_name] = np.percentile(
+                daily_hw_demand, 75
+            )
 
         space_heat_demand_total = sum(
             sum(data) for data in output_core.zone_data.space_heat_demand.values()
@@ -3365,10 +3388,7 @@ class Project:
             electricity_peak_consumption=self.__calculate_peak_electricity_consumption(output_core),
             delivered_energy=delivered_energy_dict,
             energy_supply=energy_supply_stats,
-            hot_water_demand_daily_75th_percentile={
-                "hw cylinder": np.percentile(daily_hw_demand, 75),
-                # TODO daily_hw_demand is changing to multiple hot-water sources
-            },
+            hot_water_demand_daily_75th_percentile=hot_water_demand_daily_75th_percentile_dict,
         )
 
     def __calculate_peak_electricity_consumption(

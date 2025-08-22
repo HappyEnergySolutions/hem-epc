@@ -573,14 +573,14 @@ def write_core_output_file(
             "internal air temp": "[deg C]",
             "space heat demand": "[kWh]",
             "space cool demand": "[kWh]",
-            "DHW: demand volume (including distribution pipework losses)": "[litres]",
-            "DHW: demand energy (including distribution pipework losses)": "[kWh]",
-            "DHW: demand energy (excluding distribution pipework losses)": "[kWh]",
-            "DHW: total event duration": "[mins]",
-            "DHW: number of events": "[count]",
-            "DHW: distribution pipework losses": "[kWh]",
-            "DHW: primary pipework losses": "[kWh]",
-            "DHW: storage losses": "[kWh]",
+            "hot water volume required from hot water source": "[litres]",
+            "hot water energy demand at hot water source": "[kWh]",
+            "hot water energy demand at connected tapping points": "[kWh]",
+            "total event duration": "[mins]",
+            "number of events": "[count]",
+            "distribution pipework losses": "[kWh]",
+            "primary pipework losses": "[kWh]",
+            "storage losses": "[kWh]",
         }
 
         # Headings mapping for each hot water system.
@@ -592,16 +592,17 @@ def write_core_output_file(
                     stacklevel=2,
                 )
                 field_info.alias = field_name
-            headings.append(field_info.alias)
-            if field_info.alias in unitsDict:
-                units_row.append(unitsDict.get(field_info.alias))
-            else:
-                this_filename = os.path.basename(__file__)
-                warnings.warn(
-                    f"Unit for {field_name} ({field_info.alias}) not found in unitsDict",
-                    stacklevel=2,
-                )
-                units_row.append("Unit not defined (add to unitsDict " + this_filename + ")")
+            for hws_name in getattr(output.core.hot_water_systems, field_name).keys():
+                headings.append(f"{hws_name}: {field_info.alias}")
+                if field_info.alias in unitsDict:
+                    units_row.append(unitsDict.get(field_info.alias))
+                else:
+                    this_filename = os.path.basename(__file__)
+                    warnings.warn(
+                        f"Unit for {field_name} ({field_info.alias}) not found in unitsDict",
+                        stacklevel=2,
+                    )
+                    units_row.append("Unit not defined (add to unitsDict " + this_filename + ")")
 
         headings.append("Ventilation: Ductwork gains")
         units_row.append("[kWh]")
@@ -697,6 +698,7 @@ def write_core_output_file(
             energy_use_row = []
             zone_row = []
             hc_system_row = []
+            dhw_row = []
             energy_shortfall = []  # TODO this seem to never be populated ???
             # Loop over end use totals
             for totals_key in output.core.results_totals:
@@ -724,13 +726,15 @@ def write_core_output_file(
                 for hc_name in reorganized_dict[system]:
                     hc_system_row.append(reorganized_dict[system][hc_name][t_idx])
 
+            # Column order determined by field order on OutputHotWaterSystems
+            for field_name in OutputHotWaterSystems.model_fields.keys():
+                field = getattr(output.core.hot_water_systems, field_name)
+                for hws_name in field.keys():
+                    dhw_row.append(field[hws_name][t_idx])
+
             row = (
                 [t_idx]
-                + [
-                    # Column order determined by field order on OutputHotWaterSystems
-                    getattr(output.core.hot_water_systems, field_name)[t_idx]
-                    for field_name in OutputHotWaterSystems.model_fields.keys()
-                ]
+                + dhw_row
                 + [output.core.ductwork_gains[t_idx]]
                 + energy_shortfall
                 + zone_row

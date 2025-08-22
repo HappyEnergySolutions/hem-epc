@@ -23,7 +23,7 @@ Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
 total,0.3223917731,0.2235103053,0.09888146786
-hp_water_heating,0.02280600235,0.01607590685,0.006730095497
+hp_water_heating: hw cylinder,0.02280600235,0.01607590685,0.006730095497
 hp_space_heating: zone 1 ufh,0.1650687003,0.1215283602,0.04354034004
 hp_space_heating: zone 2 ufh,0.1155156985,0.08590603821,0.02960966034
 mechvent1,0.001833333333,0,0.001833333333

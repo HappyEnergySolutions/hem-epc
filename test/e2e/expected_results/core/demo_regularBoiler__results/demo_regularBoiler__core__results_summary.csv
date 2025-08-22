@@ -26,7 +26,7 @@ total,0.2420317518,0.0,0.02116300454,0.2208687473
 mechvent1,0.001833333333,0,0.001833333333,0
 Boiler_auxiliary: regularBoiler,0.002454671209,0,0.002454671209,0
 IES,0.016875,0,0.016875,0
-regularBoiler_water_heating,0.02584850823,0,0,0.02584850823
+regularBoiler_water_heating: hw cylinder,0.02584850823,0,0,0.02584850823
 regularBoiler_space_heating: zone 1 radiators,0.1001920634,0,0,0.1001920634
 regularBoiler_space_heating: zone 2 radiators,0.0948281757,0,0,0.0948281757
 

@@ -7,7 +7,7 @@ energy_delivered_backup,kWh,0.0
 energy_delivered_total,kWh,4.786003507
 energy_delivered_low_temp,kWh,0.4226903268
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,4.786003507
+energy_delivered_H4,kWh,
 
 auxiliary
 energy_aux,kWh,0.1990991321
@@ -24,5 +24,5 @@ energy_delivered_backup,kWh,0.0
 energy_delivered_total,kWh,4.786003507
 energy_delivered_low_temp,kWh,0.4226903268
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,4.786003507
+energy_delivered_H4,kWh,
 

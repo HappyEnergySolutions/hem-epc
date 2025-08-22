@@ -10,7 +10,7 @@ energy_delivered_low_temp,kWh,0.0
 energy_charged_during_service,kWh,120.9538178
 energy_for_fans,kWh,0.07276520664
 energy_lost,kWh,1.653524895
-energy_delivered_H4,kWh,35.01188331
+energy_delivered_H4,kWh,
 
 auxiliary
 energy_aux,kWh,2.084492862
@@ -29,7 +29,7 @@ energy_delivered_low_temp,kWh,0.0
 energy_charged_during_service,kWh,0.0
 energy_for_fans,kWh,0.0
 energy_lost,kWh,0.0
-energy_delivered_H4,kWh,0.0
+energy_delivered_H4,kWh,
 
 dry_core_hb_space_heating: zone 1 radiators
 energy_output_required,kWh,17.41523214

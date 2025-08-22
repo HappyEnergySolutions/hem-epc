@@ -512,80 +512,104 @@
       "additionalProperties": false,
       "description": "Hot water systems data for every time step.",
       "properties": {
-        "DHW: demand volume (including distribution pipework losses)": {
-          "description": "Hot water demand (unit: litres)",
-          "items": {
-            "type": "number"
+        "hot water volume required from hot water source": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           },
-          "title": "Dhw: Demand Volume (Including Distribution Pipework Losses)",
-          "type": "array"
+          "description": "Hot water volume required from hot water source, for each hot water source (unit: litres)",
+          "title": "Hot Water Volume Required From Hot Water Source",
+          "type": "object"
         },
-        "DHW: demand energy (including distribution pipework losses)": {
-          "description": "Hot water energy demand including distribution pipework losses (unit: kWh)",
-          "items": {
-            "type": "number"
+        "hot water energy demand at hot water source": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           },
-          "title": "Dhw: Demand Energy (Including Distribution Pipework Losses)",
-          "type": "array"
+          "description": "Hot water energy demand at hot water source, for each hot water source (unit: kWh)",
+          "title": "Hot Water Energy Demand At Hot Water Source",
+          "type": "object"
         },
-        "DHW: demand energy (excluding distribution pipework losses)": {
-          "description": "Hot water energy demand excluding distribution pipework losses (unit: kWh)",
-          "items": {
-            "type": "number"
+        "hot water energy demand at connected tapping points": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           },
-          "title": "Dhw: Demand Energy (Excluding Distribution Pipework Losses)",
-          "type": "array"
+          "description": "Hot water energy demand at connected tapping points, for each hot water source (unit: kWh)",
+          "title": "Hot Water Energy Demand At Connected Tapping Points",
+          "type": "object"
         },
-        "DHW: total event duration": {
-          "description": "Total hot water event duration (unit: minutes)",
-          "items": {
-            "type": "number"
+        "total event duration": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           },
-          "title": "Dhw: Total Event Duration",
-          "type": "array"
+          "description": "Total hot water event duration, for each hot water source (unit: minutes)",
+          "title": "Total Event Duration",
+          "type": "object"
         },
-        "DHW: number of events": {
-          "description": "Number of hot water events (unit: count)",
-          "items": {
-            "type": "integer"
+        "number of events": {
+          "additionalProperties": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
           },
-          "title": "Dhw: Number Of Events",
-          "type": "array"
+          "description": "Number of hot water events, for each hot water source (unit: count)",
+          "title": "Number Of Events",
+          "type": "object"
         },
-        "DHW: distribution pipework losses": {
-          "description": "Pipework losses (unit: kWh)",
-          "items": {
-            "type": "number"
+        "distribution pipework losses": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           },
-          "title": "Dhw: Distribution Pipework Losses",
-          "type": "array"
+          "description": "Pipework losses, for each hot water source (unit: kWh)",
+          "title": "Distribution Pipework Losses",
+          "type": "object"
         },
-        "DHW: primary pipework losses": {
-          "description": "Primary pipework losses (unit: kWh)",
-          "items": {
-            "type": "number"
+        "primary pipework losses": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           },
-          "title": "Dhw: Primary Pipework Losses",
-          "type": "array"
+          "description": "Primary pipework losses, for each hot water source (unit: kWh)",
+          "title": "Primary Pipework Losses",
+          "type": "object"
         },
-        "DHW: storage losses": {
-          "description": "Storage losses (unit: kWh)",
-          "items": {
-            "type": "number"
+        "storage losses": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
           },
-          "title": "Dhw: Storage Losses",
-          "type": "array"
+          "description": "Storage losses, for each hot water source (unit: kWh)",
+          "title": "Storage Losses",
+          "type": "object"
         }
       },
       "required": [
-        "DHW: demand volume (including distribution pipework losses)",
-        "DHW: demand energy (including distribution pipework losses)",
-        "DHW: demand energy (excluding distribution pipework losses)",
-        "DHW: total event duration",
-        "DHW: number of events",
-        "DHW: distribution pipework losses",
-        "DHW: primary pipework losses",
-        "DHW: storage losses"
+        "hot water volume required from hot water source",
+        "hot water energy demand at hot water source",
+        "hot water energy demand at connected tapping points",
+        "total event duration",
+        "number of events",
+        "distribution pipework losses",
+        "primary pipework losses",
+        "storage losses"
       ],
       "title": "OutputHotWaterSystems",
       "type": "object"

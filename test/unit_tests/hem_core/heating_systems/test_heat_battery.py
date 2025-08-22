@@ -1414,7 +1414,36 @@ class TestHeatBattery(unittest.TestCase):
 
             self.heatbattery.timestep_end()
 
-        results_per_timestep, results_annual = self.heatbattery.output_detailed_results([100])
+        results_per_timestep, results_annual = self.heatbattery.output_detailed_results(
+            {"hwsname": [100]}, {service_name: "hwsname"}
+        )
+
+        self.assertEqual(results_per_timestep.keys(), expected_results_per_timestep.keys())
+        self.assertEqual(results_annual.keys(), results_annual.keys())
+
+        for key in expected_results_per_timestep.keys():
+            self.assertEqual(
+                results_per_timestep[key].keys(), expected_results_per_timestep[key].keys()
+            )
+            for value in expected_results_per_timestep[key]:
+                self.assertEqual(
+                    results_per_timestep[key][value], expected_results_per_timestep[key][value]
+                )
+
+        for key in expected_results_annual.keys():
+            self.assertEqual(results_annual[key].keys(), expected_results_annual[key].keys())
+            for value in expected_results_annual[key]:
+                self.assertEqual(results_annual[key][value], expected_results_annual[key][value])
+
+        # === Test case where hot water source is not in hot water energy source data ===
+
+        expected_results_per_timestep["new_service"][("energy_delivered_H4", "kWh")] = [None, None]
+        expected_results_annual["new_service"][("energy_delivered_H4", "kWh")] = None
+        expected_results_annual["Overall"][("energy_delivered_H4", "kWh")] = None
+
+        results_per_timestep, results_annual = self.heatbattery.output_detailed_results(
+            {"hwsname": [100]}, {service_name: "hwsname_other"}
+        )
 
         self.assertEqual(results_per_timestep.keys(), expected_results_per_timestep.keys())
         self.assertEqual(results_annual.keys(), results_annual.keys())
@@ -1562,7 +1591,7 @@ class TestHeatBattery(unittest.TestCase):
 
             self.heatbattery.timestep_end()
 
-        results_per_timestep, results_annual = self.heatbattery.output_detailed_results([100])
+        results_per_timestep, results_annual = self.heatbattery.output_detailed_results({}, {})
 
         self.assertEqual(results_per_timestep.keys(), expected_results_per_timestep.keys())
         self.assertEqual(results_annual.keys(), results_annual.keys())
