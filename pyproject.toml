@@ -98,6 +98,7 @@ line_coverage_min = 87  # Overall line coverage.
 # Temporary exceptions which we should increase coverage for.
 "src/hem_core/input_output/read_CIBSE_weather_file.py" = { file_line_coverage_min = 0 }
 "src/hem_core/input_output/read_weather_file.py" = { file_line_coverage_min = 0 }
+"src/hem_core/log_config.py" = { file_line_coverage_min = 0 }
 
 [tool.ruff]
 line-length = 100
@@ -161,7 +162,6 @@ exclude = [
   "setup.py",
     # Verbose list of existing files.
     # As we fix type-hinting in each file, delete it from this list until we have no more ignores.
-  "./src/hem_core/hem.py",
   "./src/hem_core/heating_systems/elec_storage_heater.py",
   "./src/hem_core/heating_systems/emitters.py",
   "./src/hem_core/heating_systems/heat_battery.py",
@@ -187,8 +187,6 @@ exclude = [
   "./test/batch_running_tool/post_processing/reformat_data_historic_results.py",
   "./test/batch_running_tool/post_processing/statistical_analysis.py",
   "./test/batch_running_tool/batch_tool.py",
-  "./test/unit_tests/hem_core/controls/test_time_control.py",
-  "./test/unit_tests/hem_core/energy_supply/test_energy_supply.py",
   "./test/unit_tests/hem_core/energy_supply/test_pv.py",
   "./test/unit_tests/hem_core/heating_systems/test_boiler.py",
   "./test/unit_tests/hem_core/heating_systems/test_elec_storage_heater.py",

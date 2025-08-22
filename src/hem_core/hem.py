@@ -9,6 +9,7 @@ import argparse
 import calendar
 import csv
 import json
+import logging
 import os
 import re
 import shutil
@@ -26,12 +27,21 @@ from pydantic import ValidationError
 import hem_core.units as units
 from hem_core.input_output.input import Input, StrictBaseModel
 from hem_core.input_output.input import StorageTank as InputStorageTank
-from hem_core.input_output.output import Output, OutputHotWaterSystems, OutputStatic, OutputZoneData
+from hem_core.input_output.output import (
+    Output,
+    OutputEmitters,
+    OutputHotWaterSystems,
+    OutputStatic,
+    OutputZoneData,
+)
 from hem_core.input_output.read_weather_file import (
     cibse_weather_data_to_dict,
     epw_weather_data_to_dict,
 )
+from hem_core.log_config import setup_logging
 from hem_core.project import Project
+
+logger = logging.getLogger(__name__)
 
 # Ensure numpy errors get raised properly
 # np.seterr('raise')
@@ -55,13 +65,16 @@ class CsvWriter:
             self.writerow(row)
 
 
-def validate_json_input(project_dict: dict, file_path: Path, display_progress=False) -> Input:
+def validate_json_input(
+    project_dict: dict[str, Any], file_path: Path, display_progress: bool = False
+) -> Input:
     """
     Validate the project dictionary against the Input schema.
 
     Args:
         project_dict: The loaded JSON project dictionary
         file_path: The path to the input file (for error reporting)
+        display_progress: Whether to display the progress
     Returns:
         Input
     Raises:
@@ -70,7 +83,7 @@ def validate_json_input(project_dict: dict, file_path: Path, display_progress=Fa
     try:
         input = Input.model_validate(project_dict)
         if display_progress:
-            print(f"✓ JSON validation passed for {file_path}")
+            logger.info(f"✓ JSON validation passed for {file_path}")
         return input
     except ValidationError as e:
         exception_text = f"""
@@ -82,7 +95,7 @@ def validate_json_input(project_dict: dict, file_path: Path, display_progress=Fa
 
 def run_project_from_input_file(
     input_file: Path,
-    external_conditions_dict: dict,
+    external_conditions_dict: dict[str, Any],
     output_json: bool,
     heat_balance: bool,
     detailed_output_heating_cooling: bool,
@@ -92,10 +105,10 @@ def run_project_from_input_file(
     skip_validation: bool = False,
 ):
     if not input_file.exists():
-        print("Error: Input file does not exist!︝")
+        logger.error("Error: Input file does not exist!︝")
         return
     if display_progress:
-        print(input_file)
+        logger.info(input_file)
 
     project_name = input_file.stem
     project_input, project_dict = read_input_file(
@@ -146,15 +159,15 @@ def read_input_file(
 
 
 def run_project(
-    project_dict: dict,
+    project_dict: dict[str, Any],
     project_input: Input,
-    external_conditions_dict: dict | None = None,
-    heat_balance=False,
-    detailed_output_heating_cooling=False,
-    use_fast_solver=True,
-    tariff_data_filename=None,
-    display_progress=False,
-):
+    external_conditions_dict: dict[str, Any] | None = None,
+    heat_balance: bool = False,
+    detailed_output_heating_cooling: bool = False,
+    use_fast_solver: bool = True,
+    tariff_data_filename: Path | None = None,
+    display_progress: bool = False,
+) -> Output:
     if external_conditions_dict is None:
         external_conditions_dict = {}
     if external_conditions_dict is not None:
@@ -192,7 +205,9 @@ def write_project_outputs(
     detailed_output_heating_cooling: bool,
     output_file_run_name: str = "core",
 ):
-    output_filename_prefix = _output_filename_prefix(output_file_run_name, project_name)
+    output_filename_prefix = _output_filename_prefix(
+        output_file_run_name=output_file_run_name, project_name=project_name
+    )
 
     if output_json:
         write_output_json_file(
@@ -220,7 +235,7 @@ def write_project_outputs(
         for hb_name, hb_dict in output.core.heat_balance_all.items():
             write_heat_balance_output_file(
                 heat_balance_output_file=output_path
-                / (output_filename_prefix + "results_heat_balance_" + hb_name + ".csv"),
+                / f"{output_filename_prefix}results_heat_balance_{hb_name}.csv",
                 timestep_array=output.core.timestep_array,
                 hour_per_step=project_input.simulation_time.step,
                 heat_balance_dict=hb_dict,
@@ -248,16 +263,18 @@ def write_project_outputs(
             )
         # Function call to write detailed ventilation results
         vent_output_file = output_path / f"{output_filename_prefix}ventilation_results.csv"
-        write_ventilation_detailed_output(vent_output_file, output.core.ventilation)
+        write_ventilation_detailed_output(
+            vent_output_file=vent_output_file, vent_output_list=output.core.ventilation
+        )
         for (
             hot_water_source_name,
             hot_water_source_results,
         ) in output.core.hot_water_source_results_summary.items():
             escaped_name = re.sub(r" ", r"_", hot_water_source_name)
             write_hot_water_source_summary_output_file(
-                output_path
+                output_file=output_path
                 / f"{output_filename_prefix}results_hot_water_source_summary__{escaped_name}.csv",
-                hot_water_source_results,
+                hot_water_source_results=hot_water_source_results,
             )
 
     # Create a file for emitters detailed output and write
@@ -272,7 +289,7 @@ def write_project_outputs(
     if detailed_output_heating_cooling:
         write_esh_detailed_output_file(
             output_path=output_path,
-            filename_prefix=output_filename_prefix + "results_esh_",
+            filename_prefix=f"{output_filename_prefix}results_esh_",
             esh_output_dict=output.core.electric_storage_heaters,
         )
 
@@ -299,10 +316,10 @@ def write_static_output_file(
 
 
 def write_heat_balance_output_file(
-    heat_balance_output_file,
-    timestep_array,
-    hour_per_step,
-    heat_balance_dict,
+    heat_balance_output_file: Path,
+    timestep_array: list[float],
+    hour_per_step: float,
+    heat_balance_dict: dict[str, dict[str, list[float]]],
 ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
@@ -310,15 +327,16 @@ def write_heat_balance_output_file(
         writer = CsvWriter(f)
         headings = ["Timestep"]
         units_row = ["index"]
-        rows = [""]
+        rows: list[Any] = [""]
 
         headings_annual = [""]
         units_annual = [""]
+        annual_totals: list[Any] = [""]
 
         nbr_of_zones = 0
         for z_name, heat_loss_gain_dict in heat_balance_dict.items():
             for heat_loss_gain_name in heat_loss_gain_dict.keys():
-                headings.append(z_name + ": " + heat_loss_gain_name)
+                headings.append(f"{z_name}: {heat_loss_gain_name}")
                 units_row.append("[W]")
             nbr_of_zones += 1
 
@@ -328,11 +346,11 @@ def write_heat_balance_output_file(
                 0, ""
             )  # TODO this is overwritten for each zone when its only needed once
             for heat_loss_gain_name in heat_loss_gain_dict.keys():
-                headings_annual.append(z_name + ": total " + heat_loss_gain_name)
+                headings_annual.append(f"{z_name}: total {heat_loss_gain_name}")
                 units_annual.append("[kWh]")
 
         for t_idx in range(len(timestep_array)):
-            row = [t_idx]
+            row = [float(t_idx)]
             annual_totals_index = 1
             for heat_loss_gain_dict in heat_balance_dict.values():
                 for heat_loss_gain_name in heat_loss_gain_dict.keys():
@@ -386,7 +404,7 @@ def write_heat_source_wet_output_file(
 
 
 def write_heat_source_wet_summary_output_file(
-    output_file: Path, heat_source_wet_results_annual: dict
+    output_file: Path, heat_source_wet_results_annual: dict[str, float | dict]
 ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
@@ -394,14 +412,17 @@ def write_heat_source_wet_summary_output_file(
         writer = CsvWriter(f)
 
         for service_name, service_results in heat_source_wet_results_annual.items():
-            writer.writerow((service_name,))
-            for name, value in service_results.items():
-                writer.writerow((name[0], name[1], value))
-            writer.writerow("")
+            writer.writerow([service_name])
+            if isinstance(service_results, dict):
+                for name, value in service_results.items():
+                    writer.writerow([name[0], name[1], value])
+                writer.writerow("")  # type: ignore[reportArgumentType]
 
 
 def write_emitters_detailed_output_file(
-    output_path: Path, filename_prefix: str, emitters_output_dict
+    output_path: Path,
+    filename_prefix: str,
+    emitters_output_dict: dict[str, dict[int, OutputEmitters]],
 ):
     """The function writes detailed emitter output results in csv format.
     Specific file is created for every heat_system"""
@@ -442,7 +463,7 @@ def write_emitters_detailed_output_file(
             writer.writerow(headings)
             writer.writerow(units_row)
             for emitter_results in emitter_output.values():
-                writer.writerow((emitter_results))
+                writer.writerow(list(emitter_results.__dict__.values()))
 
 
 def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_output_dict: dict):
@@ -450,7 +471,7 @@ def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_
     Specific file is created for every heat_system"""
     for esh, esh_output in esh_output_dict.items():
         # Create CSV file with specified emitter name
-        specific_file_name = filename_prefix + "_" + esh + ".csv"
+        specific_file_name = f"{filename_prefix}_{esh}.csv"
 
         with open(output_path / specific_file_name, "w", newline="") as f:
             writer = CsvWriter(f)
@@ -481,11 +502,11 @@ def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_
             writer.writerow(headings)
             writer.writerow(units_row)
             for esh_results in esh_output.values():
-                writer.writerow((esh_results))
+                writer.writerow(esh_results)
 
 
-def write_ventilation_detailed_output(vent_output_file: Path, vent_output_list):
-    """The function writed detailed ventilation output in csv format"""
+def write_ventilation_detailed_output(vent_output_file: Path, vent_output_list: list[list[Any]]):
+    """The function writes detailed ventilation output in csv format"""
 
     with open(vent_output_file, "w", newline="") as f:
         writer = CsvWriter(f)
@@ -545,7 +566,9 @@ def write_ventilation_detailed_output(vent_output_file: Path, vent_output_list):
             writer.writerow(ventilation_results)
 
 
-def write_hot_water_source_summary_output_file(output_file, hot_water_source_results):
+def write_hot_water_source_summary_output_file(
+    output_file, hot_water_source_results: list[list[str | float]]
+):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
     with open(output_file, "w", newline="") as f:
@@ -596,14 +619,21 @@ def write_core_output_file(
                 field_info.alias = field_name
             headings.append(field_info.alias)
             if field_info.alias in unitsDict:
-                units_row.append(unitsDict.get(field_info.alias))
+                try:
+                    units_row.append(unitsDict[field_info.alias])
+                except KeyError:
+                    units_row.append(unitsDict.get(field_name, ""))
+                    warnings.warn(
+                        f'field_info.alias ("{field_info.alias}") missing from dict, using field_name ("{field_name}") instead',
+                        stacklevel=2,
+                    )
             else:
                 this_filename = os.path.basename(__file__)
                 warnings.warn(
                     f"Unit for {field_name} ({field_info.alias}) not found in unitsDict",
                     stacklevel=2,
                 )
-                units_row.append("Unit not defined (add to unitsDict " + this_filename + ")")
+                units_row.append(f"Unit not defined (add to unitsDict {this_filename})")
 
         headings.append("Ventilation: Ductwork gains")
         units_row.append("[kWh]")
@@ -613,13 +643,13 @@ def write_core_output_file(
                 OutputZoneData.model_fields.keys()
             ):  # Order follows the field definition on OutputZoneData.
                 output_name = field_name.replace("_", " ")
-                zone_headings = zone + ": " + output_name
+                zone_headings = f"{zone}: {output_name}"
                 headings.append(zone_headings)
                 if output_name in unitsDict:
-                    units_row.append(unitsDict.get(output_name))
+                    units_row.append(unitsDict[output_name])
                 else:
                     this_filename = os.path.basename(__file__)
-                    units_row.append("Unit not defined (unitsDict " + this_filename + ")")
+                    units_row.append(f"Unit not defined (unitsDict {this_filename})")
 
         # OutputHeatingCoolingSystem holds heating demand and output as first level keys
         # and the system name as second level keys.
@@ -649,46 +679,45 @@ def write_core_output_file(
                 for hc_name in reorganized_dict[system].keys():
                     if hc_name == "heating_system_output" or hc_name == "cooling_system_output":
                         alternate_name = "energy output"
-                        hc_system = system + ": " + alternate_name
+                        hc_system = f"{system}: {alternate_name}"
                     else:
-                        hc_system = system + ": " + hc_name
+                        hc_system = f"{system}: {hc_name}"
                     headings.append(hc_system)
                     units_row.append("[kWh]")
             else:
                 for hc_name in reorganized_dict[system].keys():
                     if hc_name == "heating_system_output" or hc_name == "cooling_system_output":
                         alternate_name = "energy output"
-                        hc_system = "None" + ": " + alternate_name
+                        hc_system = f"None: {alternate_name}"
                     else:
-                        hc_system = "None" + ": " + hc_name
+                        hc_system = f"None: {hc_name}"
                     headings.append(hc_system)
                     units_row.append("[kWh]")
 
         for totals_key in output.core.results_totals.keys():
-            totals_header = str(totals_key)
-            totals_header = totals_header + ": total"
+            totals_header = f"{totals_key}: total"
             headings.append(totals_header)
             units_row.append("[kWh]")
             for end_user_key in output.core.results_end_user[totals_key].keys():
-                headings.append(str(totals_key) + ": " + str(end_user_key))
+                headings.append(f"{totals_key}: {end_user_key}")
                 units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": import")
+            headings.append(f"{totals_key}: import")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": export")
+            headings.append(f"{totals_key}: export")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": generated and consumed")
+            headings.append(f"{totals_key}: generated and consumed")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": beta factor")
+            headings.append(f"{totals_key}: beta factor")
             units_row.append("[ratio]")
-            headings.append(str(totals_key) + ": generation to storage")
+            headings.append(f"{totals_key}: generation to storage")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": from storage")
+            headings.append(f"{totals_key}: from storage")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": grid to storage")
+            headings.append(f"{totals_key}: grid to storage")
             units_row.append("[kWh]")
-            headings.append(str(totals_key) + ": battery charge level")
+            headings.append(f"{totals_key}: battery charge level")
             units_row.append("[ratio]")
-            headings.append(str(totals_key) + ": diverted")
+            headings.append(f"{totals_key}: diverted")
             units_row.append("[kWh]")
 
         # Write headings & units to output file
@@ -757,29 +786,29 @@ def write_core_output_file_summary(
         delivered_energy_rows_title.append(fuel)
         index = delivered_energy_rows_title.index(fuel)
         for row in delivered_energy_rows:
-            row.append(0)
+            row.append("0")
         for end_use, value in end_uses.items():
             end_use_found = False
             for row in delivered_energy_rows:
                 if end_use in row:
                     end_use_found = True
-                    row[index] = value
+                    row[index] = str(value)
             if not end_use_found:
-                new_row = [0] * len(delivered_energy_rows_title)
+                new_row = ["0"] * len(delivered_energy_rows_title)
                 new_row[0] = end_use
-                new_row[index] = value
+                new_row[index] = str(value)
                 delivered_energy_rows.append(new_row)
 
     # Output "DIV/0" in place of None.
-    heat_cop_rows = [
+    heat_cop_rows: list[Any] = [
         (h_name, "DIV/0" if h_cop is None else h_cop)
         for h_name, h_cop in output.core.cop.space_heating_system.items()
     ]
-    cool_cop_rows = [
+    cool_cop_rows: list[Any] = [
         (c_name, "DIV/0" if c_cop is None else c_cop)
         for c_name, c_cop in output.core.cop.space_cooling_system.items()
     ]
-    dhw_cop_rows = [
+    dhw_cop_rows: list[Any] = [
         [hw_name, "DIV/0" if hw_cop is None else hw_cop]
         for hw_name, hw_cop in output.core.cop.hot_water_system.items()
     ]
@@ -878,7 +907,7 @@ def write_core_output_file_summary(
 
 
 def write_output_json_file(path: Path, output: Output):
-    def fallback_json_serialisation(value) -> Any:
+    def fallback_json_serialisation(value: Any) -> Any:
         # Some numpy values don't cast automatically.
         if isinstance(value, np.bool):
             return bool(value)
@@ -978,6 +1007,13 @@ def define_cli_argument_parser():
         default=False,
         help=("stop running as soon as an error is encountered "),
     )
+    parser.add_argument(
+        "--log-level",
+        action="store",
+        default="INFO",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+        help="set the logging level for the application",
+    )
     return parser
 
 
@@ -998,6 +1034,9 @@ def main(args: list[str] | None = None) -> int:
     display_progress = cli_args.display_progress
     skip_validation = cli_args.permissive_json
     fail_fast = cli_args.fail_fast
+    log_level = cli_args.log_level
+
+    setup_logging(log_level)
 
     return run(
         input_files=inp_files,
@@ -1015,11 +1054,13 @@ def main(args: list[str] | None = None) -> int:
     )
 
 
-def load_weather_data_from_file(epw_filename=None, cibse_weather_filename=None):
+def load_weather_data_from_file(
+    epw_filename: Path | None = None, cibse_weather_filename: Path | None = None
+):
     if epw_filename is not None:
-        return epw_weather_data_to_dict(epw_filename)
+        return epw_weather_data_to_dict(weather_file=epw_filename)
     elif cibse_weather_filename is not None:
-        return cibse_weather_data_to_dict(cibse_weather_filename)
+        return cibse_weather_data_to_dict(weather_file=cibse_weather_filename)
     else:
         return None
 
@@ -1039,11 +1080,13 @@ def run(
     fail_fast: bool,
 ) -> int:
     exit_code = 0
-    external_conditions_dict = load_weather_data_from_file(epw_filename, cibse_weather_filename)
+    external_conditions_dict = load_weather_data_from_file(
+        epw_filename=epw_filename, cibse_weather_filename=cibse_weather_filename
+    )
     if external_conditions_dict is None:
         external_conditions_dict = {}
     if parallel_threads == 0:
-        print("Running " + str(len(input_files)) + " cases in series")
+        logger.info(f"Running {len(input_files)} cases in series")
         for input_file in input_files:
             try:
                 run_project_from_input_file(
@@ -1060,17 +1103,14 @@ def run(
             except Exception as e:
                 if fail_fast:
                     raise e
-                print(f"Error running {input_file}")
+                logger.error(f"Error running {input_file}")
                 print_exc()
                 exit_code = 1
 
     else:
         import multiprocessing as mp
 
-        print(
-            "Running " + str(len(input_files)) + " cases in parallel"
-            " (" + str(parallel_threads) + " at a time)"
-        )
+        logger.info(f"Running {len(input_files)} cases in parallel ({parallel_threads} at a time)")
 
         run_project_args = [
             (
@@ -1087,13 +1127,17 @@ def run(
             for input_file in input_files
         ]
 
-        pool = mp.Pool(processes=parallel_threads)
+        pool = mp.Pool(
+            processes=parallel_threads,
+            initializer=setup_logging,
+            initargs=(logging.getLevelName(logger.level),),
+        )
         results = []
 
         def handle_error(e):
-            print(f"Worker failed with error: {e}\n ")
+            logger.error(f"Worker failed with error: {e}\n ")
             if fail_fast:
-                print(
+                logger.info(
                     "--fail-fast option is set, all workers will be terminated so other input files may not be completed."
                 )
                 pool.terminate()  # Stop all workers immediately
@@ -1109,14 +1153,14 @@ def run(
                 for r in results:
                     try:
                         r.get()
-                    except Exception as e:
-                        print_exc(e)
+                    except Exception:
+                        print_exc()
                         exit_code = 1
             pool.close()
             pool.join()
 
         except Exception as e:
-            print(f"Error during parallel execution:\n{e}")
+            logger.error(f"Error during parallel execution:\n{e}")
             pool.terminate()
             pool.join()
 
