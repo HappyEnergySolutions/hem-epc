@@ -170,6 +170,15 @@ ColdWaterSourceReference = Annotated[
     ),
 ]
 
+HotWaterSourceReference = Annotated[
+    str,
+    Field(
+        alias="HotWaterSource",
+        description='References a key (e.g., "hw cylinder") in $.HotWaterSource',
+        json_schema_extra={"reference_to": "$.hot_water_source"},
+    ),
+]
+
 HeatSourceWetReference = Annotated[
     str,
     Field(
@@ -779,6 +788,13 @@ class MechanicalVentilationDuctwork(StrictBaseModel):
 
 class OtherWaterUse(StrictBaseModel):
     cold_water_source: ColdWaterSourceReference
+    hot_water_source: Annotated[
+        HotWaterSourceReference | None,
+        Field(
+            alias="HotWaterSource",
+            description="Reference to HotWaterSource object that provides hot water to this tapping point. If only one HotWaterSource is defined, then this will be assumed by default",
+        ),
+    ] = None
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)", ge=0)]
 
 
@@ -840,6 +856,13 @@ class ScheduleRepeaterForDouble(StrictBaseModel):
 class ShowerMixer(StrictBaseModel):
     type: Literal[ShowerType.MIXER_SHOWER]
     cold_water_source: ColdWaterSourceReference
+    hot_water_source: Annotated[
+        HotWaterSourceReference | None,
+        Field(
+            alias="HotWaterSource",
+            description="Reference to HotWaterSource object that provides hot water to this shower. If only one HotWaterSource is defined, then this will be assumed by default",
+        ),
+    ] = None
     waste_water_heat_recovery_system: Annotated[
         str | None,
         Field(
@@ -1216,6 +1239,13 @@ WindowShading = WindowShadingObject | WindowShadingObstacle
 
 class Bath(StrictBaseModel):
     cold_water_source: ColdWaterSourceReference
+    hot_water_source: Annotated[
+        HotWaterSourceReference | None,
+        Field(
+            alias="HotWaterSource",
+            description="Reference to HotWaterSource object that provides hot water to this bath. If only one HotWaterSource is defined, then this will be assumed by default",
+        ),
+    ] = None
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)", ge=0)]
     size: Annotated[float, Field(description="Volume held by bath (unit: litre)", gt=0)]
 
@@ -3296,10 +3326,6 @@ class InternalGains(RootModel[dict[str, InternalGainsDetails]]):
         return self.root.get("total internal gains") or self.root.get("total_internal_gains")
 
 
-class HotWaterSource(StrictBaseModel):
-    hw_cylinder: Annotated[HotWaterSourceDetails, Field(alias="hw cylinder")]
-
-
 class Input(StrictBaseModel):
     appliance_gains: Annotated[dict[str, ApplianceGains] | None, Field(alias="ApplianceGains")] = (
         None
@@ -3318,7 +3344,7 @@ class Input(StrictBaseModel):
         ),
     ] = None
     hot_water_demand: Annotated[HotWaterDemand, Field(alias="HotWaterDemand")]
-    hot_water_source: Annotated[HotWaterSource, Field(alias="HotWaterSource")]
+    hot_water_source: Annotated[dict[str, HotWaterSourceDetails], Field(alias="HotWaterSource")]
     infiltration_ventilation: Annotated[
         InfiltrationVentilation, Field(alias="InfiltrationVentilation")
     ]

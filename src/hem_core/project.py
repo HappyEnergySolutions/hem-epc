@@ -73,7 +73,7 @@ from hem_core.space_heat_demand.building_element import (
 from hem_core.space_heat_demand.ventilation import create_infiltration_ventilation
 from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.water_heat_demand.dhw_demand import DHWDemand
+from hem_core.water_heat_demand.dhw_demand import DHWDemand, ELECTRIC_SHOWERS_HWS_NAME
 from hem_core.space_heat_demand.internal_gains import (
     InternalGains,
     ApplianceGains,
@@ -2961,17 +2961,28 @@ class Project:
             for c_name in z_c_names:
                 space_cool_provided_dict[c_name] = []
 
-        hot_water_demand = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
+        list_hot_water_source_names_incl_electric_showers = list(
+            self.__hot_water_sources.keys()
+        ) + [ELECTRIC_SHOWERS_HWS_NAME]
+        hot_water_demand = {
+            hws_name: [] for hws_name in list_hot_water_source_names_incl_electric_showers
+        }
         hot_water_energy_demand_at_tapping_points = {
-            hws_name: [] for hws_name in self.__hot_water_sources.keys()
+            hws_name: [] for hws_name in list_hot_water_source_names_incl_electric_showers
         }
         hot_water_energy_demand_at_hot_water_source = {
             hws_name: [] for hws_name in self.__hot_water_sources.keys()
         }
         hot_water_energy_output = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
-        hot_water_duration = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
-        hot_water_no_events = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
-        hot_water_pipework = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
+        hot_water_duration = {
+            hws_name: [] for hws_name in list_hot_water_source_names_incl_electric_showers
+        }
+        hot_water_no_events = {
+            hws_name: [] for hws_name in list_hot_water_source_names_incl_electric_showers
+        }
+        hot_water_pipework = {
+            hws_name: [] for hws_name in list_hot_water_source_names_incl_electric_showers
+        }
         hot_water_primary_pipework = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
         hot_water_storage_losses = {hws_name: [] for hws_name in self.__hot_water_sources.keys()}
         ductwork_gains_list = []
@@ -3075,20 +3086,23 @@ class Project:
                                     heat_gains_losses_value
                                 ]
 
-            for hws_name in self.__hot_water_sources.keys():
-                hot_water_demand[hws_name].append(hw_demand_vol[hws_name])
-                hot_water_energy_demand_at_tapping_points[hws_name].append(
-                    hw_energy_demand_at_tapping_points[hws_name]
-                )
-                hot_water_energy_demand_at_hot_water_source[hws_name].append(
-                    hw_energy_demand_at_hot_water_source[hws_name]
-                )
-                hot_water_energy_output[hws_name].append(hw_energy_output[hws_name])
-                hot_water_duration[hws_name].append(hw_duration[hws_name])
-                hot_water_no_events[hws_name].append(no_events[hws_name])
-                hot_water_pipework[hws_name].append(pw_losses_total[hws_name])
-                hot_water_primary_pipework[hws_name].append(primary_pw_losses[hws_name])
-                hot_water_storage_losses[hws_name].append(storage_losses[hws_name])
+            def append_dict_vals_to_dict_lists(dest, orig):
+                for key in orig.keys():
+                    dest[key].append(orig[key])
+
+            append_dict_vals_to_dict_lists(hot_water_demand, hw_demand_vol)
+            append_dict_vals_to_dict_lists(
+                hot_water_energy_demand_at_tapping_points, hw_energy_demand_at_tapping_points
+            )
+            append_dict_vals_to_dict_lists(
+                hot_water_energy_demand_at_hot_water_source, hw_energy_demand_at_hot_water_source
+            )
+            append_dict_vals_to_dict_lists(hot_water_energy_output, hw_energy_output)
+            append_dict_vals_to_dict_lists(hot_water_duration, hw_duration)
+            append_dict_vals_to_dict_lists(hot_water_no_events, no_events)
+            append_dict_vals_to_dict_lists(hot_water_pipework, pw_losses_total)
+            append_dict_vals_to_dict_lists(hot_water_primary_pipework, primary_pw_losses)
+            append_dict_vals_to_dict_lists(hot_water_storage_losses, storage_losses)
 
             ductwork_gains_list.append(ductwork_gains)
 

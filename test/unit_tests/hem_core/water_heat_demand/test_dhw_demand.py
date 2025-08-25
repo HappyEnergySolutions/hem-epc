@@ -208,40 +208,40 @@ class TestDHWDemand(unittest.TestCase):
     def test_hot_water_demand(self):
         expected_results = [
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 12.0, "hw cylinder": 0.0},
+                {"_electric_showers": 2, "hw cylinder": 0.0},
+                {"_electric_showers": 1.7999999999999998, "hw cylinder": 0.0},
                 {
-                    "hw cylinder": [
+                    "_electric_showers": [
                         WaterEventResult(
                             temp_warm=41.0,
                             type="Shower",
@@ -254,29 +254,32 @@ class TestDHWDemand(unittest.TestCase):
                             volume_warm=20.378383818053738,
                             volume_hot=0.0,
                         ),
-                    ]
+                    ],
+                    "hw cylinder": [],
                 },
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 81.141483189812},
-                {"hw cylinder": 12.5},
-                {"hw cylinder": 1.0},
-                {"hw cylinder": 4.532666666666667},
+                {"_electric_showers": 0.0, "hw cylinder": 81.141483189812},
+                {"_electric_showers": 6.0, "hw cylinder": 12.5},
+                {"_electric_showers": 1.0, "hw cylinder": 1.0},
+                {"_electric_showers": 0.9, "hw cylinder": 4.532666666666667},
                 {
-                    "hw cylinder": [
+                    "_electric_showers": [
                         WaterEventResult(
                             temp_warm=41.0,
                             type="Shower",
                             volume_warm=19.85586115605236,
                             volume_hot=0.0,
                         ),
+                    ],
+                    "hw cylinder": [
                         WaterEventResult(
                             temp_warm=41.0,
                             type="Bath",
@@ -289,15 +292,16 @@ class TestDHWDemand(unittest.TestCase):
                             volume_warm=7.556577529434648,
                             volume_hot=7.556577529434648,
                         ),
-                    ]
+                    ],
                 },
             ),
             (
-                {"hw cylinder": 53.58989404060333},
-                {"hw cylinder": 7.0},
-                {"hw cylinder": 2.0},
-                {"hw cylinder": 2.473208888888889},
+                {"_electric_showers": 0.0, "hw cylinder": 53.58989404060333},
+                {"_electric_showers": 0.0, "hw cylinder": 7.0},
+                {"_electric_showers": 0.0, "hw cylinder": 2.0},
+                {"_electric_showers": 0.0, "hw cylinder": 2.473208888888889},
                 {
+                    "_electric_showers": [],
                     "hw cylinder": [
                         WaterEventResult(
                             temp_warm=41.0,
@@ -323,15 +327,16 @@ class TestDHWDemand(unittest.TestCase):
                             volume_warm=7.556577529434648,
                             volume_hot=7.556577529434648,
                         ),
-                    ]
+                    ],
                 },
             ),
             (
-                {"hw cylinder": 64.89041357202146},
-                {"hw cylinder": 9.0},
-                {"hw cylinder": 2.0},
-                {"hw cylinder": 3.09616},
+                {"_electric_showers": 0.0, "hw cylinder": 64.89041357202146},
+                {"_electric_showers": 0.0, "hw cylinder": 9.0},
+                {"_electric_showers": 0.0, "hw cylinder": 2.0},
+                {"_electric_showers": 0.0, "hw cylinder": 3.09616},
                 {
+                    "_electric_showers": [],
                     "hw cylinder": [
                         WaterEventResult(
                             temp_warm=41.0,
@@ -357,113 +362,113 @@ class TestDHWDemand(unittest.TestCase):
                             volume_warm=7.556577529434648,
                             volume_hot=7.556577529434648,
                         ),
-                    ]
+                    ],
                 },
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 0.0},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
         ]
 
@@ -535,11 +540,11 @@ class TestDHWDemand(unittest.TestCase):
         self.assertEqual(
             dhw_demand.hot_water_demand(0),
             (
-                {"hw cylinder": 0.0},
-                {"hw cylinder": 19.5},
-                {"hw cylinder": 3.0},
-                {"hw cylinder": 14.746275555555554},
-                {"hw cylinder": []},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 19.5},
+                {"_electric_showers": 0.0, "hw cylinder": 3.0},
+                {"_electric_showers": 0.0, "hw cylinder": 14.746275555555554},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
         )
         energy_supply_unmet_demand_conn.demand_energy.assert_has_calls(
@@ -575,30 +580,61 @@ class TestDHWDemand(unittest.TestCase):
         temp_int_air = 20.0
         temp_ext_air = 5.0
 
-        hw_demand_vol_expected = (
-            [0.0] * 6 + [87.14841426412852, 58.267631655968856, 72.45826885901587] + [0.0] * 15
-        )
-        hw_duration_expected = [0.0] * 6 + [12.5, 7.0, 9.0] + [0.0] * 15
-        no_events_expected = [0.0] * 6 + [1, 2, 2] + [0.0] * 15
-        hw_energy_demand_expected = (
-            [0.0] * 6 + [4.532666666666667, 2.473208888888889, 3.09616] + [0.0] * 15
-        )
-        hw_energy_demand_incl_pipework_loss_expected = (
-            [0.0] * 6 + [4.91031082679879, 3.2109323644958288, 3.8163186309496315] + [0.0] * 15
-        )
-        hw_energy_output_expected = (
-            [0.0] * 6 + [1.0571538068629902, 0.7085933280116948, 0.864783804202171] + [0.0] * 15
-        )
-        dist_pw_losses_expected = (
-            [0.0] * 6 + [0.2780167312270571, 0.5560334624541142, 0.5560334624541142] + [0.0] * 15
-        )
-        primary_pw_losses_expected = [0.0] * 24
-        storage_losses_expected = [0.0] * 24
-        gains_internal_dhw_expected = (
-            [0.0] * 4
-            + [248.68421052631578, 0.0, 853.4541160190207, 585.9605397303493, 683.5872063970161]
-            + [0.0] * 15
-        )
+        hw_demand_vol_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [87.14841426412852, 58.267631655968856, 72.45826885901587] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        hw_duration_expected = {
+            "hw cylinder": [0.0] * 6 + [12.5, 7.0, 9.0] + [0.0] * 15,
+            "_electric_showers": [0.0] * 4 + [12.0, 0.0, 6.0] + [0.0] * 17,
+        }
+        no_events_expected = {
+            "hw cylinder": [0.0] * 6 + [1, 2, 2] + [0.0] * 15,
+            "_electric_showers": [0] * 4 + [2, 0, 1] + [0] * 17,
+        }
+        hw_energy_demand_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [4.532666666666667, 2.473208888888889, 3.09616] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 4 + [1.7999999999999998, 0.0, 0.9] + [0.0] * 17,
+        }
+        hw_energy_demand_incl_pipework_loss_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [4.91031082679879, 3.2109323644958288, 3.8163186309496315] + [0.0] * 15
+            ),
+        }
+        hw_energy_output_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [1.0571538068629902, 0.7085933280116948, 0.864783804202171] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        dist_pw_losses_expected = {
+            "hw cylinder": (
+                [0.0] * 6
+                + [0.2780167312270571, 0.5560334624541142, 0.5560334624541142]
+                + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        primary_pw_losses_expected = {
+            "hw cylinder": [0.0] * 24,
+            "_electric_showers": [0.0] * 24,
+        }
+        storage_losses_expected = {
+            "hw cylinder": [0.0] * 24,
+            "_electric_showers": [0.0] * 24,
+        }
+        gains_internal_dhw_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [732.3002698651746, 585.9605397303493, 683.5872063970161] + [0.0] * 15
+            ),
+            "_electric_showers": (
+                [0.0] * 4 + [248.68421052631578, 0.0, 121.15384615384616] + [0.0] * 17
+            ),
+        }
 
         for t_idx, _, timestep in self.simtime:
             (
@@ -619,55 +655,57 @@ class TestDHWDemand(unittest.TestCase):
                 temp_ext_air,
             )
 
-            self.assertAlmostEqual(
-                hw_demand_vol["hw cylinder"],
-                hw_demand_vol_expected[t_idx],
-                msg="Incorrect hot water demand volume",
-            )
-            self.assertAlmostEqual(
-                hw_duration["hw cylinder"],
-                hw_duration_expected[t_idx],
-                msg="Incorrect hot water duration",
-            )
-            self.assertAlmostEqual(
-                no_events["hw cylinder"],
-                no_events_expected[t_idx],
-                msg="Incorrect number of hot water events",
-            )
-            self.assertAlmostEqual(
-                hw_energy_demand["hw cylinder"],
-                hw_energy_demand_expected[t_idx],
-                msg="Incorrect hot water demand energy",
-            )
+            for hws_name in ["hw cylinder", "_electric_showers"]:
+                self.assertAlmostEqual(
+                    hw_demand_vol[hws_name],
+                    hw_demand_vol_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water demand volume for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    hw_duration[hws_name],
+                    hw_duration_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water duration for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    no_events[hws_name],
+                    no_events_expected[hws_name][t_idx],
+                    msg=f"Incorrect number of hot water events for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    hw_energy_demand[hws_name],
+                    hw_energy_demand_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water demand energy for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    dist_pw_losses[hws_name],
+                    dist_pw_losses_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water distribution pipework losses for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    gains_internal_dhw[hws_name],
+                    gains_internal_dhw_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water internal gains for {hws_name} in timestep {t_idx}",
+                )
+
             self.assertAlmostEqual(
                 hw_energy_demand_incl_pipework_loss["hw cylinder"],
-                hw_energy_demand_incl_pipework_loss_expected[t_idx],
-                msg="Incorrect hot water demand energy incl. pipework losses",
+                hw_energy_demand_incl_pipework_loss_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water demand energy incl. pipework losses in timestep {t_idx}",
             )
             self.assertAlmostEqual(
                 hw_energy_output["hw cylinder"],
-                hw_energy_output_expected[t_idx],
-                msg="Incorrect hot water energy output",
-            )
-            self.assertAlmostEqual(
-                dist_pw_losses["hw cylinder"],
-                dist_pw_losses_expected[t_idx],
-                msg="Incorrect hot water distribution pipework losses",
+                hw_energy_output_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water energy output in timestep {t_idx}",
             )
             self.assertAlmostEqual(
                 primary_pw_losses["hw cylinder"],
-                primary_pw_losses_expected[t_idx],
-                msg="Incorrect primary pipework losses",
+                primary_pw_losses_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect primary pipework losses in timestep {t_idx}",
             )
             self.assertAlmostEqual(
                 storage_losses["hw cylinder"],
-                storage_losses_expected[t_idx],
-                msg="Incorrect hot water storage losses",
-            )
-            self.assertAlmostEqual(
-                gains_internal_dhw["hw cylinder"],
-                gains_internal_dhw_expected[t_idx],
-                msg="Incorrect hot water internal gains",
+                storage_losses_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water storage losses in timestep {t_idx}",
             )
 
     def test_calc_water_heating_with_internal_gains(self):
@@ -704,30 +742,63 @@ class TestDHWDemand(unittest.TestCase):
         temp_int_air = 20.0
         temp_ext_air = 5.0
 
-        hw_demand_vol_expected = (
-            [0.0] * 6 + [87.14841426412852, 58.267631655968856, 72.45826885901587] + [0.0] * 15
-        )
-        hw_duration_expected = [0.0] * 6 + [12.5, 7.0, 9.0] + [0.0] * 15
-        no_events_expected = [0.0] * 6 + [1, 2, 2] + [0.0] * 15
-        hw_energy_demand_expected = (
-            [0.0] * 6 + [4.532666666666667, 2.473208888888889, 3.09616] + [0.0] * 15
-        )
-        hw_energy_demand_incl_pipework_loss_expected = (
-            [0.0] * 6 + [4.91031082679879, 3.2109323644958288, 3.8163186309496315] + [0.0] * 15
-        )
-        hw_energy_output_expected = (
-            [0.0] * 6 + [1.0571538068629902, 0.7085933280116948, 0.864783804202171] + [0.0] * 15
-        )
-        dist_pw_losses_expected = (
-            [0.0] * 6 + [0.2780167312270571, 0.5560334624541142, 0.5560334624541142] + [0.0] * 15
-        )
-        primary_pw_losses_expected = [5.0] * 24
-        storage_losses_expected = [15.0] * 24
-        gains_internal_dhw_expected = (
-            [20.0] * 4
-            + [268.68421052631578, 20.0, 873.4541160190207, 605.9605397303493, 703.5872063970161]
-            + [20.0] * 15
-        )
+        hw_demand_vol_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [87.14841426412852, 58.267631655968856, 72.45826885901587] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        hw_duration_expected = {
+            "hw cylinder": [0.0] * 6 + [12.5, 7.0, 9.0] + [0.0] * 15,
+            "_electric_showers": [0.0] * 4 + [12.0, 0.0, 6.0] + [0.0] * 17,
+        }
+        no_events_expected = {
+            "hw cylinder": [0.0] * 6 + [1, 2, 2] + [0.0] * 15,
+            "_electric_showers": [0] * 4 + [2, 0, 1] + [0] * 17,
+        }
+        hw_energy_demand_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [4.532666666666667, 2.473208888888889, 3.09616] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 4 + [1.7999999999999998, 0.0, 0.9] + [0.0] * 17,
+        }
+        hw_energy_demand_incl_pipework_loss_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [4.91031082679879, 3.2109323644958288, 3.8163186309496315] + [0.0] * 15
+            ),
+        }
+        hw_energy_output_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [1.0571538068629902, 0.7085933280116948, 0.864783804202171] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        dist_pw_losses_expected = {
+            "hw cylinder": (
+                [0.0] * 6
+                + [0.2780167312270571, 0.5560334624541142, 0.5560334624541142]
+                + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        primary_pw_losses_expected = {
+            "hw cylinder": [5.0] * 24,
+            "_electric_showers": [0.0] * 24,
+        }
+        storage_losses_expected = {
+            "hw cylinder": [15.0] * 24,
+            "_electric_showers": [0.0] * 24,
+        }
+        gains_internal_dhw_expected = {
+            "hw cylinder": (
+                [20.0] * 4
+                + [20.0, 20.0, 752.3002698651746, 605.9605397303493, 703.5872063970161]
+                + [20.0] * 15
+            ),
+            "_electric_showers": (
+                [0.0] * 4 + [248.68421052631578, 0.0, 121.15384615384616] + [0.0] * 17
+            ),
+        }
 
         for t_idx, _, timestep in self.simtime:
             (
@@ -748,55 +819,57 @@ class TestDHWDemand(unittest.TestCase):
                 temp_ext_air,
             )
 
-            self.assertAlmostEqual(
-                hw_demand_vol["hw cylinder"],
-                hw_demand_vol_expected[t_idx],
-                msg="Incorrect hot water demand volume",
-            )
-            self.assertAlmostEqual(
-                hw_duration["hw cylinder"],
-                hw_duration_expected[t_idx],
-                msg="Incorrect hot water duration",
-            )
-            self.assertAlmostEqual(
-                no_events["hw cylinder"],
-                no_events_expected[t_idx],
-                msg="Incorrect number of hot water events",
-            )
-            self.assertAlmostEqual(
-                hw_energy_demand["hw cylinder"],
-                hw_energy_demand_expected[t_idx],
-                msg="Incorrect hot water demand energy",
-            )
+            for hws_name in ["hw cylinder", "_electric_showers"]:
+                self.assertAlmostEqual(
+                    hw_demand_vol[hws_name],
+                    hw_demand_vol_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water demand volume for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    hw_duration[hws_name],
+                    hw_duration_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water duration for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    no_events[hws_name],
+                    no_events_expected[hws_name][t_idx],
+                    msg=f"Incorrect number of hot water events for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    hw_energy_demand[hws_name],
+                    hw_energy_demand_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water demand energy for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    dist_pw_losses[hws_name],
+                    dist_pw_losses_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water distribution pipework losses for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    gains_internal_dhw[hws_name],
+                    gains_internal_dhw_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water internal gains for {hws_name} in timestep {t_idx}",
+                )
+
             self.assertAlmostEqual(
                 hw_energy_demand_incl_pipework_loss["hw cylinder"],
-                hw_energy_demand_incl_pipework_loss_expected[t_idx],
-                msg="Incorrect hot water demand energy incl. pipework losses",
+                hw_energy_demand_incl_pipework_loss_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water demand energy incl. pipework losses in timestep {t_idx}",
             )
             self.assertAlmostEqual(
                 hw_energy_output["hw cylinder"],
-                hw_energy_output_expected[t_idx],
-                msg="Incorrect hot water energy output",
-            )
-            self.assertAlmostEqual(
-                dist_pw_losses["hw cylinder"],
-                dist_pw_losses_expected[t_idx],
-                msg="Incorrect hot water distribution pipework losses",
+                hw_energy_output_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water energy output in timestep {t_idx}",
             )
             self.assertAlmostEqual(
                 primary_pw_losses["hw cylinder"],
-                primary_pw_losses_expected[t_idx],
-                msg="Incorrect primary pipework losses",
+                primary_pw_losses_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect primary pipework losses in timestep {t_idx}",
             )
             self.assertAlmostEqual(
                 storage_losses["hw cylinder"],
-                storage_losses_expected[t_idx],
-                msg="Incorrect hot water storage losses",
-            )
-            self.assertAlmostEqual(
-                gains_internal_dhw["hw cylinder"],
-                gains_internal_dhw_expected[t_idx],
-                msg="Incorrect hot water internal gains",
+                storage_losses_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water storage losses in timestep {t_idx}",
             )
 
     def test_calc_pipework_losses(self):

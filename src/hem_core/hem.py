@@ -862,8 +862,9 @@ def write_core_output_file_summary(
                 ]
             )
             for row in dhw_cop_rows:
-                row.append(output.summary.hot_water_demand_daily_75th_percentile["hw cylinder"])
-                hot_water_source = project_input.hot_water_source.hw_cylinder
+                hws_name = row[0]
+                row.append(output.summary.hot_water_demand_daily_75th_percentile[hws_name])
+                hot_water_source = project_input.hot_water_source[hws_name]
                 if isinstance(hot_water_source, InputStorageTank):
                     row.append(hot_water_source.volume)
                 else:
