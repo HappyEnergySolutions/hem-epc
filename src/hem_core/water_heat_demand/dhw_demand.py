@@ -18,6 +18,7 @@ from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
 from hem_core.water_heat_demand.bath import Bath
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
 from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents, ShowerType
+from hem_core.heating_systems.point_of_use import PointOfUse
 
 
 class OutletType(StrEnum):
@@ -38,7 +39,7 @@ class DHWDemand:
         showers_dict,
         baths_dict,
         other_hw_users_dict,
-        hw_pipework_list,
+        hw_pipework_inputs,
         cold_water_sources,
         wwhrs,
         energy_supplies,
@@ -55,10 +56,12 @@ class DHWDemand:
         self.__no_of_showers = 0
         self.__baths = {}
         self.__other_hw_users = {}
-        self.__hw_distribution_pipework = []
         self.__total_no_of_hot_water_tapping_points = None
         self.__pre_heated_water_sources = pre_heated_water_sources
         self.__hot_water_sources = hot_water_sources
+        self.__hw_distribution_pipework = {
+            hws_name: [] for hws_name in self.__hot_water_sources.keys()
+        }
 
         for name, data in showers_dict.items():
             try:
@@ -80,12 +83,46 @@ class DHWDemand:
             except Exception as err:
                 raise ValueError(f"Failed to create other water use '{name}': {err}") from err
 
-        for data in hw_pipework_list:
-            try:
-                pipework = self._create_water_distribution_pipework(data)
-                self.__hw_distribution_pipework.append(pipework)
-            except Exception as err:
-                raise ValueError(f"Failed to create water distribution pipework: {err}") from err
+        if isinstance(hw_pipework_inputs, list):
+            if len(self.__hot_water_sources) == 1:
+                hw_pipework_inputs = {list(self.__hot_water_sources.keys())[0]: hw_pipework_inputs}
+            else:
+                raise ValueError(
+                    "If more than one HotWaterSource is defined, then distribution pipework must be defined for each one"
+                )
+
+        dist_no_hws = [
+            name
+            for name in hw_pipework_inputs.keys()
+            if name not in self.__hot_water_sources.keys()
+        ]
+        if dist_no_hws:
+            raise ValueError(
+                f"Distribution pipework defined for non-existent HotWaterSource(s): {dist_no_hws}"
+            )
+        hws_no_dist = [
+            name
+            for name in self.__hot_water_sources.keys()
+            if name not in hw_pipework_inputs.keys()
+        ]
+        for hws_name in hws_no_dist:
+            if isinstance(self.__hot_water_sources[hws_name], PointOfUse):
+                hw_pipework_inputs[hws_name] = []
+            else:
+                raise ValueError(
+                    f"Distribution pipework not specified for HotWaterSource: {hws_name}"
+                )
+
+        for hws_name, hws in self.__hot_water_sources.items():
+            if not isinstance(hws, PointOfUse):
+                for data in hw_pipework_inputs[hws_name]:
+                    try:
+                        pipework = self._create_water_distribution_pipework(data)
+                        self.__hw_distribution_pipework[hws_name].append(pipework)
+                    except Exception as err:
+                        raise ValueError(
+                            f"Failed to create water distribution pipework for HotWaterSource {hws_name}: {err}"
+                        ) from err
 
         # Set up unmet demand connection for each hot water source
         self.__energy_supply_conn_unmet_demand = {}
@@ -163,9 +200,12 @@ class DHWDemand:
         hw_duration = {hws_name: 0.0 for hws_name in self.__hot_water_sources.keys()}
         all_events = {hws_name: 0 for hws_name in self.__hot_water_sources.keys()}
         # none_overlapping_events = 0.0
-        vol_hot_water_left_in_pipework = 0.0
-        for pipework in self.__hw_distribution_pipework:
-            vol_hot_water_left_in_pipework += pipework.volume
+
+        vol_hot_water_left_in_pipework = {}
+        for hws_name in self.__hot_water_sources.keys():
+            vol_hot_water_left_in_pipework[hws_name] = 0.0
+            for pipework in self.__hw_distribution_pipework[hws_name]:
+                vol_hot_water_left_in_pipework[hws_name] += pipework.volume
 
         """
         Events have been organised now so that they are structured by timple step t_idx and 
@@ -241,22 +281,24 @@ class DHWDemand:
                 # Add pipework flushes after every event (except for IES)
                 if (
                     not math.isclose(event_result.volume_hot, 0.0, abs_tol=1e-10)
-                    and vol_hot_water_left_in_pipework > 0.0
+                    and vol_hot_water_left_in_pipework[hotwatersource_name] > 0.0
                 ):
                     temp_pipe_flush = self.__temp_hot_water(
                         hotwatersource,
                         hw_demand_vol[hotwatersource_name],
-                        vol_hot_water_left_in_pipework,
+                        vol_hot_water_left_in_pipework[hotwatersource_name],
                     )
                     usage_events_with_flushes[hotwatersource_name].append(
                         WaterEventResult(
                             type="PipeFlush",
                             temp_warm=temp_pipe_flush,
-                            volume_warm=vol_hot_water_left_in_pipework,
-                            volume_hot=vol_hot_water_left_in_pipework,
+                            volume_warm=vol_hot_water_left_in_pipework[hotwatersource_name],
+                            volume_hot=vol_hot_water_left_in_pipework[hotwatersource_name],
                         )
                     )
-                    hw_demand_vol[hotwatersource_name] += vol_hot_water_left_in_pipework
+                    hw_demand_vol[hotwatersource_name] += vol_hot_water_left_in_pipework[
+                        hotwatersource_name
+                    ]
 
                 # TODO    Enhance analysis for overlapping events
                 # Part of draft code for future overlapping analysis of events
@@ -364,6 +406,7 @@ class DHWDemand:
             pw_losses_external["hw cylinder"],
             gains_internal_dhw_use["hw cylinder"],
         ) = self.pipework_losses_and_internal_gains_from_hw_events(
+            "hw cylinder",
             usage_events=usage_events["hw cylinder"],
             temp_int_air=temp_int_air,
             temp_ext_air=temp_ext_air,
@@ -413,19 +456,20 @@ class DHWDemand:
 
     def calc_pipework_losses(
         self,
+        hotwatersource_name,
         no_of_hw_events,
         demand_water_temperature,
         internal_air_temperature,
         external_air_temperature,
     ):
-        if not self.__hw_distribution_pipework:
+        if not self.__hw_distribution_pipework[hotwatersource_name]:
             # Return heat loss in kWh for the timestep
             return 0.0, 0.0
 
         cool_down_loss_internal = 0
         cool_down_loss_external = 0
 
-        for pipework in self.__hw_distribution_pipework:
+        for pipework in self.__hw_distribution_pipework[hotwatersource_name]:
             if pipework.location == WaterPipeworkLocation.INTERNAL:
                 cool_down_loss_internal += pipework.calculate_cool_down_loss(
                     demand_water_temperature, internal_air_temperature
@@ -544,7 +588,11 @@ class DHWDemand:
         return self.__total_no_of_hot_water_tapping_points
 
     def pipework_losses_and_internal_gains_from_hw_events(
-        self, usage_events: list[WaterEventResult], temp_int_air: float, temp_ext_air: float
+        self,
+        hws_name: str,
+        usage_events: list[WaterEventResult],
+        temp_int_air: float,
+        temp_ext_air: float,
     ) -> (float, float, float):
         pw_losses_internal = 0.0
         pw_losses_external = 0.0
@@ -552,6 +600,7 @@ class DHWDemand:
         for event in usage_events:
             if event.type == "PipeFlush":
                 pw_losses_internal_i, pw_losses_external_i = self.calc_pipework_losses(
+                    hws_name,
                     1,  # no_of_hw_events,
                     event.temp_warm,
                     temp_int_air,

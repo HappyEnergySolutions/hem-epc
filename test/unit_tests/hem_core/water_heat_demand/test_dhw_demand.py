@@ -13,6 +13,7 @@ import re
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
+from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.dhw_demand import DHWDemand, OutletType, WaterEventResult
@@ -803,6 +804,7 @@ class TestDHWDemand(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     self.dhw_demand.calc_pipework_losses(
+                        hotwatersource_name="hw cylinder",
                         no_of_hw_events=[
                             0,
                             0,
@@ -909,6 +911,7 @@ class TestDHWDemand(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     dhw_demand.calc_pipework_losses(
+                        hotwatersource_name="hw cylinder",
                         no_of_hw_events=0,
                         demand_water_temperature=55.0,
                         internal_air_temperature=20.0,
@@ -921,15 +924,104 @@ class TestDHWDemand(unittest.TestCase):
         pipework = MagicMock()
         pipework.location.return_value = "UNKNOWN_LOCATION"
         pipework._Pipework_Simple__location = "UNKNOWN_LOCATION"
-        self.dhw_demand._DHWDemand__hw_distribution_pipework = [pipework]
+        self.dhw_demand._DHWDemand__hw_distribution_pipework = {"hw cylinder": [pipework]}
 
         expected_message = "Unexpected location value: UNKNOWN_LOCATION"
         with pytest.raises(ValueError, match=expected_message):
             self.dhw_demand.calc_pipework_losses(
+                hotwatersource_name="hw cylinder",
                 no_of_hw_events=0,
                 demand_water_temperature=55.0,
                 internal_air_temperature=20.0,
                 external_air_temperature=5.0,
+            )
+
+    def test_init_distribution_pointofuse(self):
+        self.energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+        hw_pipework_list = {}
+
+        dhw_demand = DHWDemand(
+            self.shower_dict,
+            self.baths_dict,
+            self.other_hw_users_dict,
+            hw_pipework_list,
+            self.cold_water_sources,
+            self.wwhrs,
+            self.energy_supplies,
+            self.event_schedules,
+            {"pou": PointOfUse(1.0, MagicMock(), MagicMock(), MagicMock(), MagicMock())},
+        )
+        assert dhw_demand._DHWDemand__hw_distribution_pipework["pou"] == []
+
+    def test_init_distribution_missing_dict(self):
+        self.energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+        hw_pipework_list = {}
+
+        expected_message = "Distribution pipework not specified for HotWaterSource: hw cylinder"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                self.shower_dict,
+                self.baths_dict,
+                self.other_hw_users_dict,
+                hw_pipework_list,
+                self.cold_water_sources,
+                self.wwhrs,
+                self.energy_supplies,
+                self.event_schedules,
+                {"hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])},
+            )
+
+    def test_init_distribution_part_missing_list(self):
+        self.energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+        hw_pipework_list = []
+
+        expected_message = "If more than one HotWaterSource is defined, then distribution pipework must be defined for each one"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                self.shower_dict,
+                self.baths_dict,
+                self.other_hw_users_dict,
+                hw_pipework_list,
+                self.cold_water_sources,
+                self.wwhrs,
+                self.energy_supplies,
+                self.event_schedules,
+                {
+                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"]),
+                    "combi": HotWaterSourceMock(self.cold_water_sources["mains water"]),
+                },
+            )
+
+    def test_init_distribution_extra(self):
+        self.energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+        hw_pipework_list = {"hw cylinder": [], "extra": []}
+
+        expected_message = re.escape(
+            "Distribution pipework defined for non-existent HotWaterSource(s): ['extra']"
+        )
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                self.shower_dict,
+                self.baths_dict,
+                self.other_hw_users_dict,
+                hw_pipework_list,
+                self.cold_water_sources,
+                self.wwhrs,
+                self.energy_supplies,
+                self.event_schedules,
+                {"hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])},
             )
 
     def test_init_invalid_shower_type(self):
@@ -942,7 +1034,7 @@ class TestDHWDemand(unittest.TestCase):
                 },
                 baths_dict={},
                 other_hw_users_dict={},
-                hw_pipework_list=[],
+                hw_pipework_inputs={},
                 cold_water_sources={"mains water": self.coldwatersource},
                 wwhrs={},
                 energy_supplies={},
@@ -966,7 +1058,7 @@ class TestDHWDemand(unittest.TestCase):
                 },
                 baths_dict={},
                 other_hw_users_dict={},
-                hw_pipework_list=[],
+                hw_pipework_inputs={},
                 cold_water_sources={"mains water": self.coldwatersource},
                 wwhrs={},
                 energy_supplies={},
@@ -990,7 +1082,7 @@ class TestDHWDemand(unittest.TestCase):
                 },
                 baths_dict={},
                 other_hw_users_dict={},
-                hw_pipework_list=[],
+                hw_pipework_inputs={},
                 cold_water_sources={"mains water": self.coldwatersource},
                 wwhrs={},
                 energy_supplies={},
@@ -1008,7 +1100,7 @@ class TestDHWDemand(unittest.TestCase):
                 showers_dict={"shower1": {"type": "MixerShower", "ColdWaterSource": "nonexistent"}},
                 baths_dict={},
                 other_hw_users_dict={},
-                hw_pipework_list=[],
+                hw_pipework_inputs={},
                 cold_water_sources={"mains water": self.coldwatersource},
                 wwhrs={},
                 energy_supplies={},
@@ -1026,7 +1118,7 @@ class TestDHWDemand(unittest.TestCase):
                 showers_dict={},
                 baths_dict={"bath1": {"ColdWaterSource": "nonexistent"}},
                 other_hw_users_dict={},
-                hw_pipework_list=[],
+                hw_pipework_inputs={},
                 cold_water_sources={"mains water": self.coldwatersource},
                 wwhrs={},
                 energy_supplies={},
@@ -1044,7 +1136,7 @@ class TestDHWDemand(unittest.TestCase):
                 showers_dict={},
                 baths_dict={},
                 other_hw_users_dict={"other1": {"ColdWaterSource": "nonexistent"}},
-                hw_pipework_list=[],
+                hw_pipework_inputs={},
                 cold_water_sources={"mains water": self.coldwatersource},
                 wwhrs={},
                 energy_supplies={},
@@ -1063,7 +1155,7 @@ class TestDHWDemand(unittest.TestCase):
                 showers_dict={},
                 baths_dict={},
                 other_hw_users_dict={},
-                hw_pipework_list=self.hw_pipework_list,
+                hw_pipework_inputs=self.hw_pipework_list,
                 cold_water_sources={"cold1": {"temperature": 10.0}},
                 wwhrs={},
                 energy_supplies={},
@@ -1362,7 +1454,7 @@ class TestDHWDemand(unittest.TestCase):
         other_hw_users_dict = {
             "oth1": {"flowrate": 10.0, "ColdWaterSource": "cw2", "HotWaterSource": "combi_boiler"}
         }
-        hw_pipework_list = []
+        hw_pipework_list = {"hw_cylinder": [], "combi_boiler": []}
         cold_water_sources = {"cw2": self.coldwatersource}
         wwhrs = {}
         energy_supplies = {
@@ -1375,7 +1467,7 @@ class TestDHWDemand(unittest.TestCase):
             showers_dict=showers_dict,
             baths_dict=baths_dict,
             other_hw_users_dict=other_hw_users_dict,
-            hw_pipework_list=hw_pipework_list,
+            hw_pipework_inputs=hw_pipework_list,
             cold_water_sources=cold_water_sources,
             wwhrs=wwhrs,
             energy_supplies=energy_supplies,
@@ -1404,7 +1496,7 @@ class TestDHWDemand(unittest.TestCase):
             showers_dict=showers_dict,
             baths_dict=baths_dict,
             other_hw_users_dict=other_hw_users_dict,
-            hw_pipework_list=hw_pipework_list,
+            hw_pipework_inputs=hw_pipework_list,
             cold_water_sources=cold_water_sources,
             wwhrs=wwhrs,
             energy_supplies=energy_supplies,
@@ -1425,7 +1517,7 @@ class TestDHWDemand(unittest.TestCase):
         }
         baths_dict = {}
         other_hw_users_dict = {}
-        hw_pipework_list = []
+        hw_pipework_list = {"hw_cylinder": [], "combi_boiler": []}
         cold_water_sources = {"cw2": self.coldwatersource}
         wwhrs = {}
         energy_supplies = {
@@ -1441,7 +1533,7 @@ class TestDHWDemand(unittest.TestCase):
                 showers_dict=showers_dict,
                 baths_dict=baths_dict,
                 other_hw_users_dict=other_hw_users_dict,
-                hw_pipework_list=hw_pipework_list,
+                hw_pipework_inputs=hw_pipework_list,
                 cold_water_sources=cold_water_sources,
                 wwhrs=wwhrs,
                 energy_supplies=energy_supplies,
@@ -1454,7 +1546,7 @@ class TestDHWDemand(unittest.TestCase):
         showers_dict = {"sh2": {"type": "MixerShower", "flowrate": 8.0, "ColdWaterSource": "cw2"}}
         baths_dict = {}
         other_hw_users_dict = {}
-        hw_pipework_list = []
+        hw_pipework_list = {"hw_cylinder": [], "combi_boiler": []}
         cold_water_sources = {"cw2": self.coldwatersource}
         wwhrs = {}
         energy_supplies = {
@@ -1470,7 +1562,7 @@ class TestDHWDemand(unittest.TestCase):
                 showers_dict=showers_dict,
                 baths_dict=baths_dict,
                 other_hw_users_dict=other_hw_users_dict,
-                hw_pipework_list=hw_pipework_list,
+                hw_pipework_inputs=hw_pipework_list,
                 cold_water_sources=cold_water_sources,
                 wwhrs=wwhrs,
                 energy_supplies=energy_supplies,

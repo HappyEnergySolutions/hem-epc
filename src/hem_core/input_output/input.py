@@ -1991,7 +1991,10 @@ HotWaterHeatSource = Annotated[
 
 class HotWaterDemand(StrictBaseModel):
     bath: Annotated[dict[str, Bath] | None, Field(alias="Bath")] = None
-    distribution: Annotated[list[WaterPipeworkSimple] | None, Field(alias="Distribution")] = None
+    distribution: Annotated[
+        list[WaterPipeworkSimple] | dict[str, list[WaterPipeworkSimple]] | None,
+        Field(alias="Distribution"),
+    ] = None
     other: Annotated[dict[str, OtherWaterUse] | None, Field(alias="Other")] = None
     shower: Annotated[dict[str, Shower] | None, Field(alias="Shower")] = None
 

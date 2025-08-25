@@ -4370,6 +4370,15 @@
               "type": "array"
             },
             {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/WaterPipeworkSimple"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
               "type": "null"
             }
           ],

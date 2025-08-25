@@ -1649,13 +1649,7 @@ class Project:
                 self.__energy_supply_conn_names_for_hot_water_source[name],
             ) = dict_to_hot_water_source(name, data)
 
-        # TODO - this assumes there is only one hot water source, and if any
-        # hot water source is point of use, they all are. In future, allow more
-        # than one hot water source and assign hot water source to each outlet?
-        if proj_dict["HotWaterSource"]["hw cylinder"]["type"] == "PointOfUse":
-            hw_pipework_dict = {}
-        else:
-            hw_pipework_dict = proj_dict["HotWaterDemand"]["Distribution"]
+        hw_pipework_dict = proj_dict["HotWaterDemand"]["Distribution"]
 
         if "Bath" in proj_dict["HotWaterDemand"]:
             baths = proj_dict["HotWaterDemand"]["Bath"]
