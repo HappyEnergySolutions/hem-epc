@@ -47,7 +47,6 @@ class HeatStorageDryCore(ABC):
         charge_control: ChargeControl,
         dry_core_min_output: float,
         dry_core_max_output: float,
-        ext_cond,
         state_of_charge_init: float,
     ):
         """Construct a HeatStorageDryCore object
@@ -62,7 +61,6 @@ class HeatStorageDryCore(ABC):
                                 outputting heat, i.e. case losses only (with units kW)
         dry_core_max_output       -- Data from test showing the output from the storage heater when it is actively
                                 outputting heat, e.g. damper open / fan running (with units kW)
-        extcond              -- reference to ExternalConditions object
         state_of_charge_init -- state of charge at initialisation of dry core heat storage
         """
 
@@ -71,8 +69,6 @@ class HeatStorageDryCore(ABC):
         self.__n_units: int = n_units
         self.__simulation_time: SimulationTime = simulation_time
         self.__charge_control: ChargeControl = charge_control
-
-        self.__external_conditions = ext_cond
 
         # Initialising other variables
         # Parameters
@@ -751,7 +747,6 @@ class ElecStorageHeater(HeatStorageDryCore):
         charge_control: ChargeControl,
         dry_core_min_output: float,
         dry_core_max_output: float,
-        ext_cond,
         state_of_charge_init: float,
         output_detailed_results=False,
     ):
@@ -777,7 +772,6 @@ class ElecStorageHeater(HeatStorageDryCore):
                                 outputting heat, i.e. case losses only (with units kW)
         dry_core_max_output       -- Data from test showing the output from the storage heater when it is actively
                                 outputting heat, e.g. damper open / fan running (with units kW)
-        extcond              -- reference to ExternalConditions object
         output_detailed_results -- flag to create detailed emitter output results
         """
         # Initialize base class
@@ -790,7 +784,6 @@ class ElecStorageHeater(HeatStorageDryCore):
             dry_core_min_output=dry_core_min_output,
             dry_core_max_output=dry_core_max_output,
             state_of_charge_init=state_of_charge_init,
-            ext_cond=ext_cond,
         )
 
         valid_logic_types = {
@@ -1178,7 +1171,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         energy_supply,
         energy_supply_conn,
         simulation_time,
-        ext_cond,
         n_units=1,
         output_detailed_results=False,
     ):
@@ -1206,7 +1198,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         energy_supply         -- reference to EnergySupply object
         energy_supply_conn    -- reference to EnergySupplyConnection object
         simulation_time       -- reference to SimulationTime object
-        ext_cond             -- reference to ExternalConditions object
         n_units              -- number of units installed
         output_detailed_results -- flag for detailed output
         """
@@ -1227,7 +1218,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             charge_control=charge_control,
             dry_core_min_output=dry_core_min_output,
             dry_core_max_output=dry_core_max_output,
-            ext_cond=ext_cond,
             state_of_charge_init=heat_battery_dict["state_of_charge_init"],
         )
 
