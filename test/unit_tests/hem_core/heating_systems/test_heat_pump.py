@@ -37,7 +37,7 @@ from hem_core.input_output.enums import (
 )
 from hem_core.material_properties import WATER
 from hem_core.simulation_time import SimulationTime
-from hem_core.units import Celcius2Kelvin
+from hem_core.units import Celcius2Kelvin, Orientation360
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
 
@@ -2200,7 +2200,10 @@ class TestHeatPump(unittest.TestCase):
         self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         self.energy_supply_conn_name_auxiliary = "HeatPump_auxiliary: hp"
         self.windspeed = [3.7, 3.8]
-        self.wind_direction = [200.0, 220.0]
+        self.wind_direction = [
+            Orientation360(200.0),
+            Orientation360(220.0),
+        ]
         self.airtemp = [0.0, 2.5]
         self.diffuse_horizontal_radiation = [333.0, 610.0]
         self.direct_beam_radiation = [420.0, 750.0]

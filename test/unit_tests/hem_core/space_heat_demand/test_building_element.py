@@ -34,6 +34,7 @@ from hem_core.space_heat_demand.building_element import (
     SolarRadiationInteractionAbsorbed,
     SolarRadiationInteractionTransmitted,
 )
+from hem_core.units import Orientation360
 
 
 class TestBuildingElement(unittest.TestCase):
@@ -244,7 +245,7 @@ class TestBuildingElementOpaque(unittest.TestCase):
             thermal_resistance_construction=0.25,
             areal_heat_capacity=19000.0,
             mass_distribution_class=MassDistributionClass.I,
-            orientation=0,
+            orientation=Orientation360.create_from_180(0),
             base_height=0,
             height=2,
             width=10,
@@ -258,7 +259,7 @@ class TestBuildingElementOpaque(unittest.TestCase):
             thermal_resistance_construction=0.50,
             areal_heat_capacity=18000.0,
             mass_distribution_class=MassDistributionClass.E,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             base_height=0,
             height=2.25,
             width=10,
@@ -272,7 +273,7 @@ class TestBuildingElementOpaque(unittest.TestCase):
             thermal_resistance_construction=0.75,
             areal_heat_capacity=17000.0,
             mass_distribution_class=MassDistributionClass.IE,
-            orientation=90,
+            orientation=Orientation360.create_from_180(90),
             base_height=0,
             height=2.5,
             width=10,
@@ -286,7 +287,7 @@ class TestBuildingElementOpaque(unittest.TestCase):
             thermal_resistance_construction=0.80,
             areal_heat_capacity=16000.0,
             mass_distribution_class=MassDistributionClass.D,
-            orientation=-90,
+            orientation=Orientation360.create_from_180(-90),
             base_height=0,
             height=2.75,
             width=10,
@@ -300,7 +301,7 @@ class TestBuildingElementOpaque(unittest.TestCase):
             thermal_resistance_construction=0.40,
             areal_heat_capacity=15000.0,
             mass_distribution_class=MassDistributionClass.M,
-            orientation=0,
+            orientation=Orientation360.create_from_180(0),
             base_height=0,
             height=3,
             width=10,
@@ -1315,7 +1316,7 @@ class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
         s = SolarRadiationInteractionTransmittedConcrete(
             simtime=simtime,
             pitch=40,
-            orientation=50,
+            orientation=Orientation360.create_from_180(50),
             shading={},
             base_height=1,
             projected_height=2,
@@ -1342,7 +1343,7 @@ class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
         s = SolarRadiationInteractionTransmittedConcrete(
             simtime=simtime,
             pitch=40,
-            orientation=50,
+            orientation=Orientation360.create_from_180(50),
             shading={},
             base_height=1,
             projected_height=2,
@@ -1380,7 +1381,7 @@ class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
         s_test2 = SolarRadiationInteractionTransmittedConcrete(
             simtime=simtime,
             pitch=40,
-            orientation=50,
+            orientation=Orientation360.create_from_180(50),
             shading=None,
             base_height=1,
             projected_height=2,
@@ -1431,7 +1432,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1515,7 +1516,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1555,7 +1556,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1589,7 +1590,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1630,7 +1631,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1671,7 +1672,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1712,7 +1713,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1753,7 +1754,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1795,7 +1796,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1836,7 +1837,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1877,7 +1878,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1911,7 +1912,7 @@ class TestBuildingElementTransparent(unittest.TestCase):
         self.be_test2 = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,
@@ -1950,7 +1951,9 @@ class TestBuildingElementTransparent(unittest.TestCase):
 
     def test_orientation(self):
         """Test that the correct orientation is returned when queried"""
-        self.assertEqual(self.be.orientation(), 180, msg="incorrect orientation returned")
+        self.assertEqual(
+            self.be.orientation().transform_to_180(), 180, msg="incorrect orientation returned"
+        )
 
 
 class TestBuildingElementAdjacentUnconditionedSpace_Simple(unittest.TestCase):

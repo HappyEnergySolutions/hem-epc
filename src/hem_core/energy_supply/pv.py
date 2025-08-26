@@ -51,7 +51,7 @@ class PhotovoltaicPanel:
         peak_power: float,
         ventilation_strategy: str,
         pitch: float,
-        orientation: float,
+        orientation: units.Orientation360,
         base_height: float,
         height: float,
         width: float,
@@ -75,9 +75,7 @@ class PhotovoltaicPanel:
                                 Needed to calculate solar irradiation at the panel surface.
         orientation          -- is the orientation angle of the inclined surface, expressed as the
                                 geographical azimuth angle of the horizontal projection of the inclined
-                                surface normal, -180 to 180, in degrees;
-                                Assumed N 180 or -180, E 90, S 0, W -90
-                                TODO - PV standard refers to angle as between 0 to 360?
+                                surface normal, 0 to 360, in degrees;
                                 Needed to calculate solar irradiation at the panel surface.
         base_height          -- is the distance between the ground and the lowest edge of the PV panel, in m
         height               -- is the height of the PV panel, in m

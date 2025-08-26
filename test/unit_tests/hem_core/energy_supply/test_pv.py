@@ -19,6 +19,7 @@ from hem_core.input_output.enums import FuelType, InverterType
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
+from hem_core.units import Orientation360
 
 
 class TestPhotovoltaicSystem(unittest.TestCase):
@@ -32,7 +33,16 @@ class TestPhotovoltaicSystem(unittest.TestCase):
             "ExternalConditions": {
                 "air_temperatures": [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0],
                 "wind_speeds": [3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1],
-                "wind_directions": [220, 230, 240, 250, 260, 270, 270, 280],
+                "wind_directions": [
+                    Orientation360(220),
+                    Orientation360(230),
+                    Orientation360(240),
+                    Orientation360(250),
+                    Orientation360(260),
+                    Orientation360(270),
+                    Orientation360(270),
+                    Orientation360(280),
+                ],
                 "diffuse_horizontal_radiation": [11, 25, 42, 52, 60, 44, 28, 15],
                 "direct_beam_radiation": [11, 25, 42, 52, 60, 44, 28, 15],
                 "solar_reflectivity_of_ground": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
@@ -47,18 +57,26 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                 "leap_day_included": False,
                 "direct_beam_conversion_needed": False,
                 "shading_segments": [
-                    {"number": 1, "start": 180, "end": 135},
+                    {
+                        "number": 1,
+                        "start360": Orientation360.create_from_180(180),
+                        "end360": Orientation360.create_from_180(135),
+                    },
                     {
                         "number": 2,
-                        "start": 135,
-                        "end": 90,
+                        "start360": Orientation360.create_from_180(135),
+                        "end360": Orientation360.create_from_180(90),
                         "shading": [{"type": "overhang", "height": 2.2, "distance": 6}],
                     },
-                    {"number": 3, "start": 90, "end": 45},
+                    {
+                        "number": 3,
+                        "start360": Orientation360.create_from_180(90),
+                        "end360": Orientation360.create_from_180(45),
+                    },
                     {
                         "number": 4,
-                        "start": 45,
-                        "end": 0,
+                        "start360": Orientation360.create_from_180(45),
+                        "end360": Orientation360.create_from_180(0),
                         "shading": [
                             {"type": "obstacle", "height": 40, "distance": 4},
                             {"type": "overhang", "height": 3, "distance": 7},
@@ -66,15 +84,27 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                     },
                     {
                         "number": 5,
-                        "start": 0,
-                        "end": -45,
+                        "start360": Orientation360.create_from_180(0),
+                        "end360": Orientation360.create_from_180(-45),
                         "shading": [
                             {"type": "obstacle", "height": 3, "distance": 8},
                         ],
                     },
-                    {"number": 6, "start": -45, "end": -90},
-                    {"number": 7, "start": -90, "end": -135},
-                    {"number": 8, "start": -135, "end": -180},
+                    {
+                        "number": 6,
+                        "start360": Orientation360.create_from_180(-45),
+                        "end360": Orientation360.create_from_180(-90),
+                    },
+                    {
+                        "number": 7,
+                        "start360": Orientation360.create_from_180(-90),
+                        "end360": Orientation360.create_from_180(-135),
+                    },
+                    {
+                        "number": 8,
+                        "start360": Orientation360.create_from_180(-135),
+                        "end360": Orientation360.create_from_180(-180),
+                    },
                 ],
             }
         }
@@ -126,7 +156,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                     peak_power=2.5,
                     ventilation_strategy="moderately_ventilated",
                     pitch=30,
-                    orientation=0,
+                    orientation=Orientation360.create_from_180(0),
                     base_height=10,
                     height=2,
                     width=3,
@@ -156,7 +186,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                     peak_power=2.5,
                     ventilation_strategy="moderately_ventilated",
                     pitch=30,
-                    orientation=0,
+                    orientation=Orientation360.create_from_180(0),
                     base_height=10,
                     height=2,
                     width=3,
@@ -221,7 +251,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                     peak_power=2.5,
                     ventilation_strategy="moderately_ventilated",
                     pitch=30,
-                    orientation=0,
+                    orientation=Orientation360.create_from_180(0),
                     base_height=10,
                     height=2,
                     width=3,
@@ -231,7 +261,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                     peak_power=3.5,
                     ventilation_strategy="moderately_ventilated",
                     pitch=32,
-                    orientation=0,
+                    orientation=Orientation360.create_from_180(0),
                     base_height=12,
                     height=2,
                     width=3,
@@ -386,7 +416,11 @@ class TestPhotovoltaicSystem(unittest.TestCase):
         self.pv_system = PhotovoltaicSystem(
             ext_cond=self.__external_conditions,
             simulation_time=self.simtime,
-            panels=[PhotovoltaicPanel(0, "moderately_ventilated", 30, 0, 10, 2, 3, [])],
+            panels=[
+                PhotovoltaicPanel(
+                    0, "moderately_ventilated", 30, Orientation360.create_from_180(0), 10, 2, 3, []
+                )
+            ],
             inverter=self.pv_inverter,
         )
         self.assertEqual(self.pv_system.produce_energy(), (0, 0))
