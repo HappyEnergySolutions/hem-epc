@@ -6,6 +6,7 @@ This module contains unit tests for the external_conditions module
 
 # Standard library imports
 import unittest
+from unittest import mock
 from unittest.mock import mock_open, patch
 
 from hem_core.external_conditions import (
@@ -937,44 +938,88 @@ class TestExternalConditions(unittest.TestCase):
         )
 
     def test_brightness_coefficient(self):
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=1, Fij="f11"), -0.008)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=1.23, Fij="f12"), 0.487)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=1.6, Fij="f13"), -0.295)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=2, Fij="f21"), 0.226)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=2.9, Fij="f12"), -1.237)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=4.5, Fij="f22"), -1.127)
-        self.assertAlmostEqual(self.extcond.brightness_coefficient(E=7, Fij="f23"), 0.251)
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=1, brightness_coefficient="f11"
+            ),
+            -0.008,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=1.23, brightness_coefficient="f12"
+            ),
+            0.487,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=1.6, brightness_coefficient="f13"
+            ),
+            -0.295,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=2, brightness_coefficient="f21"
+            ),
+            0.226,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=2.9, brightness_coefficient="f12"
+            ),
+            -1.237,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=4.5, brightness_coefficient="f22"
+            ),
+            -1.127,
+        )
+        self.assertAlmostEqual(
+            self.extcond.brightness_coefficient(
+                clearness_parameter=7, brightness_coefficient="f23"
+            ),
+            0.251,
+        )
 
     def test_init_F1(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F1(E=1.23, delta=1, solar_zenith_angle=30),
+            self.extcond._ExternalConditions__init_F1(
+                clearness_parameter=1.23, delta=1, solar_zenith_angle=30
+            ),
             0.7012846705927759,
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F1(E=3, delta=1, solar_zenith_angle=30), 0.0
+            self.extcond._ExternalConditions__init_F1(
+                clearness_parameter=3, delta=1, solar_zenith_angle=30
+            ),
+            0.0,
         )
 
     def test_init_F2(self):
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F2(E=1.23, delta=1, solar_zenith_angle=180),
+            self.extcond._ExternalConditions__init_F2(
+                clearness_parameter=1.23, delta=1, solar_zenith_angle=180
+            ),
             -0.09068140899333463,
         )
         self.assertAlmostEqual(
-            self.extcond._ExternalConditions__init_F2(E=3, delta=0, solar_zenith_angle=30),
+            self.extcond._ExternalConditions__init_F2(
+                clearness_parameter=3, delta=0, solar_zenith_angle=30
+            ),
             0.3173215314335047,
         )
 
     def test_init_dimensionless_clearness_parameter(self):
         self.assertAlmostEqual(
             self.extcond._ExternalConditions__init_dimensionless_clearness_parameter(
-                Gsol_d=0, Gsol_b=5, asol=15
+                diffuse_horizontal_radiation=0, direct_beam_radiation=5, solar_altitude=15
             ),
             999,
         )
 
         self.assertAlmostEqual(
             self.extcond._ExternalConditions__init_dimensionless_clearness_parameter(
-                Gsol_d=1, Gsol_b=5, asol=15
+                diffuse_horizontal_radiation=1, direct_beam_radiation=5, solar_altitude=15
             ),
             5.910652372233723,
         )
@@ -1796,6 +1841,30 @@ class TestExternalConditions(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.extcond_shading_value.get_segment()
 
+        # When self.__shading_segments is None
+        with self.assertRaises(ValueError):
+            self.extcond_shading_value = ExternalConditions(
+                self.simtime,
+                self.airtemp,
+                self.windspeed,
+                self.wind_direction,
+                self.diffuse_horizontal_radiation,
+                self.direct_beam_radiation,
+                self.solar_reflectivity_of_ground,
+                self.latitude,
+                self.longitude,
+                self.timezone,
+                self.start_day,
+                self.end_day,
+                self.time_series_step,
+                self.january_first,
+                self.daylight_savings,
+                self.leap_day_included,
+                self.direct_beam_conversion_needed,
+                None,
+            )
+            self.extcond_shading_value.get_segment()
+
     def test_obstacle_shading_height(self):
         # Test for peak hours in Jan
 
@@ -1823,7 +1892,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond_Jan.obstacle_shading_height(Hkbase=3, Hobst=5, Lkobst=1),
+                    self.extcond_Jan.obstacle_shading_height(
+                        base_height=3, shading_obstacle_height=5, surface_obstacle_distance=1
+                    ),
                     [
                         2.0,
                         1.9691178812624324,
@@ -1877,7 +1948,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond_Jul.obstacle_shading_height(Hkbase=3, Hobst=5, Lkobst=1),
+                    self.extcond_Jul.obstacle_shading_height(
+                        base_height=3, shading_obstacle_height=5, surface_obstacle_distance=1
+                    ),
                     [
                         0.5367256982895989,
                         0.240221480766996,
@@ -1894,7 +1967,12 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.overhang_shading_height(Hk=5, Hkbase=1, Hovh=3, Lkovh=2),
+                    self.extcond.overhang_shading_height(
+                        shaded_surface_height=5,
+                        base_height=1,
+                        overhang_lowest_height=3,
+                        surface_overhang_distance=2,
+                    ),
                     [
                         3.0,
                         3.0617642374751353,
@@ -2343,6 +2421,17 @@ class TestExternalConditions(unittest.TestCase):
                 ):
                     self.assertAlmostEqual(actual_value, expected_value)
 
+    def test_shading_reduction_factor_direct_diffuse_error(self):
+        with self.assertRaises(ValueError):
+            with mock.patch.object(
+                self.extcond,
+                "calculated_direct_diffuse_total_irradiance",
+                return_value=(0.0, 0.0, 0.0, None),
+            ):
+                self.extcond.shading_reduction_factor_direct_diffuse(
+                    base_height=1, height=1.25, width=4, tilt=0, orientation=0.0, window_shading=[]
+                )
+
     def test_no_shading_segments(self):
         """Check ExternalConditions object can be created without shading_segments"""
 
@@ -2409,28 +2498,28 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_end_day(self):
         """Test that end_day returns the correct value"""
-        self.assertEqual(self.extcond.end_day(), 0)
+        self.assertEqual(self.extcond.end_day, 0)
 
         self.extcond._ExternalConditions__end_day = 10
-        self.assertEqual(self.extcond.end_day(), 10)
+        self.assertEqual(self.extcond.end_day, 10)
 
     def test_january_first(self):
         """Test that january_first returns the correct value"""
-        self.assertEqual(self.extcond.january_first(), 1)
+        self.assertEqual(self.extcond.january_first, 1)
 
         self.extcond._ExternalConditions__january_first = 2
-        self.assertEqual(self.extcond.january_first(), 2)
+        self.assertEqual(self.extcond.january_first, 2)
 
     def test_daylight_savings(self):
         """Test that daylight_savings returns the correct value"""
-        self.assertEqual(self.extcond.daylight_savings(), "not applicable")
+        self.assertEqual(self.extcond.daylight_savings, "not applicable")
 
     def test_leap_day_included(self):
         """Test that leap_day_included returns the correct value"""
-        self.assertFalse(self.extcond.leap_day_included())
+        self.assertFalse(self.extcond.leap_day_included)
 
         self.extcond._ExternalConditions__leap_day_included = True
-        self.assertTrue(self.extcond.leap_day_included())
+        self.assertTrue(self.extcond.leap_day_included)
 
     def test_sun_above_horizon(self):
         for t_idx, _, _ in self.simtime:
@@ -2467,13 +2556,13 @@ class TestExternalConditions(unittest.TestCase):
 
         self.assertEqual(extcond.air_temp_annual(), 10)
         self.assertEqual(extcond.wind_speed_annual(), 11)
-        self.assertTrue(extcond._ExternalConditions__direct_beam_conversion_needed)
+        self.assertTrue(extcond.direct_beam_conversion_needed)
 
         external_conditions_dict["direct_beam_conversion_needed"] = False
 
         extcond = create_external_conditions(external_conditions_dict, SimulationTime(0, 4, 1))
 
-        self.assertFalse(extcond._ExternalConditions__direct_beam_conversion_needed)
+        self.assertFalse(extcond.direct_beam_conversion_needed)
 
     def test_diffuse_shading_reduction_factor_missing_segment_data(self):
         """Test that diffuse_shading_reduction_factor throws on missing segment data"""

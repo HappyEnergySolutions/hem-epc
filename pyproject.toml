@@ -174,7 +174,6 @@ exclude = [
   "./src/hem_core/water_heat_demand/misc.py",
   "./src/hem_core/water_heat_demand/other_hot_water_uses.py",
   "./src/hem_core/water_heat_demand/shower.py",
-  "./src/hem_core/external_conditions.py",
   "./src/hem_core/project.py",
   "./src/hem_core/schema_utils.py",
   "./test/batch_running_tool/post_processing/QA_output_format.py",
