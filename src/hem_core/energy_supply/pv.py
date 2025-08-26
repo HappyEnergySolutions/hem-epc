@@ -14,6 +14,7 @@ import numpy as np
 # Local imports
 import hem_core.units as units
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.energy_supply.on_site_generation_base import OnSiteGenerationBase
 from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import InverterType
 from hem_core.simulation_time import SimulationTime
@@ -172,7 +173,7 @@ class PhotovoltaicPanel:
         return energy_input
 
 
-class PhotovoltaicSystem:
+class PhotovoltaicSystem(OnSiteGenerationBase):
     """An object to represent a photovoltaic system"""
 
     """

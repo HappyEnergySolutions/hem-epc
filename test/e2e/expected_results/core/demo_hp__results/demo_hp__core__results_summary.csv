@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.188558071
+Space heat demand,kWh/m2,0.1865468792
 Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),2.692993887,0,JAN,1,1.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,2.523005612,29.36771319,13.73984619
+Consumption,kWh,2.064888957,27.35123536,13.03627166
 Generation,kWh,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0
@@ -16,23 +16,23 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,2.523005612,29.36771319,13.73984619
-Net import,kWh,2.523005612,29.36771319,13.73984619
+Grid to consumption (import),kWh,2.064888957,27.35123536,13.03627166
+Net import,kWh,2.064888957,27.35123536,13.03627166
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.2694222461,0.1835482074,0.08587403867
-hp_water_heating,0.02276788489,0.0160491937,0.00671869119
-hp_space_heating: zone 1 radiators,0.1090316275,0.08038376938,0.02864785813
-hp_space_heating: zone 2 radiators,0.1185424825,0.08711524436,0.0314272381
+total,0.2524219189,0.170945221,0.08147669788
+hp_water_heating,0.02276850404,0.01604962733,0.006718876702
+hp_space_heating: zone 1 radiators,0.1069026938,0.07883610389,0.02806658989
+hp_space_heating: zone 2 radiators,0.1036370435,0.07605948974,0.02757755376
 IES,0.016875,0,0.016875
 mechvent1,0.001833333333,0,0.001833333333
-HeatPump_auxiliary: hp,0.0003719179089,0,0.0003719179089
+HeatPump_auxiliary: hp,0.0004053441943,0,0.0004053441943
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,2.794013861,3.00353861,80.0
+hw cylinder,2.793936717,3.00353861,80.0
 
 Space heating system,Overall CoP
-zone 1 radiators,3.559719036
-zone 2 radiators,2.619401048
+zone 1 radiators,3.633395806
+zone 2 radiators,3.008493463

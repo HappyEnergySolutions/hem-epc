@@ -2513,25 +2513,25 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_end_day(self):
         """Test that end_day returns the correct value"""
-        self.assertEqual(self.extcond.end_day(), 0)
+        self.assertEqual(self.extcond.end_day, 0)
 
         self.extcond._ExternalConditions__end_day = 10  # type: ignore[AttributeAccessIssue]
         self.assertEqual(self.extcond.end_day(), 10)
 
     def test_january_first(self):
         """Test that january_first returns the correct value"""
-        self.assertEqual(self.extcond.january_first(), 1)
+        self.assertEqual(self.extcond.january_first, 1)
 
         self.extcond._ExternalConditions__january_first = 2  # type: ignore[AttributeAccessIssue]
         self.assertEqual(self.extcond.january_first(), 2)
 
     def test_daylight_savings(self):
         """Test that daylight_savings returns the correct value"""
-        self.assertEqual(self.extcond.daylight_savings(), "not applicable")
+        self.assertEqual(self.extcond.daylight_savings, "not applicable")
 
     def test_leap_day_included(self):
         """Test that leap_day_included returns the correct value"""
-        self.assertFalse(self.extcond.leap_day_included())
+        self.assertFalse(self.extcond.leap_day_included)
 
         self.extcond._ExternalConditions__leap_day_included = True  # type: ignore[AttributeAccessIssue]
         self.assertTrue(self.extcond.leap_day_included())

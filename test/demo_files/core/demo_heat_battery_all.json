@@ -230,6 +230,7 @@
 			"rated_charge_power": 20.0,
 			"max_rated_losses": 0.1,
 			"number_of_units": 1,
+			"temp_init": 80,
 			"simultaneous_charging_and_discharging": false,
 			"ControlCharge": "hb_charge_control",
 			"heat_storage_zone_material_kJ_per_K_above_Phase_transition": 47.6875,

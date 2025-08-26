@@ -24,6 +24,7 @@ from hem_core.input_output.enums import (
     EcoDesignControllerClass,
     WetEmitterType,
 )
+from hem_core.input_output.output import OutputEmitters
 from hem_core.material_properties import WATER
 from hem_core.pipework import Pipework
 
@@ -39,10 +40,6 @@ def convert_flow_to_return_temp(flow_temp_celsius: float) -> float:
     float: Return temperature in degrees Celsius.
     """
     return (6.0 / 7.0) * flow_temp_celsius
-
-
-# Define a shared constant for initial emitter/buffer temperature
-INITIAL_EMITTER_CIRCUIT_TEMP = 20.0
 
 
 class Emitters:
@@ -63,10 +60,10 @@ class Emitters:
         ecodesign_controller,
         design_flow_temp,
         simulation_time,
+        initial_temp: float,
         energy_supply_fan_coil_conn=None,
         output_detailed_results=False,
         with_buffer_tank=False,
-        initial_temp: float = INITIAL_EMITTER_CIRCUIT_TEMP,
     ):
         """Construct an Emitters object
 
@@ -1151,21 +1148,21 @@ class Emitters:
 
         # If detailed results flag is set populate dict with values
         if self.__output_detailed_results and update_heat_source_state:
-            dr_list = [
-                self.__simtime.index(),
-                energy_demand,
-                temp_emitter_req,
-                time_heating_start,
-                energy_provided_by_heat_source,
-                temp_emitter,
-                temp_emitter_max,
-                energy_released_from_emitters,
-                temp_flow_target,
-                temp_return_target,
-                temp_emitter_max_is_final_temp,
-                energy_req_from_heat_source,
-                fan_energy_kWh,
-            ]
+            dr_list = OutputEmitters(
+                simulation_time_idx=self.__simtime.index(),
+                energy_demand=energy_demand,
+                temp_emitter_required=temp_emitter_req,
+                time_heating_start=time_heating_start,
+                energy_provided_by_heat_source=energy_provided_by_heat_source,
+                temp_emitter=temp_emitter,
+                temp_emitter_max=temp_emitter_max,
+                energy_released_from_emitters=energy_released_from_emitters,
+                temp_flow_target=temp_flow_target,
+                temp_return_target=temp_return_target,
+                temp_emitter_max_is_final_temp=temp_emitter_max_is_final_temp,
+                energy_required_from_heat_source=energy_req_from_heat_source,
+                fan_energy_kWh=fan_energy_kWh,
+            )
 
             self.__emitters_detailed_results[self.__simtime.index()] = dr_list
 

@@ -9,7 +9,7 @@ from collections import deque
 from collections.abc import Mapping
 from heapq import nsmallest
 from math import ceil, floor
-from typing import Any, Protocol
+from typing import Any, Protocol, Sequence
 
 # Local imports
 from hem_core import units
@@ -426,7 +426,7 @@ class SetpointTimeControl:
 
     def __init__(
         self,
-        schedule: list[float | None],
+        schedule: Sequence[float | None],
         simulation_time: SimulationTime,
         start_day: int,
         time_series_step: float,

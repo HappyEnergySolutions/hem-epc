@@ -7,7 +7,7 @@ This module contains unit tests for the heat_pump module
 # Standard library imports
 import unittest
 from copy import deepcopy
-from unittest.mock import ANY, MagicMock, patch
+from unittest.mock import ANY, MagicMock, Mock, patch
 
 from hem_core.controls.time_control import OnOffTimeControl, SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply
@@ -47,7 +47,17 @@ class Test_BufferTank(unittest.TestCase):
     def setUp(self):
         """Create BufferTank object to be tested"""
         self.simtime = SimulationTime(0, 8, 1)
-        self.buffertank = BufferTank(1.68, 50, 15, 0.040, 2, self.simtime, WATER, True)
+        self.buffertank = BufferTank(
+            daily_losses=1.68,
+            volume=50,
+            pump_fixed_flow_rate=15,
+            pump_power_at_flow_rate=0.040,
+            number_of_zones=2,
+            simulation_time=self.simtime,
+            contents=WATER,
+            initial_temp=20,
+            output_detailed_results=True,
+        )
         # emitters data needed to run buffer tank calculations
         self.emitters_data_for_buffer_tank = [
             {
@@ -2622,6 +2632,13 @@ class TestHeatPump(unittest.TestCase):
             "pump_power_at_flow_rate": 10,
         }
         self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+        # Create a mock project object with the required methods
+        mock_project = Mock()
+        # Mock the private method _Project__update_temp_internal_air
+        mock_project._Project__update_temp_internal_air = Mock(return_value=None)
+        # Mock temp_internal_air_prev_timestep to return 20°C
+        mock_project.temp_internal_air_prev_timestep = Mock(return_value=20.0)
+
         self.heat_pump = HeatPump(
             self.heat_dict,
             self.energysupply,
@@ -2630,6 +2647,7 @@ class TestHeatPump(unittest.TestCase):
             self.extcond,
             self.number_of_zones,
             throughput_exhaust_air=1000,
+            project=mock_project,  # Pass the mock project object
         )
 
         self.assertEqual(self.heat_pump._HeatPump__buffer_tank._BufferTank__volume, 100)
@@ -2643,6 +2661,13 @@ class TestHeatPump(unittest.TestCase):
             "pump_power_at_flow_rate": 10,
         }
         self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+        # Create a mock project object with the required methods
+        mock_project = Mock()
+        # Mock the private method _Project__update_temp_internal_air
+        mock_project._Project__update_temp_internal_air = Mock(return_value=None)
+        # Mock temp_internal_air_prev_timestep to return 20°C
+        mock_project.temp_internal_air_prev_timestep = Mock(return_value=20.0)
+
         self.heat_pump = HeatPump(
             self.heat_dict,
             self.energysupply,
@@ -2651,6 +2676,7 @@ class TestHeatPump(unittest.TestCase):
             self.extcond,
             self.number_of_zones,
             throughput_exhaust_air=1000,
+            project=mock_project,  # Pass the mock project object
         )
         self.heat_pump._HeatPump__buffer_tank = MagicMock()
         self.heat_pump._HeatPump__buffer_tank.internal_gains.return_value = 3
@@ -3391,6 +3417,13 @@ class TestHeatPump(unittest.TestCase):
             "pump_power_at_flow_rate": 10,
         }
         self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+        # Create a mock project object with the required methods
+        mock_project = Mock()
+        # Mock the private method _Project__update_temp_internal_air
+        mock_project._Project__update_temp_internal_air = Mock(return_value=None)
+        # Mock temp_internal_air_prev_timestep to return 20°C
+        mock_project.temp_internal_air_prev_timestep = Mock(return_value=20.0)
+
         self.heat_pump = HeatPump(
             self.heat_dict,
             self.energysupply,
@@ -3399,6 +3432,7 @@ class TestHeatPump(unittest.TestCase):
             self.extcond,
             self.number_of_zones,
             throughput_exhaust_air=1000,
+            project=mock_project,  # Pass the mock project object
         )
 
         for t_idx, _, _ in self.simtime:

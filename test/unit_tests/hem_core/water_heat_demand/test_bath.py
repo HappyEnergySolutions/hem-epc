@@ -23,7 +23,7 @@ class TestBath(unittest.TestCase):
 
     def setUp(self):
         """Create Bath object to be tested"""
-        self.simtime = SimulationTime(starttime=0, endtime=3, step=1)
+        self.simtime = SimulationTime(start_time=0, end_time=3, step=1)
         coldwatertemps = [2.0, 3.0, 4.0]
         self.coldwatersource = ColdWaterSource(
             cold_water_temps=coldwatertemps,
