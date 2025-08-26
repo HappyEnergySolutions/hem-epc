@@ -19,7 +19,7 @@ class TestExternalConditions(unittest.TestCase):
 
     def setUp(self):
         """Create ExternalConditions object to be tested"""
-        self.simtime = SimulationTime(7, 15, 1)
+        self.simtime = SimulationTime(start_time=7, end_time=15, step=1)
         air_temp_day_Jan = [
             0.0,
             0.5,
@@ -261,24 +261,24 @@ class TestExternalConditions(unittest.TestCase):
         ]
 
         self.extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments,
         )
 
     def test_air_temp(self):
@@ -442,22 +442,22 @@ class TestExternalConditions(unittest.TestCase):
             with self.subTest(i=t_idx):
                 # Calculate shading factors with reveal
                 shading_factor_reveal = self.extcond.shading_reduction_factor_direct_diffuse(
-                    base_height,
-                    height,
-                    width,
-                    tilt,
-                    orientation,
-                    shading_with_reveal,
+                    base_height=base_height,
+                    height=height,
+                    width=width,
+                    tilt=tilt,
+                    orientation=orientation,
+                    window_shading=shading_with_reveal,
                 )
 
                 # Calculate shading factors with overhang and fins
                 shading_factor_overhang_fin = self.extcond.shading_reduction_factor_direct_diffuse(
-                    base_height,
-                    height,
-                    width,
-                    tilt,
-                    orientation,
-                    shading_with_overhang_fin,
+                    base_height=base_height,
+                    height=height,
+                    width=width,
+                    tilt=tilt,
+                    orientation=orientation,
+                    window_shading=shading_with_overhang_fin,
                 )
 
                 # Assert that shading factors are equal
@@ -479,24 +479,24 @@ class TestExternalConditions(unittest.TestCase):
         self.direct_beam_conversion_needed = True
 
         self.extcond_direct_beam = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments,
         )
 
         self.assertAlmostEqual(
@@ -564,24 +564,24 @@ class TestExternalConditions(unittest.TestCase):
         self.longitude = -73
         self.timezone = -5
         self.extcond_us = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments,
         )
         self.assertAlmostEqual(
             self.extcond_us._ExternalConditions__init_time_shift(),  # type: ignore[AttributeAccessIssue]
@@ -1771,24 +1771,24 @@ class TestExternalConditions(unittest.TestCase):
         ]
 
         self.extcond_shading_gap = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments_gap,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments_gap,
         )
 
         with self.assertRaises(ValueError):
@@ -1802,24 +1802,24 @@ class TestExternalConditions(unittest.TestCase):
         ]
 
         self.extcond_shading_value = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments_value,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments_value,
         )
 
         with self.assertRaises(ValueError):
@@ -1829,24 +1829,24 @@ class TestExternalConditions(unittest.TestCase):
         self.shading_segments_value = [{"number": 1, "start": 180, "end": 180}]
 
         self.extcond_shading_value = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments_value,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments_value,
         )
 
         with self.assertRaises(ValueError):
@@ -1855,24 +1855,24 @@ class TestExternalConditions(unittest.TestCase):
         # When self.__shading_segments is None
         with self.assertRaises(ValueError):
             self.extcond_shading_value = ExternalConditions(
-                self.simtime,
-                self.airtemp,
-                self.windspeed,
-                self.wind_direction,
-                self.diffuse_horizontal_radiation,
-                self.direct_beam_radiation,
-                self.solar_reflectivity_of_ground,
-                self.latitude,
-                self.longitude,
-                self.timezone,
-                self.start_day,
-                self.end_day,
-                self.time_series_step,
-                self.january_first,
-                self.daylight_savings,
-                self.leap_day_included,
-                self.direct_beam_conversion_needed,
-                None,
+                simulation_time=self.simtime,
+                air_temps=self.airtemp,
+                wind_speeds=self.windspeed,
+                wind_directions=self.wind_direction,
+                diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+                direct_beam_radiation=self.direct_beam_radiation,
+                solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+                latitude=self.latitude,
+                longitude=self.longitude,
+                timezone=self.timezone,
+                start_day=self.start_day,
+                end_day=self.end_day,
+                time_series_step=self.time_series_step,
+                january_first=self.january_first,
+                daylight_savings=self.daylight_savings,
+                leap_day_included=self.leap_day_included,
+                direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+                shading_segments=None,
             )
             self.extcond_shading_value.get_segment()
 
@@ -1880,24 +1880,24 @@ class TestExternalConditions(unittest.TestCase):
         # Test for peak hours in Jan
 
         self.extcond_Jan = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments,
         )
 
         for t_idx, _, _ in self.simtime:
@@ -1935,24 +1935,24 @@ class TestExternalConditions(unittest.TestCase):
         self.solar_reflectivity_of_ground_Jul = ([0] * 4474) + [0.6] * 8
 
         self.extcond_Jul = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation_Jul,
-            self.direct_beam_radiation_peak_Jul,
-            self.solar_reflectivity_of_ground_Jul,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation_Jul,
+            direct_beam_radiation=self.direct_beam_radiation_peak_Jul,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground_Jul,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments,
         )
 
         self.simtime.reset()
@@ -2008,7 +2008,11 @@ class TestExternalConditions(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.extcond.direct_shading_reduction_factor(
-                        base_height, height, width, orientation, window_shading
+                        base_height=base_height,
+                        height=height,
+                        width=width,
+                        orientation=orientation,
+                        window_shading=window_shading,
                     ),
                     [1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0][t_idx],
                 )
@@ -2026,7 +2030,11 @@ class TestExternalConditions(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.extcond.direct_shading_reduction_factor(
-                        base_height, height, width, orientation, window_shading_val
+                        base_height=base_height,
+                        height=height,
+                        width=width,
+                        orientation=orientation,
+                        window_shading=window_shading_val,
                     ),
                     [
                         1.0,
@@ -2047,7 +2055,11 @@ class TestExternalConditions(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.extcond.direct_shading_reduction_factor(
-                        base_height, height, width, orientation, window_shading_val
+                        base_height=base_height,
+                        height=height,
+                        width=width,
+                        orientation=orientation,
+                        window_shading=window_shading_val,
                     ),
                     [0.9201388647583034, 0.9552620660549097, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0][t_idx],
                 )
@@ -2059,7 +2071,11 @@ class TestExternalConditions(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.extcond.direct_shading_reduction_factor(
-                        base_height, height, width, orientation, window_shading_val
+                        base_height=base_height,
+                        height=height,
+                        width=width,
+                        orientation=orientation,
+                        window_shading=window_shading_val,
                     ),
                     [0.9201388647583035, 0.9552620660549097, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0][t_idx],
                 )
@@ -2081,7 +2097,11 @@ class TestExternalConditions(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.extcond.direct_shading_reduction_factor(
-                        base_height, height, width, orientation, window_shading_val
+                        base_height=base_height,
+                        height=height,
+                        width=width,
+                        orientation=orientation,
+                        window_shading=window_shading_val,
                     ),
                     [
                         0.9201388647583034,
@@ -2100,11 +2120,11 @@ class TestExternalConditions(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             self.extcond.direct_shading_reduction_factor(
-                base_height,
-                height,
-                width,
-                orientation,
-                [
+                base_height=base_height,
+                height=height,
+                width=width,
+                orientation=orientation,
+                window_shading=[
                     {
                         "type": "invalid",
                         "distance": 0.1,
@@ -2127,7 +2147,11 @@ class TestExternalConditions(unittest.TestCase):
         ]
         with self.assertRaises(ValueError):
             self.extcond.direct_shading_reduction_factor(
-                base_height, height, width, orientation, window_shading_val
+                base_height=base_height,
+                height=height,
+                width=width,
+                orientation=orientation,
+                window_shading=window_shading_val,
             )
 
     def test_diffuse_shading_reduction_factor(self):
@@ -2154,14 +2178,14 @@ class TestExternalConditions(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.extcond.diffuse_shading_reduction_factor(
-                        diffuse_breakdown,
-                        tilt,
-                        height,
-                        base_height,
-                        width,
-                        orientation,
-                        window_shading,
-                        f_sky,
+                        diffuse_breakdown=diffuse_breakdown,
+                        tilt=tilt,
+                        height=height,
+                        base_height=base_height,
+                        width=width,
+                        orientation=orientation,
+                        window_shading=window_shading,
+                        f_sky=f_sky,
                     ),
                     [
                         0.5905238865770632,
@@ -2182,14 +2206,14 @@ class TestExternalConditions(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.extcond.diffuse_shading_reduction_factor(
-                        diffuse_breakdown,
-                        tilt,
-                        height,
-                        base_height,
-                        width,
-                        orientation,
-                        window_shading,
-                        f_sky,
+                        diffuse_breakdown=diffuse_breakdown,
+                        tilt=tilt,
+                        height=height,
+                        base_height=base_height,
+                        width=width,
+                        orientation=orientation,
+                        window_shading=window_shading,
+                        f_sky=f_sky,
                     ),
                     [
                         0.9699932956653645,
@@ -2219,12 +2243,12 @@ class TestExternalConditions(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.extcond.surface_irradiance(
-                        base_height,
-                        height,
-                        width,
-                        tilt,
-                        orientation,
-                        window_shading,
+                        base_height=base_height,
+                        projected_height=height,
+                        width=width,
+                        tilt=tilt,
+                        orientation=orientation,
+                        window_shading=window_shading,
                     ),
                     (
                         0.0,
@@ -2261,12 +2285,12 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_value = self.extcond.shading_reduction_factor_direct_diffuse(
-                    base_height,
-                    height,
-                    width,
-                    tilt,
-                    orientation,
-                    window_shading,
+                    base_height=base_height,
+                    height=height,
+                    width=width,
+                    tilt=tilt,
+                    orientation=orientation,
+                    window_shading=window_shading,
                 )
                 for actual_val, expected_val in zip(
                     actual_value, expected_value[t_idx], strict=False
@@ -2284,12 +2308,12 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.shading_reduction_factor_direct_diffuse(
-                    base_height,
-                    height,
-                    width,
-                    tilt,
-                    orientation,
-                    window_shading_val,
+                    base_height=base_height,
+                    height=height,
+                    width=width,
+                    tilt=tilt,
+                    orientation=orientation,
+                    window_shading=window_shading_val,
                 )
                 expected_result = [
                     (0.0, 0.0),
@@ -2319,12 +2343,12 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.shading_reduction_factor_direct_diffuse(
-                    base_height,
-                    height,
-                    width,
-                    tilt,
-                    orientation,
-                    window_shading,
+                    base_height=base_height,
+                    height=height,
+                    width=width,
+                    tilt=tilt,
+                    orientation=orientation,
+                    window_shading=window_shading,
                 )
 
                 expected_result = [
@@ -2353,12 +2377,12 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.shading_reduction_factor_direct_diffuse(
-                    base_height,
-                    height,
-                    width,
-                    tilt,
-                    orientation,
-                    window_shading_val,
+                    base_height=base_height,
+                    height=height,
+                    width=width,
+                    tilt=tilt,
+                    orientation=orientation,
+                    window_shading=window_shading_val,
                 )
                 expected_result = [
                     (0.0, 0.0),
@@ -2386,12 +2410,12 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.shading_reduction_factor_direct_diffuse(
-                    base_height,
-                    height,
-                    width,
-                    tilt,
-                    orientation,
-                    window_shading,
+                    base_height=base_height,
+                    height=height,
+                    width=width,
+                    tilt=tilt,
+                    orientation=orientation,
+                    window_shading=window_shading,
                 )
                 expected_result = [
                     (0.0, 0.0),
@@ -2413,12 +2437,12 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.shading_reduction_factor_direct_diffuse(
-                    base_height,
-                    height,
-                    width,
-                    tilt,
-                    orientation,
-                    window_shading_val,
+                    base_height=base_height,
+                    height=height,
+                    width=width,
+                    tilt=tilt,
+                    orientation=orientation,
+                    window_shading=window_shading_val,
                 )
                 expected_result = [
                     (0.0, 0.0),
@@ -2451,23 +2475,23 @@ class TestExternalConditions(unittest.TestCase):
         """Check ExternalConditions object can be created without shading_segments"""
 
         extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
         )
         self.assertIsNotNone(extcond)
 
@@ -2546,11 +2570,11 @@ class TestExternalConditions(unittest.TestCase):
 
     def test_init_orientation(self):
         """Test that init_orientation returns the correct values"""
-        self.assertAlmostEqual(init_orientation(0), 180)
-        self.assertAlmostEqual(init_orientation(90), 90)
-        self.assertAlmostEqual(init_orientation(180), 0)
-        self.assertAlmostEqual(init_orientation(270), -90)
-        self.assertAlmostEqual(init_orientation(360), -180)
+        self.assertAlmostEqual(init_orientation(orientation360=0), 180)
+        self.assertAlmostEqual(init_orientation(orientation360=90), 90)
+        self.assertAlmostEqual(init_orientation(orientation360=180), 0)
+        self.assertAlmostEqual(init_orientation(orientation360=270), -90)
+        self.assertAlmostEqual(init_orientation(orientation360=360), -180)
 
     def test_create_external_conditions(self):
         """That that create_external_condition returns the correct values"""
@@ -2567,7 +2591,10 @@ class TestExternalConditions(unittest.TestCase):
             "shading_segments": [{"number": 1, "start360": 180, "end360": 135}],
         }
 
-        extcond = create_external_conditions(external_conditions_dict, SimulationTime(0, 4, 1))
+        extcond = create_external_conditions(
+            external_conditions=external_conditions_dict,
+            simtime=SimulationTime(start_time=0, end_time=4, step=1),
+        )
 
         self.assertEqual(extcond.air_temp_annual(), 10)
         self.assertEqual(extcond.wind_speed_annual(), 11)
@@ -2575,7 +2602,10 @@ class TestExternalConditions(unittest.TestCase):
 
         external_conditions_dict["direct_beam_conversion_needed"] = False
 
-        extcond = create_external_conditions(external_conditions_dict, SimulationTime(0, 4, 1))
+        extcond = create_external_conditions(
+            external_conditions=external_conditions_dict,
+            simtime=SimulationTime(start_time=0, end_time=4, step=1),
+        )
 
         self.assertFalse(extcond.direct_beam_conversion_needed)
 
@@ -2602,14 +2632,14 @@ class TestExternalConditions(unittest.TestCase):
             ]
 
             self.extcond.diffuse_shading_reduction_factor(
-                diffuse_breakdown,
-                tilt,
-                height,
-                base_height,
-                width,
-                orientation,
-                window_shading,
-                f_sky,
+                diffuse_breakdown=diffuse_breakdown,
+                tilt=tilt,
+                height=height,
+                base_height=base_height,
+                width=width,
+                orientation=orientation,
+                window_shading=window_shading,
+                f_sky=f_sky,
             )
 
         # Test missing segment end input
@@ -2619,14 +2649,14 @@ class TestExternalConditions(unittest.TestCase):
             ]
 
             self.extcond.diffuse_shading_reduction_factor(
-                diffuse_breakdown,
-                tilt,
-                height,
-                base_height,
-                width,
-                orientation,
-                window_shading,
-                f_sky,
+                diffuse_breakdown=diffuse_breakdown,
+                tilt=tilt,
+                height=height,
+                base_height=base_height,
+                width=width,
+                orientation=orientation,
+                window_shading=window_shading,
+                f_sky=f_sky,
             )
 
     def test_diffuse_shading_reduction_factor_invalid_shading_type(self):
@@ -2659,14 +2689,14 @@ class TestExternalConditions(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             self.extcond.diffuse_shading_reduction_factor(
-                diffuse_breakdown,
-                tilt,
-                height,
-                base_height,
-                width,
-                orientation,
-                window_shading,
-                f_sky,
+                diffuse_breakdown=diffuse_breakdown,
+                tilt=tilt,
+                height=height,
+                base_height=base_height,
+                width=width,
+                orientation=orientation,
+                window_shading=window_shading,
+                f_sky=f_sky,
             )
 
     def test_diffuse_shading_reduction_factor_invalid_window_shading_type(self):
@@ -2689,14 +2719,14 @@ class TestExternalConditions(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             self.extcond.diffuse_shading_reduction_factor(
-                diffuse_breakdown,
-                tilt,
-                height,
-                base_height,
-                width,
-                orientation,
-                window_shading,
-                f_sky,
+                diffuse_breakdown=diffuse_breakdown,
+                tilt=tilt,
+                height=height,
+                base_height=base_height,
+                width=width,
+                orientation=orientation,
+                window_shading=window_shading,
+                f_sky=f_sky,
             )
 
     def test_diffuse_shading_reduction_factor_zero_diffuse_radiation(self):
@@ -2713,14 +2743,14 @@ class TestExternalConditions(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             self.extcond.diffuse_shading_reduction_factor(
-                diffuse_breakdown,
-                tilt,
-                height,
-                base_height,
-                width,
-                orientation,
-                window_shading,
-                f_sky,
+                diffuse_breakdown=diffuse_breakdown,
+                tilt=tilt,
+                height=height,
+                base_height=base_height,
+                width=width,
+                orientation=orientation,
+                window_shading=window_shading,
+                f_sky=f_sky,
             )
 
     def test_diffuse_shading_reduction_factor_360_angles(self):
@@ -2756,14 +2786,14 @@ class TestExternalConditions(unittest.TestCase):
 
         self.assertAlmostEqual(
             self.extcond.diffuse_shading_reduction_factor(
-                diffuse_breakdown,
-                tilt,
-                height,
-                base_height,
-                width,
-                orientation,
-                window_shading,
-                f_sky,
+                diffuse_breakdown=diffuse_breakdown,
+                tilt=tilt,
+                height=height,
+                base_height=base_height,
+                width=width,
+                orientation=orientation,
+                window_shading=window_shading,
+                f_sky=f_sky,
             ),
             0.5905238865770632,
         )
@@ -2772,14 +2802,14 @@ class TestExternalConditions(unittest.TestCase):
 
         self.assertAlmostEqual(
             self.extcond.diffuse_shading_reduction_factor(
-                diffuse_breakdown,
-                tilt,
-                height,
-                base_height,
-                width,
-                orientation,
-                window_shading,
-                f_sky,
+                diffuse_breakdown=diffuse_breakdown,
+                tilt=tilt,
+                height=height,
+                base_height=base_height,
+                width=width,
+                orientation=orientation,
+                window_shading=window_shading,
+                f_sky=f_sky,
             ),
             0.7568828523411675,
         )
@@ -2849,14 +2879,14 @@ class TestExternalConditions(unittest.TestCase):
             tilt = expected_result["tilt"]
 
             result = self.extcond.diffuse_shading_reduction_factor(
-                diffuse_breakdown,
-                tilt,
-                height,
-                base_height,
-                width,
-                orientation,
-                window_shading,
-                f_sky,
+                diffuse_breakdown=diffuse_breakdown,
+                tilt=tilt,
+                height=height,
+                base_height=base_height,
+                width=width,
+                orientation=orientation,
+                window_shading=window_shading,
+                f_sky=f_sky,
             )
 
             self.assertAlmostEqual(result, expected_result["result"])
