@@ -1438,11 +1438,21 @@ class Project:
             hw_source_type = data["type"]
             if hw_source_type == "StorageTank" or hw_source_type == "SmartHotWaterTank":
                 # Try to get the cold water source from the available sources
-                cold_water_source = (
-                    self.__cold_water_sources.get(data["ColdWaterSource"])
-                    or self.__pre_heated_water_sources.get(data["ColdWaterSource"])
-                    or self.__wwhrs.get(data["ColdWaterSource"])
-                )
+                cold_water_source = self.__cold_water_sources.get(data["ColdWaterSource"])
+                if cold_water_source is None:
+                    cold_water_source = self.__pre_heated_water_sources.get(
+                        data["ColdWaterSource"]
+                    ) or self.__wwhrs.get(data["ColdWaterSource"])
+                    # If cold water source is a pre-heat source or WWHRS, check if it has already
+                    # been used, and record its first use if not
+                    if cold_water_source is not None:
+                        if data["ColdWaterSource"] in cold_water_sources_already_allocated:
+                            raise ValueError(
+                                "Cannot allocate PreHeatedWaterSource or WWHRS to more than one HotWaterSource: "
+                                + str(data["ColdWaterSource"])
+                            )
+                        else:
+                            cold_water_sources_already_allocated.add(data["ColdWaterSource"])
 
                 # Check if a valid cold water source was found
                 if cold_water_source is None:
@@ -1630,6 +1640,11 @@ class Project:
         self.__hotwatersource_name_for_heatsourcewet_service = {}
         # Track the heat sources to ensure heat source object must have unique names
         self.__used_heat_source_names = set()
+        # Track pre-heat sources and WWHRS allocated to ensure single allocation only
+        # This is required to avoid double-counting of the saving without significant additional
+        # book-keeping code or a complete re-conceptualisation of the water heating calculation,
+        # to handle an arrangement which is unlikely to occur in practice
+        cold_water_sources_already_allocated = set()
 
         # Processing Pre-heated sources.
         if "PreHeatedWaterSource" in proj_dict:
