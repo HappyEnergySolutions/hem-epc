@@ -2516,14 +2516,14 @@ class TestExternalConditions(unittest.TestCase):
         self.assertEqual(self.extcond.end_day, 0)
 
         self.extcond._ExternalConditions__end_day = 10  # type: ignore[AttributeAccessIssue]
-        self.assertEqual(self.extcond.end_day(), 10)
+        self.assertEqual(self.extcond.end_day, 10)
 
     def test_january_first(self):
         """Test that january_first returns the correct value"""
         self.assertEqual(self.extcond.january_first, 1)
 
         self.extcond._ExternalConditions__january_first = 2  # type: ignore[AttributeAccessIssue]
-        self.assertEqual(self.extcond.january_first(), 2)
+        self.assertEqual(self.extcond.january_first, 2)
 
     def test_daylight_savings(self):
         """Test that daylight_savings returns the correct value"""
@@ -2534,7 +2534,7 @@ class TestExternalConditions(unittest.TestCase):
         self.assertFalse(self.extcond.leap_day_included)
 
         self.extcond._ExternalConditions__leap_day_included = True  # type: ignore[AttributeAccessIssue]
-        self.assertTrue(self.extcond.leap_day_included())
+        self.assertTrue(self.extcond.leap_day_included)
 
     def test_sun_above_horizon(self):
         for t_idx, _, _ in self.simtime:

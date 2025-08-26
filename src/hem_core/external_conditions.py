@@ -103,61 +103,65 @@ class ExternalConditions:
 
         # Calculate earth orbit deviation for each day of year
         earth_orbit_deviation = [
-            self.__init_earth_orbit_deviation(current_day) for current_day in range(0, days_in_year)
+            self.__init_earth_orbit_deviation(current_day=current_day)
+            for current_day in range(0, days_in_year)
         ]
         # Calculate extra terrestrial radiation
         self.__extra_terrestrial_radiation = [
-            self.__init_extra_terrestrial_radiation(earth_orbit_deviation[current_day])
+            self.__init_extra_terrestrial_radiation(
+                earth_orbit_deviation=earth_orbit_deviation[current_day]
+            )
             for current_day in range(0, days_in_year)
         ]
         # Calculate solar declination for each day of year
         self.__solar_declination = [
-            self.__init_solar_declination(earth_orbit_deviation[current_day])
+            self.__init_solar_declination(earth_orbit_deviation=earth_orbit_deviation[current_day])
             for current_day in range(0, days_in_year)
         ]
         # Calculate equation of time for each day of year
         equation_of_time = [
-            self.__init_equation_of_time(current_day) for current_day in range(0, days_in_year)
+            self.__init_equation_of_time(current_day=current_day)
+            for current_day in range(0, days_in_year)
         ]
         # Calculate solar time for each hour of year
         self.__solar_time = [
             self.__init_solar_time(
-                floor(current_hour % 24),
-                equation_of_time[floor(current_hour / 24)],
-                time_shift,
+                hour_of_day=floor(current_hour % 24),
+                equation_of_time=equation_of_time[floor(current_hour / 24)],
+                time_shift=time_shift,
             )
             for current_hour in range(0, hours_in_year)
         ]
         # Calculate solar hour angle for each hour of year
         self.__solar_hour_angle = [
-            self.__init_solar_hour_angle(self.__solar_time[current_hour])
+            self.__init_solar_hour_angle(solar_time=self.__solar_time[current_hour])
             for current_hour in range(0, hours_in_year)
         ]
         # Calculate solar altitude for each hour of year
         self.__solar_altitude = [
             self.__init_solar_altitude(
-                self.__solar_declination[floor(current_hour / 24)],
-                self.__solar_hour_angle[current_hour],
+                solar_declination=self.__solar_declination[floor(current_hour / 24)],
+                solar_hour_angle=self.__solar_hour_angle[current_hour],
             )
             for current_hour in range(0, hours_in_year)
         ]
         # Calculate solar zenith angle for each hour of year
         self.__solar_zenith_angle = [
-            self.__init_solar_zenith_angle(self.__solar_altitude[current_hour])
+            self.__init_solar_zenith_angle(solar_altitude=self.__solar_altitude[current_hour])
             for current_hour in range(0, hours_in_year)
         ]
         # Calculate solar azimuth angle for each hour of year
         self.__solar_azimuth_angle = [
             self.__init_solar_azimuth_angle(
-                self.__solar_declination[floor(current_hour / 24)],
-                self.__solar_hour_angle[current_hour],
-                self.__solar_altitude[current_hour],
+                solar_declination=self.__solar_declination[floor(current_hour / 24)],
+                solar_hour_angle=self.__solar_hour_angle[current_hour],
+                solar_altitude=self.__solar_altitude[current_hour],
             )
             for current_hour in range(0, hours_in_year)
         ]
         # Calculate air mass for each hour of year
         self.__air_mass = [
-            self.__init_air_mass(self.__solar_altitude[current_hour])
+            self.__init_air_mass(solar_altitude=self.__solar_altitude[current_hour])
             for current_hour in range(0, hours_in_year)
         ]
 
@@ -165,10 +169,12 @@ class ExternalConditions:
         simtime = deepcopy(self.__simulation_time)
         self.__direct_beam_radiation = [
             self.__init_direct_beam_radiation(
-                direct_beam_radiation[
-                    simtime.time_series_idx(self.__start_day, self.__time_series_step)
+                raw_value=direct_beam_radiation[
+                    simtime.time_series_idx(
+                        start_day=self.__start_day, time_series_step=self.__time_series_step
+                    )
                 ],
-                self.__solar_altitude[simtime.current_hour()],
+                solar_altitude=self.__solar_altitude[simtime.current_hour()],
             )
             for _, _, _ in simtime
         ]
@@ -176,7 +182,9 @@ class ExternalConditions:
         simtime = deepcopy(self.__simulation_time)
         self.__diffuse_horizontal_radiation = [
             diffuse_horizontal_radiation[
-                simtime.time_series_idx(self.__start_day, self.__time_series_step)
+                simtime.time_series_idx(
+                    start_day=self.__start_day, time_series_step=self.__time_series_step
+                )
             ]
             for _, _, _ in simtime
         ]
@@ -184,9 +192,9 @@ class ExternalConditions:
         simtime = deepcopy(self.__simulation_time)
         self.__dimensionless_clearness_parameter = [
             self.__init_dimensionless_clearness_parameter(
-                self.__diffuse_horizontal_radiation[t_idx],
-                self.__direct_beam_radiation[t_idx],
-                self.__solar_altitude[simtime.current_hour()],
+                diffuse_horizontal_radiation=self.__diffuse_horizontal_radiation[t_idx],
+                direct_beam_radiation=self.__direct_beam_radiation[t_idx],
+                solar_altitude=self.__solar_altitude[simtime.current_hour()],
             )
             for t_idx, _, _ in simtime
         ]
@@ -194,9 +202,11 @@ class ExternalConditions:
         simtime = deepcopy(self.__simulation_time)
         self.__dimensionless_sky_brightness_parameter = [
             self.__init_dimensionless_sky_brightness_parameter(
-                self.__air_mass[simtime.current_hour()],
-                self.__diffuse_horizontal_radiation[t_idx],
-                self.__extra_terrestrial_radiation[simtime.current_day()],
+                air_mass=self.__air_mass[simtime.current_hour()],
+                diffuse_horizontal_radiation=self.__diffuse_horizontal_radiation[t_idx],
+                extra_terrestrial_radiation=self.__extra_terrestrial_radiation[
+                    simtime.current_day()
+                ],
             )
             for t_idx, _, _ in simtime
         ]
@@ -204,9 +214,9 @@ class ExternalConditions:
         simtime = deepcopy(self.__simulation_time)
         self.__F1 = [
             self.__init_F1(
-                self.__dimensionless_clearness_parameter[t_idx],
-                self.__dimensionless_sky_brightness_parameter[t_idx],
-                self.__solar_zenith_angle[simtime.current_hour()],
+                clearness_parameter=self.__dimensionless_clearness_parameter[t_idx],
+                delta=self.__dimensionless_sky_brightness_parameter[t_idx],
+                solar_zenith_angle=self.__solar_zenith_angle[simtime.current_hour()],
             )
             for t_idx, _, _ in simtime
         ]
@@ -214,9 +224,9 @@ class ExternalConditions:
         simtime = deepcopy(self.__simulation_time)
         self.__F2 = [
             self.__init_F2(
-                self.__dimensionless_clearness_parameter[t_idx],
-                self.__dimensionless_sky_brightness_parameter[t_idx],
-                self.__solar_zenith_angle[simtime.current_hour()],
+                clearness_parameter=self.__dimensionless_clearness_parameter[t_idx],
+                delta=self.__dimensionless_sky_brightness_parameter[t_idx],
+                solar_zenith_angle=self.__solar_zenith_angle[simtime.current_hour()],
             )
             for t_idx, _, _ in simtime
         ]
@@ -327,11 +337,11 @@ class ExternalConditions:
             o.write(",")
             o.write(str(self.__air_mass[current_hour]))
             o.write(",")
-            o.write(str(self.sun_surface_azimuth(orientation)))
+            o.write(str(self.sun_surface_azimuth(orientation=orientation)))
             o.write(",")
-            o.write(str(self.direct_irradiance(tilt, orientation)))
+            o.write(str(self.direct_irradiance(tilt=tilt, orientation=orientation)))
             o.write(",")
-            o.write(str(self.solar_angle_of_incidence(tilt, orientation)))
+            o.write(str(self.solar_angle_of_incidence(tilt=tilt, orientation=orientation)))
             o.write(",")
             o.write(str(self.__extra_terrestrial_radiation[current_day]))
             o.write(",")
@@ -343,22 +353,24 @@ class ExternalConditions:
             o.write(",")
             o.write(str(self.__dimensionless_sky_brightness_parameter[current_timestep]))
             o.write(",")
-            o.write(str(self.a_over_b(tilt, orientation)))
+            o.write(str(self.a_over_b(tilt=tilt, orientation=orientation)))
             o.write(",")
-            o.write(str(self.diffuse_irradiance(tilt, orientation)[0]))
+            o.write(str(self.diffuse_irradiance(tilt=tilt, orientation=orientation)[0]))
             o.write(",")
-            o.write(str(self.ground_reflection_irradiance(tilt)))
+            o.write(str(self.ground_reflection_irradiance(tilt=tilt)))
             o.write(",")
-            o.write(str(self.circumsolar_irradiance(tilt, orientation)))
+            o.write(str(self.circumsolar_irradiance(tilt=tilt, orientation=orientation)))
             o.write(",")
-            o.write(str(self.calculated_diffuse_irradiance(tilt, orientation)))
+            o.write(str(self.calculated_diffuse_irradiance(tilt=tilt, orientation=orientation)))
             o.write(",")
-            o.write(str(self.calculated_direct_irradiance(tilt, orientation)))
+            o.write(str(self.calculated_direct_irradiance(tilt=tilt, orientation=orientation)))
 
     def air_temp(self, idx_offset: int = 0) -> float:
         """Return the external air temperature for the current timestep"""
         idx = (
-            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+            self.__simulation_time.time_series_idx(
+                start_day=self.__start_day, time_series_step=self.__time_series_step
+            )
             + idx_offset
         )
         if idx >= len(self.__air_temps):
@@ -396,7 +408,9 @@ class ExternalConditions:
     def wind_speed(self) -> float:
         """Return the wind speed for the current timestep"""
         return self.__wind_speeds[
-            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+            self.__simulation_time.time_series_idx(
+                start_day=self.__start_day, time_series_step=self.__time_series_step
+            )
         ]
 
     def wind_speed_annual(self) -> float:
@@ -411,7 +425,9 @@ class ExternalConditions:
     def wind_direction(self) -> float:
         """Return the wind direction for the current timestep"""
         return self.__wind_directions[
-            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+            self.__simulation_time.time_series_idx(
+                start_day=self.__start_day, time_series_step=self.__time_series_step
+            )
         ]
 
     def wind_direction_annual(self) -> float:
@@ -475,7 +491,9 @@ class ExternalConditions:
     def solar_reflectivity_of_ground(self) -> float:
         """Return the solar_reflectivity_of_ground for the current timestep"""
         return self.__solar_reflectivity_of_ground[
-            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+            self.__simulation_time.time_series_idx(
+                start_day=self.__start_day, time_series_step=self.__time_series_step
+            )
         ]
 
     def __init_earth_orbit_deviation(self, current_day: int) -> float:
@@ -791,7 +809,7 @@ class ExternalConditions:
         direct_irradiance = max(
             0,
             self.direct_beam_radiation()
-            * cos(radians(self.solar_angle_of_incidence(tilt, orientation))),
+            * cos(radians(self.solar_angle_of_incidence(tilt=tilt, orientation=orientation))),
         )
 
         return direct_irradiance
@@ -917,9 +935,15 @@ class ExternalConditions:
         """
 
         # brightness coeffs
-        f11 = self.brightness_coefficient(clearness_parameter, "f11")
-        f12 = self.brightness_coefficient(clearness_parameter, "f12")
-        f13 = self.brightness_coefficient(clearness_parameter, "f13")
+        f11 = self.brightness_coefficient(
+            clearness_parameter=clearness_parameter, brightness_coefficient="f11"
+        )
+        f12 = self.brightness_coefficient(
+            clearness_parameter=clearness_parameter, brightness_coefficient="f12"
+        )
+        f13 = self.brightness_coefficient(
+            clearness_parameter=clearness_parameter, brightness_coefficient="f13"
+        )
         # The formulation of F1 is made so as to avoid non-physical negative values
         # that may occur and result in unacceptable distortions if the model is used
         # for very low solar elevation angles
@@ -939,9 +963,15 @@ class ExternalConditions:
         """
 
         # horizontal brightness coefficient, F2
-        f21 = self.brightness_coefficient(clearness_parameter, "f21")
-        f22 = self.brightness_coefficient(clearness_parameter, "f22")
-        f23 = self.brightness_coefficient(clearness_parameter, "f23")
+        f21 = self.brightness_coefficient(
+            clearness_parameter=clearness_parameter, brightness_coefficient="f21"
+        )
+        f22 = self.brightness_coefficient(
+            clearness_parameter=clearness_parameter, brightness_coefficient="f22"
+        )
+        f23 = self.brightness_coefficient(
+            clearness_parameter=clearness_parameter, brightness_coefficient="f23"
+        )
         # F2 does not have the same restriction of max 0 as F1
         # from the EnergyPlus Engineering Reference:
         # The horizon brightening is assumed to be a linear source at the horizon
@@ -1017,7 +1047,7 @@ class ExternalConditions:
         # dimensionless parameters a & b
         # describing the incidence-weighted solid angle sustained by the circumsolar region as seen
         # respectively by the tilted surface and the horizontal.
-        a = max(0, cos(radians(self.solar_angle_of_incidence(tilt, orientation))))
+        a = max(0, cos(radians(self.solar_angle_of_incidence(tilt=tilt, orientation=orientation))))
         b = max(cos(radians(85)), cos(radians(self.__solar_zenith_angle[current_hour])))
 
         return a / b
@@ -1042,7 +1072,7 @@ class ExternalConditions:
 
         # Calculate components of diffuse radiation
         diffuse_irr_sky = diffuse_horizontal_radiation * (1 - f1) * ((1 + cos(radians(tilt))) / 2)
-        diffuse_irr_circumsolar = self.circumsolar_irradiance(tilt, orientation)
+        diffuse_irr_circumsolar = self.circumsolar_irradiance(tilt=tilt, orientation=orientation)
         diffuse_irr_horiz = diffuse_horizontal_radiation * f2 * sin(radians(tilt))
 
         diffuse_irr_total = diffuse_irr_sky + diffuse_irr_circumsolar + diffuse_irr_horiz
@@ -1086,7 +1116,7 @@ class ExternalConditions:
 
         diffuse_horizontal_radiation = self.diffuse_horizontal_radiation()
         f1 = self.__F1[self.__simulation_time.index()]
-        a_over_b = self.a_over_b(tilt, orientation)
+        a_over_b = self.a_over_b(tilt=tilt, orientation=orientation)
 
         circumsolar_irradiance = diffuse_horizontal_radiation * f1 * a_over_b
 
@@ -1104,8 +1134,8 @@ class ExternalConditions:
         """
 
         calculated_direct_irradiance = self.direct_irradiance(
-            tilt, orientation
-        ) + self.circumsolar_irradiance(tilt, orientation)
+            tilt=tilt, orientation=orientation
+        ) + self.circumsolar_irradiance(tilt=tilt, orientation=orientation)
 
         return calculated_direct_irradiance
 
@@ -1122,11 +1152,13 @@ class ExternalConditions:
         """
 
         diffuse_irr_total, _, diffuse_irr_circumsolar, _ = self.diffuse_irradiance(
-            tilt, orientation
+            tilt=tilt, orientation=orientation
         )
 
         calculated_diffuse = (
-            diffuse_irr_total - diffuse_irr_circumsolar + self.ground_reflection_irradiance(tilt)
+            diffuse_irr_total
+            - diffuse_irr_circumsolar
+            + self.ground_reflection_irradiance(tilt=tilt)
         )
 
         return calculated_diffuse
@@ -1145,8 +1177,8 @@ class ExternalConditions:
         """
 
         total_irradiance = self.calculated_direct_irradiance(
-            tilt, orientation
-        ) + self.calculated_diffuse_irradiance(tilt, orientation)
+            tilt=tilt, orientation=orientation
+        ) + self.calculated_diffuse_irradiance(tilt=tilt, orientation=orientation)
 
         return total_irradiance
 
@@ -1170,11 +1202,13 @@ class ExternalConditions:
         else:
             # Calculate results if this tilt and orientation has not already been calculated
             diffuse_irr_total, diffuse_irr_sky, diffuse_irr_circumsolar, diffuse_irr_horiz = (
-                self.diffuse_irradiance(tilt, orientation)
+                self.diffuse_irradiance(tilt=tilt, orientation=orientation)
             )
-            ground_refl_irr = self.ground_reflection_irradiance(tilt)
+            ground_refl_irr = self.ground_reflection_irradiance(tilt=tilt)
 
-            calculated_direct = self.direct_irradiance(tilt, orientation) + diffuse_irr_circumsolar
+            calculated_direct = (
+                self.direct_irradiance(tilt=tilt, orientation=orientation) + diffuse_irr_circumsolar
+            )
             calculated_diffuse = diffuse_irr_total - diffuse_irr_circumsolar + ground_refl_irr
             total_irradiance = calculated_direct + calculated_diffuse
 
@@ -1350,13 +1384,18 @@ class ExternalConditions:
             for shade_obj in segment["shading"]:
                 if shade_obj["type"] == ShadingObjectType.OBSTACLE:
                     new_shade_height = self.obstacle_shading_height(
-                        base_height, shade_obj["height"], shade_obj["distance"]
+                        base_height=base_height,
+                        shading_obstacle_height=shade_obj["height"],
+                        surface_obstacle_distance=shade_obj["distance"],
                     )
 
                     Hshade_obst = max(Hshade_obst, new_shade_height)
                 elif shade_obj["type"] == ShadingObjectType.OVERHANG:
                     new_shade_height = self.overhang_shading_height(
-                        height, base_height, shade_obj["height"], shade_obj["distance"]
+                        shaded_surface_height=height,
+                        base_height=base_height,
+                        overhang_lowest_height=shade_obj["height"],
+                        surface_overhang_distance=shade_obj["distance"],
                     )
 
                     Hshade_ovh = max(Hshade_ovh, new_shade_height)
@@ -1428,26 +1467,30 @@ class ExternalConditions:
 
         # And then the direct shading reduction factor of the shaded surface for
         # obstacles, overhangs and side fins
-        Fdir = (Hk_sun * Wk_sun) / (height * width)
+        direct_shading_reduction_factor = (Hk_sun * Wk_sun) / (height * width)
 
         if window_shading:
             for shade_obj in window_shading:
                 if shade_obj["type"] == ShadingObjectType.OBSTACLE:
                     new_shade_height = self.obstacle_shading_height(
-                        base_height, shade_obj["height"], shade_obj["distance"]
+                        base_height=base_height,
+                        shading_obstacle_height=shade_obj["height"],
+                        surface_obstacle_distance=shade_obj["distance"],
                     )
 
                     new_shade_trans = shade_obj["transparency"]
 
-                    # Repeat Fdir assessment for each near obstacle to find largest shading effect
+                    # Repeat Fdir (direct_shading_reduction_factor) assessment for each near obstacle to find largest shading effect
                     Hk_obst = min(height, new_shade_height)
                     Hk_sun = max(0, height - (Hk_obst + Hk_ovh)) + (
                         min(Hk_obst, height - Hk_ovh) * new_shade_trans
                     )
 
-                    Fdir = min(Fdir, (Hk_sun * Wk_sun) / (height * width))
+                    direct_shading_reduction_factor = min(
+                        direct_shading_reduction_factor, (Hk_sun * Wk_sun) / (height * width)
+                    )
 
-        return Fdir
+        return direct_shading_reduction_factor
 
     def diffuse_shading_reduction_factor(
         self,
@@ -1460,7 +1503,7 @@ class ExternalConditions:
         window_shading: list[dict[str, Any]],
         f_sky: float,
     ) -> float:
-        """calculates the shading factor of diffuse radiation due to external
+        """Calculates the shading factor of diffuse radiation due to external
         shading objects
 
         Arguments:
@@ -1508,24 +1551,24 @@ class ExternalConditions:
             """Returns intersection between element shaded arc and shading segment"""
             return max(0, min(a[1], b[1]) - max(a[0], b[0]))
 
-        def arc_angle(
-            arc_srt: float, arc_fsh: float
+        def arc_angle_ranges(
+            arc_start: float, arc_end: float
         ) -> tuple[list[list[float]], list[list[float]], float]:
             """Returns angle ranges included in element shaded arc with 0/360 crossover"""
             """ split if required plus total angle of arc """
             # Define front arc as single arc and split rear arc either side of 0/360 boundary
-            if arc_srt < arc_fsh:
-                arc1 = [arc_srt, arc_fsh]
+            if arc_start < arc_end:
+                arc1 = [arc_start, arc_end]
                 arc2 = [0.0, 0.0]
-                deg_arc = arc_fsh - arc_srt
-                rarc1 = [arc_fsh, 360.0]
-                rarc2 = [0.0, arc_srt]
+                deg_arc = arc_end - arc_start
+                rarc1 = [arc_end, 360.0]
+                rarc2 = [0.0, arc_start]
             # Define rear arc as single arc and split front arc either side of 0/360 boundary
             else:
-                arc1 = [arc_srt, 360.0]
-                arc2 = [0.0, arc_fsh]
-                deg_arc = (360.0 - arc_srt) + arc_fsh
-                rarc1 = [arc_fsh, arc_srt]
+                arc1 = [arc_start, 360.0]
+                arc2 = [0.0, arc_end]
+                deg_arc = (360.0 - arc_start) + arc_end
+                rarc1 = [arc_end, arc_start]
                 rarc2 = [0.0, 0.0]
 
             arc_angle = [arc1, arc2]
@@ -1533,95 +1576,99 @@ class ExternalConditions:
 
             return arc_angle, rear_arc_angle, deg_arc
 
-        def seg_angle(seg_srt: float, seg_fsh: float) -> tuple[list[list[float]], float]:
+        def segment_angle_ranges(
+            segment_start: float, segment_end: float
+        ) -> tuple[list[list[float]], float]:
             """Returns angle ranges included in shading segment with 0/360 crossover"""
             """ split if required plus total angle of segment """
-            if seg_srt < seg_fsh:
-                seg1 = [seg_srt, seg_fsh]
+            if segment_start < segment_end:
+                seg1 = [segment_start, segment_end]
                 seg2 = [0.0, 0.0]
-                deg_seg = seg_fsh - seg_srt
+                deg_seg = segment_end - segment_start
             else:  # Treat as separate segments either side of 0/360 boundary
-                seg1 = [seg_srt, 360.0]
-                seg2 = [0.0, seg_fsh]
-                deg_seg = (360.0 - seg_srt) + seg_fsh
+                seg1 = [segment_start, 360.0]
+                seg2 = [0.0, segment_end]
+                deg_seg = (360.0 - segment_start) + segment_end
 
-            seg_ang = [seg1, seg2]
+            segment_angle = [seg1, seg2]
 
-            return seg_ang, deg_seg
+            return segment_angle, deg_seg
 
         # Determine start and end orientations for potential forward shading arc by remote obstacles
         # 180deg arc assumed unless horizontal
 
         # Default arc values
-        arc_srt = 0.0
-        arc_fsh = 360.0
+        arc_start = 0.0
+        arc_end = 360.0
 
         if tilt > 0.0:  # All non-horizontal elements
-            orient360 = self.orientation360(orientation)
+            orient360 = self.orientation360(orientation=orientation)
             if orient360 >= 90.0 and orient360 <= 270.0:
-                arc_srt = orient360 - 90.0  # Shaded arc start angle (clockwise)
-                arc_fsh = orient360 + 90.0  # Shaded arc end angle (clockwise)
+                arc_start = orient360 - 90.0  # Shaded arc start angle (clockwise)
+                arc_end = orient360 + 90.0  # Shaded arc end angle (clockwise)
             elif orient360 < 90.0:
-                arc_srt = orient360 + 270.0
-                arc_fsh = orient360 + 90.0
+                arc_start = orient360 + 270.0
+                arc_end = orient360 + 90.0
             elif orient360 > 270.0:
-                arc_srt = orient360 - 90.0
-                arc_fsh = orient360 - 270.0
+                arc_start = orient360 - 90.0
+                arc_end = orient360 - 270.0
 
         # Define arcs to the front and rear of element
-        arc_ang, rarc_ang, deg_arc = arc_angle(arc_srt, arc_fsh)
+        arc_angle, rear_arc_angle, deg_arc = arc_angle_ranges(arc_start=arc_start, arc_end=arc_end)
 
         f_sky_new = 0.0  # Initialise new f_sky value
         if self.__shading_segments:
             for segment in self.__shading_segments:
                 if "start360" in segment:
-                    seg_srt = segment["start360"]  # Segment start angle (clockwise)
+                    segment_start = segment["start360"]  # Segment start angle (clockwise)
                 elif "start" in segment:
-                    seg_srt = 180.0 - segment["start"]  # Segment start angle (clockwise)
+                    segment_start = 180.0 - segment["start"]  # Segment start angle (clockwise)
                 else:
                     raise IndexError("Missing segment start input")
                 if "end360" in segment:
-                    seg_fsh = segment["end360"]  # Segment end angle (clockwise)
+                    segment_end = segment["end360"]  # Segment end angle (clockwise)
                 elif "end" in segment:
-                    seg_fsh = 180.0 - segment["end"]  # Segment end angle (clockwise)
+                    segment_end = 180.0 - segment["end"]  # Segment end angle (clockwise)
                 else:
                     raise IndexError("Missing segment end input")
 
                 # Define segment
-                seg_ang, deg_seg = seg_angle(seg_srt, seg_fsh)
+                segment_angle, deg_seg = segment_angle_ranges(
+                    segment_start=segment_start, segment_end=segment_end
+                )
 
                 # Compare sub-arcs and sub-segments for overlap - front
-                ap00 = interval_intersect(arc_ang[0], seg_ang[0])
-                ap11 = interval_intersect(arc_ang[1], seg_ang[1])
-                ap01 = interval_intersect(arc_ang[0], seg_ang[1])
-                ap10 = interval_intersect(arc_ang[1], seg_ang[0])
+                ap00 = interval_intersect(a=arc_angle[0], b=segment_angle[0])
+                ap11 = interval_intersect(a=arc_angle[1], b=segment_angle[1])
+                ap01 = interval_intersect(a=arc_angle[0], b=segment_angle[1])
+                ap10 = interval_intersect(a=arc_angle[1], b=segment_angle[0])
 
                 # Proportion of front arc shaded by segment
-                arc_prop = (ap00 + ap11 + ap01 + ap10) / deg_arc
+                front_arc_proportion = (ap00 + ap11 + ap01 + ap10) / deg_arc
 
                 # Compare sub-arcs and sub-segments for overlap - rear
-                rap00 = interval_intersect(rarc_ang[0], seg_ang[0])
-                rap11 = interval_intersect(rarc_ang[1], seg_ang[1])
-                rap01 = interval_intersect(rarc_ang[0], seg_ang[1])
-                rap10 = interval_intersect(rarc_ang[1], seg_ang[0])
+                rap00 = interval_intersect(a=rear_arc_angle[0], b=segment_angle[0])
+                rap11 = interval_intersect(a=rear_arc_angle[1], b=segment_angle[1])
+                rap01 = interval_intersect(a=rear_arc_angle[0], b=segment_angle[1])
+                rap10 = interval_intersect(a=rear_arc_angle[1], b=segment_angle[0])
 
                 # Proportion of rearward arc within segment
-                rarc_prop = (rap00 + rap11 + rap01 + rap10) / deg_arc
+                rear_arc_proportion = (rap00 + rap11 + rap01 + rap10) / deg_arc
 
                 # Segment f_sky contribution in forward direction
                 if tilt == 0:
                     f_sky_seg_front = f_sky * (deg_seg / 360.0)
                 else:
-                    f_sky_seg_front = arc_prop * min(0.5, f_sky)
+                    f_sky_seg_front = front_arc_proportion * min(0.5, f_sky)
 
                 # For tilted surface, segment f_sky contribution in rear direction
                 if 0.0 < tilt < 90.0:
-                    f_sky_seg_rear = rarc_prop * max(0.0, (f_sky - 0.5))
+                    f_sky_seg_rear = rear_arc_proportion * max(0.0, (f_sky - 0.5))
                 else:
                     f_sky_seg_rear = 0.0
 
-                f_sky_ft = f_sky_seg_front
-                f_sky_rr = f_sky_seg_rear
+                f_sky_front = f_sky_seg_front
+                f_sky_rear = f_sky_seg_rear
 
                 if "shading" in segment.keys():
                     for shade_obj in segment["shading"]:
@@ -1634,14 +1681,16 @@ class ExternalConditions:
                                 alpha_obst = degrees(
                                     atan(shading_object_height / shade_obj["distance"])
                                 )  # angle between midpoint of shaded section and obstacle
-                                f_sky_ft = min(f_sky_ft, f_sky_seg_front * cos(radians(alpha_obst)))
+                                f_sky_front = min(
+                                    f_sky_front, f_sky_seg_front * cos(radians(alpha_obst))
+                                )
 
                             elif f_sky > 0.0:
                                 if f_sky_seg_front > 0.0:
                                     H_above = max(
                                         0.0, height - shading_object_height
                                     )  # height element is above obstacle (zero if not)
-                                    P_above = (
+                                    proportion_above_obstacle = (
                                         H_above / height
                                     )  # proportion of element above obstacle
                                     alpha_obst = degrees(
@@ -1654,15 +1703,15 @@ class ExternalConditions:
                                         )
                                     )  # angle between midpoint of shaded section and obstacle
                                     # Determine if obstacle gives largest reduction to the segment f_sky contribution
-                                    f_sky_ft = min(
-                                        f_sky_ft,
+                                    f_sky_front = min(
+                                        f_sky_front,
                                         max(
                                             0.0,
                                             f_sky_seg_front
                                             - 0.5
-                                            * arc_prop
+                                            * front_arc_proportion
                                             * (1.0 - cos(radians(alpha_obst)))
-                                            * (1.0 - P_above),
+                                            * (1.0 - proportion_above_obstacle),
                                         ),
                                     )
 
@@ -1677,8 +1726,9 @@ class ExternalConditions:
                                         )  # angle from element midpoint to top of obstacle
                                         # Determine new rear sky view factor directly from shading angle (alpha_obst) using standard 0.5 x cos(angle) method
                                         # as shadng is now determined by this angle not the tilt angle which is smaller
-                                        f_sky_rr = min(
-                                            f_sky_rr, rarc_prop * 0.5 * cos(radians(alpha_obst))
+                                        f_sky_rear = min(
+                                            f_sky_rear,
+                                            rear_arc_proportion * 0.5 * cos(radians(alpha_obst)),
                                         )
 
                         elif shade_obj["type"] == ShadingObjectType.OVERHANG:
@@ -1690,8 +1740,8 @@ class ExternalConditions:
                                 alpha_ovh = degrees(
                                     atan(shading_object_height / shade_obj["distance"])
                                 )  # angle between midpoint of shaded section and obstacle
-                                f_sky_ft = min(
-                                    f_sky_ft, f_sky_seg_front * (1.0 - cos(radians(alpha_ovh)))
+                                f_sky_front = min(
+                                    f_sky_front, f_sky_seg_front * (1.0 - cos(radians(alpha_ovh)))
                                 )
 
                             elif f_sky > 0.0:
@@ -1699,7 +1749,7 @@ class ExternalConditions:
                                     H_below = min(
                                         height, shading_object_height
                                     )  # height element is below overhang (zero if not)
-                                    P_below = (
+                                    proportion_below_overang = (
                                         H_below / height
                                     )  # proportion of element below overhang
                                     alpha_ovh = degrees(
@@ -1712,9 +1762,12 @@ class ExternalConditions:
                                         )
                                     )  # angle between midpoint of shaded section and overhang
                                     # Determine if overhang gives largest reduction to the segment f_sky contribution
-                                    f_sky_ft = min(
-                                        f_sky_ft,
-                                        0.5 * arc_prop * (1.0 - cos(radians(alpha_ovh))) * P_below,
+                                    f_sky_front = min(
+                                        f_sky_front,
+                                        0.5
+                                        * front_arc_proportion
+                                        * (1.0 - cos(radians(alpha_ovh)))
+                                        * proportion_below_overang,
                                     )
 
                                 if f_sky_seg_rear > 0.0:
@@ -1726,24 +1779,24 @@ class ExternalConditions:
                                         alpha_ovh = degrees(
                                             atan(shading_object_height / shade_obj["distance"])
                                         )  # angle from element midpoint to top of obstacle
-                                        f_sky_rr = min(
-                                            f_sky_rr,
-                                            rarc_prop
+                                        f_sky_rear = min(
+                                            f_sky_rear,
+                                            rear_arc_proportion
                                             * 0.5
                                             * (cos(radians(tilt)) - cos(radians(alpha_ovh))),
                                         )
 
                                     else:
-                                        f_sky_rr = 0.0
+                                        f_sky_rear = 0.0
 
                         else:
                             raise ValueError(
                                 f"Invalid ShadingObjectType for calculating diffuse shading reduction factor: {shade_obj['type']}."
                             )
 
-                f_sky_new += f_sky_ft + f_sky_rr
+                f_sky_new += f_sky_front + f_sky_rear
 
-        # Calculate Fdiff for remote obstacles
+        # Calculate Fdiff (diffuse_factor) for remote obstacles
         # Allow for tilt = 180deg (i.e. f_sky = 0) case
         if f_sky > 0.0:
             F_sh_dif_rem = 1.0 - ((f_sky - f_sky_new) / f_sky)
@@ -1754,16 +1807,16 @@ class ExternalConditions:
         # matched by an equivalent increase in ground reflected irradiance.
         if f_sky != 1.0:
             F_sh_ref_rem = (1.0 - f_sky_new) / (1.0 - f_sky)
-            Fdiff_RO = (
+            remote_obstacles_diffuse_factor = (
                 F_sh_dif_rem * (diffuse_irr_sky + diffuse_irr_hor) + F_sh_ref_rem * diffuse_irr_ref
             ) / diffuse_irr_total
 
         else:
-            angle_eff = degrees(
+            effective_tilt_angle = degrees(
                 acos((2.0 * f_sky_new) - 1.0)
             )  # Effective tilt angle equivalent of shading
-            diffuse_irr_ref_new = self.ground_reflection_irradiance(angle_eff)
-            Fdiff_RO = (
+            diffuse_irr_ref_new = self.ground_reflection_irradiance(tilt=effective_tilt_angle)
+            remote_obstacles_diffuse_factor = (
                 F_sh_dif_rem * (diffuse_irr_sky + diffuse_irr_hor) + diffuse_irr_ref_new
             ) / diffuse_irr_total
 
@@ -1791,65 +1844,76 @@ class ExternalConditions:
         beta = radians(tilt)
 
         if not window_shading:
-            Fdiff_list = [1.0]
+            diffuse_factors = [1.0]
 
         else:
             # create lists of diffuse shading factors to keep the largest one
             # in case there are multiple shading objects
-            Fdiff_list = []
+            diffuse_factors = []
 
             # Unpack window shading details
-            ovh_D_L_ls = [
-                [0.0, 1.0]
-            ]  # [D,L] - L cannot be zero as this leads to divide-by-zero later on
-            finR_D_L_ls = [
-                [0.0, 1.0]
-            ]  # [D,L] - L cannot be zero as this leads to divide-by-zero later on
-            finL_D_L_ls = [
-                [0.0, 1.0]
-            ]  # [D,L] - L cannot be zero as this leads to divide-by-zero later on
-            obs_H_L_ls = [[0.0, 1.0, 0.0]]  # [H,L,Trans]
+            # L (distance) cannot be zero for overhang and sidefins as this leads to divide-by-zero later on
+            overhang_depths_distances = [[0.0, 1.0]]  # [D (depth), L (distance)]
+            right_sidefin_depths_distances = [[0.0, 1.0]]  # [D (depth), L (distance)]
+            left_sidefin_depths_distances = [[0.0, 1.0]]  # [D (depth), L (distance)]
+            obstacle_heights_distances = [
+                [0.0, 1.0, 0.0]
+            ]  # [H (heightt), L (distance), transparency]
 
             if window_shading:
                 for shade_obj in window_shading:
                     if shade_obj["type"] == WindowShadingType.OVERHANG:
-                        ovh_D_L_ls.append([shade_obj["depth"], shade_obj["distance"]])
+                        overhang_depths_distances.append(
+                            [shade_obj["depth"], shade_obj["distance"]]
+                        )
                     elif shade_obj["type"] == WindowShadingType.SIDEFINRIGHT:
-                        finR_D_L_ls.append([shade_obj["depth"], shade_obj["distance"]])
+                        right_sidefin_depths_distances.append(
+                            [shade_obj["depth"], shade_obj["distance"]]
+                        )
                     elif shade_obj["type"] == WindowShadingType.SIDEFINLEFT:
-                        finL_D_L_ls.append([shade_obj["depth"], shade_obj["distance"]])
+                        left_sidefin_depths_distances.append(
+                            [shade_obj["depth"], shade_obj["distance"]]
+                        )
                     elif shade_obj["type"] == ShadingObjectType.OBSTACLE:
-                        obs_H_L_ls.append(
+                        obstacle_heights_distances.append(
                             [shade_obj["height"], shade_obj["distance"], shade_obj["transparency"]]
                         )
                     else:
                         raise ValueError(f"Invalid window shading: {shade_obj['type']}.")
 
             # the default values should not be used if shading is specified
-            if len(ovh_D_L_ls) >= 2:
-                ovh_D_L_ls.pop(0)
-            if len(finR_D_L_ls) >= 2:
-                finR_D_L_ls.pop(0)
-            if len(finL_D_L_ls) >= 2:
-                finL_D_L_ls.pop(0)
-            if len(obs_H_L_ls) >= 2:
-                obs_H_L_ls.pop(0)
+            if len(overhang_depths_distances) >= 2:
+                overhang_depths_distances.pop(0)
+            if len(right_sidefin_depths_distances) >= 2:
+                right_sidefin_depths_distances.pop(0)
+            if len(left_sidefin_depths_distances) >= 2:
+                left_sidefin_depths_distances.pop(0)
+            if len(obstacle_heights_distances) >= 2:
+                obstacle_heights_distances.pop(0)
 
             # perform the diff shading calculation for each comination of overhangs, fins and obstacles
             F_sh_dif = 0
             F_sh_ref = 0
-            for ovh_D_L, finR_D_L, finL_D_L, obs_H_L in product(
-                ovh_D_L_ls, finR_D_L_ls, finL_D_L_ls, obs_H_L_ls
+            for (
+                overhang_depth_distance,
+                right_sidefin_depth_distance,
+                left_sidefin_depth_distance,
+                obstacle_height_distance,
+            ) in product(
+                overhang_depths_distances,
+                right_sidefin_depths_distances,
+                left_sidefin_depths_distances,
+                obstacle_heights_distances,
             ):
-                D_ovh = ovh_D_L[0]
-                L_ovh = ovh_D_L[1]
-                D_finL = finL_D_L[0]
-                L_finL = finL_D_L[1]
-                D_finR = finR_D_L[0]
-                L_finR = finR_D_L[1]
-                H_obs = obs_H_L[0]
-                L_obs = obs_H_L[1]
-                T_obs = obs_H_L[2]
+                overhang_depth = overhang_depth_distance[0]
+                overhang_distance = overhang_depth_distance[1]
+                left_sidefin_depth = left_sidefin_depth_distance[0]
+                left_sidefin_distance = left_sidefin_depth_distance[1]
+                right_sidefin_depth = right_sidefin_depth_distance[0]
+                right_sidefin_distance = right_sidefin_depth_distance[1]
+                obstacle_height = obstacle_height_distance[0]
+                obstacle_distance = obstacle_height_distance[1]
+                obstacle_transparency = obstacle_height_distance[2]
                 # Calculate required geometric ratios
                 # Note: PD CEN ISO/TR 52016-2:2017 Section F.6.3 refers to ISO 52016-1:2017
                 #       Section F.5.5.1.6 for the definition of P1 and P2. However, this
@@ -1858,12 +1922,12 @@ class ExternalConditions:
                 #       in PD CEN ISO/TR 52016-2:2017. These sources define P1 and P2
                 #       differently for fins and for overhangs so it is assumed that
                 #       should also apply here.
-                P1_ovh = D_ovh / height
-                P2_ovh = L_ovh / height
-                P1_finL = D_finL / width
-                P2_finL = L_finL / width
-                P1_finR = D_finR / width
-                P2_finR = L_finR / width
+                p1_overhang = overhang_depth / height
+                p2_overhang = overhang_distance / height
+                p1_left_sidefin = left_sidefin_depth / width
+                p2_left_sidefin = left_sidefin_distance / width
+                p1_right_sidefin = right_sidefin_depth / width
+                p2_right_sidefin = right_sidefin_distance / width
 
                 # Calculate view factors (eqns F.15 to F.18) required for eqns F.9 to F.14
                 # Note: The equations in the standard refer to P1 and P2, but as per the
@@ -1876,16 +1940,38 @@ class ExternalConditions:
                 # Note: For F_w_r, we could set P1 equal to P1 for fins and P2 equal to
                 #       P1 (not P2) for overhangs, as this appears to be consistent with
                 #       example in Table F.6
-                # F_w_r = 1 - exp(-0.8632 * (P1_fin + P1_ovh))
+                # F_w_r = 1 - exp(-0.8632 * (P1_fin + P1_overhang))
                 # Note: Formula in standard for view factor to fins seems to assume that
                 #       fins are the same on each side. Therefore, here we take the
                 #       average of this view factor calculated with the dimensions of
                 #       each fin.
                 F_w_s = (
-                    0.6514 * (1 - (P2_finL / sqrt(P1_finL * P1_finL + P2_finL * P2_finL)))
-                    + 0.6514 * (1 - (P2_finR / sqrt(P1_finR * P1_finR + P2_finR * P2_finR)))
+                    0.6514
+                    * (
+                        1
+                        - (
+                            p2_left_sidefin
+                            / sqrt(
+                                p1_left_sidefin * p1_left_sidefin
+                                + p2_left_sidefin * p2_left_sidefin
+                            )
+                        )
+                    )
+                    + 0.6514
+                    * (
+                        1
+                        - (
+                            p2_right_sidefin
+                            / sqrt(
+                                p1_right_sidefin * p1_right_sidefin
+                                + p2_right_sidefin * p2_right_sidefin
+                            )
+                        )
+                    )
                 ) / 2
-                F_w_o = 0.3282 * (1 - (P2_ovh / sqrt(P1_ovh * P1_ovh + P2_ovh * P2_ovh)))
+                F_w_o = 0.3282 * (
+                    1 - (p2_overhang / sqrt(p1_overhang * p1_overhang + p2_overhang * p2_overhang))
+                )
                 F_w_sky = (1 - sin(alpha + beta - radians(90))) / 2
 
                 # Calculate denominators of eqns F.9 to F.14
@@ -1945,7 +2031,7 @@ class ExternalConditions:
                 # Obstacles adjacent to surface (e.g. balcony rails, garden walls). Not explicitly
                 # covered by 52016-1 or -2, therefore derived from first principles and general
                 # method basis.
-                net_shade_height = H_obs - base_height
+                net_shade_height = obstacle_height - base_height
                 F_sh_dif_obs = 0
                 if view_factor_sky_no_obstacles == 0 or net_shade_height <= 0.0:
                     # Shading makes no difference if sky not visible (avoid divide-by-zero)
@@ -1958,7 +2044,7 @@ class ExternalConditions:
                         height_above_obstacle / height
                     )  # proportion of element above obstacle
                     angle_obst = degrees(
-                        atan((net_shade_height / 2.0) / L_obs)
+                        atan((net_shade_height / 2.0) / obstacle_distance)
                     )  # angle between midpoint of shaded section and top of obstacle
                     F_w_ob = (
                         min(
@@ -1966,7 +2052,7 @@ class ExternalConditions:
                             ((1.0 - sin(radians(90.0 - angle_obst))) * 0.5),
                         )
                         * (1.0 - prop_above_obstacle)
-                        * (1.0 - T_obs)
+                        * (1.0 - obstacle_transparency)
                     )  # Sky view factor reduction
                     F_sh_dif_obs = (
                         view_factor_sky_no_obstacles - F_w_ob
@@ -1989,16 +2075,16 @@ class ExternalConditions:
                 F_sh_dif = max(0.0, min(F_sh_dif_fins, F_sh_dif_overhangs, F_sh_dif_obs))
                 F_sh_ref = max(0.0, min(F_sh_ref_fins, F_sh_ref_overhangs, F_sh_ref_obs))
 
-            Fdiff = (
+            diffuse_factor = (
                 F_sh_dif * (diffuse_irr_sky + diffuse_irr_hor) + F_sh_ref * diffuse_irr_ref
             ) / diffuse_irr_total
 
-            Fdiff_list.append(Fdiff)
+            diffuse_factors.append(diffuse_factor)
 
-        Fdiff = min(Fdiff_list)
-        Fdiff = min(Fdiff, Fdiff_RO)
+        diffuse_factor = min(diffuse_factors)
+        diffuse_factor = min(diffuse_factor, remote_obstacles_diffuse_factor)
 
-        return Fdiff
+        return diffuse_factor
 
     def shading_reduction_factor_direct_diffuse(
         self,
@@ -2085,26 +2171,30 @@ class ExternalConditions:
         #      significantly pitched would have to be relatively tall and/or
         #      very close to cast a shadow on the surface in question anyway),
         #      so that results in the unshaded case will be correct.
-        if self.outside_solar_beam(tilt, orientation):
-            Fdir = 1.0
+        if self.outside_solar_beam(tilt=tilt, orientation=orientation):
+            direct_shading_reduction_factor = 1.0
         else:
-            Fdir = self.direct_shading_reduction_factor(
-                base_height, height, width, orientation, window_shading_expanded
+            direct_shading_reduction_factor = self.direct_shading_reduction_factor(
+                base_height=base_height,
+                height=height,
+                width=width,
+                orientation=orientation,
+                window_shading=window_shading_expanded,
             )
 
-        f_sky = sky_view_factor(tilt)
-        Fdiff = self.diffuse_shading_reduction_factor(
-            diffuse_breakdown,
-            tilt,
-            height,
-            base_height,
-            width,
-            orientation,
-            window_shading_expanded,
-            f_sky,
+        f_sky = sky_view_factor(pitch=tilt)
+        diffuse_shading_factor = self.diffuse_shading_reduction_factor(
+            diffuse_breakdown=diffuse_breakdown,
+            tilt=tilt,
+            height=height,
+            base_height=base_height,
+            width=width,
+            orientation=orientation,
+            window_shading=window_shading_expanded,
+            f_sky=f_sky,
         )
 
-        return Fdir, Fdiff
+        return direct_shading_reduction_factor, diffuse_shading_factor
 
         # TODO suspected bug identified in ISO 52016 as it conflicts with ISO 52010:
         # ISO 52010 states that (6.4.5.2.1) the total irradiance on the inclined surface is
@@ -2131,18 +2221,20 @@ class ExternalConditions:
             tilt=tilt, orientation=orientation, diffuse_breakdown=False
         )
 
-        f_sh_dir, f_sh_dif = self.shading_reduction_factor_direct_diffuse(
-            base_height,
-            projected_height,
-            width,
-            tilt,
-            orientation,
-            window_shading,
+        direct_shading_factor, diffuse_shading_factor = (
+            self.shading_reduction_factor_direct_diffuse(
+                base_height=base_height,
+                height=projected_height,
+                width=width,
+                tilt=tilt,
+                orientation=orientation,
+                window_shading=window_shading,
+            )
         )
-        return i_sol_dif * f_sh_dif + i_sol_dir * f_sh_dir
+        return i_sol_dif * diffuse_shading_factor + i_sol_dir * direct_shading_factor
 
     def sun_above_horizon(self) -> bool:
-        solar_angle = self.solar_angle_of_incidence(0, 0)
+        solar_angle = self.solar_angle_of_incidence(tilt=0, orientation=0)
         return solar_angle < 90.0
 
 
@@ -2166,8 +2258,8 @@ def create_external_conditions(
     def convert_shading(shading_segments):
         """Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise)"""
         for element in shading_segments:
-            element["start"] = init_orientation(element["start360"])
-            element["end"] = init_orientation(element["end360"])
+            element["start"] = init_orientation(orientation360=element["start360"])
+            element["end"] = init_orientation(orientation360=element["end360"])
         return shading_segments
 
     return ExternalConditions(
