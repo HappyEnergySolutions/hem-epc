@@ -1,0 +1,9 @@
+,main: total solar gains,main: total internal gains,main: total heating or cooling system gains,main: total energy to change internal temperature,main: total thermal_bridges,main: total infiltration_ventilation,main: total fabric
+,[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh]
+,0.0,0.8507372696,0.1990039367,0.03130898822,0.0,-0.5639467804,-0.5171034141
+""
+Timestep,main: solar gains,main: internal gains,main: heating or cooling system gains,main: energy to change internal temperature,main: thermal_bridges,main: infiltration_ventilation,main: fabric
+index,[W],[W],[W],[W],[W],[W],[W]
+
+0,0.0,530.7737394,0.0,11.42946555,-0.0,-256.3305917,-285.8726133
+1,0.0,319.9635301,199.0039367,19.87952267,-0.0,-307.6161887,-231.2308008
