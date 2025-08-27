@@ -246,7 +246,7 @@ class HeatStorageDryCore(ABC):
         mode: OutputMode,
         time_remaining: float | None = None,
         target_energy: float | None = None,
-    ) -> tuple[float, float, float, np.float64]:
+    ) -> tuple[float, float, float, float]:
         """
         Calculates the energy that can be delivered based on the mode ('min' or 'max'),
         and also returns the energy charged during the same timestep.
@@ -380,9 +380,9 @@ class HeatStorageDryCore(ABC):
             time_used = sol.t[-1]
 
         return (
-            float(total_energy_delivered),
-            float(time_used),
-            float(total_energy_charged),
+            total_energy_delivered,
+            time_used,
+            total_energy_charged,
             final_soc,
         )
 
@@ -391,7 +391,7 @@ class HeatStorageDryCore(ABC):
         mode: OutputMode,
         time_remaining: float | None = None,
         target_energy: float | None = None,
-    ) -> tuple[float, float, float, np.float64, float]:
+    ) -> tuple[float, float, float, float, float]:
         """
         Private method: Enhanced version of __energy_output that separately tracks losses.
 
@@ -529,11 +529,11 @@ class HeatStorageDryCore(ABC):
             time_used = sol.t[-1]
 
         return (
-            float(total_energy_delivered),
-            float(time_used),
-            float(total_energy_charged),
+            total_energy_delivered,
+            time_used,
+            total_energy_charged,
             final_soc,
-            float(total_energy_lost),
+            total_energy_lost,
         )
 
     def energy_output_min(self) -> float:
@@ -700,10 +700,10 @@ class HeatStorageDryCore(ABC):
         pass
 
     # Accessors for subclasses to use protected attributes
-    def _get_state_of_charge(self) -> float | np.float64:
+    def _get_state_of_charge(self) -> float:
         return self.__state_of_charge
 
-    def _set_state_of_charge(self, soc: np.float64):
+    def _set_state_of_charge(self, soc: float):
         self.__state_of_charge = np.clip(soc, 0.0, 1.0)
 
     def _get_storage_capacity(self) -> float:
@@ -743,7 +743,7 @@ class HeatStorageDryCore(ABC):
         mode: OutputMode,
         time_remaining: float | None = None,
         target_energy: float | None = None,
-    ) -> tuple[float, float, float, np.float64]:
+    ) -> tuple[float, float, float, float]:
         """Protected method for subclasses to access __energy_output
         :param mode: 'min' for minimum energy delivery, 'max' for maximum energy delivery.
         :param time_remaining: Maximum time available for the operation (hours)
@@ -757,7 +757,7 @@ class HeatStorageDryCore(ABC):
         mode: OutputMode,
         time_remaining: float | None = None,
         target_energy: float | None = None,
-    ) -> tuple[float, float, float, np.float64, float]:
+    ) -> tuple[float, float, float, float, float]:
         """
         Protected method for subclasses to access __energy_output_with_losses.
         This method separately tracks energy losses during operation.
@@ -773,7 +773,7 @@ class HeatStorageDryCore(ABC):
 
     def _energy_output_max(
         self, time_remaining: float | None = None, target_energy: float | None = None
-    ) -> tuple[float, float, float, np.float64]:
+    ) -> tuple[float, float, float, float]:
         """Protected method for subclasses to access __energy_output_max
         :param time_remaining: Maximum time available for the operation (hours)
         :param target_energy: Target energy to deliver (kWh). If specified, solver stops when this is reached.
@@ -1008,7 +1008,7 @@ class ElecStorageHeater(HeatStorageDryCore):
         # Return total net energy delivered (discharged + instant heat + fan energy)
         return self._get_n_units() * (self.__energy_delivered + self.__energy_instant)
 
-    def output_esh_results(self) -> dict[int, list[np.float64 | float | int]] | None:
+    def output_esh_results(self) -> dict[int, list[float | int]] | None:
         """Return the data dictionary containing detailed emitter results"""
         return self.__esh_detailed_results
 
@@ -1124,7 +1124,7 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
     def get_cold_water_source(self) -> ColdWaterSource:
         return self.__cold_feed
 
-    def get_temp_hot_water(self, volume_req: float, volume_req_already=0.0) -> list[tuple[np.float64 | None, float]]:
+    def get_temp_hot_water(self, volume_req: float, volume_req_already=0.0) -> list[tuple[float | None, float]]:
         """Return temperature of hot water at outlet"""
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
@@ -1640,7 +1640,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         mode: OutputMode,
         time_remaining: float | None = None,
         target_energy: float | None = None,
-    ) -> tuple[float, float, float, np.float64, float]:
+    ) -> tuple[float, float, float, float, float]:
         """
         Method for subclasses to access HeatStorageDryCore _energy_output_with_losses.
         This method separately tracks energy losses during operation.
@@ -1656,7 +1656,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
 
     def __energy_output(
         self, mode: OutputMode, time_remaining=None, target_energy=None
-    ) -> tuple[float, float, float, np.float64]:
+    ) -> tuple[float, float, float, float]:
         """
         Method for subclasses to access HeatStorageDryCore _energy_output_with_losses.
         This method separately tracks energy losses during operation.
@@ -1746,10 +1746,10 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         self.__flag_first_call = True
 
     def output_detailed_results(
-            self, hot_water_energy_output: list[float | np.float64], hotwatersource_name_for_heatbatt_service
+        self, hot_water_energy_output: list[float], hotwatersource_name_for_heatbatt_service
     ) -> tuple[
-        dict[str, dict[tuple[str, str], list[float | np.float64 | int]]],
-        dict[str, dict[tuple[str, str], float | np.float64 | int]],
+        dict[str, dict[tuple[str, str], list[float | int]]],
+        dict[str, dict[tuple[str, str], float | int]],
     ]:
         """Output detailed results of heat battery calculation."""
         output_parameters = [
