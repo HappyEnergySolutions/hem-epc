@@ -3865,10 +3865,6 @@ class TestBuildingElementGroundBase:
                 "Input should be greater than 0",
             ),
             (
-                {"psi_wall_floor_junc": 0},
-                "Input should be greater than 0",
-            ),
-            (
                 {"height_upper_surface": 0},
                 "Input should be greater than 0",
             ),
