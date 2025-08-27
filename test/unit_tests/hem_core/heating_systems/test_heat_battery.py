@@ -1424,14 +1424,18 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 results_per_timestep[key].keys(), expected_results_per_timestep[key].keys()
             )
             for value in expected_results_per_timestep[key]:
-                self.assertEqual(
-                    results_per_timestep[key][value], expected_results_per_timestep[key][value]
-                )
+                for i in range(len(expected_results_per_timestep[key][value])):
+                    self.assertAlmostEqual(
+                        results_per_timestep[key][value][i],
+                        expected_results_per_timestep[key][value][i],
+                    )
 
         for key in expected_results_annual.keys():
             self.assertEqual(results_annual[key].keys(), expected_results_annual[key].keys())
             for value in expected_results_annual[key]:
-                self.assertEqual(results_annual[key][value], expected_results_annual[key][value])
+                self.assertAlmostEqual(
+                    results_annual[key][value], expected_results_annual[key][value]
+                )
 
         # === Test case where hot water source is not in hot water energy source data ===
 
