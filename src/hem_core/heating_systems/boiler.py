@@ -12,18 +12,23 @@ paper STP09/B02).
 """
 
 # Standard library imports
+from __future__ import annotations
+
 import math
+from typing import Any
+
+from numpy import interp
 
 # Local imports
 import hem_core.units as units
-from numpy import interp
-from hem_core.heating_systems.enums import HeatingServiceType
-from hem_core.input_output.enums import (
-    BoilerHotWaterTest,
-    HeatSourceLocation,
-    FuelType,
-)
 import hem_core.water_heat_demand.misc as misc
+from hem_core.controls.time_control import CombinationTimeControl, SetpointTimeControl, TimeControl
+from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
+from hem_core.external_conditions import ExternalConditions
+from hem_core.heating_systems.enums import HeatingServiceType
+from hem_core.input_output.enums import BoilerHotWaterTest, FuelType, HeatSourceLocation
+from hem_core.simulation_time import SimulationTime
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.misc import FRAC_DHW_ENERGY_INTERNAL_GAINS, WaterEventResult
 
 
@@ -42,7 +47,9 @@ class BoilerService:
     - demand_energy(self, energy_demand)
     """
 
-    def __init__(self, boiler, service_name, control=None):
+    def __init__(
+        self, boiler: Boiler, service_name: str, control: (TimeControl | None) = None
+    ) -> None:
         """Construct a BoilerService object
 
         Arguments:
@@ -54,7 +61,7 @@ class BoilerService:
         self._service_name = service_name
         self.__control = control
 
-    def is_on(self):
+    def is_on(self) -> bool:
         if self.__control is not None:
             service_on = self.__control.is_on()
         else:
@@ -70,8 +77,14 @@ class BoilerServiceWaterCombi(BoilerService):
     """
 
     def __init__(
-        self, boiler, boiler_data, service_name, temp_hot_water, cold_feed, simulation_time
-    ):
+        self,
+        boiler: Boiler,
+        boiler_data: dict[str, Any],
+        service_name: str,
+        temp_hot_water: float,
+        cold_feed: ColdWaterSource,
+        simulation_time: SimulationTime,
+    ) -> None:
         """Construct a BoilerServiceWaterCombi object
 
         Arguments:
@@ -108,14 +121,16 @@ class BoilerServiceWaterCombi(BoilerService):
         # TODO feed in actual daily HW usage
         self.__daily_HW_usage = boiler_data["daily_HW_usage"]
 
-    def get_cold_water_source(self):
+    def get_cold_water_source(self) -> ColdWaterSource:
         return self.__cold_feed
 
-    def get_temp_hot_water(self, volume_req, volume_req_already=0.0):
+    def get_temp_hot_water(
+        self, volume_req: float, volume_req_already: float = 0.0
+    ) -> list[tuple[float, float]]:
         # Always supplies the whole volume at the same temperature, so list has a single element
         return [(self.__temp_hot_water, volume_req)]
 
-    def demand_hot_water(self, usage_events: list[WaterEventResult]):
+    def demand_hot_water(self, usage_events: list[WaterEventResult]) -> float | tuple[float, float]:
         """Demand volume from boiler. Currently combi only"""
         timestep = self.__simulation_time.timestep()
         return_temperature = 60
@@ -124,28 +139,28 @@ class BoilerServiceWaterCombi(BoilerService):
         for event in usage_events:
             if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
                 continue
-            list_temp_vol = self.__cold_feed.draw_off_water(event.volume_hot)
+            list_temp_vol = self.__cold_feed.draw_off_water(volume_needed=event.volume_hot)
             temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
                 v for _, v in list_temp_vol
             )
 
             energy_demand += misc.water_demand_to_kWh(
-                event.volume_hot,
-                self.__temp_hot_water,
-                temp_cold_water,
+                litres_demand=event.volume_hot,
+                demand_temp=self.__temp_hot_water,
+                cold_temp=temp_cold_water,
             )
 
-        combi_loss = self.boiler_combi_loss(energy_demand, timestep)
+        combi_loss = self.boiler_combi_loss(energy_demand=energy_demand, timestep=timestep)
         energy_demand = energy_demand + combi_loss
 
-        return self._boiler._Boiler__demand_energy(
-            self.__service_name,
-            HeatingServiceType.DOMESTIC_HOT_WATER_COMBI,
-            energy_demand,
-            return_temperature,
+        return self._boiler._demand_energy(
+            service_name=self.__service_name,
+            service_type=HeatingServiceType.DOMESTIC_HOT_WATER_COMBI,
+            energy_output_required=energy_demand,
+            temp_return_feed=return_temperature,
         )
 
-    def boiler_combi_loss(self, energy_demand, timestep):
+    def boiler_combi_loss(self, energy_demand: float, timestep: float) -> float:
         # daily hot water usage factor
         fu = 1.0
         threshold_volume = 100  # litres/day
@@ -204,7 +219,7 @@ class BoilerServiceWaterCombi(BoilerService):
         self.__combi_loss = combi_loss
         return combi_loss
 
-    def internal_gains(self):
+    def internal_gains(self) -> float:
         gain_internal = (
             FRAC_DHW_ENERGY_INTERNAL_GAINS
             * self.__combi_loss
@@ -214,9 +229,9 @@ class BoilerServiceWaterCombi(BoilerService):
         self.__combi_loss = 0.0
         return gain_internal
 
-    def energy_output_max(self):
+    def energy_output_max(self) -> float:
         """Calculate the maximum energy output of the boiler"""
-        return self._boiler._Boiler__energy_output_max()
+        return self._boiler._energy_output_max()
 
 
 class BoilerServiceWaterRegular(BoilerService):
@@ -228,13 +243,13 @@ class BoilerServiceWaterRegular(BoilerService):
 
     def __init__(
         self,
-        boiler,
-        service_name,
-        cold_feed,
-        simulation_time,
-        controlmin,
-        controlmax,
-    ):
+        boiler: Boiler,
+        service_name: str,
+        cold_feed: ColdWaterSource,
+        simulation_time: SimulationTime,
+        controlmin: (SetpointTimeControl | CombinationTimeControl),
+        controlmax: (SetpointTimeControl | CombinationTimeControl),
+    ) -> None:
         """Construct a BoilerServiceWaterRegular object
 
         Arguments:
@@ -247,7 +262,7 @@ class BoilerServiceWaterRegular(BoilerService):
         controlmax            -- reference to a control object which must select current
                                 the maximum timestep temperature
         """
-        super().__init__(boiler, service_name, controlmin)
+        super().__init__(boiler, service_name=service_name, control=controlmin)
 
         self.__cold_feed = cold_feed
         self.__service_name = service_name
@@ -255,19 +270,19 @@ class BoilerServiceWaterRegular(BoilerService):
         self.__controlmin = controlmin
         self.__controlmax = controlmax
 
-    def setpnt(self):
+    def setpnt(self) -> tuple[float | None, float | None]:
         """Return setpoint (not necessarily temperature)"""
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def demand_energy(
         self,
-        energy_demand,
-        temp_flow,
-        temp_return,
-        hybrid_service_bool=False,
-        time_elapsed_hp=None,
-        update_heat_source_state=True,
-    ):
+        energy_demand: float,
+        temp_flow: float,
+        temp_return: float,
+        hybrid_service: bool = False,
+        time_elapsed_hp: (float | None) = None,
+        update_heat_source_state: bool = True,
+    ) -> float | tuple[float, float]:
         """Demand energy (in kWh) from the boiler"""
         service_on = self.is_on()
         if not service_on:
@@ -276,23 +291,25 @@ class BoilerServiceWaterRegular(BoilerService):
         if temp_return is None and energy_demand != 0.0:
             raise ValueError("temp_return is None and energy_demand is not 0.0")
 
-        return self._boiler._Boiler__demand_energy(
-            self.__service_name,
-            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
-            energy_demand,
-            temp_return,
-            hybrid_service_bool=hybrid_service_bool,
+        return self._boiler._demand_energy(
+            service_name=self.__service_name,
+            service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            energy_output_required=energy_demand,
+            temp_return_feed=temp_return,
+            hybrid_service=hybrid_service,
             time_elapsed_hp=time_elapsed_hp,
             update_heat_source_state=update_heat_source_state,
         )
 
-    def energy_output_max(self, temp_flow, temp_return, time_elapsed_hp=None):
+    def energy_output_max(
+        self, temp_flow: float, temp_return: float, time_elapsed_hp: (float | None) = None
+    ) -> float:
         """Calculate the maximum energy output of the boiler"""
         service_on = self.is_on()
         if not service_on:
             return 0.0
 
-        return self._boiler._Boiler__energy_output_max(
+        return self._boiler._energy_output_max(
             time_elapsed_hp=time_elapsed_hp,
         )
 
@@ -304,7 +321,12 @@ class BoilerServiceSpace(BoilerService):
     specific to providing space heating-.
     """
 
-    def __init__(self, boiler, service_name, control):
+    def __init__(
+        self,
+        boiler: Boiler,
+        service_name: str,
+        control: (SetpointTimeControl | CombinationTimeControl),
+    ) -> None:
         """Construct a BoilerServiceSpace object
 
         Arguments:
@@ -312,47 +334,55 @@ class BoilerServiceSpace(BoilerService):
         service_name -- name of the service demanding energy from the boiler
         control -- reference to a control object which must implement is_on() and setpnt() funcs
         """
-        super().__init__(boiler, service_name, control)
+        super().__init__(boiler=boiler, service_name=service_name, control=control)
         self.__service_name = service_name
         self.__control = control
 
-    def temp_setpnt(self):
+    def temp_setpnt(self) -> float | None:
         return self.__control.setpnt()
 
-    def in_required_period(self):
+    def in_required_period(self) -> bool | None:
         return self.__control.in_required_period()
 
     def demand_energy(
         self,
-        energy_demand,
-        temp_flow,
-        temp_return,
-        time_start=0.0,
-        hybrid_service_bool=False,
-        time_elapsed_hp=None,
-        update_heat_source_state=True,
-    ):
+        energy_demand: float,
+        temp_flow: float,
+        temp_return: float,
+        time_start: float = 0.0,
+        hybrid_service: (bool | None) = False,
+        time_elapsed_hp: (float | None) = None,
+        update_heat_source_state: (bool | None) = True,
+    ) -> float | tuple[float, float]:
         """Demand energy (in kWh) from the boiler"""
         if not self.is_on():
             energy_demand = 0.0
 
-        return self._boiler._Boiler__demand_energy(
-            self.__service_name,
-            HeatingServiceType.SPACE,
-            energy_demand,
-            temp_return,
-            time_start,
-            hybrid_service_bool,
-            time_elapsed_hp,
-            update_heat_source_state,
+        return self._boiler._demand_energy(
+            service_name=self.__service_name,
+            service_type=HeatingServiceType.SPACE,
+            energy_output_required=energy_demand,
+            temp_return_feed=temp_return,
+            time_start=time_start,
+            hybrid_service=hybrid_service,
+            time_elapsed_hp=time_elapsed_hp,
+            update_heat_source_state=update_heat_source_state,
         )
 
-    def energy_output_max(self, temp_output, temp_return_feed, time_start, time_elapsed_hp=None):
+    def energy_output_max(
+        self,
+        temp_output: float,
+        temp_return_feed: float,
+        time_start: float,
+        time_elapsed_hp: (float | None) = None,
+    ) -> float:
         """Calculate the maximum energy output of the boiler"""
         if not self.is_on():
             return 0.0
 
-        return self._boiler._Boiler__energy_output_max(time_start, time_elapsed_hp)
+        return self._boiler._energy_output_max(
+            time_start=time_start, time_elapsed_hp=time_elapsed_hp
+        )
 
 
 class Boiler:
@@ -360,26 +390,13 @@ class Boiler:
 
     def __init__(
         self,
-        boiler_dict,
-        energy_supply,
-        energy_supply_conn_aux,
-        simulation_time,
-        ext_cond,
-    ):
-        """Construct a Boiler object
-
-        Arguments:
-        boiler_dict -- dictionary of boiler characteristics, with the following elements:
-            TODO List elements and their definitions
-        energy_supply -- reference to EnergySupply object
-        simulation_time -- reference to SimulationTime object
-        external_conditions -- reference to ExternalConditions object
-
-        Other variables:
-        energy_supply_connections
-            -- dictionary with service name strings as keys and corresponding
-               EnergySupplyConnection objects as values
-        """
+        boiler_dict: dict[str, Any],
+        energy_supply: EnergySupply,
+        energy_supply_conn_aux: EnergySupplyConnection,
+        simulation_time: SimulationTime,
+        ext_cond: ExternalConditions,
+    ) -> None:
+        """Construct a Boiler object"""
         self.__energy_supply = energy_supply
         self.__simulation_time = simulation_time
         self.__external_conditions = ext_cond
@@ -406,8 +423,12 @@ class Boiler:
         net_to_gross = self.net_to_gross()
         full_load_net = full_load_gross / net_to_gross
         part_load_net = part_load_gross / net_to_gross
-        corrected_full_load_net = self.high_value_correction_full_load(full_load_net)
-        corrected_part_load_net = self.high_value_correction_part_load(part_load_net)
+        corrected_full_load_net = self.high_value_correction_full_load(
+            net_efficiency_full_load=full_load_net
+        )
+        corrected_part_load_net = self.high_value_correction_part_load(
+            net_efficiency_part_load=part_load_net
+        )
         self.__corrected_full_load_gross = corrected_full_load_net * net_to_gross
         corrected_part_load_gross = corrected_part_load_net * net_to_gross
 
@@ -428,15 +449,15 @@ class Boiler:
         temp_full_load_test = 60.0
         offset_for_theoretical_eff = 0.0
         theoretical_eff_part_load = self.effvsreturntemp(
-            temp_part_load_test, offset_for_theoretical_eff
+            return_temp=temp_part_load_test, offset=offset_for_theoretical_eff
         )
         theoretical_eff_full_load = self.effvsreturntemp(
-            temp_full_load_test, offset_for_theoretical_eff
+            return_temp=temp_full_load_test, offset=offset_for_theoretical_eff
         )
         average_theoretical_eff = (theoretical_eff_part_load + theoretical_eff_full_load) / 2.0
         self.__offset = average_theoretical_eff - average_measured_eff
 
-    def __create_service_connection(self, service_name):
+    def __create_service_connection(self, service_name: str) -> None:
         """Create an EnergySupplyConnection for the service name given"""
         # Check that service_name is not already registered
         if service_name in self.__energy_supply_connections.keys():
@@ -445,10 +466,16 @@ class Boiler:
 
         # Set up EnergySupplyConnection for this service
         self.__energy_supply_connections[service_name] = self.__energy_supply.connection(
-            service_name
+            end_user_name=service_name
         )
 
-    def create_service_hot_water_combi(self, boiler_data, service_name, temp_hot_water, cold_feed):
+    def create_service_hot_water_combi(
+        self,
+        boiler_data: dict[str, Any],
+        service_name: str,
+        temp_hot_water: float,
+        cold_feed: ColdWaterSource,
+    ) -> BoilerServiceWaterCombi:
         """Return a BoilerServiceWater object and create an EnergySupplyConnection for it
 
         Arguments:
@@ -457,18 +484,23 @@ class Boiler:
         temp_hot_water -- temperature of the hot water to be provided, in deg C
         cold_feed -- reference to ColdWaterSource object
         """
-        self.__create_service_connection(service_name)
+        self.__create_service_connection(service_name=service_name)
         return BoilerServiceWaterCombi(
-            self, boiler_data, service_name, temp_hot_water, cold_feed, self.__simulation_time
+            self,
+            boiler_data=boiler_data,
+            service_name=service_name,
+            temp_hot_water=temp_hot_water,
+            cold_feed=cold_feed,
+            simulation_time=self.__simulation_time,
         )
 
     def create_service_hot_water_regular(
         self,
-        service_name,
-        cold_feed,
-        controlmin,
-        controlmax,
-    ):
+        service_name: str,
+        cold_feed: ColdWaterSource,
+        controlmin: (SetpointTimeControl | CombinationTimeControl),
+        controlmax: (SetpointTimeControl | CombinationTimeControl),
+    ) -> BoilerServiceWaterRegular:
         """Return a BoilerServiceWaterRegular object and create an EnergySupplyConnection for it
 
         Arguments:
@@ -481,37 +513,41 @@ class Boiler:
                         the maximum timestep temperature
         """
 
-        self.__create_service_connection(service_name)
+        self.__create_service_connection(service_name=service_name)
         return BoilerServiceWaterRegular(
             self,
-            service_name,
-            cold_feed,
-            self.__simulation_time,
-            controlmin,
-            controlmax,
+            service_name=service_name,
+            cold_feed=cold_feed,
+            simulation_time=self.__simulation_time,
+            controlmin=controlmin,
+            controlmax=controlmax,
         )
 
     def create_service_space_heating(
         self,
-        service_name,
-        control,
-    ):
+        service_name: str,
+        control: (SetpointTimeControl | CombinationTimeControl),
+    ) -> BoilerServiceSpace:
         """Return a BoilerServiceSpace object and create an EnergySupplyConnection for it
 
         Arguments:
         service_name -- name of the service demanding energy from the boiler
         control -- reference to a control object which must implement is_on() and setpnt() funcs
         """
-        self.__create_service_connection(service_name)
+        self.__create_service_connection(service_name=service_name)
         return BoilerServiceSpace(
             self,
-            service_name,
-            control,
+            service_name=service_name,
+            control=control,
         )
 
     def __cycling_adjustment(
-        self, temp_return_feed, standing_loss, prop_of_timestep_at_min_rate, temp_boiler_loc
-    ):
+        self,
+        temp_return_feed: float,
+        standing_loss: float,
+        prop_of_timestep_at_min_rate: float,
+        temp_boiler_loc: float,
+    ) -> float:
         ton_toff = (1.0 - prop_of_timestep_at_min_rate) / prop_of_timestep_at_min_rate
         cycling_adjustment = (
             standing_loss
@@ -522,7 +558,9 @@ class Boiler:
 
         return cycling_adjustment
 
-    def location_adjustment(self, temp_return_feed, standing_loss, temp_boiler_loc):
+    def location_adjustment(
+        self, temp_return_feed: float, standing_loss: float, temp_boiler_loc: float
+    ) -> float:
         location_adjustment = max(
             (
                 standing_loss * (temp_return_feed - self.__room_temp) ** self.__sby_loss_idx
@@ -532,7 +570,9 @@ class Boiler:
         )
         return location_adjustment
 
-    def __calc_current_boiler_power(self, energy_output_provided, time_available):
+    def __calc_current_boiler_power(
+        self, energy_output_provided: float, time_available: float
+    ) -> float:
         if time_available <= 0:
             return 0.0
 
@@ -544,30 +584,33 @@ class Boiler:
 
     def calc_boiler_eff(
         self,
-        service_type,
-        temp_return_feed,
-        energy_output_required,
-        time_start=0.0,
-        time_elapsed_hp=None,
-    ):
+        service_type: HeatingServiceType,
+        temp_return_feed: float,
+        energy_output_required: float,
+        time_start: float = 0.0,
+        time_elapsed_hp: (float | None) = None,
+    ) -> float:
         time_available = self.__time_available(time_start, time_elapsed_hp)
         return self.__calc_boiler_eff(
-            service_type, temp_return_feed, energy_output_required, time_available
+            service_type=service_type,
+            temp_return_feed=temp_return_feed,
+            energy_output_required=energy_output_required,
+            time_available=time_available,
         )
 
     def __calc_boiler_eff(
         self,
-        service_type,
-        temp_return_feed,
-        energy_output_required,
-        time_available,
-    ):
+        service_type: HeatingServiceType,
+        temp_return_feed: float,
+        energy_output_required: float,
+        time_available: float,
+    ) -> float:
         energy_output_provided = self.__calc_energy_output_provided(
-            energy_output_required, time_available
+            energy_output_required=energy_output_required, time_available=time_available
         )
 
         current_boiler_power = self.__calc_current_boiler_power(
-            energy_output_provided, time_available
+            energy_output_provided=energy_output_provided, time_available=time_available
         )
 
         # The efficiency of the boiler depends on whether it cycles on/off.
@@ -608,7 +651,9 @@ class Boiler:
         location_adjustment = 0.0
         if self.__boiler_location == HeatSourceLocation.EXTERNAL:
             location_adjustment = self.location_adjustment(
-                temp_return_feed, standing_loss, temp_boiler_loc
+                temp_return_feed=temp_return_feed,
+                standing_loss=standing_loss,
+                temp_boiler_loc=temp_boiler_loc,
             )
 
         # Calculate cycling adjustment
@@ -617,14 +662,17 @@ class Boiler:
             0.0 < prop_of_timestep_at_min_rate < 1.0
         ) and service_type != HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
             cycling_adjustment = self.__cycling_adjustment(
-                temp_return_feed, standing_loss, prop_of_timestep_at_min_rate, temp_boiler_loc
+                temp_return_feed=temp_return_feed,
+                standing_loss=standing_loss,
+                prop_of_timestep_at_min_rate=prop_of_timestep_at_min_rate,
+                temp_boiler_loc=temp_boiler_loc,
             )
 
         # Calculate combined cyclic and location adjustment
         cyclic_location_adjustment = cycling_adjustment + location_adjustment
 
         # Calculate boiler efficiency based on the return temperature and offset
-        boiler_eff = self.effvsreturntemp(temp_return_feed, self.__offset)
+        boiler_eff = self.effvsreturntemp(return_temp=temp_return_feed, offset=self.__offset)
 
         # If boiler starts cycling use the corrected full load efficiency
         # as the boiler eff before cycling adjustment is applied.
@@ -636,13 +684,15 @@ class Boiler:
 
         return blr_eff_final
 
-    def __calc_energy_output_provided(self, energy_output_required, time_available):
+    def __calc_energy_output_provided(
+        self, energy_output_required: float, time_available: float
+    ) -> float:
         energy_output_max_power = self.__boiler_power * time_available
         energy_output_provided = min(energy_output_required, energy_output_max_power)
 
         return energy_output_provided
 
-    def __time_available(self, time_start, time_elapsed_hp=None):
+    def __time_available(self, time_start: float, time_elapsed_hp: (float | None) = None) -> float:
         """Calculate time available for the current service"""
         # Assumes that time spent on other services is evenly spread throughout
         # the timestep so the adjustment for start time below is a proportional
@@ -658,10 +708,10 @@ class Boiler:
         )
         return time_available
 
-    def __time_running(self, energy_output_provided, time_available):
+    def __time_running(self, energy_output_provided: float, time_available: float) -> float:
         # Calculate running time of Boiler
         current_boiler_power = self.__calc_current_boiler_power(
-            energy_output_provided, time_available
+            energy_output_provided=energy_output_provided, time_available=time_available
         )
         if current_boiler_power <= 0.0:
             time_running_current_service = 0.0
@@ -671,17 +721,17 @@ class Boiler:
             )
         return time_running_current_service
 
-    def __demand_energy(
+    def _demand_energy(
         self,
-        service_name,
-        service_type,
-        energy_output_required,
-        temp_return_feed,
-        time_start=0.0,
-        hybrid_service_bool=False,
-        time_elapsed_hp=None,
-        update_heat_source_state=True,
-    ):
+        service_name: str,
+        service_type: HeatingServiceType,
+        energy_output_required: float,
+        temp_return_feed: float,
+        time_start: float = 0.0,
+        hybrid_service: (bool | None) = False,
+        time_elapsed_hp: (float | None) = None,
+        update_heat_source_state: (bool | None) = True,
+    ) -> float | tuple[float, float]:
         """Calculate energy required by boiler to satisfy demand for the service indicated."""
         # Account for time control where present. If no control present, assume
         # system is always active (except for basic thermostatic control, which
@@ -692,10 +742,12 @@ class Boiler:
         # else:
         #     energy_output_provided = 0.0
 
-        time_available = self.__time_available(time_start, time_elapsed_hp)
+        time_available = self.__time_available(
+            time_start=time_start, time_elapsed_hp=time_elapsed_hp
+        )
 
         energy_output_provided = self.__calc_energy_output_provided(
-            energy_output_required, time_available
+            energy_output_required=energy_output_required, time_available=time_available
         )
 
         # TODO Ideally, the boiler power used for the running time calculation
@@ -703,7 +755,9 @@ class Boiler:
         #      calculation flow does not allow for this without circularity.
         #      Therefore, the value for time running returned from this function
         #      (used in the hybrid HP calculation) will be slightly inaccurate.
-        time_running_current_service = self.__time_running(energy_output_provided, time_available)
+        time_running_current_service = self.__time_running(
+            energy_output_provided=energy_output_provided, time_available=time_available
+        )
 
         if update_heat_source_state:
             self.__total_time_running_current_timestep += time_running_current_service
@@ -722,19 +776,19 @@ class Boiler:
                 }
             )
 
-        if hybrid_service_bool:
+        if hybrid_service:
             return energy_output_provided, time_running_current_service
         else:
             return energy_output_provided
 
-    def __sum_space_heating_service_results(self, varname):
+    def __sum_space_heating_service_results(self, varname: str) -> float:
         return sum(
             x[varname]
             for x in self.__service_results
             if x["service_type"] == HeatingServiceType.SPACE
         )
 
-    def __fuel_demand(self):
+    def __fuel_demand(self) -> None:
         """Calculate boiler fuel demand for all services (excl. auxiliary),
         and request this from relevant EnergySupplyConnection
         """
@@ -754,7 +808,7 @@ class Boiler:
             #      original locations
             if service_type == HeatingServiceType.SPACE:
                 combined_energy_output_required = self.__sum_space_heating_service_results(
-                    "energy_output_required"
+                    varname="energy_output_required"
                 )
                 # Get max time available from all space heating services to use
                 # as overall time available for all space heating services. Note
@@ -772,17 +826,21 @@ class Boiler:
 
             if temp_return_feed is not None:
                 blr_eff_final = self.__calc_boiler_eff(
-                    service_type,
-                    temp_return_feed,
-                    combined_energy_output_required,
-                    time_available,
+                    service_type=service_type,
+                    temp_return_feed=temp_return_feed,
+                    energy_output_required=combined_energy_output_required,
+                    time_available=time_available,
                 )
                 fuel_demand = energy_output_provided / blr_eff_final
             else:
                 fuel_demand = 0.0
-            self.__energy_supply_connections[service_name].demand_energy(fuel_demand)
+            self.__energy_supply_connections[service_name].demand_energy(
+                amount_demanded=fuel_demand
+            )
 
-    def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep):
+    def __calc_auxiliary_energy(
+        self, timestep: float, time_remaining_current_timestep: float
+    ) -> None:
         """Calculation of boiler electrical consumption"""
 
         # Energy used by circulation pump
@@ -813,7 +871,7 @@ class Boiler:
                 space_heat_services_processed = True
 
                 combined_energy_output_provided = self.__sum_space_heating_service_results(
-                    "energy_output_provided"
+                    varname="energy_output_provided"
                 )
                 # Get max time available from all space heating services to use
                 # as overall time available for all space heating services. Note
@@ -830,7 +888,8 @@ class Boiler:
                 time_available = service_data["time_available"]
 
             current_boiler_power = self.__calc_current_boiler_power(
-                combined_energy_output_provided, time_available
+                energy_output_provided=combined_energy_output_provided,
+                time_available=time_available,
             )
             modulation_ratio = min(current_boiler_power / self.__boiler_power, 1.0)
             if self.__min_modulation_load < 1:
@@ -839,30 +898,37 @@ class Boiler:
 
                 # Uses numpy interp
                 flue_fan_el = interp(modulation_ratio, x_axis, y_axis)
-                time_running = self.__time_running(combined_energy_output_provided, time_available)
+                time_running = self.__time_running(
+                    energy_output_provided=combined_energy_output_provided,
+                    time_available=time_available,
+                )
                 elec_energy_flue_fan = time_running * flue_fan_el
                 energy_aux += elec_energy_flue_fan
 
-        self.__energy_supply_connection_aux.demand_energy(energy_aux)
+        self.__energy_supply_connection_aux.demand_energy(amount_demanded=energy_aux)
 
-    def timestep_end(self):
+    def timestep_end(self) -> None:
         """ " Calculations to be done at the end of each timestep"""
         self.__fuel_demand()
 
         timestep = self.__simulation_time.timestep()
         time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
 
-        self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
+        self.__calc_auxiliary_energy(
+            timestep=timestep, time_remaining_current_timestep=time_remaining_current_timestep
+        )
 
         # Variabales below need to be reset at the end of each timestep
         self.__total_time_running_current_timestep = 0.0
         self.__service_results = []
 
-    def __energy_output_max(self, time_start=0.0, time_elapsed_hp=None):
+    def _energy_output_max(
+        self, time_start: float = 0.0, time_elapsed_hp: (float | None) = None
+    ) -> float:
         time_available = self.__time_available(time_start, time_elapsed_hp)
         return self.__boiler_power * time_available
 
-    def effvsreturntemp(self, return_temp, offset):
+    def effvsreturntemp(self, return_temp: float, offset: float) -> float:
         """Return boiler efficiency at different return temperatures"""
         mains_gas_dewpoint = 52.2
         lpg_dewpoint = 48.3
@@ -887,7 +953,7 @@ class Boiler:
 
         return blr_theoretical_eff
 
-    def high_value_correction_part_load(self, net_efficiency_part_load):
+    def high_value_correction_part_load(self, net_efficiency_part_load: float) -> float:
         """Return a Boiler efficiency corrected for high values"""
         if self.__fuel_code == FuelType.MAINS_GAS:
             maximum_part_load_eff = 1.08
@@ -905,13 +971,13 @@ class Boiler:
         )
         return corrected_net_efficiency_part_load
 
-    def high_value_correction_full_load(self, net_efficiency_full_load):
+    def high_value_correction_full_load(self, net_efficiency_full_load: float) -> float:
         corrected_net_efficiency_full_load = min(
             net_efficiency_full_load - 0.673 * (net_efficiency_full_load - 0.955), 0.98
         )
         return corrected_net_efficiency_full_load
 
-    def net_to_gross(self):
+    def net_to_gross(self) -> float:
         """Returns net to gross factor"""
         if self.__fuel_code == FuelType.MAINS_GAS:
             net_to_gross = 0.901

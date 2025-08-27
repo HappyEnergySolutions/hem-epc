@@ -1,22 +1,24 @@
+from typing import Annotated, Literal, Self, Union, get_args, get_origin
+
 import annotated_types
 import numpy as np
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    RootModel,
-    model_validator,
-    field_validator,
     NonNegativeFloat,
+    RootModel,
     ValidationError,
+    field_validator,
+    model_validator,
 )
-from typing import Annotated, Literal, Self, Union, get_origin, get_args
-
 from pydantic.fields import FieldInfo
 from pydantic_core import InitErrorDetails, PydanticCustomError
+from typing_extensions import deprecated
 
 # Import all enums from the new enums module
 from hem_core.input_output.enums import (
+    AirFlowType,
     BatteryLocation,
     BoilerHotWaterTest,
     BuildingElementType,
@@ -25,6 +27,8 @@ from hem_core.input_output.enums import (
     DuctShape,
     DuctType,
     EcoDesignControllerClass,
+    EdgeInsulationDirection,
+    EnergySupplyPriorityEntry,
     FloorType,
     FuelType,
     HeatPumpBackupControlType,
@@ -35,34 +39,30 @@ from hem_core.input_output.enums import (
     HotWaterHeatSourceType,
     HotWaterSourceType,
     InverterType,
-    MVHRLocation,
     MassDistributionClass,
+    MechVentType,
+    MVHRLocation,
     PhotovoltaicVentilationStrategy,
-    EnergySupplyPriorityEntry,
+    PipeworkContents,
     ShadingObjectType,
+    ShowerType,
     SolarCollectorLoopLocation,
-    AirFlowType,
     SupplyAirFlowRateControlType,
     SupplyAirTemperatureControlType,
     TerrainClass,
     TestLetter,
-    TimeControlType,
     ThermalBridgingType,
-    MechVentType,
+    TimeControlType,
     VentilationShieldClass,
-    PipeworkContents,
     WaterPipeworkLocation,
-    WindShieldLocation,
+    WetEmitterType,
     WindowShadingType,
     WindowTreatmentControl,
     WindowTreatmentType,
+    WindShieldLocation,
     ZoneTemperatureControlBasis,
-    EdgeInsulationDirection,
-    ShowerType,
-    WetEmitterType,
 )
 from hem_core.units import calculate_thermal_resistance_of_virtual_layer
-from typing_extensions import deprecated
 
 # Custom types
 FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
@@ -620,6 +620,12 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
             gt=0,
         ),
     ]
+    temp_init: Annotated[
+        DegreesCelsius,
+        Field(
+            description="Initial temperature of the PCM heat battery at the start of simulation (unit: ˚C)"
+        ),
+    ]
 
 
 class HeatSourceWetHeatBatteryDryCore(StrictBaseModel):
@@ -632,6 +638,14 @@ class HeatSourceWetHeatBatteryDryCore(StrictBaseModel):
     electricity_circ_pump: float
     electricity_standby: float
     pwr_in: Annotated[float, Field(description="Charging power (kW)")]
+    state_of_charge_init: Annotated[
+        float,
+        Field(
+            description="State of charge at initialisation of dry core heat storage (ratio)",
+            ge=0.0,
+            le=1.0,
+        ),
+    ]
     rated_power_instant: Annotated[
         float, Field(description="Rated instantaneous power output (kW)")
     ]
@@ -762,6 +776,10 @@ class HotWaterSourceHeatBattery(StrictBaseModel):
     type: Literal[HotWaterSourceType.HEAT_BATTERY]
     cold_water_source: ColdWaterSourceReference
     heat_source_wet: HeatSourceWetReference
+    setpoint_temp: Annotated[
+        DegreesCelsius,
+        Field(description="Temperature setpoint for the heat battery hot water output (unit: ˚C)"),
+    ]
 
 
 class MechanicalVentilationDuctwork(StrictBaseModel):
@@ -2110,10 +2128,18 @@ class MechanicalVentilation(StrictBaseModel):
         float,
         Field(
             alias="SFP",
-            description="Specific fan power, inclusive of any in use factors (unit: W/l/s)",
+            description="Specific fan power, assumed inclusive of any in use factors unless SFP_in_use_factor also provided (unit: W/l/s)",
             ge=0,
         ),
     ]
+    sfp_in_use_factor: Annotated[
+        float | None,
+        Field(
+            alias="SFP_in_use_factor",
+            description="Adjustment factor to be applied to SFP to account for e.g. type of ducting. Typical range 1 - 2.5",
+            ge=1,
+        ),
+    ] = 1
     design_outdoor_air_flow_rate: Annotated[float, Field(description="(unit: m³/hour)", ge=0)]
     ductwork: Annotated[
         list[MechanicalVentilationDuctwork] | None,
@@ -2216,7 +2242,7 @@ class MechanicalVentilation(StrictBaseModel):
                         "(orientation360, pitch, mid_height_air_flow_path)"
                     )
         else:
-            raise ValueError(f"Unknown ventilation type: {self.vent_type}")
+            raise ValueError(f"Unknown ventilation type: {self.vent_type}")  # pragma: nocover
 
         return self
 
@@ -2555,6 +2581,14 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
         Field(
             description="The rated power of the heating element which charges the storage medium with heat (unit: kW)",
             ge=0,
+        ),
+    ]
+    state_of_charge_init: Annotated[
+        float,
+        Field(
+            description="State of charge at initialisation of dry core heat storage (ratio)",
+            ge=0.0,
+            le=1.0,
         ),
     ]
     rated_power_instant: Annotated[
@@ -3472,7 +3506,7 @@ class Input(StrictBaseModel):
                 elif isinstance(field_info.json_schema_extra["reference_to"], list):
                     return [str(x) for x in field_info.json_schema_extra["reference_to"]]
                 else:
-                    return None
+                    return None  # pragma: nocover
         elif get_origin(field_info) is Annotated:
             for sub_annotation in get_args(field_info):
                 if isinstance(sub_annotation, FieldInfo):

@@ -5,9 +5,9 @@ This module provides object(s) to model the behaviour of instantaneous electric
 room heaters.
 """
 
+from hem_core.controls.time_control import CombinationTimeControl, SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 from hem_core.simulation_time import SimulationTime
-from hem_core.controls.time_control import SetpointTimeControl, CombinationTimeControl
 
 
 class InstantElecHeater:

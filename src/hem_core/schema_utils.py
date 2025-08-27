@@ -1,12 +1,11 @@
 # Utilities for writing JSON Schema files.
-from pathlib import Path
 import json
+from pathlib import Path
 
 import pydantic
 
 from hem_core.input_output.input import Input
 from hem_core.input_output.output import Output
-
 
 SCHEMA_MAPPING: dict[pydantic.BaseModel, Path] = {
     Input: Path("core-input.json"),

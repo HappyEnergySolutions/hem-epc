@@ -5,21 +5,20 @@ This module contains the hot water demand calculations.
 """
 
 # Standard library imports
+import math
 from enum import StrEnum
 from functools import partial
-import math
 
 # Local imports
-from hem_core.pipework import PipeworkSimple
 import hem_core.units as units
 import hem_core.water_heat_demand.misc as misc
-from hem_core.water_heat_demand.misc import FRAC_DHW_ENERGY_INTERNAL_GAINS, WaterEventResult
-from hem_core.water_heat_demand.shower import MixerShower, InstantElecShower
-from hem_core.water_heat_demand.bath import Bath
-from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
-from hem_core.input_output.enums import WaterPipeworkLocation, PipeworkContents, ShowerType
 from hem_core.heating_systems.point_of_use import PointOfUse
-
+from hem_core.input_output.enums import PipeworkContents, ShowerType, WaterPipeworkLocation
+from hem_core.pipework import PipeworkSimple
+from hem_core.water_heat_demand.bath import Bath
+from hem_core.water_heat_demand.misc import FRAC_DHW_ENERGY_INTERNAL_GAINS, WaterEventResult
+from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
+from hem_core.water_heat_demand.shower import InstantElecShower, MixerShower
 
 ELECTRIC_SHOWERS_HWS_NAME = "_electric_showers"
 

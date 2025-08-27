@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),2.896290377,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,0.8130252677,23.5361934,12.07584668
+Consumption,kWh,0.8130252677,23.28836493,11.98323676
 Generation,kWh,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0
@@ -16,24 +16,24 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,0.8130252677,23.5361934,12.07584668
-Net import,kWh,0.8130252677,23.5361934,12.07584668
+Grid to consumption (import),kWh,0.8130252677,23.28836493,11.98323676
+Net import,kWh,0.8130252677,23.28836493,11.98323676
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.2225752505,0.1471012088,0.07547404172
-hp_water_heating: hw cylinder,0.02274631688,0.01603404427,0.006712272615
-hp_space_heating: zone 1 fancoils,0.08538616212,0.06250420427,0.02288195785
-hp_space_heating: zone 2 radiators,0.09309612217,0.06856296024,0.02453316193
-mechvent1,0.001833333333,0,0.001833333333
-HeatPump_auxiliary: hp,0.0002560931529,0,0.0002560931529
+total,0.2204475105769282,0.14555228083011645,0.07489522974681177
+hp_water_heating: hw cylinder,0.02274631688379839,0.016034044268343116,0.006712272615455273
+hp_space_heating: zone 1 fancoils,0.08538616212172898,0.06250420426778336,0.022881957853945627
+hp_space_heating: zone 2 radiators,0.09096838225299522,0.06701403229398997,0.02395434995900525
+mechvent1,0.0018333333333333333,0,0.0018333333333333333
+HeatPump_auxiliary: hp,0.00025609315287634894,0,0.00025609315287634894
 IES,0.016875,0,0.016875
-FC_fan zone 1 fancoils,0.002382222832,0,0.002382222832
+FC_fan zone 1 fancoils,0.0023822228321959352,0,0.0023822228321959352
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,2.796685622,3.00353861,80.0
 
 Space heating system,Overall CoP
 zone 1 fancoils,3.826466977
-zone 2 radiators,3.364994508
+zone 2 radiators,3.446303293

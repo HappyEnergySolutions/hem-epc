@@ -6,97 +6,100 @@ initialises the relevant objects in the core model.
 """
 
 # Standard library imports
-from datetime import datetime, timedelta
-import sys
-from math import ceil
+import importlib.metadata
+import logging
 from collections import OrderedDict
 from copy import deepcopy
-import importlib.metadata
+from datetime import datetime, timedelta
+from math import ceil
+from pathlib import Path
 
 # Third-party imports
 import numpy as np
 
 # Local imports
+import hem_core.heating_systems.wwhrs as wwhrs
+import hem_core.input_output.enums as enums
 import hem_core.units as units
-from hem_core.input_output import enums
-from hem_core.simulation_time import SimulationTime, create_simulation_time
-from hem_core.external_conditions import create_external_conditions, init_orientation
-from hem_core.schedule import expand_schedule, expand_events
-from hem_core.ductwork import DuctType
 from hem_core.controls.time_control import (
+    ChargeControl,
+    CombinationTimeControl,
+    OnOffCostMinimisingTimeControl,
     OnOffTimeControl,
     SetpointTimeControl,
-    ChargeControl,
-    OnOffCostMinimisingTimeControl,
-    CombinationTimeControl,
     SmartApplianceControl,
 )
-from hem_core.cooling_systems.air_conditioning import AirConditioning
-from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.cooling_systems.air_conditioning import AirConditioning, SpaceCoolSystemBase
+from hem_core.ductwork import DuctType
 from hem_core.energy_supply.elec_battery import ElectricBattery
-from hem_core.energy_supply.pv import PhotovoltaicSystem, PhotovoltaicPanel
+from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.energy_supply.pv import OnSiteGenerationBase, PhotovoltaicPanel, PhotovoltaicSystem
+from hem_core.external_conditions import create_external_conditions, init_orientation
+from hem_core.heating_systems.boiler import Boiler
+from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
 from hem_core.heating_systems.emitters import Emitters, WetEmitterType
+from hem_core.heating_systems.heat_battery import HeatBatteryPCM
+from hem_core.heating_systems.heat_network import HeatNetwork
 from hem_core.heating_systems.heat_pump import (
     HeatPump,
     HeatPump_HWOnly,
-    SourceType,
     HeatPumpEmitterType,
-)
-from hem_core.heating_systems.storage_tank import (
-    ImmersionHeater,
-    SolarThermalSystem,
-    StorageTank,
-    PVDiverter,
-    SmartHotWaterTank,
+    SourceType,
 )
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
-from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
-from hem_core.heating_systems.boiler import Boiler
-from hem_core.heating_systems.heat_battery import HeatBattery
-from hem_core.heating_systems.heat_network import HeatNetwork
-from hem_core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
-from hem_core.space_heat_demand.building_element import (
-    BuildingElementOpaque,
-    BuildingElementTransparent,
-    BuildingElementGround,
-    BuildingElementAdjacentConditionedSpace,
-    BuildingElementAdjacentUnconditionedSpace_Simple,
-    BuildingElement,
-    H_CE,
-    H_RE,
-    R_SI_HORIZONTAL,
-    R_SI_UPWARDS,
-    R_SI_DOWNWARDS,
-    PITCH_LIMIT_HORIZ_CEILING,
-    PITCH_LIMIT_HORIZ_FLOOR,
-)
-from hem_core.space_heat_demand.ventilation import create_infiltration_ventilation
-from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
-from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.water_heat_demand.dhw_demand import DHWDemand, ELECTRIC_SHOWERS_HWS_NAME
-from hem_core.space_heat_demand.internal_gains import (
-    InternalGains,
-    ApplianceGains,
-    EventApplianceGains,
-)
-import hem_core.heating_systems.wwhrs as wwhrs
 from hem_core.heating_systems.point_of_use import PointOfUse
-from hem_core.units import Kelvin2Celcius
-from hem_core.material_properties import WATER
+from hem_core.heating_systems.storage_tank import (
+    ImmersionHeater,
+    PVDiverter,
+    SmartHotWaterTank,
+    SolarThermalSystem,
+    StorageTank,
+)
 from hem_core.input_output.input import Input
 from hem_core.input_output.output import (
     Output,
-    OutputCore,
-    OutputMetadata,
-    OutputSummary,
-    OutputStatic,
     OutputCOP,
+    OutputCore,
+    OutputHeatingCoolingSystem,
+    OutputHotWaterSystems,
+    OutputMetadata,
+    OutputStatic,
+    OutputSummary,
+    OutputSummaryEnergySupply,
     OutputSummaryPeakElectricityConsumption,
     OutputZoneData,
-    OutputHeatingCoolingSystem,
-    OutputSummaryEnergySupply,
-    OutputHotWaterSystems,
 )
+from hem_core.material_properties import WATER
+from hem_core.schedule import expand_events, expand_schedule
+from hem_core.simulation_time import SimulationTime, create_simulation_time
+from hem_core.space_heat_demand.building_element import (
+    H_CE,
+    H_RE,
+    PITCH_LIMIT_HORIZ_CEILING,
+    PITCH_LIMIT_HORIZ_FLOOR,
+    R_SI_DOWNWARDS,
+    R_SI_HORIZONTAL,
+    R_SI_UPWARDS,
+    BuildingElement,
+    BuildingElementAdjacentConditionedSpace,
+    BuildingElementAdjacentUnconditionedSpace_Simple,
+    BuildingElementGround,
+    BuildingElementOpaque,
+    BuildingElementTransparent,
+)
+from hem_core.space_heat_demand.internal_gains import (
+    ApplianceGains,
+    EventApplianceGains,
+    InternalGains,
+)
+from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
+from hem_core.space_heat_demand.ventilation import create_infiltration_ventilation
+from hem_core.space_heat_demand.zone import Zone, calc_vent_heat_transfer_coeff
+from hem_core.units import Kelvin2Celcius
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
+from hem_core.water_heat_demand.dhw_demand import ELECTRIC_SHOWERS_HWS_NAME, DHWDemand
+
+logger = logging.getLogger(__name__)
 
 # Constants
 # Set heating setpoint to absolute zero to ensure no heating demand
@@ -112,10 +115,9 @@ def progress_bar(t_idx, total_steps):
     bar = "█" * filled_length + "-" * (bar_length - filled_length)
 
     # Display the progress bar and the timesteps completed vs total
-    sys.stdout.write(
-        f"\rProgress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}"
+    logger.info(
+        f"Progress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}"
     )
-    sys.stdout.flush()
 
 
 def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_control: dict):
@@ -209,8 +211,6 @@ def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_c
             charge_level=charge_level,
             temp_charge_cut=data.get("temp_charge_cut"),
             temp_charge_cut_delta=temp_charge_cut_delta,
-            min_target_charge_factor=data.get("min_target_charge_factor"),
-            full_charge_temp_diff=data.get("full_charge_temp_diff"),
             extcond=extcond,
             external_sensor=data.get("external_sensor"),
             charge_calc_time=data.get("charge_calc_time", 21),
@@ -286,15 +286,12 @@ def init_resistance_or_u_value(name: str, data: dict) -> float:
     Return thermal resistance of construction (thermal_resistance_construction) based on alternative inputs
     User will either provide thermal_resistance_construction directly or provide u_value which needs to be converted
     """
-    # If thermal_resistance_construction has been provided directly, then use it, and print warning if
+    # If thermal_resistance_construction has been provided directly, then use it, and warning if
     # u_value has been provided in addition
     if "thermal_resistance_construction" in data.keys():
         if "u_value" in data.keys():
-            print(
-                'Warning: For BuildingElement input object "'
-                + name
-                + '" both thermal_resistance_construction and u_value have been provided. '
-                + "The value for thermal_resistance_construction will be used."
+            logger.warning(
+                f"Warning: For BuildingElement input object {name} both thermal_resistance_construction and u_value have been provided. The value for thermal_resistance_construction will be used."
             )
         return data["thermal_resistance_construction"]
     # If only u_value has been provided, use it to calculate thermal_resistance_construction
@@ -506,7 +503,7 @@ class Project:
         print_heat_balance: bool,
         detailed_output_heating_cooling: bool,
         use_fast_solver: bool,
-        tariff_data_filename: str | None,
+        tariff_data_filename: Path | None,
         display_progress: bool = False,
     ):
         """Construct a Project object and the various components of the simulation
@@ -1024,6 +1021,7 @@ class Project:
 
         self.__total_floor_area = sum(zone.area() for zone in self.__zones.values())
         self.__total_volume = sum(zone.volume() for zone in self.__zones.values())
+        self.__update_temp_internal_air()
 
         def convert_energy_to_Wm2(data):
             # Convert energy supplied to appliances from W to W / m2
@@ -1127,7 +1125,7 @@ class Project:
 
         def dict_to_heat_source_wet(
             name: str, data: dict
-        ) -> HeatPump | Boiler | HeatNetwork | HeatBattery:
+        ) -> HeatPump | Boiler | HeatNetwork | HeatBatteryPCM | HeatBatteryDryCore:
             heat_source_type = data["type"]
 
             if heat_source_type == enums.HeatSourceWetType.HEAT_PUMP:
@@ -1148,7 +1146,7 @@ class Project:
                                 throughput_exhaust_air = mech_vent.design_outdoor_air_flow_rate_m3_h
                                 # Record heat source as potentially requiring overventilation
                                 self.__heat_source_wet_names_requiring_overvent.append(name)
-                                # Only pass in proj_obj into HeatPump class for exhaust air hps
+                                # Pass in proj_obj into HeatPump class for exhaust air hps
                                 proj_obj = self
                     else:
                         raise ValueError("Ventilation object does not exist")
@@ -1189,6 +1187,10 @@ class Project:
 
                 energy_supply = self.__energy_supplies[data["EnergySupply"]]
                 energy_supply_conn_name_auxiliary = "HeatPump_auxiliary: " + name
+                if "BufferTank" in data:
+                    self.__heat_sources_wet_with_buffer_tank.append(name)
+                    # Pass in proj_obj into HeatPump class for Initialisation of Buffer Tank temperature
+                    proj_obj = self
                 heat_source = HeatPump(
                     hp_dict=data,
                     energy_supply=energy_supply,
@@ -1204,8 +1206,6 @@ class Project:
                     project=proj_obj,
                 )
                 self.__timestep_end_calcs.append(heat_source)
-                if "BufferTank" in data:
-                    self.__heat_sources_wet_with_buffer_tank.append(name)
 
             elif heat_source_type == "Boiler":
                 energy_supply = self.__energy_supplies[data["EnergySupply"]]
@@ -1264,9 +1264,7 @@ class Project:
                 charge_control: ChargeControl = self.__controls[data["ControlCharge"]]
 
                 # Check battery type and create appropriate instance
-                battery_type = data.get(
-                    "battery_type", "pcm"
-                )  # Default to PCM for backward compatibility
+                battery_type = data["battery_type"]
 
                 if battery_type == "dry_core":
                     heat_source = HeatBatteryDryCore(
@@ -1275,12 +1273,11 @@ class Project:
                         energy_supply=energy_supply,
                         energy_supply_conn=energy_supply.connection(name),
                         simulation_time=self.__simtime,
-                        ext_cond=self.__external_conditions,
                         n_units=data.get("number_of_units", 1),
                         output_detailed_results=self.__detailed_output_heating_cooling,
                     )
-                else:  # PCM or unspecified - use existing HeatBattery
-                    heat_source = HeatBattery(
+                elif battery_type == "pcm":
+                    heat_source = HeatBatteryPCM(
                         heat_battery_dict=data,
                         charge_control=charge_control,
                         energy_supply=energy_supply,
@@ -1288,6 +1285,10 @@ class Project:
                         simulation_time=self.__simtime,
                         ext_cond=self.__external_conditions,
                         output_detailed_results=self.__detailed_output_heating_cooling,
+                    )
+                else:
+                    raise ValueError(
+                        f"Heat battery type: '{battery_type}' not recognised for heat battery: '{name}'"
                     )
                 self.__timestep_end_calcs.append(heat_source)
             else:
@@ -1391,9 +1392,13 @@ class Project:
                     heat_source = heat_source_wet.create_service_hot_water_storage(
                         energy_supply_conn_name, ctrlmin, ctrlmax
                     )
-                elif isinstance(heat_source_wet, HeatBattery):
+                elif isinstance(heat_source_wet, HeatBatteryPCM):
                     heat_source = heat_source_wet.create_service_hot_water_regular(
-                        data, energy_supply_conn_name, cold_water_source, ctrlmin, ctrlmax
+                        energy_supply_conn_name, cold_water_source, ctrlmin, ctrlmax
+                    )
+                elif isinstance(heat_source_wet, HeatBatteryDryCore):
+                    heat_source = heat_source_wet.create_service_hot_water_regular(
+                        energy_supply_conn_name, cold_water_source, ctrlmin, ctrlmax
                     )
                 else:
                     raise ValueError(
@@ -1473,8 +1478,6 @@ class Project:
                 else:
                     primary_pipework_lst = []
 
-                heat_source_dict = {}
-                heat_source_names_dict = {}
                 for heat_source_data in data["HeatSource"].values():
                     # heat exchanger area
                     if "HeatPump_HWOnly" in heat_source_data["type"]:
@@ -1621,12 +1624,8 @@ class Project:
                 cold_water_source = self.__cold_water_sources[data["ColdWaterSource"]]
                 hw_source = self.__heat_sources_wet[
                     data["HeatSourceWet"]
-                ].create_service_hot_water_regular(
-                    data,
-                    energy_supply_conn_name,
-                    cold_water_source,
-                    controlmin=None,
-                    controlmax=None,
+                ].create_service_hot_water_direct(
+                    energy_supply_conn_name, data["setpoint_temp"], cold_water_source
                 )
             else:
                 raise ValueError(
@@ -1741,7 +1740,7 @@ class Project:
                     charge_control=charge_control,
                     dry_core_min_output=data["dry_core_min_output"],
                     dry_core_max_output=data["dry_core_max_output"],
-                    ext_cond=self.__external_conditions,
+                    state_of_charge_init=data["state_of_charge_init"],
                     output_detailed_results=self.__detailed_output_heating_cooling,
                 )
             elif space_heater_type == "WetDistribution":
@@ -1790,7 +1789,7 @@ class Project:
                         energy_supply_conn_name,
                         ctrl,
                     )
-                elif isinstance(heat_source, HeatBattery):
+                elif isinstance(heat_source, HeatBatteryPCM):
                     heat_source_service = heat_source.create_service_space_heating(
                         energy_supply_conn_name,
                         ctrl,
@@ -1830,6 +1829,7 @@ class Project:
                     data["ecodesign_controller"],
                     data["design_flow_temp"],
                     self.__simtime,
+                    self.temp_internal_air_prev_timestep(),  # Air temperature for initialisation of emitters
                     energy_supply_FC_conn,
                     self.__detailed_output_heating_cooling,
                     with_buffer_tank,
@@ -1878,13 +1878,11 @@ class Project:
                         self.__energy_supply_conn_name_for_space_heat_system[name],
                     ) = dict_to_space_heat_system(name, data)
                 else:
-                    print(
-                        'Warning: SpaceHeatSystem "'
-                        + str(name)
-                        + '" has been defined but is not assigned to any Zone'
+                    logger.warning(
+                        f"Warning: SpaceHeatSystem {str(name)} has been defined but is not assigned to any Zone"
                     )
 
-        def dict_to_space_cool_system(name, data):
+        def dict_to_space_cool_system(name, data) -> tuple[SpaceCoolSystemBase, str]:
             ctrl = self.__controls[data["Control"]]
 
             cooling_system_type = data["type"]
@@ -1923,13 +1921,11 @@ class Project:
                         self.__energy_supply_conn_name_for_space_cool_system[name],
                     ) = dict_to_space_cool_system(name, data)
                 else:
-                    print(
-                        'Warning: SpaceCoolSystem "'
-                        + str(name)
-                        + '" has been defined but is not assigned to any Zone'
+                    logger.warning(
+                        f"Warning: SpaceCoolSystem {str(name)} has been defined but is not assigned to any Zone"
                     )
 
-        def dict_to_on_site_generation(name, data):
+        def dict_to_on_site_generation(name, data) -> OnSiteGenerationBase:
             """Parse dictionary of on site generation data and
             return approprate on site generation object"""
             on_site_generation_type = data["type"]
@@ -2092,12 +2088,13 @@ class Project:
         self,
         zone: Zone,
         gains_internal_dhw: float,
+        gains_internal_hb: float,
         internal_gains_ductwork_per_m3: float,
         gains_internal_buffer_tank: float,
     ):
         # Initialise to dhw internal gains split proportionally to zone floor area
         gains_internal_zone = (
-            (gains_internal_buffer_tank + gains_internal_dhw)
+            (gains_internal_buffer_tank + gains_internal_dhw + gains_internal_hb)
             * zone.area()
             / self.__total_floor_area
         )
@@ -2273,12 +2270,15 @@ class Project:
         }
         return hc_output_convective, hc_output_radiative, hc_output_min
 
-    def __calc_space_heating(self, delta_t_h: float, gains_internal_dhw: float):
+    def __calc_space_heating(
+        self, delta_t_h: float, gains_internal_dhw: float, gains_internal_hb: float
+    ):
         """Calculate space heating demand, heating system output and temperatures
 
         Arguments:
         delta_t_h -- calculation timestep, in hours
         gains_internal_dhw -- internal gains from hot water system for this timestep, in W
+        gains_internal_hb  -- internal gains from central heat battery systems for this timestep, in W
         """
         wind_speed = self.__external_conditions.wind_speed()
         wind_direction = self.__external_conditions.wind_direction()
@@ -2379,6 +2379,7 @@ class Project:
             gains_internal_zone[z_name] = self.__space_heat_internal_gains_for_zone(
                 zone,
                 gains_internal_dhw,
+                gains_internal_hb,
                 internal_gains_ductwork_per_m3,
                 internal_gains_buffer_tank,
             )
@@ -3029,6 +3030,18 @@ class Project:
 
             gains_internal_dhw_on_site_generation = sum(gains_internal_dhw.values())
 
+            gains_internal_hb = 0.0
+            # Adding heat battery losses to internal gains
+            for __, heat_source_wet in self.__heat_sources_wet.items():
+                if isinstance(heat_source_wet, HeatBatteryPCM) or isinstance(
+                    heat_source_wet, HeatBatteryDryCore
+                ):
+                    gains_internal_hb += (
+                        heat_source_wet.get_battery_losses()
+                        * units.W_per_kW
+                        / self.__simtime.timestep()
+                    )
+
             # loop through on-site energy generation
             for g_name in self.__on_site_generation.keys():
                 pv = self.__on_site_generation[g_name]
@@ -3051,7 +3064,9 @@ class Project:
                 space_cool_provided,
                 ductwork_gains,
                 heat_balance_dict,
-            ) = self.__calc_space_heating(delta_t_h, gains_internal_dhw_on_site_generation)
+            ) = self.__calc_space_heating(
+                delta_t_h, gains_internal_dhw_on_site_generation, gains_internal_hb
+            )
 
             # Perform calculations that can only be done after all heating
             # services have been calculated.
@@ -3134,7 +3149,7 @@ class Project:
             if self.__display_progress:
                 progress_bar(t_idx, self.__simtime.total_steps())
                 if t_idx + 1 == self.__simtime.total_steps():
-                    print("\n")
+                    logger.info("Run complete.")
 
         # Report detailed outputs from heat source wet objects, if requested and available
         if self.__detailed_output_heating_cooling:

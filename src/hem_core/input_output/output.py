@@ -1,6 +1,6 @@
 from functools import cached_property
-from typing import Annotated
 from types import NoneType
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
@@ -171,6 +171,57 @@ class OutputCOP(StrictBaseModel):
     ]
 
 
+class OutputEmitters(StrictBaseModel):
+    """
+    Emitters data for every time step.
+    """
+
+    simulation_time_idx: Annotated[int, Field(description="Current time step", ge=0)]
+    energy_demand: Annotated[float, Field(description="Energy demand (unit: kWh)", ge=0)]
+    temp_emitter_required: Annotated[
+        float,
+        Field(
+            description="Required emitter temperature to satisfy zone setpoint (unit: Celsius)",
+            ge=0,
+        ),
+    ]
+    time_heating_start: Annotated[
+        float, Field(description="Time at which the emitter begins operating", ge=0)
+    ]
+    energy_provided_by_heat_source: Annotated[
+        float, Field(description="Energy provided by heat source (unit: kWh)", ge=0)
+    ]
+    temp_emitter: Annotated[
+        float | str, Field(description="Temperature of the emitter (unit: Celsius)")
+    ]
+    temp_emitter_max: Annotated[
+        float,
+        Field(description="Maximum temperature the emitter can safely reach (unit: Celsius)", ge=0),
+    ]
+    energy_released_from_emitters: Annotated[
+        float, Field(description="Energy released from emitters (unit: kWh)")
+    ]
+    temp_flow_target: Annotated[
+        float, Field(description="Desired supply temperature to the emitter (unit: Celsius)", ge=0)
+    ]
+    temp_return_target: Annotated[
+        float,
+        Field(description="Desired return temperature from the emitter (unit: Celsius)", ge=0),
+    ]
+    temp_emitter_max_is_final_temp: Annotated[
+        bool,
+        Field(
+            description="Whether the maximum emitter temperature is used as the final supply temperature"
+        ),
+    ]
+    energy_required_from_heat_source: Annotated[
+        float, Field(description="Energy required from the heat source (unit: kWh)", ge=0)
+    ]
+    fan_energy_kWh: Annotated[
+        float, Field(description="Fan electricity consumption (unit: kWh)", ge=0)
+    ]
+
+
 class OutputCore(StrictBaseModel):
     """
     The raw HEM Core outputs, from Project.run()
@@ -261,7 +312,7 @@ class OutputCore(StrictBaseModel):
         # TODO Define an Output class and return from StorageTank.output_results
     ]
     emitters: Annotated[
-        dict[SpaceHeatingSystemKey, list[float | bool] | dict],
+        dict[SpaceHeatingSystemKey, dict[int, OutputEmitters]],
         Field(
             description="""
             Heating system emitters detailed outputs.

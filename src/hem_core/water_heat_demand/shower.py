@@ -85,7 +85,9 @@ class MixerShower:
             elif self.__wwhrs_configuration == "C" or self.__wwhrs_configuration == "A":
                 self.__wwhrs.set_temperature_for_return(wwhrs_cyl_feed_temperature)
             else:
-                raise ValueError(f"Invalid WWHRS configuration: {self.__wwhrs_configuration}")
+                raise ValueError(
+                    f"Invalid WWHRS configuration: {self.__wwhrs_configuration}"
+                )  # pragma: nocover
 
         vol_cold_water = vol_warm_water - vol_hot_water
 

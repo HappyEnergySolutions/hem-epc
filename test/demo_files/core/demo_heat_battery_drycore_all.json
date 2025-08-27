@@ -130,6 +130,7 @@
 		"hw cylinder": {
 			"type": "HeatBattery",
 			"ColdWaterSource": "mains water",
+			"setpoint_temp": 60.0,
 			"HeatSourceWet": "dry_core_hb"
 		}
 	},
@@ -195,6 +196,7 @@
 			"rated_power_instant": 2.5,
 			"heat_storage_capacity": 20.0,
 			"number_of_units": 1,
+			"state_of_charge_init": 0,
 			"ControlCharge": "hb_charge_control",
 			"dry_core_min_output": [
 				[0, 0],

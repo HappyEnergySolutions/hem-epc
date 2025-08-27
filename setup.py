@@ -1,8 +1,9 @@
-from setuptools import setup
-from Cython.Build import cythonize
-from setuptools.command.build_ext import build_ext
 import os
 import shutil
+
+from Cython.Build import cythonize
+from setuptools import setup
+from setuptools.command.build_ext import build_ext
 
 root_path = os.path.dirname(os.path.abspath(__file__))
 src_path = os.path.join(root_path, "src")

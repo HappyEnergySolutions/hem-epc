@@ -6,15 +6,25 @@ This module provides objects to represent the internal gains.
 
 # Standard library imports
 from math import ceil, floor
+from typing import Any
 
 # Local imports
 import hem_core.units as units
+from hem_core.controls.time_control import SmartApplianceControl
+from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.simulation_time import SimulationTime
 
 
 class InternalGains:
     """An object to represent internal gains"""
 
-    def __init__(self, total_internal_gains, simulation_time, start_day, time_series_step):
+    def __init__(
+        self,
+        total_internal_gains: list[float],
+        simulation_time: SimulationTime,
+        start_day: int,
+        time_series_step: float,
+    ) -> None:
         """Construct a InternalGains object
 
         Arguments:
@@ -28,7 +38,7 @@ class InternalGains:
         self.__start_day = start_day
         self.__time_series_step = time_series_step
 
-    def total_internal_gain(self, zone_area):
+    def total_internal_gain(self, zone_area: float) -> float:
         """Return the total internal gain for the current timestep in W"""
         return (
             self.__total_internal_gains[
@@ -43,13 +53,13 @@ class ApplianceGains:
 
     def __init__(
         self,
-        total_energy_supply,
-        energy_supply_conn,
-        gains_fraction,
-        simulation_time,
-        start_day,
-        time_series_step,
-    ):
+        total_energy_supply: list[float],
+        energy_supply_conn: EnergySupplyConnection,
+        gains_fraction: float,
+        simulation_time: SimulationTime,
+        start_day: int,
+        time_series_step: float,
+    ) -> None:
         """Construct a InternalGains object
 
         Arguments:
@@ -68,18 +78,20 @@ class ApplianceGains:
         self.__start_day = start_day
         self.__time_series_step = time_series_step
 
-    def total_internal_gain(self, zone_area):
+    def total_internal_gain(self, zone_area: float) -> float:
         """Return the total internal gain for the current timestep, in W"""
         # Forward elctricity demand (in kWh) to relevant EnergySupply object
         total_energy_supplied = self.__total_energy_supply[
-            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+            self.__simulation_time.time_series_idx(
+                start_day=self.__start_day, time_series_step=self.__time_series_step
+            )
         ]
         total_energy_supplied_W = total_energy_supplied * zone_area  # convert to W
         total_energy_supplied_kWh = (
             total_energy_supplied_W / units.W_per_kW * self.__simulation_time.timestep()
         )  # convert to kWh
 
-        self.__energy_supply_conn.demand_energy(total_energy_supplied_kWh)
+        self.__energy_supply_conn.demand_energy(amount_demanded=total_energy_supplied_kWh)
 
         return total_energy_supplied_W * self.__gains_fraction
 
@@ -87,7 +99,14 @@ class ApplianceGains:
 class EventApplianceGains:
     """An object to represent internal gains and energy consumption from appliances"""
 
-    def __init__(self, energy_supply_conn, simulation_time, appliance_data, TFA, smartcontrol=None):
+    def __init__(
+        self,
+        energy_supply_conn: EnergySupplyConnection,
+        simulation_time: SimulationTime,
+        appliance_data: dict[str, Any],
+        TFA: float,
+        smartcontrol: SmartApplianceControl | None = None,
+    ) -> None:
         """Construct a InternalGains object
 
         Arguments:
@@ -151,15 +170,16 @@ class EventApplianceGains:
             self.__weight_timeseries = appliance_data["loadshifting"]["weight_timeseries"]
             self.__smartcontrol = smartcontrol
         else:
-            self.__max_shift = -1
+            self.__max_shift = None
             self.__demand_limit = None
+            self.__smartcontrol = None
 
         # initialize list with standby power on all timesteps
         self.__total_power_supply = [
             self.__standby_power for x in range(self.__simulation_time.total_steps())
         ]
 
-    def __process_events(self):
+    def __process_events(self) -> None:
         # adds demand from events up to and including the current timestep
         # to the total annual demand. If there is loadshifting the demand of the event
         # may occur in the future rather than at the time specified
@@ -169,26 +189,32 @@ class EventApplianceGains:
             else:
                 # no events to process yet
                 break
-            start_idx, power_timesteps = self.__process_event(eventdict)
+            start_idx, power_timesteps = self.__process_event(eventdict=eventdict)
             for i, power in enumerate(power_timesteps):
                 # any demand that is expected to run off past the end of the simulation is put at the last step
                 t_idx = min((start_idx + i), self.__simulation_time.total_steps() - 1)
                 self.__total_power_supply[t_idx] += power
-                if self.__max_shift >= 0:
+                if self.__smartcontrol is not None:
                     self.__smartcontrol.add_appliance_demand(
-                        t_idx,
-                        power / units.W_per_kW * self.__simulation_time.timestep(),
-                        self.__energy_supply_name,
+                        t_idx=t_idx,
+                        demand=power / units.W_per_kW * self.__simulation_time.timestep(),
+                        energysupply=self.__energy_supply_name,
                     )
 
-    def __process_event(self, eventdict):
+    def __process_event(self, eventdict: dict[str, float]) -> tuple[int, list[float]]:
         start_idx, power_list_over_timesteps = self.__event_to_schedule(eventdict)
-        if self.__max_shift >= 0:
-            start_shift = self.__shift_iterative(start_idx, power_list_over_timesteps, eventdict)
+        if self.__max_shift is not None:
+            start_shift = self.__shift_iterative(
+                start_idx=start_idx,
+                power_list_over_timesteps=power_list_over_timesteps,
+                eventdict=eventdict,
+            )
             return start_idx + start_shift, power_list_over_timesteps
         return start_idx, power_list_over_timesteps
 
-    def __shift_iterative(self, start_idx, power_list_over_timesteps, eventdict):
+    def __shift_iterative(
+        self, start_idx: int, power_list_over_timesteps: list[float], eventdict: dict[str, float]
+    ) -> int:
         """
         shifts an event forward in time one timestep at a time,
         until either the total weighted demand on that timestep is below demandlimit
@@ -201,6 +227,8 @@ class EventApplianceGains:
         # the max shift time.
         # the lowest value in this list will represent the time at which the usage event would result in the
         # lowest demand.
+        if self.__max_shift is None:
+            raise ValueError("Max shift should not be None")  # PRAGMA: nocover
         pos_list = [0 for x in range(ceil(self.__max_shift + 1))]
         for start_shift in range(len(pos_list)):
             for i, power in enumerate(power_list_over_timesteps):
@@ -215,19 +243,27 @@ class EventApplianceGains:
                     # put arbitrarily high demand at this position so it is not picked
                     pos_list[start_shift] += 10000 * self.__weight_timeseries[series_idx]
                     break
-                otherdemand = self.__smartcontrol.get_demand(t_idx, self.__energy_supply_name)
-                newdemand = power / units.W_per_kW * self.__simulation_time.timestep()  #
+                otherdemand = 0
+                if self.__smartcontrol is not None:
+                    otherdemand = self.__smartcontrol.get_demand(
+                        t_idx=t_idx, energysupply=self.__energy_supply_name
+                    )
+                newdemand = power / units.W_per_kW * self.__simulation_time.timestep()
                 pos_list[start_shift] += (newdemand + otherdemand) * self.__weight_timeseries[
                     series_idx
                 ]
-            if self.__demand_limit > 0 and pos_list[start_shift] < self.__demand_limit:
+            if (
+                self.__demand_limit is not None
+                and self.__demand_limit > 0
+                and pos_list[start_shift] < self.__demand_limit
+            ):
                 # demand is below the limit, good enough, no need to look further into the future
                 return start_shift
 
         start_shift = pos_list.index(min(pos_list))
         return start_shift
 
-    def __event_to_schedule(self, eventdict):
+    def __event_to_schedule(self, eventdict: dict[str, float]) -> tuple[int, list[float]]:
         demand_W_event = eventdict["demand_W"]
         start = eventdict["start"]
         duration = eventdict["duration"]
@@ -239,7 +275,7 @@ class EventApplianceGains:
         # power needs to be allocated to two (or more) timesteps
         # according to the length of time within each timestep the appliance is being used for
         integralx = 0.0
-        power_timesteps = [0 for x in range(ceil(duration / self.__simulation_time.timestep()))]
+        power_timesteps = [0.0 for x in range(ceil(duration / self.__simulation_time.timestep()))]
         while integralx < duration:
             segment = min(self.__simulation_time.timestep() - startoffset, duration - integralx)
             idx = floor((integralx) / self.__simulation_time.timestep())
@@ -249,7 +285,7 @@ class EventApplianceGains:
             integralx += segment
         return start_idx, power_timesteps
 
-    def total_internal_gain(self, zone_area):
+    def total_internal_gain(self, zone_area: float) -> float:
         """Return the total internal gain for the current timestep, in W"""
         # first process any usage events expected to occur within this timestep
         self.__process_events()
@@ -260,6 +296,6 @@ class EventApplianceGains:
             total_power_supplied_zone / units.W_per_kW * self.__simulation_time.timestep()
         )  # convert to kWh
 
-        self.__energy_supply_conn.demand_energy(total_energy_supplied_kWh)
+        self.__energy_supply_conn.demand_energy(amount_demanded=total_energy_supplied_kWh)
 
         return total_power_supplied_zone * self.__gains_fraction

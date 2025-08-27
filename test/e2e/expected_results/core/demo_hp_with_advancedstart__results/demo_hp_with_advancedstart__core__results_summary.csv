@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),2.483173125,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,6.283862319e-14,24.38742897,11.92334589
+Consumption,kWh,4.152234112e-14,23.88441139,11.7353755
 Generation,kWh,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0
@@ -16,23 +16,23 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,6.283862319e-14,24.38742897,11.92334589
-Net import,kWh,6.283862319e-14,24.38742897,11.92334589
+Grid to consumption (import),kWh,4.152234112e-14,23.88441139,11.7353755
+Net import,kWh,4.152234112e-14,23.88441139,11.7353755
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.2269423429,0.1524214311,0.07452091181
-hp_water_heating: hw cylinder,0.02121329843,0.01495584584,0.006257452588
-hp_space_heating: zone 1 radiators,0.09593495029,0.07057450733,0.02536044297
-hp_space_heating: zone 2 radiators,0.09084085455,0.06689107793,0.02394977662
-mechvent1,0.001833333333,0,0.001833333333
-HeatPump_auxiliary: hp,0.0002449063052,0,0.0002449063052
+total,0.22262366806134565,0.14927757121659674,0.07334609684474894
+hp_water_heating: hw cylinder,0.021213298425353827,0.014955845836896206,0.006257452588457621
+hp_space_heating: zone 1 radiators,0.09377561287140307,0.06900257739064246,0.024773035480760604
+hp_space_heating: zone 2 radiators,0.08868151712609251,0.06531914798905805,0.023362369137034454
+mechvent1,0.0018333333333333333,0,0.0018333333333333333
+HeatPump_auxiliary: hp,0.00024490630516291217,0,0.00024490630516291217
 IES,0.016875,0,0.016875
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,2.999961414,3.00353861,80.0
 
 Space heating system,Overall CoP
-zone 1 radiators,3.374059815
-zone 2 radiators,3.54293048
+zone 1 radiators,3.45406406
+zone 2 radiators,3.632011509

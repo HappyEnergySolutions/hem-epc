@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),2.869854263,4,AUG,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,0.7909218945,3.530257705,17.29899257
+Consumption,kWh,0.7909218945,3.371801881,17.25978
 Generation,kWh,0.0,0.0,2.945156075
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,2.671133805
 Generation to storage,kWh,0.0,0.0,0.2192178157
@@ -16,28 +16,28 @@ Generation to diverter,kWh,0.0,0.0,0.05480445393
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.1753742526
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,0.7909218945,3.530257705,14.45248451
-Net import,kWh,0.7909218945,3.530257705,14.45248451
+Grid to consumption (import),kWh,0.7909218945,3.371801881,14.41327195
+Net import,kWh,0.7909218945,3.371801881,14.41327195
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.8
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.2603656285,0.04412822131,0.2162374072
-hp_water_heating: hw cylinder,0.0524601778,0.03888833718,0.01357184062
-hp_space_heating: main,0.006575923514,0.005239884133,0.00133603938
+total,0.25789477357653967,0.04214752351553604,0.21574725006100368
+hp_water_heating: hw cylinder,0.052460177795850146,0.0388883371769829,0.013571840618867246
+hp_space_heating: main,0.004090769280201519,0.0032591863385531307,0.0008315829416483886
 mechvent1,0.011,0,0.011
 cooking,0.12225,0,0.12225
-lighting,0.0087,0,0.0087
-HeatPump_auxiliary: hp,0.007334115456,0,0.007334115456
+lighting,0.008700000000000001,0,0.008700000000000001
+HeatPump_auxiliary: hp,0.007348414796777445,0,0.007348414796777445
 immersion,0.0,0,0.0
 IES,0.03375,0,0.03375
-cooling system 1,0.0182954117,0,0.0182954117
+cooling system 1,0.0182954117037106,0,0.0182954117037106
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,3.463458489,3.760440529,80.0
 
 Space heating system,Overall CoP
-main,1.601125254
+main,2.572402926
 
 Space cooling system,Overall CoP
 cooling system 1,4.3

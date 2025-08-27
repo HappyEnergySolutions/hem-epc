@@ -4,18 +4,23 @@
 This module provides objects to air conditioning.
 """
 
+from hem_core.controls.time_control import ControlSetPoint
+from hem_core.cooling_systems.space_cool_system_base import SpaceCoolSystemBase
+from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.simulation_time import SimulationTime
 
-class AirConditioning:
+
+class AirConditioning(SpaceCoolSystemBase):
     """An object to model an air conditioning system"""
 
     def __init__(
         self,
-        cooling_capacity,
-        efficiency,
-        frac_convective,
-        energy_supply_conn,
-        simulation_time,
-        control,
+        cooling_capacity: float,
+        efficiency: float,
+        frac_convective: float,
+        energy_supply_conn: EnergySupplyConnection,
+        simulation_time: SimulationTime,
+        control: ControlSetPoint,
     ):
         """Construct an air conditioning object
 
@@ -34,19 +39,19 @@ class AirConditioning:
         self.__simulation_time = simulation_time
         self.__control = control
 
-    def temp_setpnt(self):
+    def temp_setpnt(self) -> float | None:
         return self.__control.setpnt()
 
-    def in_required_period(self):
+    def in_required_period(self) -> bool:
         return self.__control.in_required_period()
 
-    def frac_convective(self):
+    def frac_convective(self) -> float:
         return self.__frac_convective
 
-    def energy_output_min(self):
+    def energy_output_min(self) -> float:
         return 0.0
 
-    def demand_energy(self, cooling_demand):
+    def demand_energy(self, cooling_demand: float) -> float:
         """Demand energy (in kWh) from the cooling system"""
 
         # Account for time control where present. If no control present, assume
@@ -66,6 +71,8 @@ class AirConditioning:
 
         # Negate cooling_supplied because cooling demand is negative by convention,
         # but demand on energy_supply_conn must be positive
-        self.__energy_supply_conn.demand_energy(-cooling_supplied / self.__efficiency)
+        self.__energy_supply_conn.demand_energy(
+            amount_demanded=-cooling_supplied / self.__efficiency
+        )
 
         return cooling_supplied

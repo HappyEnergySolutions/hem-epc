@@ -1,28 +1,24 @@
 Overall
-energy_output_required,kWh,9.711438897
-time_running,secs,394.2942584
-energy_left_in_pipe,kWh,0.0
-energy_delivered_HB,kWh,4.786003507
+energy_output_required,kWh,10.2338176
+time_running,secs,869.0814415
+energy_delivered_HB,kWh,10.2338176
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,4.786003507
-energy_delivered_low_temp,kWh,0.4226903268
+energy_delivered_total,kWh,10.2338176
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,
+energy_delivered_H4,kWh,10.2338176
 
 auxiliary
-energy_aux,kWh,0.1990991321
-battery_losses,kWh,0.775
+energy_aux,kWh,0.2037942498
+battery_losses,kWh,0.65
 total_charge,kWh,0.4
 end_of_timestep_charge,kWh,0.4
 
 hb1_water_heating
-energy_output_required,kWh,9.711438897
-time_running,secs,394.2942584
-energy_left_in_pipe,kWh,0.0
-energy_delivered_HB,kWh,4.786003507
+energy_output_required,kWh,10.2338176
+time_running,secs,869.0814415
+energy_delivered_HB,kWh,10.2338176
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,4.786003507
-energy_delivered_low_temp,kWh,0.4226903268
+energy_delivered_total,kWh,10.2338176
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,
+energy_delivered_H4,kWh,10.2338176
 

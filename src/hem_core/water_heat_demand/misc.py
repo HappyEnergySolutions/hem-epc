@@ -11,7 +11,6 @@ from dataclasses import dataclass
 # Local imports
 import hem_core.material_properties as material_properties
 
-
 # Fraction of domestic hot water energy that becomes internal gains
 # This applies to both hot water usage and combi boiler losses
 FRAC_DHW_ENERGY_INTERNAL_GAINS = 0.25

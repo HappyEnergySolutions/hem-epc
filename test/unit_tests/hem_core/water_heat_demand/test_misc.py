@@ -7,10 +7,10 @@ This module contains unit tests for the misc module
 # Standard library imports
 import unittest
 
-# Local imports
-from hem_core.water_heat_demand.misc import frac_hot_water
-from hem_core.water_heat_demand.misc import water_demand_to_kWh
 from hem_core.simulation_time import SimulationTime
+
+# Local imports
+from hem_core.water_heat_demand.misc import frac_hot_water, water_demand_to_kWh
 
 
 class TestMisc(unittest.TestCase):

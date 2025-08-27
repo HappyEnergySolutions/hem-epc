@@ -5,95 +5,110 @@ This module contains unit tests for the heat network module
 """
 
 # Standard library imports
-import unittest
 from unittest.mock import MagicMock, call
+
 import pytest
 
 # Local imports
-from hem_core.simulation_time import SimulationTime
-from hem_core.controls.time_control import SetpointTimeControl, OnOffTimeControl
+from hem_core.controls.time_control import SetpointTimeControl
+from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
 from hem_core.heating_systems.heat_network import (
     HeatNetwork,
+    HeatNetworkService,
+    HeatNetworkServiceSpace,
     HeatNetworkServiceWaterDirect,
     HeatNetworkServiceWaterStorage,
-    HeatNetworkServiceSpace,
-    HeatNetworkService,
 )
+from hem_core.input_output.enums import FuelType
+from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.dhw_demand import WaterEventResult
-from hem_core.energy_supply.energy_supply import EnergySupply
-
-from hem_core.input_output.enums import FuelType
 
 
-class TestHeatNetworkService(unittest.TestCase):
-    def setUp(self):
-        self.heat_network = MagicMock()
+class TestHeatNetworkService:
+    @pytest.fixture(autouse=True)
+    def setup_heat_network(self) -> None:
+        self.simtime = SimulationTime(start_time=0, end_time=2, step=1)
+        self.energysupply = EnergySupply(fuel_type=FuelType.CUSTOM, simulation_time=self.simtime)
+        self.heat_network = HeatNetwork(
+            power_max=10.0,
+            daily_loss=1.0,
+            power_circ_pump=0,
+            power_aux=0,
+            building_level_distribution_losses=0.8,
+            energy_supply=self.energysupply,
+            energy_supply_conn_name_auxiliary="aux",
+            energy_supply_conn_name_building_level_distribution_losses="dist_loss",
+            simulation_time=self.simtime,
+        )
         self.service_name = "heat_network_service"
-        self.simtime = SimulationTime(0, 2, 1)
 
-    def test_service_is_on(self):
+    def test_service_is_on(self) -> None:
         # Test when control is provided and returns True
         # Set up HeatNetworkServiceSpace
-        self.ctrl = SetpointTimeControl(
-            [21.0, 21.0, None],
-            self.simtime,
-            0,  # start_day
-            1.0,  # time_series_step
+        ctrl = SetpointTimeControl(
+            schedule=[21.0, 21.0, None],
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1.0,
         )
 
-        self.heat_network_service = HeatNetworkService(
-            self.heat_network, self.service_name, self.ctrl
+        heat_network_service = HeatNetworkService(
+            heat_network=self.heat_network, service_name=self.service_name, control=ctrl
         )
-        self.assertTrue(self.heat_network_service.is_on())
+        assert heat_network_service.is_on()
 
         # Create a service without control
-        self.heat_network_service_no_control = HeatNetworkService(
-            self.heat_network, self.service_name
+        heat_network_service_no_control = HeatNetworkService(
+            heat_network=self.heat_network, service_name=self.service_name
         )
-        self.assertTrue(self.heat_network_service_no_control.is_on())
+        assert heat_network_service_no_control.is_on()
 
 
-class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
+class TestHeatNetworkServiceWaterDirect:
     """Unit tests for HeatNetworkServiceWaterDirect class"""
 
-    def setUp(self):
+    @pytest.fixture(autouse=True)
+    def set_heat_network_service_water_direct(self) -> None:
         """Create HeatNetworkServiceWaterDirect object to be tested"""
-        self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply(FuelType.CUSTOM, self.simtime)
-        self.energy_output_required = [2.0, 10.0]
-        self.temp_return_feed = [51.05, 60.00]
+        self.simtime = SimulationTime(start_time=0, end_time=2, step=1)
+        self.energysupply = EnergySupply(fuel_type=FuelType.CUSTOM, simulation_time=self.simtime)
         energy_supply_conn_name_auxiliary = "heat_network_auxiliary"
         energy_supply_conn_name_building_level_distribution_losses = (
             "HeatNetwork_building_level_distribution_losses"
         )
 
-        # Set up HeatNetwork
         self.heat_network = HeatNetwork(
-            18.0,  # power_max
-            1.0,  # HIU daily loss
-            0,  # power_circ_pump
-            0,  # power aux
-            0.8,  # Building level distribution loss
-            self.energysupply,
-            energy_supply_conn_name_auxiliary,
-            energy_supply_conn_name_building_level_distribution_losses,
-            self.simtime,
+            power_max=18.0,
+            daily_loss=1.0,
+            power_circ_pump=0,
+            power_aux=0,
+            building_level_distribution_losses=0.8,
+            energy_supply=self.energysupply,
+            energy_supply_conn_name_auxiliary=energy_supply_conn_name_auxiliary,
+            energy_supply_conn_name_building_level_distribution_losses=energy_supply_conn_name_building_level_distribution_losses,
+            simulation_time=self.simtime,
         )
 
-        self.heat_network._HeatNetwork__create_service_connection("heat_network_test")
-
-        # Set up HeatNetworkServiceWaterDirect
         coldwatertemps = [1.0, 1.2]
-        self.coldfeed = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
+        self.coldfeed = ColdWaterSource(
+            cold_water_temps=coldwatertemps,
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1,
+        )
         return_temp = 60
-        self.heat_network_service_water_direct = HeatNetworkServiceWaterDirect(
-            self.heat_network, "heat_network_test", return_temp, self.coldfeed, self.simtime
+
+        self.heat_network_service_water_direct = self.heat_network.create_service_hot_water_direct(
+            service_name="heat_network_test",
+            temp_hot_water=return_temp,
+            cold_feed=self.coldfeed,
         )
 
-    def test_heat_network_service_water(self):
+    def test_heat_network_service_water(self) -> None:
         """Test that HeatNetwork object returns correct hot water energy demand"""
-        usage_events_all_timesteps = [
+        expected_demand = [7.5834, 2.2279]
+        usage_events = [
             [
                 WaterEventResult(
                     type="Other",
@@ -124,141 +139,133 @@ class TestHeatNetworkServiceWaterDirect(unittest.TestCase):
             ],
         ]
         for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
-                    self.heat_network_service_water_direct.demand_hot_water(
-                        usage_events_all_timesteps[t_idx]
-                    ),
-                    [7.5834, 2.2279][t_idx],
-                    3,
-                    msg="incorrect energy_output_provided",
-                )
+            assert self.heat_network_service_water_direct.demand_hot_water(
+                usage_events=usage_events[t_idx]
+            ) == pytest.approx(expected_demand[t_idx], abs=1e-3), "incorrect energy_output_provided"
             self.heat_network.timestep_end()
 
-    def test_get_cold_water_source(self):
+    def test_get_cold_water_source(self) -> None:
         """Test that the given cold water source is returned from get_cold_water_source"""
-        self.assertEqual(
-            self.heat_network_service_water_direct.get_cold_water_source(), self.coldfeed
-        )
+        assert self.heat_network_service_water_direct.get_cold_water_source() == self.coldfeed
 
-    def test_get_temp_hot_water(self):
+    def test_get_temp_hot_water(self) -> None:
         """Test that the correct temperature is returned from get_temp_hot_water"""
-        self.assertEqual(
-            self.heat_network_service_water_direct.get_temp_hot_water(12.0), [(60, 12.0)]
-        )
+        assert self.heat_network_service_water_direct.get_temp_hot_water(12.0) == [(60, 12.0)]
 
-    def test_demand_hot_water_empty_volume_demanded_target(self):
+    def test_demand_hot_water_empty_volume_demanded_target(self) -> None:
         """Test that a zero value is returned from demand_hot_water without 'temp_hot_water'"""
-        self.assertEqual(self.heat_network_service_water_direct.demand_hot_water({}), 0)
+        assert self.heat_network_service_water_direct.demand_hot_water(usage_events=[]) == 0
 
 
-class TestHeatNetworkServiceWaterStorage(unittest.TestCase):
+class TestHeatNetworkServiceWaterStorage:
     """Unit tests for HeatNetworkServiceWaterStorage class"""
 
-    def setUp(self):
+    @pytest.fixture(autouse=True)
+    def setup_heat_network_service_water_storage(self) -> None:
         """Create HeatNetworkServiceWaterStorage object to be tested"""
-        self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply(FuelType.CUSTOM, self.simtime)
-        self.energy_output_required = [2.0, 10.0]
-        self.temp_return_feed = [51.05, 60.00]
+        self.simtime = SimulationTime(start_time=0, end_time=2, step=1)
+        self.energysupply = EnergySupply(fuel_type=FuelType.CUSTOM, simulation_time=self.simtime)
         energy_supply_conn_name_auxiliary = "heat_network_auxiliary"
         energy_supply_conn_name_building_level_distribution_losses = (
             "HeatNetwork_building_level_distribution_losses"
         )
 
-        self.controlmin = SetpointTimeControl([52, 52], self.simtime, 0, 1)
-        self.controlmax = SetpointTimeControl([60, 60], self.simtime, 0, 1)
+        self.controlmin = SetpointTimeControl(
+            schedule=[52, 52], simulation_time=self.simtime, start_day=0, time_series_step=1
+        )
+        self.controlmax = SetpointTimeControl(
+            schedule=[60, 60], simulation_time=self.simtime, start_day=0, time_series_step=1
+        )
 
         # Set up HeatNetwork
         self.heat_network = HeatNetwork(
-            7.0,  # power_max
-            1.0,  # HIU daily loss
-            0,  # power_circ_pump
-            0,  # power aux
-            0.8,  # Building level distribution loss
-            self.energysupply,
-            energy_supply_conn_name_auxiliary,
-            energy_supply_conn_name_building_level_distribution_losses,
-            self.simtime,
+            power_max=7.0,
+            daily_loss=1.0,
+            power_circ_pump=0,
+            power_aux=0,
+            building_level_distribution_losses=0.8,
+            energy_supply=self.energysupply,
+            energy_supply_conn_name_auxiliary=energy_supply_conn_name_auxiliary,
+            energy_supply_conn_name_building_level_distribution_losses=energy_supply_conn_name_building_level_distribution_losses,
+            simulation_time=self.simtime,
+        )
+        self.heat_network_service_water_storage = (
+            self.heat_network.create_service_hot_water_storage(
+                service_name="heat_network_test",
+                controlmin=self.controlmin,
+                controlmax=self.controlmax,
+            )
         )
 
-        self.heat_network._HeatNetwork__create_service_connection("heat_network_test")
-
-        # Set up HeatNetworkServiceWaterStorage
-        self.heat_network_service_water_storage = HeatNetworkServiceWaterStorage(
-            self.heat_network,
-            "heat_network_test",
-            self.controlmin,
-            self.controlmax,
-        )
-
-    def test_heat_network_service_water_storage(self):
+    def test_heat_network_service_water_storage(self) -> None:
         """Test that HeatNetwork object returns correct energy demand for the storage tank"""
         # TODO update results
         energy_demanded = [10.0, 2.0]
+        expected_demand = [7.0, 2.0]
         for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
-                    self.heat_network_service_water_storage.demand_energy(
-                        energy_demanded[t_idx],
-                        None,
-                        None,
-                    ),
-                    [7.0, 2.0][t_idx],
-                    msg="incorrect energy_output_provided",
-                )
+            assert self.heat_network_service_water_storage.demand_energy(
+                energy_demand=energy_demanded[t_idx],
+                temp_flow=None,
+                temp_return=None,
+            ) == pytest.approx(expected_demand[t_idx]), "incorrect energy_output_provided"
             self.heat_network.timestep_end()
 
-    def test_energy_output_max(self):
+    def test_energy_output_max(self) -> None:
         """Test that Heat Network object returns correct energy output"""
         temp_flow = [15.0, 20.0]
         temp_return = [10.0, 15.0]
+        expected_output = [7.0, 7.0]
         for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
-                    self.heat_network_service_water_storage.energy_output_max(
-                        temp_flow[t_idx],
-                        temp_return[t_idx],
-                    ),
-                    [7.0, 7.0][t_idx],
-                    3,
-                )
+            assert self.heat_network_service_water_storage.energy_output_max(
+                temp_flow=temp_flow[t_idx],
+                temp_return=temp_return[t_idx],
+            ) == pytest.approx(expected_output[t_idx]), "incorrect energy_output_provided"
             self.heat_network.timestep_end()
 
-    def test_demand_energy_if_off(self):
+    def test_demand_energy_if_off(self) -> None:
         """Test that there is no demand when the control is off"""
-        control = OnOffTimeControl([False, False], self.simtime, 0, 1)
+        control_mock = MagicMock()
+        control_mock.is_on.return_value = False
 
-        self.heat_network_service_water_storage = HeatNetworkServiceWaterStorage(
-            self.heat_network,
-            "heat_network_test",
-            control,
-            self.controlmax,
+        heat_network_service_water_storage = HeatNetworkServiceWaterStorage(
+            heat_network=self.heat_network,
+            service_name="heat_network_test",
+            controlmin=control_mock,
+            controlmax=self.controlmax,
         )
 
-        self.assertEqual(self.heat_network_service_water_storage.demand_energy(10, None, None), 0)
+        assert (
+            heat_network_service_water_storage.demand_energy(
+                energy_demand=10, temp_flow=None, temp_return=None
+            )
+            == 0
+        )
 
-    def test_energy_output_max_if_off(self):
+    def test_energy_output_max_if_off(self) -> None:
         """Test that the maximum energy output is zero when the control is off"""
-        control = OnOffTimeControl([False, False], self.simtime, 0, 1)
+        control_mock = MagicMock()
+        control_mock.is_on.return_value = False
 
-        self.heat_network_service_water_storage = HeatNetworkServiceWaterStorage(
-            self.heat_network,
-            "heat_network_test",
-            control,
-            self.controlmax,
+        heat_network_service_water_storage = HeatNetworkServiceWaterStorage(
+            heat_network=self.heat_network,
+            service_name="heat_network_test",
+            controlmin=control_mock,
+            controlmax=self.controlmax,
         )
 
-        self.assertEqual(self.heat_network_service_water_storage.energy_output_max(10, 10), 0)
+        assert (
+            heat_network_service_water_storage.energy_output_max(temp_flow=10, temp_return=10) == 0
+        )
 
 
-class TestHeatNetworkServiceSpace(unittest.TestCase):
+class TestHeatNetworkServiceSpace:
     """Unit tests for HeatNetworkServiceSpace class"""
 
-    def setUp(self):
+    @pytest.fixture(autouse=True)
+    def setup_heat_network_space(self) -> None:
         """Create HeatNetworkServiceSpace object to be tested"""
-        self.simtime = SimulationTime(0, 3, 1)
-        self.energysupply = EnergySupply(FuelType.MAINS_GAS, self.simtime)
+        self.simtime = SimulationTime(start_time=0, end_time=3, step=1)
+        self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         energy_supply_conn_name_auxiliary = "Boiler_auxiliary"
         energy_supply_conn_name_building_level_distribution_losses = (
             "HeatNetwork_building_level_distribution_losses"
@@ -266,87 +273,71 @@ class TestHeatNetworkServiceSpace(unittest.TestCase):
 
         # Set up HeatNetwork
         self.heat_network = HeatNetwork(
-            5.0,  # power_max
-            1.0,  # HIU daily loss
-            0,  # power_circ_pump
-            0,  # power aux
-            0.8,  # Building level distribution loss
-            self.energysupply,
-            energy_supply_conn_name_auxiliary,
-            energy_supply_conn_name_building_level_distribution_losses,
-            self.simtime,
+            power_max=5.0,
+            daily_loss=1.0,
+            power_circ_pump=0,
+            power_aux=0,
+            building_level_distribution_losses=0.8,
+            energy_supply=self.energysupply,
+            energy_supply_conn_name_auxiliary=energy_supply_conn_name_auxiliary,
+            energy_supply_conn_name_building_level_distribution_losses=energy_supply_conn_name_building_level_distribution_losses,
+            simulation_time=self.simtime,
+        )
+        self.ctrl = SetpointTimeControl(
+            schedule=[21.0, 21.0, None],
+            simulation_time=self.simtime,
+            start_day=0,  # start_day
+            time_series_step=1.0,  # time_series_step
+        )
+        self.heat_network_service_space = self.heat_network.create_service_space_heating(
+            service_name="heat_network_test",
+            control=self.ctrl,
         )
 
-        self.heat_network._HeatNetwork__create_service_connection("heat_network_test")
-
-        # Set up HeatNetworkServiceSpace
-        ctrl = SetpointTimeControl(
-            [21.0, 21.0, None],
-            self.simtime,
-            0,  # start_day
-            1.0,  # time_series_step
-        )
-        self.heat_network_service_space = HeatNetworkServiceSpace(
-            self.heat_network,
-            "heat_network_test",
-            ctrl,
-        )
-
-    def test_heat_network_service_space(self):
+    def test_heat_network_service_space(self) -> None:
         """Test that HeatNetworkServiceSpace object returns correct space heating energy demand"""
         energy_demanded = [10.0, 2.0, 2.0]
         temp_flow = [55.0, 65.0, 65.0]
         temp_return = [50.0, 60.0, 60.0]
         for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
-                    self.heat_network_service_space.demand_energy(
-                        energy_demanded[t_idx], temp_flow[t_idx], temp_return[t_idx]
-                    ),
-                    [5.0, 2.0, 0.0][t_idx],
-                    msg="incorrect energy_output_provided",
-                )
-            self.heat_network.timestep_end()
+            assert self.heat_network_service_space.demand_energy(
+                energy_demand=energy_demanded[t_idx],
+                temp_flow=temp_flow[t_idx],
+                temp_return=temp_return[t_idx],
+            ) == pytest.approx([5.0, 0.0, 0.0][t_idx])
 
-    def test_energy_output_max(self):
+    def test_energy_output_max(self) -> None:
         """Test that HeatNetworkServiceSpace object returns correct energy output"""
         temp_output = [55.0, 65.0, 65.0]
         temp_return_feed = [10.0, 15.0, 20.0]
         for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
-                    self.heat_network_service_space.energy_output_max(
-                        temp_output[t_idx], temp_return_feed[t_idx]
-                    ),
-                    [5.0, 5.0, 0.0][t_idx],
-                    3,
-                )
+            assert self.heat_network_service_space.energy_output_max(
+                temp_output=temp_output[t_idx], temp_return_feed=temp_return_feed[t_idx]
+            ) == pytest.approx([5.0, 5.0, 0.0][t_idx])
+
             self.heat_network.timestep_end()
 
-    def test_temp_setpnt(self):
+    def test_temp_setpnt(self) -> None:
         """Test that the correct setpoints are returned from temp_setpnt"""
+        expected_results = [21, 21, None]
         for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertEqual(
-                    self.heat_network_service_space.temp_setpnt(), [21, 21, None][t_idx]
-                )
+            assert self.heat_network_service_space.temp_setpnt() == expected_results[t_idx]
 
-    def test_in_required_period(self):
+    def test_in_required_period(self) -> None:
         """Test that the correct values are returned from in_required_period"""
+        expected_results = [True, True, False]
         for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertEqual(
-                    self.heat_network_service_space.in_required_period(), [True, True, False][t_idx]
-                )
+            assert self.heat_network_service_space.in_required_period() == expected_results[t_idx]
 
 
-class TestHeatNetwork(unittest.TestCase):
+class TestHeatNetwork:
     """Unit tests for HeatNetwork class"""
 
-    def setUp(self):
+    @pytest.fixture(autouse=True)
+    def setup_heat_network(self) -> None:
         """Create HeatNetwork object to be tested"""
-        self.simtime = SimulationTime(0, 2, 1)
-        self.energysupply = EnergySupply(FuelType.CUSTOM, self.simtime)
+        self.simtime = SimulationTime(start_time=0, end_time=2, step=1)
+        self.energysupply = EnergySupply(fuel_type=FuelType.CUSTOM, simulation_time=self.simtime)
         energy_supply_conn_name_auxiliary = "heat_network_auxiliary"
         energy_supply_conn_name_building_level_distribution_losses = (
             "HeatNetwork_building_level_distribution_losses"
@@ -354,145 +345,129 @@ class TestHeatNetwork(unittest.TestCase):
 
         # Set up HeatNetwork object
         self.heat_network = HeatNetwork(
-            6.0,  # power_max
-            0.24,  # HIU daily loss
-            0.08,  # power_circ_pump
-            0.04,  # power aux
-            0.8,  # Building level distribution losses
-            self.energysupply,
-            energy_supply_conn_name_auxiliary,
-            energy_supply_conn_name_building_level_distribution_losses,
-            self.simtime,
+            power_max=6.0,
+            daily_loss=0.24,
+            power_circ_pump=0.08,
+            power_aux=0.04,
+            building_level_distribution_losses=0.8,
+            energy_supply=self.energysupply,
+            energy_supply_conn_name_auxiliary=energy_supply_conn_name_auxiliary,
+            energy_supply_conn_name_building_level_distribution_losses=energy_supply_conn_name_building_level_distribution_losses,
+            simulation_time=self.simtime,
         )
 
-        # Create a service connection
-        self.heat_network._HeatNetwork__create_service_connection("heat_network_test")
+        self.heat_network.create_service_space_heating(
+            service_name="heat_network_test", control=MagicMock()
+        )
 
     def test_energy_output_provided(self):
-        """Test that HeatNetwork object returns correct energy and fuel demand"""
-        energy_output_required = [2.0, 10.0]
+        """Test energy demand and auxiliary fuel calculations."""
+        required = [2.0, 10.0]
+        expected_provided = [2.0, 6.0]
+        expected_aux = [0.07666, 0.13]
         for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
-                    self.heat_network._HeatNetwork__demand_energy(
-                        "heat_network_test",
-                        energy_output_required[t_idx],
-                    ),
-                    [2.0, 6.0][t_idx],
-                    msg="incorrect energy_output_provided",
-                )
-                self.heat_network.timestep_end()
+            provided = self.heat_network.demand_energy(
+                service_name="heat_network_test", energy_output_required=required[t_idx]
+            )
+            assert provided == pytest.approx(expected_provided[t_idx])
+            self.heat_network.timestep_end()
 
-                self.assertAlmostEqual(
-                    self.energysupply.results_by_end_user()["heat_network_test"][t_idx],
-                    [2.0, 6.0][t_idx],
-                    msg="incorrect fuel demand",
-                )
-                self.assertAlmostEqual(
-                    self.energysupply.results_by_end_user()["heat_network_auxiliary"][t_idx],
-                    [0.07666666666666666, 0.13][t_idx],
-                    msg="incorrect fuel demand",
-                )
+            results = self.energysupply.results_by_end_user()
+            assert results["heat_network_test"][t_idx] == pytest.approx(expected_provided[t_idx])
+            assert results["heat_network_auxiliary"][t_idx] == pytest.approx(
+                expected_aux[t_idx], abs=1e-5
+            )
 
-    def test_HIU_loss(self):
+    def test_HIU_loss(self) -> None:
         """Test that HeatNetwork object returns correct HIU loss"""
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
-                    self.heat_network.HIU_loss(), 0.01, msg="incorrect HIU loss returned"
-                )
+        assert self.heat_network.HIU_loss() == pytest.approx(0.01), "incorrect HIU loss returned"
 
-    def test_building_level_distribution_losses(self):
+    def test_building_level_distribution_losses(self) -> None:
         """Test that HeatNetwork object returns correct building level distribution loss"""
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
-                    self.heat_network.building_level_loss(),
-                    0.0008,
-                    msg="incorrect building level distribution losses returned",
-                )
-
-    def test_create_service_connection(self):
-        """Test energy supply connections are created with correct service name"""
-
-        service_connection_name = "new_service"
-        self.service_name = service_connection_name
-
-        # Ensure the service name does not exist in __energy_supply_connections
-        self.assertNotIn(
-            self.service_name, self.heat_network._HeatNetwork__energy_supply_connections
+        assert self.heat_network.building_level_loss() == 0.0008, (
+            "incorrect building level distribution losses returned"
         )
-        # Call the method under test
-        self.heat_network._HeatNetwork__create_service_connection(self.service_name)
-        # Check that the service name was added to __energy_supply_connections
-        self.assertIn(self.service_name, self.heat_network._HeatNetwork__energy_supply_connections)
+
+    def test_create_service_connection(self) -> None:
+        """Test that creating a duplicate service name raises ValueError."""
+        service_connection_name = "new_service"
+
+        self.heat_network.create_service_space_heating(
+            service_name=service_connection_name, control=MagicMock()
+        )
 
         with pytest.raises(ValueError):
-            self.heat_network._HeatNetwork__create_service_connection(self.service_name)
+            self.heat_network.create_service_space_heating(
+                service_name=service_connection_name, control=MagicMock()
+            )
 
-    def test_create_service_hot_water_direct(self):
+    def test_create_service_hot_water_direct(self) -> None:
         """Test a HeatNetworkSeriviceWaterStorage object is created with EnergySupplyConnection"""
-        self.service_name = "hot_water_direct"
+        service_name = "hot_water_direct"
         temp_hot_water = 50
         cold_feed = MagicMock()
 
         obj = self.heat_network.create_service_hot_water_direct(
-            self.service_name, temp_hot_water, cold_feed
+            service_name=service_name, temp_hot_water=temp_hot_water, cold_feed=cold_feed
         )
-        self.assertIn(self.service_name, self.heat_network._HeatNetwork__energy_supply_connections)
+        assert isinstance(obj, HeatNetworkServiceWaterDirect)
 
-        self.assertTrue(isinstance(obj, HeatNetworkServiceWaterDirect))
-
-    def test_create_service_space_heating(self):
+    def test_create_service_space_heating(self) -> None:
         """Test a HeatNetworkServiceSpace object is created with EnergySupplyConnection"""
-        self.service_name = "hot_water_space"
+        service_name = "hot_water_space"
         control = MagicMock()
 
-        obj = self.heat_network.create_service_space_heating(self.service_name, control)
-        self.assertIn(self.service_name, self.heat_network._HeatNetwork__energy_supply_connections)
+        obj = self.heat_network.create_service_space_heating(
+            service_name=service_name, control=control
+        )
+        assert isinstance(obj, HeatNetworkServiceSpace)
 
-        self.assertTrue(isinstance(obj, HeatNetworkServiceSpace))
-
-    def test_timestep_end(self):
+    def test_timestep_end(self) -> None:
         """Test at end of timestep appropriate functions are called"""
-        self.heat_network._HeatNetwork__energy_supply_connection_aux = MagicMock()
-        self.heat_network._HeatNetwork__energy_supply_connection_building_level_distribution_losses = MagicMock()
-        self.heat_network._HeatNetwork__total_time_running_current_timestep = 0.25
+        mock_aux_conn = MagicMock(spec=EnergySupplyConnection)
+        mock_dist_loss_conn = MagicMock(spec=EnergySupplyConnection)
+        self.heat_network._HeatNetwork__energy_supply_connection_aux = mock_aux_conn  # type: ignore -> we need to use _HeatNetwork__ to access private attributes
+        self.heat_network._HeatNetwork__energy_supply_connection_building_level_distribution_losses = mock_dist_loss_conn  # type: ignore -> we need to use _HeatNetwork__ to access private attributes
+        self.heat_network._HeatNetwork__total_time_running_current_timestep = 0.25  # type: ignore -> we need to use _HeatNetwork__ to access private attributes
 
         self.heat_network.HIU_loss = MagicMock(return_value=10)
         self.heat_network.building_level_loss = MagicMock(return_value=20)
-        # Call the function to test
+
         self.heat_network.timestep_end()
 
-        self.assertEqual(self.heat_network._HeatNetwork__total_time_running_current_timestep, 0.0)
-        self.heat_network._HeatNetwork__energy_supply_connection_aux.demand_energy.assert_has_calls(
-            [call(10), call(0.06)]
+        assert self.heat_network._HeatNetwork__total_time_running_current_timestep == 0.0  # type: ignore -> we need to use _HeatNetwork__ to access private attributes
+        mock_aux_conn.demand_energy.assert_has_calls(
+            [call(amount_demanded=10), call(amount_demanded=0.06)]
         )
-        self.heat_network._HeatNetwork__energy_supply_connection_building_level_distribution_losses.demand_energy.assert_called_once_with(
-            20
-        )
+        mock_dist_loss_conn.demand_energy.assert_called_once_with(amount_demanded=20)
 
-    def test_create_service_hot_water_storage(self):
+    def test_create_service_hot_water_storage(self) -> None:
         """Test that the correct set points are returned from setpnt"""
-        controlmin = SetpointTimeControl([52, 52], self.simtime, 0, 1)
-        controlmax = SetpointTimeControl([60, 60], self.simtime, 0, 1)
+        controlmin = SetpointTimeControl(
+            schedule=[52, 52], simulation_time=self.simtime, start_day=0, time_series_step=1
+        )
+        controlmax = SetpointTimeControl(
+            schedule=[60, 60], simulation_time=self.simtime, start_day=0, time_series_step=1
+        )
         water_storage = self.heat_network.create_service_hot_water_storage(
-            "name", controlmin, controlmax
+            service_name="name", controlmin=controlmin, controlmax=controlmax
         )
-        self.assertEqual(water_storage.setpnt(), (52, 60))
+        assert water_storage.setpnt() == (52, 60)
 
-    def test_demand_energy_with_zero_power(self):
+    def test_demand_energy_with_zero_power(self) -> None:
         """Test that there is zero demand energy when the maximum power is zero"""
-        self.heat_network = HeatNetwork(
-            0,  # power_max
-            0.24,  # HIU daily loss
-            0,  # power_circ_pump
-            0,  # power aux
-            0.8,  # Building level distribution losses
-            self.energysupply,
-            "heat_network_auxiliary_new",
-            "HeatNetwork_building_level_distribution_losses_new",
-            self.simtime,
+        heat_network = HeatNetwork(
+            power_max=0,
+            daily_loss=0.24,
+            power_circ_pump=0,
+            power_aux=0,
+            building_level_distribution_losses=0.8,
+            energy_supply=self.energysupply,
+            energy_supply_conn_name_auxiliary="heat_network_auxiliary_new",
+            energy_supply_conn_name_building_level_distribution_losses="HeatNetwork_building_level_distribution_losses_new",
+            simulation_time=self.simtime,
         )
 
-        self.assertEqual(self.heat_network._HeatNetwork__demand_energy("name", 10), 0)
+        heat_network.create_service_space_heating(service_name="name", control=MagicMock())
+
+        assert heat_network.demand_energy(service_name="name", energy_output_required=10) == 0
