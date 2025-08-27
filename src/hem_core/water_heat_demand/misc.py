@@ -4,10 +4,55 @@
 This module contains miscellaneous free functions related to water heat demand.
 """
 
+# Standard library imports
 import math
+from dataclasses import dataclass
 
 # Local imports
 import hem_core.material_properties as material_properties
+
+# Fraction of domestic hot water energy that becomes internal gains
+# This applies to both hot water usage and combi boiler losses
+FRAC_DHW_ENERGY_INTERNAL_GAINS = 0.25
+
+
+@dataclass(frozen=True)
+class WaterEventResult:
+    """Result of processing a single water use event."""
+
+    # Type of event
+    type: str  # TODO Convert to enum: Shower, Bath, Other, PipeFlush
+
+    # Temperature of water at outlet (Celsius)
+    temp_warm: float
+
+    # Volume of water at outlet (litres)
+    volume_warm: float
+
+    # Hot water demand volume (litres)
+    volume_hot: float
+
+    def format_event(self) -> str:
+        # Map event types to abbreviations
+        abbreviations = {"Shower": "S", "Bath": "B", "Other": "O", "PipeFlush": "P"}
+
+        hot_volume = self.volume_hot
+        warm_volume = self.volume_warm
+        temperature = self.temp_warm
+        abbrev = abbreviations.get(self.type, "?")
+        # TODO Consolidate rounding to 10 significant figures below with rounding of other values
+        #      in hem.py CsvWriter class. Requires wider refactoring to avoid circular imports.
+        return f"{abbrev}: {hot_volume:.10g} ({warm_volume:.10g} @ {temperature:.10g})"
+
+
+def summarise_events(events: list[WaterEventResult]) -> str:
+    if events is None:
+        return ""
+
+    # Generate the summary in the desired format
+    condensed = " | ".join([e.format_event() for e in events])
+
+    return condensed
 
 
 def frac_hot_water(temp_target, temp_hot, temp_cold):

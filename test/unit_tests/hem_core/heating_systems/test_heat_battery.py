@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
+# Local imports
 from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.external_conditions import ExternalConditions
@@ -27,10 +28,9 @@ from hem_core.input_output.enums import (
     ControlLogicType,
     FuelType,
 )
-
-# Local imports
 from hem_core.schedule import expand_schedule
 from hem_core.simulation_time import SimulationTime
+from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
 def contains_value(dicts, key, value):
@@ -116,7 +116,63 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args[0][1], 20
         )
 
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(10.0, 5.0), [(60.0, 10.0)])
+
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][0][0], 25
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][0][1], 15
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][0][0], 25
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][0][1], 5
+        )
+
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(0.0), [(None, 0.0)])
+
+    def test_demand_hot_water(self):
+        """Test that demand_hot_water returns the correct value and has the correct energy_demand"""
+        usage_events = [
+            WaterEventResult(
+                type="Other",
+                temp_warm=30.0,
+                volume_warm=100.0,
+                volume_hot=30.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temp_warm=20.0,
+                volume_warm=90.0,
+                volume_hot=30.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temp_warm=40.0,
+                volume_warm=80.0,
+                volume_hot=30.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temp_warm=40.0,
+                volume_warm=0.0,
+                volume_hot=0.0,
+            ),
+        ]
+
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10, 1.0)]
+        self.mock_cold_feed.draw_off_water.return_value = [(10, 30.0)]
+        self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.return_value = 60.0
+        self.mock_heat_battery._HeatBatteryPCM__demand_energy.return_value = 100
+
+        result = self.heat_battery_service.demand_hot_water(usage_events)
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__demand_energy.call_args[0][2], 5.23
+        )
+
+        self.assertEqual(result, 100)
 
 
 class TestHeatBatteryPCMServiceWaterRegular(unittest.TestCase):
@@ -141,14 +197,6 @@ class TestHeatBatteryPCMServiceWaterRegular(unittest.TestCase):
             controlmax=self.controlmax,
         )
 
-    def test_setpnt(self):
-        """Test that setpnt returns the control set points"""
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                control_min, control_max = self.heat_battery_service.setpnt()
-                self.assertAlmostEqual(control_min, [52, None, None, None, 52, 52, 52, 52][t_idx])
-                self.assertAlmostEqual(control_max, [55, 55, 55, 55, 55, 55, 55, 55][t_idx])
-
     @patch.object(HeatBatteryPCMServiceWaterRegular, "is_on", return_value=True)
     def test_demand_energy(self, mock_is_on):
         """Test demand energy with service on"""
@@ -166,6 +214,14 @@ class TestHeatBatteryPCMServiceWaterRegular(unittest.TestCase):
             True,
             update_heat_source_state=True,
         )
+
+    def test_setpnt(self):
+        """Test that setpnt returns the control set points"""
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                control_min, control_max = self.heat_battery_service.setpnt()
+                self.assertAlmostEqual(control_min, [52, None, None, None, 52, 52, 52, 52][t_idx])
+                self.assertAlmostEqual(control_max, [55, 55, 55, 55, 55, 55, 55, 55][t_idx])
 
     @patch.object(HeatBatteryPCMServiceWaterRegular, "is_on", return_value=False)
     def test_demand_energy_service_off(self, mock_is_on):
@@ -872,16 +928,18 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         # Test with usage events
         usage_events = [
-            {
-                "temperature": 40.0,
-                "warm_volume": 50.0,
-                "hot_volume": 8.0,
-            },
-            {
-                "temperature": 35.0,
-                "warm_volume": 0.0,
-                "hot_volume": 0.0,
-            },
+            WaterEventResult(
+                type="Other",
+                temp_warm=40.0,
+                volume_warm=50.0,
+                volume_hot=8.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temp_warm=35.0,
+                volume_warm=0.0,
+                volume_hot=0.0,
+            ),
         ]
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 10.0)]
         self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
@@ -1354,7 +1412,40 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
             self.heatbattery.timestep_end()
 
-        results_per_timestep, results_annual = self.heatbattery.output_detailed_results([100])
+        results_per_timestep, results_annual = self.heatbattery.output_detailed_results(
+            {"hwsname": [100]}, {service_name: "hwsname"}
+        )
+
+        self.assertEqual(results_per_timestep.keys(), expected_results_per_timestep.keys())
+        self.assertEqual(results_annual.keys(), results_annual.keys())
+
+        for key in expected_results_per_timestep.keys():
+            self.assertEqual(
+                results_per_timestep[key].keys(), expected_results_per_timestep[key].keys()
+            )
+            for value in expected_results_per_timestep[key]:
+                for i in range(len(expected_results_per_timestep[key][value])):
+                    self.assertAlmostEqual(
+                        results_per_timestep[key][value][i],
+                        expected_results_per_timestep[key][value][i],
+                    )
+
+        for key in expected_results_annual.keys():
+            self.assertEqual(results_annual[key].keys(), expected_results_annual[key].keys())
+            for value in expected_results_annual[key]:
+                self.assertAlmostEqual(
+                    results_annual[key][value], expected_results_annual[key][value]
+                )
+
+        # === Test case where hot water source is not in hot water energy source data ===
+
+        expected_results_per_timestep["new_service"][("energy_delivered_H4", "kWh")] = [None, None]
+        expected_results_annual["new_service"][("energy_delivered_H4", "kWh")] = None
+        expected_results_annual["Overall"][("energy_delivered_H4", "kWh")] = None
+
+        results_per_timestep, results_annual = self.heatbattery.output_detailed_results(
+            {"hwsname": [100]}, {service_name: "hwsname_other"}
+        )
 
         # Check keys match
         self.assertEqual(results_per_timestep.keys(), expected_results_per_timestep.keys())
@@ -1546,7 +1637,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
             self.heatbattery.timestep_end()
 
-        results_per_timestep, results_annual = self.heatbattery.output_detailed_results([100])
+        results_per_timestep, results_annual = self.heatbattery.output_detailed_results({}, {})
 
         # Check keys match
         self.assertEqual(results_per_timestep.keys(), expected_results_per_timestep.keys())

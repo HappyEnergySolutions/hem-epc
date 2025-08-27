@@ -1,14 +1,14 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.1224622108
+Space heat demand,kWh/m2,0.1234702483
 Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),15.93617392,20,JAN,1,21.0
+Peak half-hour consumption (electricity),15.9143381,20,JAN,1,21.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,1.597266444,0.0,81.23555841
+Consumption,kWh,1.597266444,0.0,81.39359188
 Generation,kWh,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0
@@ -16,24 +16,24 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,1.597266444,0.0,81.23555841
-Net import,kWh,1.597266444,0.0,81.23555841
+Grid to consumption (import),kWh,1.597266444,0.0,81.39359188
+Net import,kWh,1.597266444,0.0,81.39359188
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.5077222400317473,0.0,0.5077222400317473
-IES,0.016875,0,0.016875
+total,0.5087099492287271,0.0,0.5087099492287271
 mechvent1,0.0055,0,0.0055
 cooking,0.061125,0,0.061125
 lighting,0.004350000000000001,0,0.004350000000000001
-dry_core_hb,0.4198722400317473,0,0.4198722400317473
+dry_core_hb,0.42085994922872716,0,0.42085994922872716
 dry_core_hb_water_heating,0.0,0,0.0
+IES,0.016875,0,0.016875
 dry_core_hb_space_heating: zone 1 radiators,0.0,0,0.0
 dry_core_hb_space_heating: zone 2 radiators,0.0,0,0.0
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,DIV/0,2.755687429,N/A
+hw cylinder,DIV/0,2.193456688,N/A
 
 Space heating system,Overall CoP
 zone 1 radiators,DIV/0

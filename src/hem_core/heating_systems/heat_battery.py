@@ -17,6 +17,7 @@ from hem_core.controls.time_control import TimeControl, ChargeControl
 from hem_core.units import Celcius2Kelvin, Kelvin2Celcius
 from hem_core.material_properties import WATER
 from hem_core.heating_systems.enums import HeatingServiceType
+from hem_core.water_heat_demand.misc import WaterEventResult
 
 
 class HeatBatteryPCMOperationMode(StrEnum):
@@ -154,53 +155,63 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
     def get_cold_water_source(self):
         return self.__cold_feed
     
-    def get_temp_hot_water(self, volume_req):
-        """Return temperature of hot water at outlet"""
+    def get_temp_hot_water(self, volume_req, volume_req_already=0.0):
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
-        
-        cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(volume_req)
-        cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(v for _, v in cold_water_temp_vol)
 
-        hot_water_temp = self._heat_battery._HeatBatteryPCM__get_temp_hot_water(cold_water_temp, volume_req)
-        return [(hot_water_temp, volume_req)]
+        def temp_hot_water(vol):
+            list_temp_vol = self.__cold_feed.get_temp_cold_water(vol)
+            inlet_temp = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(v for _, v in list_temp_vol)
     
-    def demand_hot_water(self, usage_events):
-        """Process hot water demand directly from heat battery"""
+            return self._heat_battery._HeatBatteryPCM__get_temp_hot_water(
+                inlet_temp,
+                vol,
+            )
+
+        volume_req_cumulative = volume_req + volume_req_already
+        temp_hot_water_cumulative = temp_hot_water(volume_req_cumulative)
+
+        # Base temperature on the part of the draw-off for volume_req, and
+        # ignore any volume previously considered
+        if math.isclose(volume_req_already, 0.0, abs_tol=1e-10):
+            temp_hot_water_req = temp_hot_water_cumulative
+        else:
+            temp_hot_water_req_already = temp_hot_water(volume_req_already)
+            temp_hot_water_req = (
+                temp_hot_water_cumulative * volume_req_cumulative
+                - temp_hot_water_req_already * volume_req_already
+            ) / volume_req
+
+        return [(temp_hot_water_req, volume_req)]
+    
+    def demand_hot_water(self, usage_events: list[WaterEventResult]):
+        """Process hot water demand directly from dry core heat battery"""
         energy_demand = 0.0
-        
+
         # Get cold water temperature for return temperature
         # Use a small volume to get the temperature without actually drawing water
         cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(1.0)
-        cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(v for _, v in cold_water_temp_vol)
-        
-        if usage_events is not None:
-            # Filter out events without required data
-            filtered_events = filter(
-                lambda e: "hot_volume" in e and "temperature" in e,
-                usage_events
-            )
-            
-            for event in filtered_events:
-                hot_volume = event["hot_volume"]
-                hot_temp = self.get_temp_hot_water(hot_volume)[0][0]
+        cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(
+            v for _, v in cold_water_temp_vol
+        )
 
-                if math.isclose(hot_volume, 0.0, abs_tol=1e-10):
+        if usage_events is not None:
+            for event in usage_events:
+                hot_temp = self.get_temp_hot_water(event.volume_hot)[0][0]
+
+                if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
                     continue
-                
-                # Get cold water temperature for this specific volume
-                list_temp_vol = self.__cold_feed.draw_off_water(hot_volume)
-                cold_temp = sum(t * v for t, v in list_temp_vol) / sum(
-                    v for _, v in list_temp_vol
-                )
-                
+
+                list_temp_vol = self.__cold_feed.draw_off_water(event.volume_hot)
+                cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+
                 # Calculate energy needed to heat water
                 energy_demand += misc.water_demand_to_kWh(
-                    hot_volume,
+                    event.volume_hot,
                     hot_temp,
                     cold_temp,
                 )
-        
+
         # Demand energy from heat battery
         return self._heat_battery._HeatBatteryPCM__demand_energy(
             self.__service_name,
@@ -1495,7 +1506,7 @@ class HeatBatteryPCM:
         self.__service_results = []
         self.__energy_charged = 0.0
 
-    def output_detailed_results(self, hot_water_energy_output):
+    def output_detailed_results(self, hot_water_energy_output, hotwatersource_name_for_heatbatt_service):
         """Output detailed results of heat battery calculation"""
 
         # Define parameters to output
@@ -1585,13 +1596,14 @@ class HeatBatteryPCM:
                 # For DHW, need to include storage and primary circuit losses.
                 # Can do this by replacing H4 numerator with total energy
                 # draw-off from hot water cylinder.
-                # TODO Note that the below assumes that there is only one water
-                #      heating service and therefore that all hot water energy
-                #      output is assigned to that service. If the model changes in
-                #      future to allow more than one hot water system, this code may
-                #      need to be revised to handle that scenario.
+                # TODO Need to default to None here because HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
+                #      is being used for direct hot water service as well. This is a bug that is
+                #      being addressed on another branch.
+                hws_name = hotwatersource_name_for_heatbatt_service.get(service_name, None)
                 results_per_timestep[service_name][("energy_delivered_H4", "kWh")] = (
-                    hot_water_energy_output
+                    [None] * len(results_per_timestep[service_name][("energy_delivered_total", "kWh")])
+                    if hws_name not in hot_water_energy_output.keys()
+                    else hot_water_energy_output[hws_name]
                 )
             else:
                 # TODO Note that the below assumes there is no buffer tank for
@@ -1627,11 +1639,17 @@ class HeatBatteryPCM:
                     )
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
                     results_annual["Overall"][(parameter, param_unit)] += parameter_annual_total
-            results_annual[service_name][("energy_delivered_H4", "kWh")] = math.fsum(
-                results_per_timestep[service_name][("energy_delivered_H4", "kWh")]
-            )
-            results_annual["Overall"][("energy_delivered_H4", "kWh")] += results_annual[
-                service_name
-            ][("energy_delivered_H4", "kWh")]
+            
+            if None in results_per_timestep[service_name][("energy_delivered_H4", "kWh")]:
+                results_annual[service_name][("energy_delivered_H4", "kWh")] = None
+                results_annual["Overall"][("energy_delivered_H4", "kWh")] = None
+            else:
+                results_annual[service_name][("energy_delivered_H4", "kWh")] = math.fsum(
+                    results_per_timestep[service_name][("energy_delivered_H4", "kWh")]
+                )
+                if results_annual["Overall"][("energy_delivered_H4", "kWh")] is not None:
+                    results_annual["Overall"][("energy_delivered_H4", "kWh")] += results_annual[
+                        service_name
+                    ][("energy_delivered_H4", "kWh")]
 
         return results_per_timestep, results_annual

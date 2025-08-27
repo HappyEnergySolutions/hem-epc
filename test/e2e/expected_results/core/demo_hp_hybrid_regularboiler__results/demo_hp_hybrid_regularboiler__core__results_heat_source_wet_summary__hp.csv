@@ -24,7 +24,7 @@ energy_standby,kWh,0.05333694985
 energy_crankcase_heater_mode,kWh,0.01555796657
 energy_off_mode,kWh,0.0
 
-hp_water_heating
+hp_water_heating: hw cylinder
 energy_output_required,kWh,4.001735929
 time_running_full_load,hours,0.0
 time_running_part_load,hours,0.0

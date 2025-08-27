@@ -166,7 +166,41 @@
       "$ref": "#/$defs/HotWaterDemand"
     },
     "HotWaterSource": {
-      "$ref": "#/$defs/HotWaterSource"
+      "additionalProperties": {
+        "discriminator": {
+          "mapping": {
+            "CombiBoiler": "#/$defs/HotWaterSourceCombiBoiler",
+            "HIU": "#/$defs/HotWaterSourceHUI",
+            "HeatBattery": "#/$defs/HotWaterSourceHeatBattery",
+            "PointOfUse": "#/$defs/HotWaterSourcePointOfUse",
+            "SmartHotWaterTank": "#/$defs/HotWaterSourceSmartHotWaterTank",
+            "StorageTank": "#/$defs/StorageTank"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/StorageTank"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceCombiBoiler"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceHUI"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourcePointOfUse"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceSmartHotWaterTank"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceHeatBattery"
+          }
+        ]
+      },
+      "title": "Hotwatersource",
+      "type": "object"
     },
     "InfiltrationVentilation": {
       "$ref": "#/$defs/InfiltrationVentilation"
@@ -538,6 +572,21 @@
           ],
           "title": "Coldwatersource",
           "type": "string"
+        },
+        "HotWaterSource": {
+          "anyOf": [
+            {
+              "description": "References a key (e.g., \"hw cylinder\") in $.HotWaterSource",
+              "reference_to": "$.hot_water_source",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to HotWaterSource object that provides hot water to this bath. If only one HotWaterSource is defined, then this will be assumed by default",
+          "title": "Hotwatersource"
         },
         "flowrate": {
           "description": "Tap/outlet flow rate (unit: litre/minute)",
@@ -4380,6 +4429,15 @@
               "type": "array"
             },
             {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/WaterPipeworkSimple"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
               "type": "null"
             }
           ],
@@ -4432,50 +4490,6 @@
         }
       },
       "title": "HotWaterDemand",
-      "type": "object"
-    },
-    "HotWaterSource": {
-      "additionalProperties": false,
-      "properties": {
-        "hw cylinder": {
-          "discriminator": {
-            "mapping": {
-              "CombiBoiler": "#/$defs/HotWaterSourceCombiBoiler",
-              "HIU": "#/$defs/HotWaterSourceHUI",
-              "HeatBattery": "#/$defs/HotWaterSourceHeatBattery",
-              "PointOfUse": "#/$defs/HotWaterSourcePointOfUse",
-              "SmartHotWaterTank": "#/$defs/HotWaterSourceSmartHotWaterTank",
-              "StorageTank": "#/$defs/StorageTank"
-            },
-            "propertyName": "type"
-          },
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StorageTank"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceCombiBoiler"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceHUI"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourcePointOfUse"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceSmartHotWaterTank"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceHeatBattery"
-            }
-          ],
-          "title": "Hw Cylinder"
-        }
-      },
-      "required": [
-        "hw cylinder"
-      ],
-      "title": "HotWaterSource",
       "type": "object"
     },
     "HotWaterSourceCombiBoiler": {
@@ -5470,6 +5484,21 @@
           "title": "Coldwatersource",
           "type": "string"
         },
+        "HotWaterSource": {
+          "anyOf": [
+            {
+              "description": "References a key (e.g., \"hw cylinder\") in $.HotWaterSource",
+              "reference_to": "$.hot_water_source",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to HotWaterSource object that provides hot water to this tapping point. If only one HotWaterSource is defined, then this will be assumed by default",
+          "title": "Hotwatersource"
+        },
         "flowrate": {
           "description": "Tap/outlet flow rate (unit: litre/minute)",
           "minimum": 0,
@@ -6088,6 +6117,21 @@
           ],
           "title": "Coldwatersource",
           "type": "string"
+        },
+        "HotWaterSource": {
+          "anyOf": [
+            {
+              "description": "References a key (e.g., \"hw cylinder\") in $.HotWaterSource",
+              "reference_to": "$.hot_water_source",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to HotWaterSource object that provides hot water to this shower. If only one HotWaterSource is defined, then this will be assumed by default",
+          "title": "Hotwatersource"
         },
         "WWHRS": {
           "anyOf": [

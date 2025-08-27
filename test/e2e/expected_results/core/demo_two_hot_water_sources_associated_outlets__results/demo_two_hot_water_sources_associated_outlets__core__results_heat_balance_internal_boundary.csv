@@ -1,0 +1,9 @@
+,main: total fabric_int_air_convective,main: total fabric_int_sol,main: total fabric_int_int_gains,main: total fabric_int_heat_cool
+,[kWh],[kWh],[kWh],[kWh]
+,0.5171034141,0.0,1.276105904,0.298505905
+""
+Timestep,main: fabric_int_air_convective,main: fabric_int_sol,main: fabric_int_int_gains,main: fabric_int_heat_cool
+index,[W],[W],[W],[W]
+
+0.0,285.8726133,0.0,796.1606092,0.0
+1.0,231.2308008,0.0,479.9452952,298.505905

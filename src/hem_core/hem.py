@@ -567,7 +567,7 @@ def write_ventilation_detailed_output(vent_output_file: Path, vent_output_list: 
 
 
 def write_hot_water_source_summary_output_file(
-    output_file, hot_water_source_results: list[list[str | float]]
+    output_file, hot_water_source_results: list[list[str | float | None]]
 ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
@@ -598,14 +598,14 @@ def write_core_output_file(
             "internal air temp": "[deg C]",
             "space heat demand": "[kWh]",
             "space cool demand": "[kWh]",
-            "DHW: demand volume (including distribution pipework losses)": "[litres]",
-            "DHW: demand energy (including distribution pipework losses)": "[kWh]",
-            "DHW: demand energy (excluding distribution pipework losses)": "[kWh]",
-            "DHW: total event duration": "[mins]",
-            "DHW: number of events": "[count]",
-            "DHW: distribution pipework losses": "[kWh]",
-            "DHW: primary pipework losses": "[kWh]",
-            "DHW: storage losses": "[kWh]",
+            "hot water volume required from hot water source": "[litres]",
+            "hot water energy demand at hot water source": "[kWh]",
+            "hot water energy demand at connected tapping points": "[kWh]",
+            "total event duration": "[mins]",
+            "number of events": "[count]",
+            "distribution pipework losses": "[kWh]",
+            "primary pipework losses": "[kWh]",
+            "storage losses": "[kWh]",
         }
 
         # Headings mapping for each hot water system.
@@ -617,23 +617,24 @@ def write_core_output_file(
                     stacklevel=2,
                 )
                 field_info.alias = field_name
-            headings.append(field_info.alias)
-            if field_info.alias in unitsDict:
-                try:
-                    units_row.append(unitsDict[field_info.alias])
-                except KeyError:
-                    units_row.append(unitsDict.get(field_name, ""))
+            for hws_name in getattr(output.core.hot_water_systems, field_name).keys():
+                headings.append(f"{hws_name}: {field_info.alias}")
+                if field_info.alias in unitsDict:
+                    try:
+                        units_row.append(unitsDict[field_info.alias])
+                    except KeyError:
+                        units_row.append(unitsDict.get(field_name, ""))
+                        warnings.warn(
+                            f'field_info.alias ("{field_info.alias}") missing from dict, using field_name ("{field_name}") instead',
+                            stacklevel=2,
+                        )
+                else:
+                    this_filename = os.path.basename(__file__)
                     warnings.warn(
-                        f'field_info.alias ("{field_info.alias}") missing from dict, using field_name ("{field_name}") instead',
+                        f"Unit for {field_name} ({field_info.alias}) not found in unitsDict",
                         stacklevel=2,
                     )
-            else:
-                this_filename = os.path.basename(__file__)
-                warnings.warn(
-                    f"Unit for {field_name} ({field_info.alias}) not found in unitsDict",
-                    stacklevel=2,
-                )
-                units_row.append(f"Unit not defined (add to unitsDict {this_filename})")
+                    units_row.append(f"Unit not defined (add to unitsDict {this_filename}")
 
         headings.append("Ventilation: Ductwork gains")
         units_row.append("[kWh]")
@@ -728,6 +729,7 @@ def write_core_output_file(
             energy_use_row = []
             zone_row = []
             hc_system_row = []
+            dhw_row = []
             energy_shortfall = []  # TODO this seem to never be populated ???
             # Loop over end use totals
             for totals_key in output.core.results_totals:
@@ -755,13 +757,15 @@ def write_core_output_file(
                 for hc_name in reorganized_dict[system]:
                     hc_system_row.append(reorganized_dict[system][hc_name][t_idx])
 
+            # Column order determined by field order on OutputHotWaterSystems
+            for field_name in OutputHotWaterSystems.model_fields.keys():
+                field = getattr(output.core.hot_water_systems, field_name)
+                for hws_name in field.keys():
+                    dhw_row.append(field[hws_name][t_idx])
+
             row = (
                 [t_idx]
-                + [
-                    # Column order determined by field order on OutputHotWaterSystems
-                    getattr(output.core.hot_water_systems, field_name)[t_idx]
-                    for field_name in OutputHotWaterSystems.model_fields.keys()
-                ]
+                + dhw_row
                 + [output.core.ductwork_gains[t_idx]]
                 + energy_shortfall
                 + zone_row
@@ -889,8 +893,9 @@ def write_core_output_file_summary(
                 ]
             )
             for row in dhw_cop_rows:
-                row.append(output.summary.hot_water_demand_daily_75th_percentile["hw cylinder"])
-                hot_water_source = project_input.hot_water_source.hw_cylinder
+                hws_name = row[0]
+                row.append(output.summary.hot_water_demand_daily_75th_percentile[hws_name])
+                hot_water_source = project_input.hot_water_source[hws_name]
                 if isinstance(hot_water_source, InputStorageTank):
                     row.append(hot_water_source.volume)
                 else:
