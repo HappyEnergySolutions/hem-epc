@@ -831,7 +831,6 @@
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1032,7 +1031,6 @@
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1177,7 +1175,6 @@
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1322,7 +1319,6 @@
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1509,7 +1505,6 @@
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },

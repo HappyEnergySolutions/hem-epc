@@ -1502,7 +1502,7 @@ class BuildingElementGroundBase(StrictBaseModel):
 
     # Junction properties (used by all types)
     psi_wall_floor_junc: Annotated[
-        UValue,
+        float,
         Field(
             description="Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
         ),
