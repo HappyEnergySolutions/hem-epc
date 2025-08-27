@@ -3388,8 +3388,8 @@ class Project:
         # TODO: Ensure end_uses not consuming fuel directly are filtered out on this report
         delivered_energy_dict: dict[str, dict[str, float]] = {"total": {"total": 0.0}}
         for fuel, end_uses in output_core.results_end_user.items():
-            # TODO are these keys EnergySupplyType ? Why "hw cylinder" too ...
-            if fuel not in ["_unmet_demand", "hw cylinder"]:
+            # TODO are these keys EnergySupplyType ? Why hot water source names too?
+            if fuel not in ["_unmet_demand"] + list(self.__hot_water_sources.keys()):
                 delivered_energy_dict[fuel] = {}
                 delivered_energy_dict[fuel]["total"] = 0.0
                 for end_use, delivered_energy in end_uses.items():
