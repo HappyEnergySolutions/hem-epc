@@ -330,7 +330,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,  # Use real ChargeControl object here
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -385,7 +384,6 @@ class TestElecStorageHeater(unittest.TestCase):
                     self.charge_control,
                     dry_core_min_output,
                     dry_core_max_output,
-                    None,
                     0,
                 )
 
@@ -454,7 +452,6 @@ class TestElecStorageHeater(unittest.TestCase):
             self.charge_control,
             self.dry_core_min_output,
             self.dry_core_max_output,
-            None,
             0,
             True,
         )
@@ -474,7 +471,6 @@ class TestElecStorageHeater(unittest.TestCase):
             self.charge_control,
             self.dry_core_min_output,
             self.dry_core_max_output,
-            None,
             0,
             False,
         )
@@ -658,7 +654,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -729,7 +724,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -800,7 +794,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -871,7 +864,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -946,7 +938,6 @@ class TestElecStorageHeater(unittest.TestCase):
                 charge_control=self.charge_control,
                 dry_core_min_output=self.dry_core_min_output,
                 dry_core_max_output=self.dry_core_max_output,
-                ext_cond=None,
                 state_of_charge_init=0,
             )
 
@@ -984,7 +975,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -1087,7 +1077,6 @@ class TestElecStorageHeater(unittest.TestCase):
             self.charge_control,
             self.dry_core_min_output,
             self.dry_core_max_output,
-            None,
             0,
             True,
         )
@@ -1570,7 +1559,6 @@ class TestElecStorageHeater(unittest.TestCase):
                 charge_control=self.heater._ElecStorageHeater__charge_control,
                 dry_core_min_output=self.dry_core_min_output,
                 dry_core_max_output=self.dry_core_max_output,
-                ext_cond=None,
                 state_of_charge_init=0,
             )
 
@@ -1591,7 +1579,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -1667,7 +1654,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -1770,7 +1756,6 @@ class TestElecStorageHeater(unittest.TestCase):
                 charge_control=self.charge_control,
                 dry_core_min_output=[[0.0, 0.05], [100.0, 0.15]],
                 dry_core_max_output=[[0.0, 0.3], [100.0, 0.8]],
-                ext_cond=self.external_conditions,
                 state_of_charge_init=0,
             )
 
@@ -1906,7 +1891,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.energy_supply,
             self.energy_supply_conn,
             self.simtime,
-            self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -1918,7 +1902,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.energy_supply,
             self.energy_supply_conn,
             self.simtime,
-            self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -2004,7 +1987,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.energy_supply,
             self.energy_supply_conn,
             self.simtime,
-            self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -2318,7 +2300,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.energy_supply,
             self.energy_supply_conn,
             self.simtime,
-            self.external_conditions,
             n_units=1,
             output_detailed_results=False,  # No detailed results
         )
@@ -2334,7 +2315,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.energy_supply,
             self.energy_supply_conn,
             self.simtime,
-            self.external_conditions,
             n_units=3,  # Multiple units
             output_detailed_results=False,
         )
@@ -2421,7 +2401,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2452,7 +2431,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2471,7 +2449,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -2503,7 +2480,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,  # Now this attribute exists
             energy_supply_conn=self.energy_supply_conn,  # Now this attribute exists
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2519,7 +2495,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=2,  # Multiple units
             output_detailed_results=True,
         )
@@ -2573,7 +2548,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2637,7 +2611,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=2,  # Multiple units to test scaling
             output_detailed_results=True,
         )
@@ -2681,7 +2654,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -2720,7 +2692,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2737,7 +2708,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2753,7 +2723,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -2800,7 +2769,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
