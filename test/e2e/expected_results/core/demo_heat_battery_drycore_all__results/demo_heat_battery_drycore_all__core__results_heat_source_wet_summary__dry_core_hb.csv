@@ -1,19 +1,19 @@
 Overall
-energy_output_required,kWh,26.31736727
-time_running,secs,4.468056133
+energy_output_required,kWh,26.48519313
+time_running,secs,4.528296526
 unmet_demand,kWh,0.0
-energy_delivered_HB,kWh,19.8701978
-energy_delivered_backup,kWh,5.012809263
-energy_delivered_total,kWh,24.88300706
-energy_charged_during_service,kWh,19.51377375
-energy_for_fans,kWh,0.04914861746
-energy_lost,kWh,1.163241091
-energy_delivered_H4,kWh,24.88300706
+energy_delivered_HB,kWh,20.04300494
+energy_delivered_backup,kWh,5.007827983
+energy_delivered_total,kWh,25.05083292
+energy_charged_during_service,kWh,19.63310991
+energy_for_fans,kWh,0.04981126179
+energy_lost,kWh,1.171073389
+energy_delivered_H4,kWh,
 
 auxiliary
-energy_aux,kWh,0.7368500208
-non_service_energy_lost,kWh,6.347320137
-non_service_charge,kWh,39.5186792
+energy_aux,kWh,0.7390186749
+non_service_energy_lost,kWh,6.261681555
+non_service_charge,kWh,39.43358883
 
 dry_core_hb_water_heating
 energy_output_required,kWh,2.755687429
@@ -25,29 +25,29 @@ energy_delivered_total,kWh,2.755687429
 energy_charged_during_service,kWh,2.94197204
 energy_for_fans,kWh,0.004098261461
 energy_lost,kWh,0.1862846119
-energy_delivered_H4,kWh,2.755687429
+energy_delivered_H4,kWh,
 
 dry_core_hb_space_heating: zone 1 radiators
-energy_output_required,kWh,11.15671999
-time_running,secs,2.069229831
+energy_output_required,kWh,11.24362615
+time_running,secs,2.082277588
 unmet_demand,kWh,0.0
-energy_delivered_HB,kWh,9.118870231
-energy_delivered_backup,kWh,2.037849755
-energy_delivered_total,kWh,11.15671999
-energy_charged_during_service,kWh,9.267040935
-energy_for_fans,kWh,0.02276152814
-energy_lost,kWh,0.5474750207
-energy_delivered_H4,kWh,11.15671999
+energy_delivered_HB,kWh,9.206314877
+energy_delivered_backup,kWh,2.037311277
+energy_delivered_total,kWh,11.24362615
+energy_charged_during_service,kWh,9.33119579
+energy_for_fans,kWh,0.02290505347
+energy_lost,kWh,0.5499247833
+energy_delivered_H4,kWh,11.24362615
 
 dry_core_hb_space_heating: zone 2 radiators
-energy_output_required,kWh,12.40495985
-time_running,secs,2.026257078
+energy_output_required,kWh,12.48587955
+time_running,secs,2.073449714
 unmet_demand,kWh,0.0
-energy_delivered_HB,kWh,7.995640138
-energy_delivered_backup,kWh,2.974959508
-energy_delivered_total,kWh,10.97059965
-energy_charged_during_service,kWh,7.304760776
-energy_for_fans,kWh,0.02228882786
-energy_lost,kWh,0.4294814583
-energy_delivered_H4,kWh,10.97059965
+energy_delivered_HB,kWh,8.081002634
+energy_delivered_backup,kWh,2.970516706
+energy_delivered_total,kWh,11.05151934
+energy_charged_during_service,kWh,7.35994208
+energy_for_fans,kWh,0.02280794685
+energy_lost,kWh,0.4348639933
+energy_delivered_H4,kWh,11.05151934
 

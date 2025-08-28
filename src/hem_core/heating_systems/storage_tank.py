@@ -19,6 +19,7 @@ import hem_core.units as units
 from hem_core.input_output.enums import SolarCollectorLoopLocation, WaterPipeworkLocation
 from hem_core.material_properties import WATER
 from hem_core.pipework import Pipework
+from hem_core.water_heat_demand.misc import WaterEventResult, summarise_events
 
 
 class StorageTank:
@@ -154,7 +155,7 @@ class StorageTank:
         else:
             self.__heat_source_data = None
 
-    def demand_hot_water(self, usage_events):
+    def demand_hot_water(self, usage_events: list[WaterEventResult]):
         """Draw off hot water from the tank
         Energy calculation as per BS EN 15316-5:2017 Method A sections 6.4.3, 6.4.6, 6.4.7
         Modification of calculation based on volumes and actual temperatures for each layer of water in the tank
@@ -303,13 +304,12 @@ class StorageTank:
         # Return total energy of hot water supplied and unmet
         return Q_use_W
 
-    def extract_hot_water(self, event):
+    def extract_hot_water(self, event: WaterEventResult):
         # """
         # Allocate hot water layers to meet a single temperature demand.
         #
         # Arguments:
-        # event -- Dictionary containing information about the draw-off event
-        #         (e.g. {'start': 18, 'duration': 1, 'temperature': 41.0, 'type': 'Other', 'name': 'other', 'hot_volume': 8.0})
+        # event -- WaterEventResult dataclass containing information about the draw-off event
         # """
         # Make a copy of the volume list to keep track of remaining volumes
 
@@ -317,7 +317,7 @@ class StorageTank:
         remaining_vols = deepcopy(self._Vol_n)
 
         # Extract the temperature and required hot volume from the event
-        hot_volume = event["hot_volume"]
+        hot_volume = event.volume_hot
         # Remaining volume of hot water to be satisfied for current event
         remaining_demanded_volume = hot_volume
 
@@ -797,19 +797,32 @@ class StorageTank:
     def get_cold_water_source(self):
         return self._cold_feed
 
-    def get_temp_hot_water(self, volume_req):
+    def get_temp_hot_water(self, volume_req, volume_req_already=0.0):
+        volume_req_cumulative = volume_req + volume_req_already
+
         list_temp_vol = []
         # Loop through storage layers (starting from the top)
         # TODO Handle case where we reach bottom of tank
         for layer_index in reversed(range(len(self._temp_n))):
             layer_temp = self._temp_n[layer_index]
             layer_vol = self._Vol_n[layer_index]
-            volume_from_current_layer = min(volume_req, layer_vol)
+            volume_from_current_layer = min(volume_req_cumulative, layer_vol)
             list_temp_vol.append((layer_temp, volume_from_current_layer))
+            volume_req_cumulative -= volume_from_current_layer
+            if volume_req_cumulative <= 0.0:
+                break
+
+        # Base temperature on the part of the draw-off for volume_req, and
+        # ignore any volume previously considered
+        list_temp_vol_req = []
+        for layer_temp, layer_vol in reversed(list_temp_vol):
+            volume_from_current_layer = min(volume_req, layer_vol)
+            list_temp_vol_req.append((layer_temp, volume_from_current_layer))
             volume_req -= volume_from_current_layer
             if volume_req <= 0.0:
                 break
-        return list_temp_vol
+
+        return list(reversed(list_temp_vol_req))
 
     def stand_by_losses_coefficient(self):
         """Appendix B B.2.8 Stand-by losses are usually determined in terms of energy losses during
@@ -848,7 +861,7 @@ class StorageTank:
         # TODO - Check [0] is bottom layer temp and that solart thermal inlet is top layer _NB_VOL-1
         return temp_s7_n[0], temp_s7_n[self._NB_VOL - 1]
 
-    def toreport(self):
+    def get_losses_from_primary_pipework_and_storage(self):
         """Send more intermediate output parameters to report"""
         return self.__primary_pipework_losses_kWh, self.__storage_losses_kWh
 
@@ -935,25 +948,25 @@ class StorageTank:
                 )
             self._detailed_results.append(
                 [
-                    str(self._simulation_time.hour_of_day()),
-                    str(self._V_total),
-                    str(self._Cp),
-                    str(self._rho),
-                    str(temp_cold_water),
+                    self._simulation_time.hour_of_day(),
+                    self._V_total,
+                    self._Cp,
+                    self._rho,
+                    temp_cold_water,
                     demand,
-                    str(volume_extracted),
+                    volume_extracted,
                     *temp_ini_n,
-                    str(Q_use_W),
-                    str(Q_unmet_W),
+                    Q_use_W,
+                    Q_unmet_W,
                     *temp_s3_n,
                     *Q_x_in_n,
-                    str(Q_s6),
+                    Q_s6,
                     *temp_s6_n,
                     *temp_s7_n,
-                    str(Q_in_H_W),
-                    str(Q_ls),
+                    Q_in_H_W,
+                    Q_ls,
                     *temp_s8_n,
-                    str(temp_average),
+                    temp_average,
                 ]
             )
 
@@ -1748,27 +1761,27 @@ class SmartHotWaterTank(StorageTank):
                 )
             self._detailed_results.append(
                 [
-                    str(self._simulation_time.hour_of_day()),
-                    str(self._V_total),
-                    str(self._Cp),
-                    str(self._rho),
-                    str(temp_cold_water),
+                    self._simulation_time.hour_of_day(),
+                    self._V_total,
+                    self._Cp,
+                    self._rho,
+                    temp_cold_water,
                     demand,
-                    str(volume_extracted),
+                    volume_extracted,
                     *temp_ini_n,
-                    str(Q_use_W),
-                    str(Q_unmet_W),
+                    Q_use_W,
+                    Q_unmet_W,
                     *temp_s3_n,
-                    str(state_of_charge_draw_off),
+                    state_of_charge_draw_off,
                     *Q_x_in_n,
-                    str(Q_s6),
+                    Q_s6,
                     *temp_s6_n,
                     *temp_s7_n,
-                    str(Q_in_H_W),
-                    str(Q_ls),
+                    Q_in_H_W,
+                    Q_ls,
                     *temp_s8_n,
-                    str(temp_average),
-                    str(state_of_charge_final),
+                    temp_average,
+                    state_of_charge_final,
                 ]
             )
 
@@ -2144,24 +2157,3 @@ class SolarThermalSystem:
 
     def energy_supplied(self):
         return self.__energy_supplied
-
-
-def summarise_events(events):
-    if events is None:
-        return ""
-
-    # Map event types to abbreviations
-    abbreviations = {"Shower": "S", "Bath": "B", "Other": "O", "PipeFlush": "P"}
-
-    # Generate the summary in the desired format
-    def format_event(e):
-        hot_volume = e["hot_volume"]
-        # Retrieve warm_volume if it exists, or use a placeholder if missing
-        warm_volume = e.get("warm_volume", "?")
-        temperature = e["temperature"]
-        abbrev = abbreviations.get(e["type"], "?")
-        return f"{abbrev}: {hot_volume} ({warm_volume} @ {temperature})"
-
-    condensed = " | ".join([format_event(e) for e in events])
-
-    return condensed

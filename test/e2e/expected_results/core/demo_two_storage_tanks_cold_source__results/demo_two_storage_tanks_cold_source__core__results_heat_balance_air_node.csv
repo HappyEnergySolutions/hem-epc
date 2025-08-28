@@ -1,6 +1,6 @@
 ,zone 1: total solar gains,zone 1: total internal gains,zone 1: total heating or cooling system gains,zone 1: total energy to change internal temperature,zone 1: total thermal_bridges,zone 1: total infiltration_ventilation,zone 1: total fabric,zone 2: total solar gains,zone 2: total internal gains,zone 2: total heating or cooling system gains,zone 2: total energy to change internal temperature,zone 2: total thermal_bridges,zone 2: total infiltration_ventilation,zone 2: total fabric
 ,[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh]
-,0.0,2.180368003,4.917080852,0.08010905858,-0.6453350096,-1.823822438,-4.708400465,0.0,2.180368003,4.917080852,0.08010905858,-0.6453350096,-1.823822438,-4.708400465
+,0.0,2.16501063,4.932438225,0.08010905858,-0.6453350096,-1.823822438,-4.708400465,0.0,2.16501063,4.932438225,0.08010905858,-0.6453350096,-1.823822438,-4.708400465
 ""
 Timestep,zone 1: solar gains,zone 1: internal gains,zone 1: heating or cooling system gains,zone 1: energy to change internal temperature,zone 1: thermal_bridges,zone 1: infiltration_ventilation,zone 1: fabric,zone 2: solar gains,zone 2: internal gains,zone 2: heating or cooling system gains,zone 2: energy to change internal temperature,zone 2: thermal_bridges,zone 2: infiltration_ventilation,zone 2: fabric
 index,[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W]
@@ -12,4 +12,4 @@ index,[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W]
 4.0,0.0,456.2379084,526.3478262,-38.01217134,-82.987965,-247.1186225,-614.4669757,0.0,456.2379084,526.3478262,-38.01217134,-82.987965,-247.1186225,-614.4669757
 5.0,0.0,219.8005558,705.0689078,2.848429957,-82.40131174,-245.3297991,-599.9867828,0.0,219.8005558,705.0689078,2.848429957,-82.40131174,-245.3297991,-599.9867828
 6.0,0.0,355.0335517,529.8024118,5.040738023,-79.16335847,-226.1972873,-584.5160557,0.0,355.0335517,529.8024118,5.040738023,-79.16335847,-226.1972873,-584.5160557
-7.0,0.0,385.8031092,462.5612919,5.04833306,-75.92522748,-206.834975,-570.6525317,0.0,385.8031092,462.5612919,5.04833306,-75.92522748,-206.834975,-570.6525317
+7.0,0.0,370.4457364,477.9186647,5.04833306,-75.92522748,-206.834975,-570.6525317,0.0,370.4457364,477.9186647,5.04833306,-75.92522748,-206.834975,-570.6525317

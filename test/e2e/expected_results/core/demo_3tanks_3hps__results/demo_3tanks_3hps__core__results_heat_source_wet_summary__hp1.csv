@@ -12,19 +12,19 @@ energy_source_circ_pump,kWh,0.002481177831
 energy_heating_warm_air_fan,kWh,0.0
 energy_input_total,kWh,0.6841310479
 energy_output_delivered_boiler,kWh,0.0
-energy_delivered_H5,kWh,-0.2199112961
+energy_delivered_H5,kWh,
 CoP (H1),,2.828533281
 CoP (H2),,2.819724189
 CoP (H3),,2.819724189
 CoP (H4),,2.806612952
-CoP (H5),"Note: For water heating services, only valid when HP is only heat source",-0.2747485584
+CoP (H5),Note: Cannot calculate CoP (H5) when HP is heating a pre-heat tank,
 
 auxiliary
 energy_standby,kWh,0.1162782333
 energy_crankcase_heater_mode,kWh,0.0
 energy_off_mode,kWh,0.0
 
-hp1_water_heating
+hp1_water_heating: pre-heat tank1
 energy_output_required,kWh,2.246439055
 time_running_full_load,hours,0.2481177831
 time_running_part_load,hours,0.2481177831
@@ -38,10 +38,10 @@ energy_source_circ_pump,kWh,0.002481177831
 energy_heating_warm_air_fan,kWh,0
 energy_input_total,kWh,0.6841310479
 energy_output_delivered_boiler,kWh,0.0
-energy_delivered_H5,kWh,-0.2199112961
+energy_delivered_H5,kWh,
 CoP (H1),,3.313683331
 CoP (H2),,3.301599666
 CoP (H3),,3.301599666
 CoP (H4),,3.283638511
-CoP (H5),"Note: For water heating services, only valid when HP is only heat source",-0.3214461569
+CoP (H5),Note: Cannot calculate CoP (H5) when HP is heating a pre-heat tank,
 

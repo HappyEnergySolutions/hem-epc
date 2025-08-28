@@ -13,7 +13,7 @@ battery_losses,kWh,2.4
 total_charge,kWh,28.92204411
 end_of_timestep_charge,kWh,28.92204411
 
-hb1_water_heating
+hb1_water_heating: hw cylinder
 energy_output_required,kWh,3.998961446
 time_running,secs,1745.069655
 energy_delivered_HB,kWh,3.998961445

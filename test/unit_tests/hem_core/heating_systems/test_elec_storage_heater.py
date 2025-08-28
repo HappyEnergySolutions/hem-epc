@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
+# Local imports
 from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.external_conditions import ExternalConditions
@@ -30,9 +31,8 @@ from hem_core.input_output.enums import (
     ControlLogicType,
     FuelType,
 )
-
-# Local imports
 from hem_core.simulation_time import SimulationTime
+from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
 class TestElecStorageHeater(unittest.TestCase):
@@ -330,7 +330,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,  # Use real ChargeControl object here
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -385,7 +384,6 @@ class TestElecStorageHeater(unittest.TestCase):
                     self.charge_control,
                     dry_core_min_output,
                     dry_core_max_output,
-                    None,
                     0,
                 )
 
@@ -454,7 +452,6 @@ class TestElecStorageHeater(unittest.TestCase):
             self.charge_control,
             self.dry_core_min_output,
             self.dry_core_max_output,
-            None,
             0,
             True,
         )
@@ -474,7 +471,6 @@ class TestElecStorageHeater(unittest.TestCase):
             self.charge_control,
             self.dry_core_min_output,
             self.dry_core_max_output,
-            None,
             0,
             False,
         )
@@ -658,7 +654,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -729,7 +724,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -800,7 +794,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -871,7 +864,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -946,7 +938,6 @@ class TestElecStorageHeater(unittest.TestCase):
                 charge_control=self.charge_control,
                 dry_core_min_output=self.dry_core_min_output,
                 dry_core_max_output=self.dry_core_max_output,
-                ext_cond=None,
                 state_of_charge_init=0,
             )
 
@@ -984,7 +975,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -1087,7 +1077,6 @@ class TestElecStorageHeater(unittest.TestCase):
             self.charge_control,
             self.dry_core_min_output,
             self.dry_core_max_output,
-            None,
             0,
             True,
         )
@@ -1570,7 +1559,6 @@ class TestElecStorageHeater(unittest.TestCase):
                 charge_control=self.heater._ElecStorageHeater__charge_control,
                 dry_core_min_output=self.dry_core_min_output,
                 dry_core_max_output=self.dry_core_max_output,
-                ext_cond=None,
                 state_of_charge_init=0,
             )
 
@@ -1591,7 +1579,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -1667,7 +1654,6 @@ class TestElecStorageHeater(unittest.TestCase):
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
             dry_core_max_output=self.dry_core_max_output,
-            ext_cond=None,
             state_of_charge_init=0,
         )
 
@@ -1770,7 +1756,6 @@ class TestElecStorageHeater(unittest.TestCase):
                 charge_control=self.charge_control,
                 dry_core_min_output=[[0.0, 0.05], [100.0, 0.15]],
                 dry_core_max_output=[[0.0, 0.3], [100.0, 0.8]],
-                ext_cond=self.external_conditions,
                 state_of_charge_init=0,
             )
 
@@ -1906,7 +1891,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.energy_supply,
             self.energy_supply_conn,
             self.simtime,
-            self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -1918,7 +1902,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.energy_supply,
             self.energy_supply_conn,
             self.simtime,
-            self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -2004,7 +1987,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.energy_supply,
             self.energy_supply_conn,
             self.simtime,
-            self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -2083,16 +2065,18 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Test with usage events
         usage_events = [
-            {
-                "temperature": 40.0,
-                "warm_volume": 50.0,
-                "hot_volume": 8.0,
-            },
-            {
-                "temperature": 35.0,
-                "warm_volume": 0.0,
-                "hot_volume": 0.0,
-            },
+            WaterEventResult(
+                type="Other",
+                temp_warm=40.0,
+                volume_warm=50.0,
+                volume_hot=8.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temp_warm=35.0,
+                volume_warm=0.0,
+                volume_hot=0.0,
+            ),
         ]
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 10.0)]
         self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
@@ -2150,6 +2134,10 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertGreater(hot_water_temp, self.mock_cold_feed.temperature())
         self.assertLessEqual(hot_water_temp, self.heat_battery_dict["setpoint_temp_water"])
 
+        hot_water_temp = service.get_temp_hot_water(20.0, 10.0)[0][0]
+        self.assertGreater(hot_water_temp, self.mock_cold_feed.temperature())
+        self.assertLessEqual(hot_water_temp, self.heat_battery_dict["setpoint_temp_water"])
+
         # Special return value if volume_required is close to 0.0
         results = service.get_temp_hot_water(0.0)[0]
         self.assertEqual(results[0], None)
@@ -2193,11 +2181,12 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Request hot water at high temperature
         usage_events = [
-            {
-                "temperature": 80.0,  # Higher than what can be achieved at low SOC
-                "warm_volume": 20.0,
-                "hot_volume": 20.0,
-            }
+            WaterEventResult(
+                type="Other",
+                temp_warm=80.0,  # Higher than what can be achieved at low SOC
+                volume_warm=20.0,
+                volume_hot=20.0,
+            ),
         ]
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 20.0)]
         self.mock_cold_feed.draw_off_water.return_value = [(10.0, 20.0)]
@@ -2263,15 +2252,22 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         )
 
         # Simulate a few timesteps
-        hot_water_energy = []
+        hot_water_energy = {"hw cylinder": []}
         timestep_idx = 0
         for _ in self.simtime:
             if timestep_idx >= 3:
                 break
             # DHW demand
-            usage_events = [{"temperature": 40.0, "warm_volume": 30.0, "hot_volume": 20.0}]
+            usage_events = [
+                WaterEventResult(
+                    type="Other",
+                    temp_warm=40.0,
+                    volume_warm=30.0,
+                    volume_hot=20.0,
+                ),
+            ]
             dhw_energy = dhw_service.demand_hot_water(usage_events)
-            hot_water_energy.append(dhw_energy)
+            hot_water_energy["hw cylinder"].append(dhw_energy)
 
             # Space heating demand
             space_service.demand_energy(1.5, 55.0, 45.0)
@@ -2282,7 +2278,24 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Get detailed results
         results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
-            hot_water_energy
+            hot_water_energy, {"dhw_complex": "hw cylinder"}
+        )
+
+        # Check structure of results
+        self.assertIn("auxiliary", results_per_timestep)
+        self.assertIn("dhw_complex", results_per_timestep)
+        self.assertIn("space_service", results_per_timestep)
+
+        # Check annual results
+        self.assertIn("Overall", results_annual)
+        self.assertIn("auxiliary", results_annual)
+        self.assertIn("dhw_complex", results_annual)
+        self.assertIn("space_service", results_annual)
+
+        # === Test case where hot water source is not in hot water energy source data ===
+
+        results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
+            {"hwsname": [100]}, {"dhw_complex": "hwsname_other"}
         )
 
         # Check structure of results
@@ -2307,7 +2320,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             {"timestep": 1, "services": [], "soc": 0.3},
         ]
 
-        results_per_timestep, results_annual = self.heat_battery.output_detailed_results([0.0])
+        results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
+            {"test": [0.0]}, {}
+        )
         assert results_per_timestep["auxiliary"]["energy_aux", "kWh"][0] == 0.0
 
     def test_heat_battery_without_detailed_results(self):
@@ -2318,7 +2333,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.energy_supply,
             self.energy_supply_conn,
             self.simtime,
-            self.external_conditions,
             n_units=1,
             output_detailed_results=False,  # No detailed results
         )
@@ -2334,7 +2348,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             self.energy_supply,
             self.energy_supply_conn,
             self.simtime,
-            self.external_conditions,
             n_units=3,  # Multiple units
             output_detailed_results=False,
         )
@@ -2421,7 +2434,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2452,7 +2464,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2471,7 +2482,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -2503,7 +2513,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,  # Now this attribute exists
             energy_supply_conn=self.energy_supply_conn,  # Now this attribute exists
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2519,7 +2528,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=2,  # Multiple units
             output_detailed_results=True,
         )
@@ -2573,7 +2581,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2637,7 +2644,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=2,  # Multiple units to test scaling
             output_detailed_results=True,
         )
@@ -2664,9 +2670,15 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         hot_water_long = [0.0] * (num_timesteps + 5)
 
         # Should handle different array lengths gracefully
-        results1, annual1 = heat_battery.output_detailed_results(hot_water_short)
-        results2, annual2 = heat_battery.output_detailed_results(hot_water_exact)
-        results3, annual3 = heat_battery.output_detailed_results(hot_water_long)
+        results1, annual1 = heat_battery.output_detailed_results(
+            {"hwsname": hot_water_short}, {"space": "hwsname"}
+        )
+        results2, annual2 = heat_battery.output_detailed_results(
+            {"hwsname": hot_water_exact}, {"space": "hwsname"}
+        )
+        results3, annual3 = heat_battery.output_detailed_results(
+            {"hwsname": hot_water_long}, {"space": "hwsname"}
+        )
 
         # Verify auxiliary results are present
         self.assertIn("auxiliary", results1)
@@ -2681,7 +2693,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -2707,7 +2718,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         heat_battery.timestep_end()
 
         # Get detailed results
-        __, __ = self.heat_battery.output_detailed_results(1)
+        __, __ = self.heat_battery.output_detailed_results({"hwsname": [1.0]}, {})
         self.assertEqual(
             heat_battery._HeatBatteryDryCore__detailed_results[0]["non_service_energy_lost"], 0.0
         )
@@ -2720,7 +2731,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2737,7 +2747,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2753,7 +2762,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=True,
         )
@@ -2769,9 +2777,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Test with multiple valid events of different temperatures
         complex_events = [
-            {"temperature": 40.0, "hot_volume": 5.0},
-            {"temperature": 55.0, "hot_volume": 10.0},
-            {"temperature": 65.0, "hot_volume": 3.0},
+            WaterEventResult(type="Other", temp_warm=40.0, volume_warm=7.5, volume_hot=5.0),
+            WaterEventResult(type="Other", temp_warm=55.0, volume_warm=7.5, volume_hot=10.0),
+            WaterEventResult(type="Other", temp_warm=65.0, volume_warm=7.5, volume_hot=3.0),
         ]
 
         # Mock cold feed to return different temperatures for each draw
@@ -2800,7 +2808,6 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
             simulation_time=self.simtime,
-            ext_cond=self.external_conditions,
             n_units=1,
             output_detailed_results=False,
         )

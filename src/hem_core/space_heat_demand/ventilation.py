@@ -168,7 +168,7 @@ def get_fuel_flow_factor(
                 + " selected."
             )
     else:
-        raise ValueError(" fuel_type: " + str(fuel_type) + " not found.")
+        raise ValueError(" fuel_type: " + str(fuel_type) + " not found.")  # pragma: no cover
     return f_ff
 
 
@@ -196,13 +196,13 @@ def get_appliance_system_factor(
                 + " for combustion appliance."
             )
         else:
-            raise ValueError(
+            raise ValueError(  # pragma: no cover
                 "'exhaust_situation': "
                 + str(exhaust_situation)
                 + " not recognised for combustion appliance"
             )
     else:
-        raise ValueError(
+        raise ValueError(  # pragma: no cover
             "'supply_situation': "
             + str(supply_situation)
             + " not recognised for combustion appliance"
@@ -298,7 +298,7 @@ def terrain_class_to_roughness_coeff(terrain_class: TerrainClass, z: float) -> f
     }
 
     if terrain_class not in terrain_data:
-        raise ValueError(f"Unknown terrain type: {terrain_class}")
+        raise ValueError(f"Unknown terrain type: {terrain_class}")  # pragma: no cover
 
     # Retrieve the terrain parameters
     KR, z0, zmin = terrain_data[terrain_class]
@@ -452,9 +452,10 @@ def get_pressure_coefficient_dict(
                 "Roof10_30": -0.40,
                 "Roof30": -0.30,
             }
-    # above 15m we currently only have a single set of coefficients
-    # preserving the split by exposure type here, for future update
-    # to values
+    # Above 15m we currently only have a single set of coefficients.
+    # We preserve the split by exposure type here, for future update to values.
+    # Coefficient data currently has only a single value for (flat) roofs
+    # and so that is applied here to all roof pitches for now.
     elif 15 <= z < 50:
         if shield_class == VentilationShieldClass.OPEN:
             return {
@@ -513,7 +514,7 @@ def get_pressure_coefficient(
     pitch: float | None = None,
     facade_direction: str | None = None,
 ) -> float:
-    """Interpreted from Table B.7 for determining dimensionless wind pressure coefficients
+    """wind pressure coefficients are based on AIVC Technical Note 44
 
     Arguments:
     f_cross -- boolean, dependant on if cross ventilation is possible or not
@@ -1278,17 +1279,9 @@ class MechanicalVentilation:
                     orientation_intake,
                     pitch_intake,
                     h_path_intake,
-                    orientation_exhaust,
-                    pitch_exhaust,
-                    midheight_exhaust,
                 ]
             ):
                 raise ValueError("MVHR systems require both intake and exhaust positions")
-        elif vent_type.is_extract_only():
-            if any(v is None for v in [orientation_exhaust, pitch_exhaust, midheight_exhaust]):
-                raise ValueError("Extract-only systems require exhaust position")
-        else:
-            raise ValueError("Mechanical ventilation type not recognised")
 
         # Hard coded variables
         self.__f_ctrl = 1  # From table B.4, for residential buildings, default f_ctrl = 1
@@ -1332,12 +1325,12 @@ class MechanicalVentilation:
 
             self.__orientation_exhaust = orientation_exhaust
             self.__pitch_exhaust = pitch_exhaust
-            self.__h_path_exhaust = midheight_exhaust
+            self.__h_path_exhaust = midheight_exhaust  # is required for MVHR type
             self.__z_exhaust = self.__h_path_exhaust + ventilation_zone_base_height
         elif vent_type.is_extract_only():
             self.__orientation_exhaust = orientation_exhaust
             self.__pitch_exhaust = pitch_exhaust
-            self.__h_path_exhaust = midheight_exhaust
+            self.__h_path_exhaust = midheight_exhaust  # is required for extract_only types
             self.__z_exhaust = self.__h_path_exhaust + ventilation_zone_base_height
         else:
             raise ValueError("Mechanical ventilation type not recognised")  # PRAGMA: nocover
@@ -1451,7 +1444,9 @@ class MechanicalVentilation:
             )
 
             delta_p_exhaust = calculate_pressure_difference_at_an_airflow_path(
-                h_path=self.__h_path_exhaust,
+                h_path=cast(
+                    float, self.__h_path_exhaust
+                ),  # is required for mvhr or extract_only types
                 C_p_path=pressure_coefficient_exhaust,
                 u_site=u_site,
                 T_e=T_e,

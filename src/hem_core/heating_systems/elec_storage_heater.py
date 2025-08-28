@@ -28,6 +28,7 @@ from hem_core.input_output.enums import (
 from hem_core.material_properties import WATER
 from hem_core.simulation_time import SimulationTime
 from hem_core.space_heat_demand.zone import Zone
+from hem_core.water_heat_demand.misc import WaterEventResult
 
 
 class OutputMode(Enum):
@@ -47,7 +48,6 @@ class HeatStorageDryCore(ABC):
         charge_control: ChargeControl,
         dry_core_min_output: float,
         dry_core_max_output: float,
-        ext_cond,
         state_of_charge_init: float,
     ):
         """Construct a HeatStorageDryCore object
@@ -62,7 +62,6 @@ class HeatStorageDryCore(ABC):
                                 outputting heat, i.e. case losses only (with units kW)
         dry_core_max_output       -- Data from test showing the output from the storage heater when it is actively
                                 outputting heat, e.g. damper open / fan running (with units kW)
-        extcond              -- reference to ExternalConditions object
         state_of_charge_init -- state of charge at initialisation of dry core heat storage
         """
 
@@ -71,8 +70,6 @@ class HeatStorageDryCore(ABC):
         self.__n_units: int = n_units
         self.__simulation_time: SimulationTime = simulation_time
         self.__charge_control: ChargeControl = charge_control
-
-        self.__external_conditions = ext_cond
 
         # Initialising other variables
         # Parameters
@@ -751,7 +748,6 @@ class ElecStorageHeater(HeatStorageDryCore):
         charge_control: ChargeControl,
         dry_core_min_output: float,
         dry_core_max_output: float,
-        ext_cond,
         state_of_charge_init: float,
         output_detailed_results=False,
     ):
@@ -777,7 +773,6 @@ class ElecStorageHeater(HeatStorageDryCore):
                                 outputting heat, i.e. case losses only (with units kW)
         dry_core_max_output       -- Data from test showing the output from the storage heater when it is actively
                                 outputting heat, e.g. damper open / fan running (with units kW)
-        extcond              -- reference to ExternalConditions object
         output_detailed_results -- flag to create detailed emitter output results
         """
         # Initialize base class
@@ -790,7 +785,6 @@ class ElecStorageHeater(HeatStorageDryCore):
             dry_core_min_output=dry_core_min_output,
             dry_core_max_output=dry_core_max_output,
             state_of_charge_init=state_of_charge_init,
-            ext_cond=ext_cond,
         )
 
         valid_logic_types = {
@@ -1064,22 +1058,37 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
     def get_cold_water_source(self):
         return self.__cold_feed
 
-    def get_temp_hot_water(self, volume_req):
+    def get_temp_hot_water(self, volume_req, volume_req_already=0.0):
         """Return temperature of hot water at outlet"""
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
 
-        cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(volume_req)
-        cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(
-            v for _, v in cold_water_temp_vol
-        )
+        def temp_hot_water(vol):
+            list_temp_vol = self.__cold_feed.get_temp_cold_water(vol)
+            inlet_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
-        hot_water_temp = self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(
-            cold_water_temp, volume_req
-        )
-        return [(hot_water_temp, volume_req)]
+            return self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(
+                inlet_temp,
+                vol,
+            )
 
-    def demand_hot_water(self, usage_events):
+        volume_req_cumulative = volume_req + volume_req_already
+        temp_hot_water_cumulative = temp_hot_water(volume_req_cumulative)
+
+        # Base temperature on the part of the draw-off for volume_req, and
+        # ignore any volume previously considered
+        if math.isclose(volume_req_already, 0.0, abs_tol=1e-10):
+            temp_hot_water_req = temp_hot_water_cumulative
+        else:
+            temp_hot_water_req_already = temp_hot_water(volume_req_already)
+            temp_hot_water_req = (
+                temp_hot_water_cumulative * volume_req_cumulative
+                - temp_hot_water_req_already * volume_req_already
+            ) / volume_req
+
+        return [(temp_hot_water_req, volume_req)]
+
+    def demand_hot_water(self, usage_events: list[WaterEventResult]):
         """Process hot water demand directly from dry core heat battery"""
         energy_demand = 0.0
 
@@ -1091,25 +1100,18 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
         )
 
         if usage_events is not None:
-            # Filter out events without required data
-            filtered_events = filter(
-                lambda e: "hot_volume" in e and "temperature" in e, usage_events
-            )
+            for event in usage_events:
+                hot_temp = self.get_temp_hot_water(event.volume_hot)[0][0]
 
-            for event in filtered_events:
-                hot_volume = event["hot_volume"]
-                hot_temp = self.get_temp_hot_water(hot_volume)[0][0]
-
-                if math.isclose(hot_volume, 0.0, abs_tol=1e-10):
+                if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
                     continue
 
-                # Get cold water temperature for this specific volume
-                list_temp_vol = self.__cold_feed.draw_off_water(hot_volume)
+                list_temp_vol = self.__cold_feed.draw_off_water(event.volume_hot)
                 cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
                 # Calculate energy needed to heat water
                 energy_demand += misc.water_demand_to_kWh(
-                    hot_volume,
+                    event.volume_hot,
                     hot_temp,
                     cold_temp,
                 )
@@ -1178,7 +1180,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         energy_supply,
         energy_supply_conn,
         simulation_time,
-        ext_cond,
         n_units=1,
         output_detailed_results=False,
     ):
@@ -1206,7 +1207,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         energy_supply         -- reference to EnergySupply object
         energy_supply_conn    -- reference to EnergySupplyConnection object
         simulation_time       -- reference to SimulationTime object
-        ext_cond             -- reference to ExternalConditions object
         n_units              -- number of units installed
         output_detailed_results -- flag for detailed output
         """
@@ -1227,7 +1227,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             charge_control=charge_control,
             dry_core_min_output=dry_core_min_output,
             dry_core_max_output=dry_core_max_output,
-            ext_cond=ext_cond,
             state_of_charge_init=heat_battery_dict["state_of_charge_init"],
         )
 
@@ -1652,7 +1651,9 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         self.__service_results = []
         self.__flag_first_call = True
 
-    def output_detailed_results(self, hot_water_energy_output):
+    def output_detailed_results(
+        self, hot_water_energy_output, hotwatersource_name_for_heatbatt_service
+    ):
         """Output detailed results of heat battery calculation."""
         output_parameters = [
             ("service_name", None, False),
@@ -1729,8 +1730,15 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 # For DHW, need to include storage and primary circuit losses.
                 # Can do this by replacing H4 numerator with total energy
                 # draw-off from hot water cylinder.
+                # TODO Need to default to None here because HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
+                #      is being used for direct hot water service as well. This is a bug that is
+                #      being addressed on another branch.
+                hws_name = hotwatersource_name_for_heatbatt_service.get(service_name, None)
                 results_per_timestep[service_name][("energy_delivered_H4", "kWh")] = (
-                    hot_water_energy_output
+                    [None]
+                    * len(results_per_timestep[service_name][("energy_delivered_total", "kWh")])
+                    if hws_name not in hot_water_energy_output.keys()
+                    else hot_water_energy_output[hws_name]
                 )
             else:
                 # For space heating or other services
@@ -1765,11 +1773,17 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                     )
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
                     results_annual["Overall"][(parameter, param_unit)] += parameter_annual_total
-            results_annual[service_name][("energy_delivered_H4", "kWh")] = sum(
-                results_per_timestep[service_name][("energy_delivered_H4", "kWh")]
-            )
-            results_annual["Overall"][("energy_delivered_H4", "kWh")] += results_annual[
-                service_name
-            ][("energy_delivered_H4", "kWh")]
+
+            if None in results_per_timestep[service_name][("energy_delivered_H4", "kWh")]:
+                results_annual[service_name][("energy_delivered_H4", "kWh")] = None
+                results_annual["Overall"][("energy_delivered_H4", "kWh")] = None
+            else:
+                results_annual[service_name][("energy_delivered_H4", "kWh")] = sum(
+                    results_per_timestep[service_name][("energy_delivered_H4", "kWh")]
+                )
+                if results_annual["Overall"][("energy_delivered_H4", "kWh")] is not None:
+                    results_annual["Overall"][("energy_delivered_H4", "kWh")] += results_annual[
+                        service_name
+                    ][("energy_delivered_H4", "kWh")]
 
         return results_per_timestep, results_annual
