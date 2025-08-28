@@ -1,33 +1,33 @@
 Overall
-energy_output_required,kWh,478.755079
-time_running,secs,125218.73
-energy_delivered_HB,kWh,431.1222399
+energy_output_required,kWh,60.06334454
+time_running,secs,23383.78543
+energy_delivered_HB,kWh,60.07902674
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,431.1222399
+energy_delivered_total,kWh,60.07902674
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,431.1222399
+energy_delivered_H4,kWh,60.07902674
 
 auxiliary
-energy_aux,kWh,5.337474107
+energy_aux,kWh,4.330439656
 battery_losses,kWh,36.96
-total_charge,kWh,468.0822399
-end_of_timestep_charge,kWh,468.0822399
+total_charge,kWh,97.03902674
+end_of_timestep_charge,kWh,97.03902674
 
-hb1_space_heating: main 1
-energy_output_required,kWh,448.4221726
-time_running,secs,110180.8464
-energy_delivered_HB,kWh,402.7244563
+hb1_space_heating: space_heat_system_livingroom
+energy_output_required,kWh,13.91691752
+time_running,secs,6541.577978
+energy_delivered_HB,kWh,13.93183667
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,402.7244563
+energy_delivered_total,kWh,13.93183667
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,402.7244563
+energy_delivered_H4,kWh,13.93183667
 
-hb1_space_heating: main 2
-energy_output_required,kWh,30.3329064
-time_running,secs,15037.88356
-energy_delivered_HB,kWh,28.39778365
+hb1_space_heating: space_heat_system_restofdwelling
+energy_output_required,kWh,46.14642701
+time_running,secs,16842.20745
+energy_delivered_HB,kWh,46.14719007
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,28.39778365
+energy_delivered_total,kWh,46.14719007
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,28.39778365
+energy_delivered_H4,kWh,46.14719007
 

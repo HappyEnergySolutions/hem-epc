@@ -1,15 +1,15 @@
-,zone 1: total fabric_int_air_convective,zone 1: total fabric_int_sol,zone 1: total fabric_int_int_gains,zone 1: total fabric_int_heat_cool,zone 2: total fabric_int_air_convective,zone 2: total fabric_int_sol,zone 2: total fabric_int_int_gains,zone 2: total fabric_int_heat_cool
+,zone1_livingroom: total fabric_int_air_convective,zone1_livingroom: total fabric_int_sol,zone1_livingroom: total fabric_int_int_gains,zone1_livingroom: total fabric_int_heat_cool,zone2_restofdwelling: total fabric_int_air_convective,zone2_restofdwelling: total fabric_int_sol,zone2_restofdwelling: total fabric_int_int_gains,zone2_restofdwelling: total fabric_int_heat_cool
 ,[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh]
-,4.723726402,0.0,2.729973628,7.950971735,4.701960649,0.0,2.729973628,7.902665783
+,0.08138562192,0.0,1.740434043,0.8218251059,1.063841978,0.0,3.736037238,3.212412552
 ""
-Timestep,zone 1: fabric_int_air_convective,zone 1: fabric_int_sol,zone 1: fabric_int_int_gains,zone 1: fabric_int_heat_cool,zone 2: fabric_int_air_convective,zone 2: fabric_int_sol,zone 2: fabric_int_int_gains,zone 2: fabric_int_heat_cool
+Timestep,zone1_livingroom: fabric_int_air_convective,zone1_livingroom: fabric_int_sol,zone1_livingroom: fabric_int_int_gains,zone1_livingroom: fabric_int_heat_cool,zone2_restofdwelling: fabric_int_air_convective,zone2_restofdwelling: fabric_int_sol,zone2_restofdwelling: fabric_int_int_gains,zone2_restofdwelling: fabric_int_heat_cool
 index,[W],[W],[W],[W],[W],[W],[W],[W]
 
-0,691.7083813,0.0,153.6,1338.380032,691.7083813,0.0,153.6,1338.380032
-1,622.9845337,0.0,220.8,520.5034986,613.9569191,0.0,220.8,316.3657522
-2,539.5607406,0.0,350.4,386.909098,522.1418584,0.0,350.4,526.6839558
-3,502.2029969,0.0,249.6,2011.363718,503.4612914,0.0,249.6,2023.775771
-4,613.4422818,0.0,495.3662347,968.9342251,615.5991312,0.0,495.3662347,971.3837316
-5,599.177105,0.0,268.8,1117.058001,599.9886905,0.0,268.8,1117.816996
-6,584.1562029,0.0,523.6279642,803.2208478,584.4730082,0.0,523.6279642,803.5177946
-7,570.49416,0.0,467.7794293,804.6023148,570.6313693,0.0,467.7794293,804.7417497
+0,34.11915782,0.0,97.62880339,254.5498961,424.0124167,0.0,209.5711966,1386.022318
+1,-4.699516556,0.0,140.3414049,129.0650949,136.1519761,0.0,301.2585951,435.3392438
+2,-23.59338799,0.0,222.7157077,48.80483761,15.62473593,0.0,478.0842923,103.0724315
+3,5.746686385,0.0,158.6468055,186.0272792,139.1890978,0.0,340.5531945,665.0930182
+4,33.99369782,0.0,316.9005964,77.45501018,153.2966053,0.0,680.262739,237.3414539
+5,-12.50250281,0.0,170.8504059,74.61110707,24.00667176,0.0,366.7495941,242.3365279
+6,33.97984042,0.0,334.1326423,62.58978305,103.5890124,0.0,717.2532618,133.532951
+7,14.34164684,0.0,299.2176768,-11.27790228,67.97146178,0.0,642.304365,9.674608086

@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.1147303683
+Space heat demand,kWh/m2,0.004465584301
 Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),15.39266667,0,JAN,1,1.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,1.388134203,0.0,77.51332792
+Consumption,kWh,0.0,0.0,47.24510186
 Generation,kWh,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0
@@ -16,25 +16,25 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,1.388134203,0.0,77.51332792
-Net import,kWh,1.388134203,0.0,77.51332792
+Grid to consumption (import),kWh,0.0,0.0,47.24510186
+Net import,kWh,0.0,0.0,47.24510186
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.4844582995,0.0,0.4844582995
-mechvent1,0.0055,0,0.0055
-cooking,0.061125,0,0.061125
-lighting,0.00435,0,0.00435
-dry_core_hb,0.3966082995,0,0.3966082995
+total,0.6309442021,0.0,0.6309442021
+mechvent1,0.01175213675,0,0.01175213675
+cooking,0.1306089744,0,0.1306089744
+lighting,0.009294871795,0,0.009294871795
+dry_core_hb,0.4432305269,0,0.4432305269
 dry_core_hb_water_heating,0.0,0,0.0
-IES,0.016875,0,0.016875
-dry_core_hb_space_heating: zone 1 radiators,0.0,0,0.0
-dry_core_hb_space_heating: zone 2 radiators,0.0,0,0.0
+IES,0.03605769231,0,0.03605769231
+dry_core_hb_space_heating: space_heat_system_livingroom,0.0,0,0.0
+dry_core_hb_space_heating: space_heat_system_restofdwelling,0.0,0,0.0
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,DIV/0,2.193456688,N/A
 
 Space heating system,Overall CoP
-zone 1 radiators,DIV/0
-zone 2 radiators,DIV/0
+space_heat_system_livingroom,DIV/0
+space_heat_system_restofdwelling,DIV/0
