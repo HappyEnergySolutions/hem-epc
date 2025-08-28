@@ -56,25 +56,13 @@ class WWHRS_Instantaneous:
         self.__system_a_utilisation_factor = system_a_utilisation_factor
 
         # System B data
-        self.__system_b_efficiencies = (
-            system_b_efficiencies if system_b_efficiencies else system_a_efficiencies
-        )
-        self.__system_b_utilisation_factor = (
-            system_b_utilisation_factor
-            if system_b_utilisation_factor
-            else system_a_utilisation_factor
-        )
+        self.__system_b_efficiencies = system_b_efficiencies
+        self.__system_b_utilisation_factor = system_b_utilisation_factor
         self.__system_b_efficiency_factor = system_b_efficiency_factor
 
         # System C data
-        self.__system_c_efficiencies = (
-            system_c_efficiencies if system_c_efficiencies else system_a_efficiencies
-        )
-        self.__system_c_utilisation_factor = (
-            system_c_utilisation_factor
-            if system_c_utilisation_factor
-            else system_a_utilisation_factor
-        )
+        self.__system_c_efficiencies = system_c_efficiencies
+        self.__system_c_utilisation_factor = system_c_utilisation_factor
         self.__system_c_efficiency_factor = system_c_efficiency_factor
 
         # Storage for temperature (used by some systems)
