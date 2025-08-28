@@ -22,14 +22,14 @@ Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.8
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.25838636165562234,0.0,0.25838636165562234
+total,0.2583863617,0.0,0.2583863617
 mechvent1,0.011,0,0.011
 cooking,0.12225,0,0.12225
-lighting,0.008700000000000001,0,0.008700000000000001
-immersion,0.06479704131875,0,0.06479704131875
+lighting,0.0087,0,0.0087
+immersion,0.06479704132,0,0.06479704132
 IES,0.03375,0,0.03375
-main,0.006661349514770563,0,0.006661349514770563
-cooling system 1,0.0112279708221018,0,0.0112279708221018
+main,0.006661349515,0,0.006661349515
+cooling system 1,0.01122797082,0,0.01122797082
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,0.8070079626,4.183338264,80.0

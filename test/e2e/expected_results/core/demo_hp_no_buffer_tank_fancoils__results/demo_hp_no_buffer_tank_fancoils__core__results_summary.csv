@@ -22,18 +22,18 @@ Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.21501102275801404,0.1390877716272708,0.07592325113074325
-hp_water_heating: hw cylinder,0.017436132258030746,0.012292363849243967,0.0051437684087867796
-hp_space_heating: zone 1 fancoils,0.08056571913405154,0.05893445341634457,0.021631265717706974
-hp_space_heating: zone 2 radiators,0.0921071492579655,0.06786095436168227,0.02424619489628322
-mechvent1,0.0018333333333333333,0,0.0018333333333333333
-HeatPump_auxiliary: hp,0.00026349239437045284,0,0.00026349239437045284
+total,0.2150110228,0.1390877716,0.07592325113
+hp_water_heating: hw cylinder,0.01743613226,0.01229236385,0.005143768409
+hp_space_heating: zone 1 fancoils,0.08056571914,0.05893445342,0.02163126572
+hp_space_heating: zone 2 radiators,0.09210714926,0.06786095436,0.0242461949
+mechvent1,0.001833333333,0,0.001833333333
+HeatPump_auxiliary: hp,0.0002634923943,0,0.0002634923943
 IES,0.016875,0,0.016875
-FC_fan zone 1 fancoils,0.005930196380262491,0,0.005930196380262491
+FC_fan zone 1 fancoils,0.005930196376,0,0.005930196376
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,3.088920462,2.542190638,80.0
 
 Space heating system,Overall CoP
-zone 1 fancoils,3.989437609
+zone 1 fancoils,3.989437608
 zone 2 radiators,3.433707533
