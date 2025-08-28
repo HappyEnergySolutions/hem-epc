@@ -7367,7 +7367,7 @@
             }
           ],
           "default": null,
-          "description": "Utilisation factor for System B (optional, defaults to system_a_utilisation_factor)",
+          "description": "Utilisation factor for System B. Required when using either system_b_efficiencies (pre-corrected data) or when converting system_a_efficiencies to System B (used with system_b_efficiency_factor).",
           "title": "System B Utilisation Factor"
         },
         "system_c_efficiencies": {
@@ -7399,12 +7399,12 @@
             }
           ],
           "default": null,
-          "description": "Utilisation factor for System C (optional, defaults to system_a_utilisation_factor)",
+          "description": "Utilisation factor for System C. Required when using either system_c_efficiencies (pre-corrected data) or when converting system_a_efficiencies to System C (used with system_c_efficiency_factor).",
           "title": "System C Utilisation Factor"
         },
         "system_b_efficiency_factor": {
           "default": 0.81,
-          "description": "Reduction factor for System B efficiency",
+          "description": "Reduction factor for converting System A efficiency data to System B (default 0.81). Only used when system_b_efficiencies is not provided.",
           "maximum": 1,
           "minimum": 0,
           "title": "System B Efficiency Factor",
@@ -7412,7 +7412,7 @@
         },
         "system_c_efficiency_factor": {
           "default": 0.88,
-          "description": "Reduction factor for System C efficiency)",
+          "description": "Reduction factor for converting System A efficiency data to System C (default 0.88). Only used when system_c_efficiencies is not provided.",
           "maximum": 1,
           "minimum": 0,
           "title": "System C Efficiency Factor",
