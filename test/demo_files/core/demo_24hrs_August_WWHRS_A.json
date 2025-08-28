@@ -395,7 +395,7 @@
             "volume": 80.0,
             "daily_losses": 1.68,
             "init_temp": 55.0,
-            "ColdWaterSource": "mains water",
+            "ColdWaterSource": "Example_Inst_WWHRS",
             "HeatSource": {
                 "immersion": {
                     "type": "ImmersionHeater",
