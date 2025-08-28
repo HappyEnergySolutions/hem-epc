@@ -7324,11 +7324,19 @@
           "type": "array"
         },
         "system_a_utilisation_factor": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
           "description": "Utilisation factor for System A",
-          "maximum": 1,
-          "minimum": 0,
-          "title": "System A Utilisation Factor",
-          "type": "number"
+          "title": "System A Utilisation Factor"
         },
         "system_b_efficiencies": {
           "anyOf": [
@@ -7415,8 +7423,7 @@
         "type",
         "ColdWaterSource",
         "flow_rates",
-        "system_a_efficiencies",
-        "system_a_utilisation_factor"
+        "system_a_efficiencies"
       ],
       "title": "WasteWaterHeatRecoverySystem",
       "type": "object"

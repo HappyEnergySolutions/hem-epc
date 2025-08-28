@@ -2733,11 +2733,11 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
         ),
     ]
     system_a_utilisation_factor: Annotated[
-        FloatBetween0and1,
+        FloatBetween0and1 | None,
         Field(
             description="Utilisation factor for System A",
         ),
-    ]
+    ] = None
     system_b_efficiencies: Annotated[
         list[NonNegativeFloat] | None,
         Field(
@@ -2794,7 +2794,6 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
             raise ValueError("flow_rates and system_c_efficiencies must have the same length")
 
         return self
-
 
 class ApplianceGains(TimeSeriesBase):
     events: Annotated[
