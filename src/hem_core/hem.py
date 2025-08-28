@@ -350,7 +350,7 @@ def write_heat_balance_output_file(
                 units_annual.append("[kWh]")
 
         for t_idx in range(len(timestep_array)):
-            row = [float(t_idx)]
+            row: list[Any] = [t_idx]
             annual_totals_index = 1
             for heat_loss_gain_dict in heat_balance_dict.values():
                 for heat_loss_gain_name in heat_loss_gain_dict.keys():
