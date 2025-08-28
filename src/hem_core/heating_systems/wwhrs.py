@@ -113,7 +113,7 @@ class WWHRS_Instantaneous:
         # Validate required parameters
         if self.__system_a_utilisation_factor is None:
             raise ValueError("system_a_utilisation_factor is required for System A calculation")
-        
+
         list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
         temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
@@ -151,16 +151,25 @@ class WWHRS_Instantaneous:
         if self.__system_b_efficiencies is not None:
             # Approach 1: Pre-corrected System B data
             if self.__system_b_utilisation_factor is None:
-                raise ValueError("system_b_utilisation_factor is required when using system_b_efficiencies")
-            
-            efficiency_adjusted = self.get_efficiency_from_flowrate(flowrate_waste_water, "B") / 100.0
+                raise ValueError(
+                    "system_b_utilisation_factor is required when using system_b_efficiencies"
+                )
+
+            efficiency_adjusted = (
+                self.get_efficiency_from_flowrate(flowrate_waste_water, "B") / 100.0
+            )
             eta_uf = efficiency_adjusted * self.__system_b_utilisation_factor
-            
+
         else:
             # Approach 2: Convert from System A data
-            if self.__system_b_utilisation_factor is None or self.__system_b_efficiency_factor is None:
-                raise ValueError("Both system_b_utilisation_factor and system_b_efficiency_factor are required when converting from System A data")
-            
+            if (
+                self.__system_b_utilisation_factor is None
+                or self.__system_b_efficiency_factor is None
+            ):
+                raise ValueError(
+                    "Both system_b_utilisation_factor and system_b_efficiency_factor are required when converting from System A data"
+                )
+
             base_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water, "A") / 100.0
             efficiency_adjusted = base_efficiency * self.__system_b_efficiency_factor
             eta_uf = efficiency_adjusted * self.__system_b_utilisation_factor
@@ -199,16 +208,25 @@ class WWHRS_Instantaneous:
         if self.__system_c_efficiencies is not None:
             # Approach 1: Pre-corrected System C data
             if self.__system_c_utilisation_factor is None:
-                raise ValueError("system_c_utilisation_factor is required when using system_c_efficiencies")
-            
-            efficiency_adjusted = self.get_efficiency_from_flowrate(flowrate_waste_water, "C") / 100.0
+                raise ValueError(
+                    "system_c_utilisation_factor is required when using system_c_efficiencies"
+                )
+
+            efficiency_adjusted = (
+                self.get_efficiency_from_flowrate(flowrate_waste_water, "C") / 100.0
+            )
             eta_uf = efficiency_adjusted * self.__system_c_utilisation_factor
-            
+
         else:
             # Approach 2: Convert from System A data
-            if self.__system_c_utilisation_factor is None or self.__system_c_efficiency_factor is None:
-                raise ValueError("Both system_c_utilisation_factor and system_c_efficiency_factor are required when converting from System A data")
-            
+            if (
+                self.__system_c_utilisation_factor is None
+                or self.__system_c_efficiency_factor is None
+            ):
+                raise ValueError(
+                    "Both system_c_utilisation_factor and system_c_efficiency_factor are required when converting from System A data"
+                )
+
             base_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water, "A") / 100.0
             efficiency_adjusted = base_efficiency * self.__system_c_efficiency_factor
             eta_uf = efficiency_adjusted * self.__system_c_utilisation_factor

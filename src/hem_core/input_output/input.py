@@ -2795,6 +2795,7 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
 
         return self
 
+
 class ApplianceGains(TimeSeriesBase):
     events: Annotated[
         list[ApplianceGainsEvent] | None,
