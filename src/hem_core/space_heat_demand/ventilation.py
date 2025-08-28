@@ -71,9 +71,11 @@ FLOW_CHANGE_COEFFICIENTS = {
 
 
 class PressureCoefficient(TypedDict):
-    Windward: float
-    Leeward: float
-    Neither: float
+    wind_seg1: float
+    wind_seg2: float
+    wind_seg3: float
+    wind_seg4: float
+    wind_seg5: float
     Roof: NotRequired[float]
     Roof10: NotRequired[float]
     Roof10_30: NotRequired[float]
@@ -360,6 +362,20 @@ def get_facade_direction(
     pitch -- pitch of the facade (degrees)
     wind_direction -- direction the wind is blowing (degrees)
     """
+
+    # There are now eight wind angle segments but the pressure coefficients
+    # associated to these segments are symmetric around 180 degrees so we can
+    # continue to use the same orientation_difference method with five
+    # segments as follows:
+    #
+    # wind_seg1 0 - 22.5 degrees
+    # wind_seg2 22.5 - 67.5 degrees
+    # wind_seg3 67.5 - 112.5 degrees
+    # wind_seg4 112.5 - 157.5 degrees
+    # wind_seg5 157.5 - 180 degrees
+
+    # these replace Windward and Leeward from EN 16798-7
+
     if f_cross:
         if pitch < 10:
             facade_direction = "Roof10"
@@ -369,12 +385,16 @@ def get_facade_direction(
             facade_direction = "Roof30"
         else:
             orientation_diff = orientation_difference(orientation, wind_direction)
-            if orientation_diff <= 60:
-                facade_direction = "Windward"
-            elif orientation_diff < 120:
-                facade_direction = "Neither"
+            if orientation_diff <= 22.5:
+                facade_direction = "wind_seg1"
+            elif orientation_diff <= 67.5:
+                facade_direction = "wind_seg2"
+            elif orientation_diff <= 112.5:
+                facade_direction = "wind_seg3"
+            elif orientation_diff <= 157.5:
+                facade_direction = "wind_seg4"
             else:
-                facade_direction = "Leeward"
+                facade_direction = "wind_seg5"
     else:
         if pitch < 60:
             facade_direction = "Roof"
@@ -382,12 +402,16 @@ def get_facade_direction(
             orientation_diff = orientation_difference(
                 orientation1=orientation, orientation2=wind_direction
             )
-            if orientation_diff <= 60:
-                facade_direction = "Windward"
-            elif orientation_diff < 120:
-                facade_direction = "Neither"
+            if orientation_diff <= 22.5:
+                facade_direction = "wind_seg1"
+            elif orientation_diff <= 67.5:
+                facade_direction = "wind_seg2"
+            elif orientation_diff <= 112.5:
+                facade_direction = "wind_seg3"
+            elif orientation_diff <= 157.5:
+                facade_direction = "wind_seg4"
             else:
-                facade_direction = "Leeward"
+                facade_direction = "wind_seg5"
     return facade_direction
 
 
@@ -397,68 +421,85 @@ def get_pressure_coefficient_dict(
     if z < 15:
         if shield_class == VentilationShieldClass.OPEN:
             return {
-                "Windward": 0.50,
-                "Leeward": -0.70,
-                "Neither": 0.0,
-                "Roof10": -0.70,
-                "Roof10_30": -0.60,
-                "Roof30": -0.20,
+                "wind_seg1": 0.7,
+                "wind_seg2": 0.35,
+                "wind_seg3": -0.5,
+                "wind_seg4": -0.4,
+                "wind_seg5": -0.2,
+                "Roof10": -0.60,
+                "Roof10_30": -0.50,
+                "Roof30": -0.38,
             }
         elif shield_class == VentilationShieldClass.NORMAL:
             return {
-                "Windward": 0.25,
-                "Leeward": -0.50,
-                "Neither": 0.0,
-                "Roof10": -0.60,
-                "Roof10_30": -0.50,
-                "Roof30": -0.20,
+                "wind_seg1": 0.4,
+                "wind_seg2": 0.1,
+                "wind_seg3": -0.3,
+                "wind_seg4": -0.35,
+                "wind_seg5": -0.2,
+                "Roof10": -0.50,
+                "Roof10_30": -0.45,
+                "Roof30": -0.43,
             }
         elif shield_class == VentilationShieldClass.SHIELDED:
             return {
-                "Windward": 0.05,
-                "Leeward": -0.30,
-                "Neither": 0.0,
-                "Roof10": -0.50,
+                "wind_seg1": 0.2,
+                "wind_seg2": 0.05,
+                "wind_seg3": -0.25,
+                "wind_seg4": -0.3,
+                "wind_seg5": -0.25,
+                "Roof10": -0.48,
                 "Roof10_30": -0.40,
-                "Roof30": -0.20,
+                "Roof30": -0.30,
             }
+    # above 15m we currently only have a single set of coefficients
+    # preserving the split by exposure type here, for future update
+    # to values
     elif 15 <= z < 50:
         if shield_class == VentilationShieldClass.OPEN:
             return {
-                "Windward": 0.65,
-                "Leeward": -0.70,
-                "Neither": 0.0,
-                "Roof10": -0.70,
-                "Roof10_30": -0.60,
-                "Roof30": -0.20,
+                "wind_seg1": 0.49,
+                "wind_seg2": 0.24,
+                "wind_seg3": -0.61,
+                "wind_seg4": -0.47,
+                "wind_seg5": -0.34,
+                "Roof10": -0.61,
+                "Roof10_30": -0.61,
+                "Roof30": -0.61,
             }
         elif shield_class == VentilationShieldClass.NORMAL:
             return {
-                "Windward": 0.45,
-                "Leeward": -0.50,
-                "Neither": 0.0,
-                "Roof10": -0.60,
-                "Roof10_30": -0.50,
-                "Roof30": -0.20,
+                "wind_seg1": 0.49,
+                "wind_seg2": 0.24,
+                "wind_seg3": -0.61,
+                "wind_seg4": -0.47,
+                "wind_seg5": -0.34,
+                "Roof10": -0.61,
+                "Roof10_30": -0.61,
+                "Roof30": -0.61,
             }
         elif shield_class == VentilationShieldClass.SHIELDED:
             return {
-                "Windward": 0.25,
-                "Leeward": -0.30,
-                "Neither": 0.0,
-                "Roof10": -0.50,
-                "Roof10_30": -0.40,
-                "Roof30": -0.20,
+                "wind_seg1": 0.49,
+                "wind_seg2": 0.24,
+                "wind_seg3": -0.61,
+                "wind_seg4": -0.47,
+                "wind_seg5": -0.34,
+                "Roof10": -0.61,
+                "Roof10_30": -0.61,
+                "Roof30": -0.61,
             }
     elif z >= 50:
         if shield_class == VentilationShieldClass.OPEN:
             return {
-                "Windward": 0.80,
-                "Leeward": -0.70,
-                "Neither": 0.0,
-                "Roof10": -0.70,
-                "Roof10_30": -0.60,
-                "Roof30": -0.20,
+                "wind_seg1": 0.49,
+                "wind_seg2": 0.24,
+                "wind_seg3": -0.61,
+                "wind_seg4": -0.47,
+                "wind_seg5": -0.34,
+                "Roof10": -0.61,
+                "Roof10_30": -0.61,
+                "Roof30": -0.61,
             }
     raise ValueError(f"No pressure coefficient found for z ({z}) and shield_class {shield_class}")
 
@@ -497,9 +538,11 @@ def get_pressure_coefficient(
         pressure_coefficient = get_pressure_coefficient_dict(z=z, shield_class=shield_class)
     else:
         pressure_coefficient = {
-            "Windward": 0.05,
-            "Leeward": -0.05,
-            "Neither": 0.0,
+            "wind_seg1": 0.05,
+            "wind_seg2": 0.05,
+            "wind_seg3": -0.05,
+            "wind_seg4": -0.05,
+            "wind_seg5": -0.05,
             "Roof": 0,
         }
     return pressure_coefficient[facade_direction]
@@ -942,9 +985,7 @@ class Leaks:
 
         # Leakage coefficient of roof, estimated to be proportional to ratio
         # of surface area of the facades to that of the facades plus the roof.
-        if (
-            self.__facade_direction != "Windward" and self.__facade_direction != "Leeward"
-        ):  # leak in roof
+        if "wind_seg" not in self.__facade_direction:  # leak in roof
             C_leak_roof = C_leak * self.__A_roof / (self.__A_facades + self.__A_roof)
             C_leak_path = C_leak_roof  # Table B.12
         # Leakage coefficient of facades, estimated to be proportional to ratio
@@ -1697,7 +1738,10 @@ class InfiltrationVentilation:
         else:
             roof_pitch = "Roof"
 
-        facade_direction = ["Windward", "Leeward", "Windward", "Leeward", roof_pitch]
+        # interim approach until implementation of new envelope leakage method
+        # assign windward to wind segment 2, Leeward to wind segment 4
+        # facade_direction = ["Windward", "Leeward", "Windward", "Leeward", roof_pitch]
+        facade_direction = ["wind_seg2", "wind_seg4", "wind_seg2", "wind_seg4", roof_pitch]
 
         leaklist = []
         for i in range(0, 5):
