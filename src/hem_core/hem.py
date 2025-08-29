@@ -785,7 +785,7 @@ def write_core_output_file_summary(
     project_input: Input,
 ):
     delivered_energy_rows_title = ["Delivered energy by end-use (below) and fuel (right) [kWh/m2]"]
-    delivered_energy_rows = [["total"]]
+    delivered_energy_rows: list[list[str | float]] = [["total"]]
     for fuel, end_uses in output.summary.delivered_energy_by_floor_area.items():
         delivered_energy_rows_title.append(fuel)
         index = delivered_energy_rows_title.index(fuel)
@@ -796,11 +796,11 @@ def write_core_output_file_summary(
             for row in delivered_energy_rows:
                 if end_use in row:
                     end_use_found = True
-                    row[index] = str(value)
+                    row[index] = value
             if not end_use_found:
-                new_row = ["0"] * len(delivered_energy_rows_title)
+                new_row: list[str | float] = ["0"] * len(delivered_energy_rows_title)
                 new_row[0] = end_use
-                new_row[index] = str(value)
+                new_row[index] = value
                 delivered_energy_rows.append(new_row)
 
     # Output "DIV/0" in place of None.
