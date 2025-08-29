@@ -103,7 +103,7 @@ def calculate_pressure_difference_at_an_airflow_path(
     # TODO: Investigate why, due to differences in internal temperature, these values are different in
     # Windows implementation when compared to Linux
     if math.isclose(p_e_path, p_z_path, abs_tol=1e-12):
-        delta_p_path = 0.0
+        delta_p_path = 0.0  # pragma: no cover
     else:
         delta_p_path = p_e_path - p_z_path  # (4)
 
