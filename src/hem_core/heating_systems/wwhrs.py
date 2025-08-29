@@ -259,8 +259,16 @@ class WWHRS_Instantaneous:
         if system_type.upper() == "A":
             efficiencies = self.__system_a_efficiencies
         elif system_type.upper() == "B":
+            if self.__system_b_efficiencies is None:
+                raise ValueError(
+                    "System B efficiencies not available - no system_b_efficiencies provided"
+                )
             efficiencies = self.__system_b_efficiencies
         elif system_type.upper() == "C":
+            if self.__system_c_efficiencies is None:
+                raise ValueError(
+                    "System C efficiencies not available - no system_c_efficiencies provided"
+                )
             efficiencies = self.__system_c_efficiencies
         else:
             raise ValueError(f"Invalid system type: {system_type}")
