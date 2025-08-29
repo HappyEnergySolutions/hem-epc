@@ -25,7 +25,7 @@ class WWHRS_Instantaneous:
         flow_rates,
         system_a_efficiencies,
         cold_water_source,
-        system_a_utilisation_factor,
+        system_a_utilisation_factor=None,
         system_b_efficiencies=None,
         system_b_utilisation_factor=None,
         system_c_efficiencies=None,
