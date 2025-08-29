@@ -12,6 +12,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.energy_supply.inverter import Inverter
 from hem_core.energy_supply.pv import PhotovoltaicPanel, PhotovoltaicSystem
 from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import FuelType, InverterType
@@ -109,14 +110,17 @@ class TestPhotovoltaicSystem(unittest.TestCase):
         self.energysupplyconn = self.energysupply.connection(
             end_user_name="pv generation without shading"
         )
-        self.pv_system = PhotovoltaicSystem(
-            ext_cond=self.__external_conditions,
+        self.pv_inverter = Inverter(
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             inverter_peak_power_dc=2.5,
             inverter_peak_power_ac=0.05,
             inverter_is_inside=False,
             inverter_type=InverterType.OPTIMISED_INVERTER,
+        )
+        self.pv_system = PhotovoltaicSystem(
+            ext_cond=self.__external_conditions,
+            simulation_time=self.simtime,
             panels=[
                 PhotovoltaicPanel(
                     peak_power=2.5,
@@ -129,19 +133,24 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                     shading=[],
                 )
             ],
+            inverter=self.pv_inverter,
         )
 
         self.energysupplyconn = self.energysupply.connection(
             end_user_name="pv generation with shading"
         )
-        self.pv_system_with_shading = PhotovoltaicSystem(
-            ext_cond=self.__external_conditions,
+
+        self.pv_inverter_with_shading = Inverter(
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             inverter_peak_power_dc=2.5,
             inverter_peak_power_ac=0.02,
             inverter_is_inside=True,
             inverter_type=InverterType.STRING_INVERTER,
+        )
+        self.pv_system_with_shading = PhotovoltaicSystem(
+            ext_cond=self.__external_conditions,
+            simulation_time=self.simtime,
             panels=[
                 PhotovoltaicPanel(
                     peak_power=2.5,
@@ -158,6 +167,7 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                     ],
                 )
             ],
+            inverter=self.pv_inverter_with_shading,
         )
 
     def test_is_inside(self):
@@ -195,14 +205,17 @@ class TestPhotovoltaicSystem(unittest.TestCase):
             fuel_type=FuelType.ELECTRICITY, simulation_time=self.simtime
         )
         self.energysupplyconn = self.energysupply.connection(end_user_name="pv generation")
-        self.pv_system = PhotovoltaicSystem(
-            ext_cond=self.__external_conditions,
+        self.pv_inverter = Inverter(
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             inverter_peak_power_dc=2.5,
             inverter_peak_power_ac=0.05,
             inverter_is_inside=False,
             inverter_type=InverterType.OPTIMISED_INVERTER,
+        )
+        self.pv_system = PhotovoltaicSystem(
+            ext_cond=self.__external_conditions,
+            simulation_time=self.simtime,
             panels=[
                 PhotovoltaicPanel(
                     peak_power=2.5,
@@ -225,16 +238,17 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                     shading=[],
                 ),
             ],
+            inverter=self.pv_inverter,
         )
         expected_results = [
-            -0.00852044366306043,
-            -0.0446853306822827,
-            -0.08631681332778667,
-            -0.0962218185635626,
-            -0.1,
-            -0.08841528069730012,
-            -0.05574694478524434,
-            -0.04421602247134754,
+            -0.015826768143293042,
+            -0.05,
+            -0.05,
+            -0.05,
+            -0.05,
+            -0.05,
+            -0.05,
+            -0.05,
         ]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -310,7 +324,9 @@ class TestPhotovoltaicSystem(unittest.TestCase):
 
     def test_inverter_efficiency_lookup(self):
         """Test that each combination of inverter efficiency types are correct below and above thresholds"""
-        self.pv_system._PhotovoltaicSystem__inverter_type = InverterType.STRING_INVERTER
+        self.pv_system._PhotovoltaicSystem__inverter._Inverter__inverter_type = (
+            InverterType.STRING_INVERTER
+        )
         self.assertAlmostEqual(
             self.pv_system.inverter_efficiency_lookup(f_sh_dir=0.9), 0.8613180000000007
         )
@@ -318,13 +334,15 @@ class TestPhotovoltaicSystem(unittest.TestCase):
             self.pv_system.inverter_efficiency_lookup(f_sh_dir=0.5), 0.7419000000000002
         )
 
-        self.pv_system._PhotovoltaicSystem__inverter_type = InverterType.OPTIMISED_INVERTER
+        self.pv_system._PhotovoltaicSystem__inverter._Inverter__inverter_type = (
+            InverterType.OPTIMISED_INVERTER
+        )
         self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(f_sh_dir=0.9), 0.993716)
         self.assertAlmostEqual(self.pv_system.inverter_efficiency_lookup(f_sh_dir=0.3), 1)
 
     def test_inverter_efficiency_lookup_invalid_type(self):
         """Test that an invalid inverter efficiency returns None from inverter_efficiency_lookup"""
-        self.pv_system._PhotovoltaicSystem__inverter_type = "invalid"
+        self.pv_system._PhotovoltaicSystem__inverter._Inverter__inverter_type = "invalid"
         with self.assertRaises(ValueError):
             self.pv_system.inverter_efficiency_lookup(f_sh_dir=0.5)
 
@@ -343,7 +361,9 @@ class TestPhotovoltaicSystem(unittest.TestCase):
             0.5,
             None,
         )
-        self.pv_system._PhotovoltaicSystem__inverter_type = invalid_inverter_type
+        self.pv_system._PhotovoltaicSystem__inverter._Inverter__inverter_type = (
+            invalid_inverter_type
+        )
 
         expected_options = [inverter_type.value for inverter_type in InverterType]
         expected_message = (
@@ -355,14 +375,18 @@ class TestPhotovoltaicSystem(unittest.TestCase):
 
     def test_product_energy_zero_ratio_of_rated_output(self):
         """Test that ratio_of_rated_output of 0 returns 0 energy"""
-        self.pv_system = PhotovoltaicSystem(
-            ext_cond=self.__external_conditions,
+        self.pv_inverter = Inverter(
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             inverter_peak_power_dc=2.5,
             inverter_peak_power_ac=0.02,
             inverter_is_inside=True,
             inverter_type=InverterType.STRING_INVERTER,
+        )
+        self.pv_system = PhotovoltaicSystem(
+            ext_cond=self.__external_conditions,
+            simulation_time=self.simtime,
             panels=[PhotovoltaicPanel(0, "moderately_ventilated", 30, 0, 10, 2, 3, [])],
+            inverter=self.pv_inverter,
         )
         self.assertEqual(self.pv_system.produce_energy(), (0, 0))
