@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),3.525830669,6,AUG,1,7.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,2.775557562e-17,0.0,20.67094999
+Consumption,kWh,0.0,0.0,20.67094999
 Generation,kWh,0.0,0.0,2.793255888
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,2.61991346
 Generation to storage,kWh,0.0,0.0,0.1525413367
@@ -16,20 +16,20 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.02080109137
 Storage to consumption,kWh,0.0,0.0,0.7517098119
 Grid to storage,kWh,0.0,0.0,0.7870959281
-Grid to consumption (import),kWh,2.775557562e-17,0.0,18.08642265
-Net import,kWh,2.775557562e-17,0.0,18.06562156
+Grid to consumption (import),kWh,0.0,0.0,18.08642265
+Net import,kWh,0.0,0.0,18.06562156
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.8
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.25838687488347056,0.0,0.25838687488347056
+total,0.2583868749,0.0,0.2583868749
 mechvent1,0.011,0,0.011
 cooking,0.12225,0,0.12225
-lighting,0.008700000000000001,0,0.008700000000000001
-immersion,0.06479704131875,0,0.06479704131875
+lighting,0.0087,0,0.0087
+immersion,0.06479704132,0,0.06479704132
 IES,0.03375,0,0.03375
-main,0.006692482047890291,0,0.006692482047890291
-cooling system 1,0.01119735151683032,0,0.01119735151683032
+main,0.006692482048,0,0.006692482048
+cooling system 1,0.01119735152,0,0.01119735152
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,0.8070079626,4.183338264,80.0

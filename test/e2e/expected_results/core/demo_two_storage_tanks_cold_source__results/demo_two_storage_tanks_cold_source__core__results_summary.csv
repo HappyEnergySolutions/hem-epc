@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),3.374326344,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,1.096900348e-13,20.68756498,12.55354534
+Consumption,kWh,2.886579864e-14,20.68756498,12.55354534
 Generation,kWh,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0
@@ -16,19 +16,19 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,1.096900348e-13,20.68756498,12.55354534
-Net import,kWh,1.096900348e-13,20.68756498,12.55354534
+Grid to consumption (import),kWh,2.886579864e-14,20.68756498,12.55354534
+Net import,kWh,2.886579864e-14,20.68756498,12.55354534
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.20775693949207832,0.12929728114065125,0.07845965835142708
-hp_water_heating: hw cylinder,0.014113579005075778,0.009944113473313445,0.004169465531762331
-hp_space_heating: zone 1 radiators,0.08091716373779553,0.059676583833668896,0.02124057990412663
-hp_space_heating: zone 2 radiators,0.08091716373779553,0.059676583833668896,0.02124057990412663
-mechvent1,0.0018333333333333333,0,0.0018333333333333333
-HeatPump_auxiliary: hp,0.00034418234057815656,0,0.00034418234057815656
-immersion,0.0127565173375,0,0.0127565173375
+total,0.2077569395,0.1292972811,0.07845965835
+hp_water_heating: hw cylinder,0.01411357901,0.009944113473,0.004169465532
+hp_space_heating: zone 1 radiators,0.08091716374,0.05967658383,0.0212405799
+hp_space_heating: zone 2 radiators,0.08091716374,0.05967658383,0.0212405799
+mechvent1,0.001833333333,0,0.001833333333
+HeatPump_auxiliary: hp,0.0003441823406,0,0.0003441823406
+immersion,0.01275651734,0,0.01275651734
 IES,0.016875,0,0.016875
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)

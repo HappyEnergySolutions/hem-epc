@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),2.273006476,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,2.420286194e-14,13.71824215,8.179325645
+Consumption,kWh,4.04121181e-14,13.71824215,8.179325645
 Generation,kWh,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0
@@ -16,17 +16,17 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,2.420286194e-14,13.71824215,8.179325645
-Net import,kWh,2.420286194e-14,13.71824215,8.179325645
+Grid to consumption (import),kWh,4.04121181e-14,13.71824215,8.179325645
+Net import,kWh,4.04121181e-14,13.71824215,8.179325645
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.27371959739585383,0.1714780268297645,0.10224157056608933
-hp_water_heating: hw cylinder,0.04544372109785137,0.032033614309398536,0.01341010678845283
-hp_space_heating: main,0.18986312142991182,0.139444412520366,0.05041870890954583
-mechvent1,0.0036666666666666666,0,0.0036666666666666666
-HeatPump_auxiliary: hp,0.0009960882014240099,0,0.0009960882014240099
+total,0.2737195974,0.1714780268,0.1022415706
+hp_water_heating: hw cylinder,0.0454437211,0.03203361431,0.01341010679
+hp_space_heating: main,0.1898631214,0.1394444125,0.05041870891
+mechvent1,0.003666666667,0,0.003666666667
+HeatPump_auxiliary: hp,0.0009960882014,0,0.0009960882014
 IES,0.03375,0,0.03375
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
