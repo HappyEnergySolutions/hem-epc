@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.1771385854
+Space heat demand,kWh/m2,0.173516701
 Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),4.452377151,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,8.638615996,31.69323354,14.46915662
+Consumption,kWh,8.311933563,31.69309045,14.46908294
 Generation,kWh,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0
@@ -16,23 +16,23 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,8.638615996,31.69323354,14.46915662
-Net import,kWh,8.638615996,31.69323354,14.46915662
+Grid to consumption (import),kWh,8.311933563,31.69309045,14.46908294
+Net import,kWh,8.311933563,31.69309045,14.46908294
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.2885149385,0.1980827097,0.09043222889
-hp_water_heating: hw cylinder,0.02278004127,0.01605768423,0.00672235704
-hp_space_heating: zone 1 ufh,0.1420251122,0.104432984,0.03759212812
-hp_space_heating: zone 2 ufh,0.1045521488,0.07759204139,0.02696010739
+total,0.2885135837,0.1980818153,0.09043176835
+hp_water_heating: hw cylinder,0.02277711286,0.01605562439,0.006721488467
+hp_space_heating: zone 1 ufh,0.140624294,0.1033953811,0.03722891293
+hp_space_heating: zone 2 ufh,0.1059545364,0.07863080987,0.02732372657
 mechvent1,0.001833333333,0,0.001833333333
-HeatPump_auxiliary: hp,0.0004493030024,0,0.0004493030024
+HeatPump_auxiliary: hp,0.0004493070503,0,0.0004493070503
 IES,0.016875,0,0.016875
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,2.792490224,3.00353861,80.0
+hw cylinder,2.792851078,3.00353861,80.0
 
 Space heating system,Overall CoP
-zone 1 ufh,2.762677746
-zone 2 ufh,2.635396978
+zone 1 ufh,2.761053239
+zone 2 ufh,2.603129308

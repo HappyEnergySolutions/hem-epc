@@ -1,14 +1,14 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.7404695912
+Space heat demand,kWh/m2,0.7328271483
 Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),1.888599348,4,JAN,1,5.0
+Peak half-hour consumption (electricity),1.888469843,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,bulk LPG
-Consumption,kWh,38.28406329,0.0,3.383996246,32.9346505
+Consumption,kWh,37.77147405,0.0,3.383262466,32.81359584
 Generation,kWh,0.0,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0,0.0
@@ -16,21 +16,21 @@ Generation to diverter,kWh,0.0,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0,0.0
-Grid to consumption (import),kWh,38.28406329,0.0,3.383996246,32.9346505
-Net import,kWh,38.28406329,0.0,3.383996246,32.9346505
+Grid to consumption (import),kWh,37.77147405,0.0,3.383262466,32.81359584
+Net import,kWh,37.77147405,0.0,3.383262466,32.81359584
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,bulk LPG
-total,0.4539830843,0.0,0.04229995307,0.4116831312
+total,0.4524607288,0.0,0.04229078082,0.410169948
 mechvent1,0.003666666667,0,0.003666666667,0
-Boiler_auxiliary: boiler,0.004883286408,0,0.004883286408,0
+Boiler_auxiliary: boiler,0.004874114155,0,0.004874114155,0
 IES,0.03375,0,0.03375,0
 boiler_water_heating,0.04799752433,0,0,0.04799752433
-boiler_space_heating: main,0.3636856069,0,0,0.3636856069
+boiler_space_heating: main,0.3621724236,0,0,0.3621724236
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,0.8894088165,3.108663573,N/A
 
 Space heating system,Overall CoP
-main,0.819128265
+main,0.8188063993

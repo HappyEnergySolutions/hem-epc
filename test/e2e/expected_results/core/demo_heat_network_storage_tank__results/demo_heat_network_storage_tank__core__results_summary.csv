@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.1969148039
+Space heat demand,kWh/m2,0.1880852301
 Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),1.836666667,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas,heat network
-Consumption,kWh,4.161807457,0.0,2.993333333,0.0,17.34440506
+Consumption,kWh,3.667145718,0.0,2.993333333,0.0,17.11533578
 Generation,kWh,0.0,0.0,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0,0.0,0.0
@@ -16,22 +16,22 @@ Generation to diverter,kWh,0.0,0.0,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0,0.0,0.0
-Grid to consumption (import),kWh,4.161807457,0.0,2.993333333,0.0,17.34440506
-Net import,kWh,4.161807457,0.0,2.993333333,0.0,17.34440506
+Grid to consumption (import),kWh,3.667145718,0.0,2.993333333,0.0,17.11533578
+Net import,kWh,3.667145718,0.0,2.993333333,0.0,17.11533578
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas,heat network
-total,0.25422173,0.0,0.03741666667,0.0,0.2168050633
+total,0.2513583639,0.0,0.03741666667,0.0,0.2139416972
 mechvent1,0.003666666667,0,0.003666666667,0,0
 IES,0.03375,0,0.03375,0,0
 HeatNetwork_auxiliary: HeatNetwork,0.003333333333,0,0,0,0.003333333333
 HeatNetwork_building_level_distribution_losses: HeatNetwork,0.0062,0,0,0,0.0062
-HeatNetwork_water_heating: hw cylinder,0.04319563408,0,0,0,0.04319563408
-HeatNetwork_space_heating: main,0.1640760959,0,0,0,0.1640760959
+HeatNetwork_water_heating: hw cylinder,0.04319103516,0,0,0,0.04319103516
+HeatNetwork_space_heating: main,0.1612173287,0,0,0,0.1612173287
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,0.8691672996,3.00353861,80.0
+hw cylinder,0.8692598472,3.00353861,80.0
 
 Space heating system,Overall CoP
-main,0.9946056558
+main,0.9940059624
