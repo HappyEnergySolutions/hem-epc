@@ -2733,11 +2733,11 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
         ),
     ]
     system_a_utilisation_factor: Annotated[
-        FloatBetween0and1,
+        FloatBetween0and1 | None,
         Field(
             description="Utilisation factor for System A",
         ),
-    ]
+    ] = None
     system_b_efficiencies: Annotated[
         list[NonNegativeFloat] | None,
         Field(
@@ -2747,7 +2747,7 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
     system_b_utilisation_factor: Annotated[
         FloatBetween0and1 | None,
         Field(
-            description="Utilisation factor for System B (optional, defaults to system_a_utilisation_factor)",
+            description="Utilisation factor for System B. Required when using either system_b_efficiencies (pre-corrected data) or when converting system_a_efficiencies to System B (used with system_b_efficiency_factor).",
         ),
     ] = None
     system_c_efficiencies: Annotated[
@@ -2759,19 +2759,19 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
     system_c_utilisation_factor: Annotated[
         FloatBetween0and1 | None,
         Field(
-            description="Utilisation factor for System C (optional, defaults to system_a_utilisation_factor)",
+            description="Utilisation factor for System C. Required when using either system_c_efficiencies (pre-corrected data) or when converting system_a_efficiencies to System C (used with system_c_efficiency_factor).",
         ),
     ] = None
     system_b_efficiency_factor: Annotated[
         FloatBetween0and1,
         Field(
-            description="Reduction factor for System B efficiency",
+            description="Reduction factor for converting System A efficiency data to System B (default 0.81). Only used when system_b_efficiencies is not provided.",
         ),
     ] = 0.81
     system_c_efficiency_factor: Annotated[
         FloatBetween0and1,
         Field(
-            description="Reduction factor for System C efficiency)",
+            description="Reduction factor for converting System A efficiency data to System C (default 0.88). Only used when system_c_efficiencies is not provided.",
         ),
     ] = 0.88
 

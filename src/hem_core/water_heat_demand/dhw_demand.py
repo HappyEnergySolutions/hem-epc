@@ -59,7 +59,9 @@ class DHWDemand:
         self.__baths = {}
         self.__other_hw_users = {}
         self.__total_no_of_hot_water_tapping_points = None
-        self.__pre_heated_water_sources = pre_heated_water_sources
+        self.__pre_heated_water_sources = (
+            {} if pre_heated_water_sources is None else pre_heated_water_sources
+        )
         self.__hot_water_sources = hot_water_sources
         self.__hw_distribution_pipework = {
             hws_name: [] for hws_name in self.__hot_water_sources.keys()
@@ -365,9 +367,8 @@ class DHWDemand:
         ) = self.hot_water_demand(t_idx)
 
         # Running heat sources of pre-heated tanks and updating thermal losses, etc.
-        if self.__pre_heated_water_sources is not None:
-            for storage_tank in self.__pre_heated_water_sources.values():
-                storage_tank.demand_hot_water(None)
+        for storage_tank in self.__pre_heated_water_sources.values():
+            storage_tank.demand_hot_water(None)
 
         hw_energy_demand_at_hot_water_source = {}
         hw_energy_output = {}

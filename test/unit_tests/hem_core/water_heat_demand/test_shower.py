@@ -69,6 +69,7 @@ class TestMixerShower(unittest.TestCase):
             system_a_efficiencies,
             self.coldwatersource,
             0.7,
+            system_b_utilisation_factor=0.7,
             system_b_efficiency_factor=0.81,
         )
         self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs, "B")
@@ -118,6 +119,7 @@ class TestMixerShower(unittest.TestCase):
             system_a_efficiencies,
             self.coldwatersource,
             0.7,
+            system_c_utilisation_factor=0.7,
             system_c_efficiency_factor=0.88,
         )
         self.mixershower = MixerShower(6.5, self.coldwatersource, wwhrs, "C")
