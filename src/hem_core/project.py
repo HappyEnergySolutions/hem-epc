@@ -1646,15 +1646,13 @@ class Project:
         cold_water_sources_already_allocated = set()
 
         # Processing Pre-heated sources.
+        self.__pre_heated_water_sources = {}
         if "PreHeatedWaterSource" in proj_dict:
-            self.__pre_heated_water_sources = {}
             for name, data in proj_dict["PreHeatedWaterSource"].items():
                 (
                     self.__pre_heated_water_sources[name],
                     self.__energy_supply_conn_names_for_hot_water_source[name],
                 ) = dict_to_hot_water_source(name, data)
-        else:
-            self.__pre_heated_water_sources = None
 
         self.__hot_water_sources = {}
         for name, data in proj_dict["HotWaterSource"].items():

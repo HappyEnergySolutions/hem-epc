@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),1.872874447,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains elec1,mains gas
-Consumption,kWh,9.103828802e-15,0.0,0.619028605,2.7,22.31304015
+Consumption,kWh,4.085620731e-14,0.0,0.619028605,2.7,22.31304015
 Generation,kWh,0.0,0.0,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0,0.0,0.0
@@ -16,8 +16,8 @@ Generation to diverter,kWh,0.0,0.0,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0,0.0,0.0
-Grid to consumption (import),kWh,9.103828802e-15,0.0,0.619028605,2.7,22.31304015
-Net import,kWh,9.103828802e-15,0.0,0.619028605,2.7,22.31304015
+Grid to consumption (import),kWh,4.085620731e-14,0.0,0.619028605,2.7,22.31304015
+Net import,kWh,4.085620731e-14,0.0,0.619028605,2.7,22.31304015
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary

@@ -395,7 +395,7 @@
             "volume": 80.0,
             "daily_losses": 1.68,
             "init_temp": 55.0,
-            "ColdWaterSource": "mains water",
+            "ColdWaterSource": "Example_Inst_WWHRS",
             "HeatSource": {
                 "immersion": {
                     "type": "ImmersionHeater",
@@ -427,7 +427,7 @@
                 31.4,
                 28.6
             ],
-            "system_a_utilisation_factor": 0.7
+            "system_c_utilisation_factor": 0.7
         }
     },
     "HotWaterDemand": {
@@ -435,9 +435,7 @@
             "mixer": {
                 "type": "MixerShower",
                 "flowrate": 8.0,
-                "ColdWaterSource": "mains water",
-                "WWHRS": "Example_Inst_WWHRS",
-                "WWHRS_configuration": "C"
+                "ColdWaterSource": "mains water"
             },
             "IES": {
                 "type": "InstantElecShower",
