@@ -35,7 +35,8 @@ from hem_core.cooling_systems.air_conditioning import AirConditioning, SpaceCool
 from hem_core.ductwork import DuctType
 from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.energy_supply.energy_supply import EnergySupply
-from hem_core.energy_supply.pv import OnSiteGenerationBase, PhotovoltaicPanel, Inverter, PhotovoltaicSystem
+from hem_core.energy_supply.inverter import Inverter
+from hem_core.energy_supply.pv import OnSiteGenerationBase, PhotovoltaicPanel, PhotovoltaicSystem
 from hem_core.external_conditions import create_external_conditions, init_orientation
 from hem_core.heating_systems.boiler import Boiler, BoilerServiceWaterCombi
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
@@ -1952,21 +1953,21 @@ class Project:
                             shading=data["shading"],
                         )
                     )
-                    
-                pv_inverter = Inverter(                    
+
+                pv_inverter = Inverter(
                     energy_supply_conn=energy_supply.connection(name),
                     simulation_time=self.__simtime,
                     inverter_peak_power_dc=data["inverter_peak_power_dc"],
                     inverter_peak_power_ac=data["inverter_peak_power_ac"],
                     inverter_is_inside=data["inverter_is_inside"],
-                    inverter_type=enums.InverterType(data["inverter_type"]),                    
+                    inverter_type=enums.InverterType(data["inverter_type"]),
                 )
 
                 pv_system = PhotovoltaicSystem(
                     ext_cond=self.__external_conditions,
                     simulation_time=self.__simtime,
                     panels=panels,
-                    inverter=pv_inverter
+                    inverter=pv_inverter,
                 )
             else:
                 raise ValueError(
