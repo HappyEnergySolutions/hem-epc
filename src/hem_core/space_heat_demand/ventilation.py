@@ -6,6 +6,7 @@ The calculations are based on Method 1 of BS EN 16798-7.
 """
 
 # Standard library imports
+import math
 import warnings
 from typing import Any, NotRequired, TypedDict, cast
 
@@ -98,7 +99,14 @@ def calculate_pressure_difference_at_an_airflow_path(
     """
     p_e_path = p_a_ref * T_e_ref / T_e * (0.5 * C_p_path * u_site**2 - h_path * g)  # (5)
     p_z_path = p_z_ref - p_a_ref * h_path * g * T_e_ref / T_z  # (6)
-    delta_p_path = p_e_path - p_z_path  # (4)
+
+    # TODO: Investigate why, due to differences in internal temperature, these values are different in
+    # Windows implementation when compared to Linux
+    if math.isclose(p_e_path, p_z_path, abs_tol=1e-12):
+        delta_p_path = 0.0
+    else:
+        delta_p_path = p_e_path - p_z_path  # (4)
+
     return delta_p_path
 
 
