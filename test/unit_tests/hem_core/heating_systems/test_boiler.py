@@ -8,6 +8,7 @@ This module contains unit tests for the boiler module
 import unittest
 from unittest.mock import MagicMock
 
+# Local imports
 from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.external_conditions import ExternalConditions
@@ -24,10 +25,9 @@ from hem_core.input_output.enums import (
     FuelType,
     HeatSourceLocation,
 )
-
-# Local imports
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
+from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
 class TestBoilerService(unittest.TestCase):
@@ -82,12 +82,32 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
         self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         self.usage_events_all_timesteps = [
             [
-                {"hot_volume": 34.93868988826640},
-                {"hot_volume": 75.65325966014560},
-                {"hot_volume": 0.0},
+                WaterEventResult(
+                    type="Other",
+                    temp_warm=60.0,
+                    volume_warm=34.93868988826640,
+                    volume_hot=34.93868988826640,
+                ),
+                WaterEventResult(
+                    type="Other",
+                    temp_warm=60.0,
+                    volume_warm=75.65325966014560,
+                    volume_hot=75.65325966014560,
+                ),
+                WaterEventResult(
+                    type="Other",
+                    temp_warm=60.0,
+                    volume_warm=0.0,
+                    volume_hot=0.0,
+                ),
             ],
             [
-                {"hot_volume": 32.60190808710678},
+                WaterEventResult(
+                    type="Other",
+                    temp_warm=60.0,
+                    volume_warm=32.60190808710678,
+                    volume_hot=32.60190808710678,
+                ),
             ],
         ]
         self.temp_return_feed = [51.05, 60.00]

@@ -1,14 +1,14 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.1704720864
+Space heat demand,kWh/m2,0.1654684817
 Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),2.294478851,4,JAN,1,5.0
+Peak half-hour consumption (electricity),2.273006476,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,1.643130076e-14,14.0399266,8.29124512
+Consumption,kWh,4.04121181e-14,13.71824215,8.179325645
 Generation,kWh,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0
@@ -16,21 +16,21 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,1.643130076e-14,14.0399266,8.29124512
-Net import,kWh,1.643130076e-14,14.0399266,8.29124512
+Grid to consumption (import),kWh,4.04121181e-14,13.71824215,8.179325645
+Net import,kWh,4.04121181e-14,13.71824215,8.179325645
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.2791396465,0.1754990825,0.103640564
-hp_water_heating,0.04544530748,0.03203472968,0.01341057781
-hp_space_heating: main,0.1953047855,0.1434643528,0.05184043269
-IES,0.03375,0,0.03375
+total,0.2737195974,0.1714780268,0.1022415706
+hp_water_heating: hw cylinder,0.0454437211,0.03203361431,0.01341010679
+hp_space_heating: main,0.1898631214,0.1394444125,0.05041870891
 mechvent1,0.003666666667,0,0.003666666667
-HeatPump_auxiliary: hp,0.0009728868391,0,0.0009728868391
+HeatPump_auxiliary: hp,0.0009960882014,0,0.0009960882014
+IES,0.03375,0,0.03375
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,2.799598434,3.00353861,80.0
+hw cylinder,2.799696767,3.00353861,80.0
 
 Space heating system,Overall CoP
-main,3.626189436
+main,3.623995721

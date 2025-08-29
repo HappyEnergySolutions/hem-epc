@@ -84,6 +84,12 @@ source = [
 
 [tool.coverage.report]
 show_missing = true
+exclude_also = [
+    "@abstractmethod",
+    "@abc.abstractmethod",
+    "if TYPE_CHECKING:",
+    "if typing.TYPE_CHECKING:",
+]
 
 [tool.coverage-threshold]
 line_coverage_min = 87  # Overall line coverage.

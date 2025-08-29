@@ -1,4 +1,5 @@
 from functools import cached_property
+from types import NoneType
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
@@ -93,59 +94,59 @@ class OutputHotWaterSystems(StrictBaseModel):
     # NB: Field order is important as it affects the output files.
     # Each field's alias is the heading to use in the core output CSV.
     demand: Annotated[
-        list[float],
+        dict[str, list[float]],
         Field(
-            description="Hot water demand (unit: litres)",
-            alias="DHW: demand volume (including distribution pipework losses)",
+            description="Hot water volume required from hot water source, for each hot water source (unit: litres)",
+            alias="hot water volume required from hot water source",
         ),
     ]
-    energy_demand_incl_pipework: Annotated[
-        list[float],
+    energy_demand_at_hot_water_source: Annotated[
+        dict[str, list[float]],
         Field(
-            description="Hot water energy demand including distribution pipework losses (unit: kWh)",
-            alias="DHW: demand energy (including distribution pipework losses)",
+            description="Hot water energy demand at hot water source, for each hot water source (unit: kWh)",
+            alias="hot water energy demand at hot water source",
         ),
     ]
-    energy_demand: Annotated[
-        list[float],
+    energy_demand_at_tapping_points: Annotated[
+        dict[str, list[float]],
         Field(
-            description="Hot water energy demand excluding distribution pipework losses (unit: kWh)",
-            alias="DHW: demand energy (excluding distribution pipework losses)",
+            description="Hot water energy demand at connected tapping points, for each hot water source (unit: kWh)",
+            alias="hot water energy demand at connected tapping points",
         ),
     ]
     duration: Annotated[
-        list[float],
+        dict[str, list[float]],
         Field(
-            description="Total hot water event duration (unit: minutes)",
-            alias="DHW: total event duration",
+            description="Total hot water event duration, for each hot water source (unit: minutes)",
+            alias="total event duration",
         ),
     ]
     events_count: Annotated[
-        list[int],
+        dict[str, list[int]],
         Field(
-            description="Number of hot water events (unit: count)",
-            alias="DHW: number of events",
+            description="Number of hot water events, for each hot water source (unit: count)",
+            alias="number of events",
         ),
     ]
     losses_pipework: Annotated[
-        list[float],
+        dict[str, list[float]],
         Field(
-            description="Pipework losses (unit: kWh)",
-            alias="DHW: distribution pipework losses",
+            description="Pipework losses, for each hot water source (unit: kWh)",
+            alias="distribution pipework losses",
         ),
     ]
     losses_primary_pipework: Annotated[
-        list[float],
+        dict[str, list[float]],
         Field(
-            description="Primary pipework losses (unit: kWh)",
-            alias="DHW: primary pipework losses",
+            description="Primary pipework losses, for each hot water source (unit: kWh)",
+            alias="primary pipework losses",
         ),
     ]
     losses_storage: Annotated[
-        list[float],
+        dict[str, list[float]],
         Field(
-            description="Storage losses (unit: kWh)",
-            alias="DHW: storage losses",
+            description="Storage losses, for each hot water source (unit: kWh)",
+            alias="storage losses",
         ),
     ]
 
@@ -301,7 +302,7 @@ class OutputCore(StrictBaseModel):
         #      HeatBattery.output_detailed_results
     ]
     hot_water_source_results_summary: Annotated[
-        dict[HotWaterSourceKey, list[list[str | float]]],
+        dict[HotWaterSourceKey, list[list[str | float | NoneType]]],
         Field(
             description="""
                 Hot water source results summary.

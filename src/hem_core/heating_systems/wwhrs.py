@@ -25,7 +25,7 @@ class WWHRS_Instantaneous:
         flow_rates,
         system_a_efficiencies,
         cold_water_source,
-        system_a_utilisation_factor,
+        system_a_utilisation_factor=None,
         system_b_efficiencies=None,
         system_b_utilisation_factor=None,
         system_c_efficiencies=None,
@@ -56,25 +56,13 @@ class WWHRS_Instantaneous:
         self.__system_a_utilisation_factor = system_a_utilisation_factor
 
         # System B data
-        self.__system_b_efficiencies = (
-            system_b_efficiencies if system_b_efficiencies else system_a_efficiencies
-        )
-        self.__system_b_utilisation_factor = (
-            system_b_utilisation_factor
-            if system_b_utilisation_factor
-            else system_a_utilisation_factor
-        )
+        self.__system_b_efficiencies = system_b_efficiencies
+        self.__system_b_utilisation_factor = system_b_utilisation_factor
         self.__system_b_efficiency_factor = system_b_efficiency_factor
 
         # System C data
-        self.__system_c_efficiencies = (
-            system_c_efficiencies if system_c_efficiencies else system_a_efficiencies
-        )
-        self.__system_c_utilisation_factor = (
-            system_c_utilisation_factor
-            if system_c_utilisation_factor
-            else system_a_utilisation_factor
-        )
+        self.__system_c_efficiencies = system_c_efficiencies
+        self.__system_c_utilisation_factor = system_c_utilisation_factor
         self.__system_c_efficiency_factor = system_c_efficiency_factor
 
         # Storage for temperature (used by some systems)
@@ -122,6 +110,10 @@ class WWHRS_Instantaneous:
 
     def _calculate_system_a(self, temp_target, flowrate_waste_water, volume_cold_water, temp_hot):
         """Calculate performance for System A configuration."""
+        # Validate required parameters
+        if self.__system_a_utilisation_factor is None:
+            raise ValueError("system_a_utilisation_factor is required for System A calculation")
+
         list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
         temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
@@ -155,19 +147,32 @@ class WWHRS_Instantaneous:
         list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
         temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
-        # Get base efficiency and apply System B reduction if using factor
-        if self.__system_b_efficiencies == self.__system_a_efficiencies:
-            # Using reduction factor approach
-            base_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water, "A") / 100.0
-            efficiency_adjusted = base_efficiency * self.__system_b_efficiency_factor
-        else:
-            # Using specific System B efficiencies
+        # Determine which approach to use based on available data
+        if self.__system_b_efficiencies is not None:
+            # Approach 1: Pre-corrected System B data
+            if self.__system_b_utilisation_factor is None:
+                raise ValueError(
+                    "system_b_utilisation_factor is required when using system_b_efficiencies"
+                )
+
             efficiency_adjusted = (
                 self.get_efficiency_from_flowrate(flowrate_waste_water, "B") / 100.0
             )
+            eta_uf = efficiency_adjusted * self.__system_b_utilisation_factor
 
-        # Apply utilisation factor
-        eta_uf = efficiency_adjusted * self.__system_b_utilisation_factor
+        else:
+            # Approach 2: Convert from System A data
+            if (
+                self.__system_b_utilisation_factor is None
+                or self.__system_b_efficiency_factor is None
+            ):
+                raise ValueError(
+                    "Both system_b_utilisation_factor and system_b_efficiency_factor are required when converting from System A data"
+                )
+
+            base_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water, "A") / 100.0
+            efficiency_adjusted = base_efficiency * self.__system_b_efficiency_factor
+            eta_uf = efficiency_adjusted * self.__system_b_utilisation_factor
 
         # Calculate drain temperature
         temp_drain = temp_target - delta_T_shower
@@ -199,19 +204,32 @@ class WWHRS_Instantaneous:
         list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
         temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
-        # Get base efficiency and apply System C reduction if using factor
-        if self.__system_c_efficiencies == self.__system_a_efficiencies:
-            # Using reduction factor approach
-            base_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water, "A") / 100.0
-            efficiency_adjusted = base_efficiency * self.__system_c_efficiency_factor
-        else:
-            # Using specific System C efficiencies
+        # Determine which approach to use based on available data
+        if self.__system_c_efficiencies is not None:
+            # Approach 1: Pre-corrected System C data
+            if self.__system_c_utilisation_factor is None:
+                raise ValueError(
+                    "system_c_utilisation_factor is required when using system_c_efficiencies"
+                )
+
             efficiency_adjusted = (
                 self.get_efficiency_from_flowrate(flowrate_waste_water, "C") / 100.0
             )
+            eta_uf = efficiency_adjusted * self.__system_c_utilisation_factor
 
-        # Apply utilisation factor
-        eta_uf = efficiency_adjusted * self.__system_c_utilisation_factor
+        else:
+            # Approach 2: Convert from System A data
+            if (
+                self.__system_c_utilisation_factor is None
+                or self.__system_c_efficiency_factor is None
+            ):
+                raise ValueError(
+                    "Both system_c_utilisation_factor and system_c_efficiency_factor are required when converting from System A data"
+                )
+
+            base_efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water, "A") / 100.0
+            efficiency_adjusted = base_efficiency * self.__system_c_efficiency_factor
+            eta_uf = efficiency_adjusted * self.__system_c_utilisation_factor
 
         # Calculate drain temperature
         temp_drain = temp_target - delta_T_shower
@@ -241,8 +259,16 @@ class WWHRS_Instantaneous:
         if system_type.upper() == "A":
             efficiencies = self.__system_a_efficiencies
         elif system_type.upper() == "B":
+            if self.__system_b_efficiencies is None:
+                raise ValueError(
+                    "System B efficiencies not available - no system_b_efficiencies provided"
+                )
             efficiencies = self.__system_b_efficiencies
         elif system_type.upper() == "C":
+            if self.__system_c_efficiencies is None:
+                raise ValueError(
+                    "System C efficiencies not available - no system_c_efficiencies provided"
+                )
             efficiencies = self.__system_c_efficiencies
         else:
             raise ValueError(f"Invalid system type: {system_type}")
