@@ -5,5 +5,5 @@
 Timestep,main: solar gains,main: internal gains,main: heating or cooling system gains,main: thermal_bridges,main: infiltration_ventilation,main: fabric_ext_air_convective,main: fabric_ext_air_radiative,main: fabric_ext_sol,main: fabric_ext_sky,main: opaque_fabric_ext,main: transparent_fabric_ext,main: ground_fabric_ext,main: ZTC_fabric_ext,main: ZTU_fabric_ext
 index,[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W]
 
-0.0,0.0,1326.934349,0.0,-0.0,-256.3305917,3883.006691,872.4968479,0.0,-5692.5,-605.0425343,0.0,-331.9539264,0.0,0.0
-1.0,0.0,799.9088253,497.5098417,-0.0,-307.6161887,4175.581202,933.0600419,0.0,-5692.5,-251.9035241,0.0,-331.9552321,0.0,0.0
+0,0.0,1326.934349,0.0,-0.0,-256.3305917,3883.006691,872.4968479,0.0,-5692.5,-605.0425343,0.0,-331.9539264,0.0,0.0
+1,0.0,799.9088253,497.5098417,-0.0,-307.6161887,4175.581202,933.0600419,0.0,-5692.5,-251.9035241,0.0,-331.9552321,0.0,0.0
