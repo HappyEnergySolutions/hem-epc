@@ -65,16 +65,13 @@ class CsvWriter:
             self.writerow(row)
 
 
-def validate_json_input(
-    project_dict: dict[str, Any], file_path: Path, display_progress: bool = False
-) -> Input:
+def validate_json_input(project_dict: dict[str, Any], file_path: Path) -> Input:
     """
     Validate the project dictionary against the Input schema.
 
     Args:
         project_dict: The loaded JSON project dictionary
         file_path: The path to the input file (for error reporting)
-        display_progress: Whether to display the progress
     Returns:
         Input
     Raises:
@@ -82,8 +79,7 @@ def validate_json_input(
     """
     try:
         input = Input.model_validate(project_dict)
-        if display_progress:
-            logger.info(f"✓ JSON validation passed for {file_path}")
+        logger.info(f"✓ JSON validation passed for {file_path}")
         return input
     except ValidationError as e:
         exception_text = f"""
@@ -107,8 +103,7 @@ def run_project_from_input_file(
     if not input_file.exists():
         logger.error("Error: Input file does not exist!︝")
         return
-    if display_progress:
-        logger.info(input_file)
+    logger.info(input_file)
 
     project_name = input_file.stem
     project_input, project_dict = read_input_file(
@@ -152,9 +147,7 @@ def read_input_file(
             sub_cls.model_config["extra"] = "allow"
             sub_cls.model_rebuild(force=True)
 
-    project_input = validate_json_input(
-        project_dict=project_dict, file_path=file_path, display_progress=display_progress
-    )
+    project_input = validate_json_input(project_dict=project_dict, file_path=file_path)
     return project_input, project_dict
 
 
@@ -1015,7 +1008,7 @@ def define_cli_argument_parser():
     parser.add_argument(
         "--log-level",
         action="store",
-        default="INFO",
+        default="WARNING",
         choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
         help="set the logging level for the application",
     )
