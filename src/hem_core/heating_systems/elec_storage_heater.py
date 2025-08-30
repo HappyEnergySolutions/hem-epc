@@ -1119,7 +1119,7 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
         # Demand energy from heat battery
         return self._heat_battery._HeatBatteryDryCore__demand_energy(
             self.__service_name,
-            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,  # Or DOMESTIC_HOT_WATER_DIRECT if that enum exists
+            HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT,
             energy_demand,
             cold_water_temp,  # return temperature (cold water inlet)
             None,
@@ -1365,7 +1365,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
     ):
         # Calculate how much energy can be delivered based on SOC
         timestep = self._get_simulation_time().timestep()
-        time_remaining = timestep - self.__total_time_running_current_timestep
+        time_remaining = self.__time_available(time_start, timestep)
 
         energy_charged = 0
         energy_output_required = energy_output_required / self._get_n_units()
@@ -1590,11 +1590,12 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             Maximum energy output (kWh)
         """
         timestep = self._get_simulation_time().timestep()
+        time_remaining = self.__time_available(time_start, timestep)
         # First, get the base class calculation which includes charging logic
-        q_released_max, __, __, __ = self._energy_output_max()
+        q_released_max, __, __, __ = self._energy_output_max(time_remaining=time_remaining)
 
         if self.__pwr_instant:
-            self.__energy_instant = self.__pwr_instant * timestep
+            self.__energy_instant = self.__pwr_instant * time_remaining
         else:
             self.__energy_instant = 0.0
 
@@ -1717,35 +1718,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                         result = 0.0 if param_unit else ""
                     results_per_timestep[service_name][(parameter, param_unit)].append(result)
 
-            # For water heating service, record hot water energy delivered from tank
-            # Check the first timestep to determine service type
-            first_timestep_services = self.__detailed_results[0]["services"]
-            service_type = None
-            for service in first_timestep_services:
-                if service["service_name"] == service_name:
-                    service_type = service["service_type"]
-                    break
-
-            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR:
-                # For DHW, need to include storage and primary circuit losses.
-                # Can do this by replacing H4 numerator with total energy
-                # draw-off from hot water cylinder.
-                # TODO Need to default to None here because HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
-                #      is being used for direct hot water service as well. This is a bug that is
-                #      being addressed on another branch.
-                hws_name = hotwatersource_name_for_heatbatt_service.get(service_name, None)
-                results_per_timestep[service_name][("energy_delivered_H4", "kWh")] = (
-                    [None]
-                    * len(results_per_timestep[service_name][("energy_delivered_total", "kWh")])
-                    if hws_name not in hot_water_energy_output.keys()
-                    else hot_water_energy_output[hws_name]
-                )
-            else:
-                # For space heating or other services
-                results_per_timestep[service_name][("energy_delivered_H4", "kWh")] = (
-                    results_per_timestep[service_name][("energy_delivered_total", "kWh")]
-                )
-
         results_annual = {
             "Overall": {
                 (parameter, param_units): 0.0
@@ -1754,7 +1726,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             },
             "auxiliary": {},
         }
-        results_annual["Overall"][("energy_delivered_H4", "kWh")] = 0.0
 
         # Report auxiliary parameters (not specific to a service)
         for parameter, param_unit, incl_in_annual in aux_parameters:
@@ -1773,17 +1744,5 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                     )
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
                     results_annual["Overall"][(parameter, param_unit)] += parameter_annual_total
-
-            if None in results_per_timestep[service_name][("energy_delivered_H4", "kWh")]:
-                results_annual[service_name][("energy_delivered_H4", "kWh")] = None
-                results_annual["Overall"][("energy_delivered_H4", "kWh")] = None
-            else:
-                results_annual[service_name][("energy_delivered_H4", "kWh")] = sum(
-                    results_per_timestep[service_name][("energy_delivered_H4", "kWh")]
-                )
-                if results_annual["Overall"][("energy_delivered_H4", "kWh")] is not None:
-                    results_annual["Overall"][("energy_delivered_H4", "kWh")] += results_annual[
-                        service_name
-                    ][("energy_delivered_H4", "kWh")]
 
         return results_per_timestep, results_annual
