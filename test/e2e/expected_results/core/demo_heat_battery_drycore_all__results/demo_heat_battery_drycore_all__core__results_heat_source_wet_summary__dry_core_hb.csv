@@ -8,7 +8,6 @@ energy_delivered_total,kWh,25.04937252
 energy_charged_during_service,kWh,19.71693379
 energy_for_fans,kWh,0.04962693186
 energy_lost,kWh,1.177135675
-energy_delivered_H4,kWh,25.04937252
 
 auxiliary
 energy_aux,kWh,0.7384154133
@@ -25,7 +24,6 @@ energy_delivered_total,kWh,2.755687429
 energy_charged_during_service,kWh,2.94197204
 energy_for_fans,kWh,0.004098261461
 energy_lost,kWh,0.1862846119
-energy_delivered_H4,kWh,2.755687429
 
 dry_core_hb_space_heating: zone 1 radiators
 energy_output_required,kWh,11.24608543
@@ -37,7 +35,6 @@ energy_delivered_total,kWh,11.24608543
 energy_charged_during_service,kWh,9.349587616
 energy_for_fans,kWh,0.02291854081
 energy_lost,kWh,0.5475241657
-energy_delivered_H4,kWh,11.24608543
 
 dry_core_hb_space_heating: zone 2 radiators
 energy_output_required,kWh,11.23800443
@@ -49,5 +46,4 @@ energy_delivered_total,kWh,11.04759966
 energy_charged_during_service,kWh,7.425374134
 energy_for_fans,kWh,0.02261012958
 energy_lost,kWh,0.4433268978
-energy_delivered_H4,kWh,11.04759966
 
