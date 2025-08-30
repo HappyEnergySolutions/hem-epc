@@ -1365,7 +1365,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
     ):
         # Calculate how much energy can be delivered based on SOC
         timestep = self._get_simulation_time().timestep()
-        time_remaining = timestep - self.__total_time_running_current_timestep
+        time_remaining = self.__time_available(time_start, timestep)
 
         energy_charged = 0
         energy_output_required = energy_output_required / self._get_n_units()
@@ -1590,11 +1590,12 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             Maximum energy output (kWh)
         """
         timestep = self._get_simulation_time().timestep()
+        time_remaining = self.__time_available(time_start, timestep)
         # First, get the base class calculation which includes charging logic
-        q_released_max, __, __, __ = self._energy_output_max()
+        q_released_max, __, __, __ = self._energy_output_max(time_remaining=time_remaining)
 
         if self.__pwr_instant:
-            self.__energy_instant = self.__pwr_instant * timestep
+            self.__energy_instant = self.__pwr_instant * time_remaining
         else:
             self.__energy_instant = 0.0
 

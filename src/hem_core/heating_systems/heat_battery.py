@@ -1164,8 +1164,10 @@ class HeatBatteryPCM:
         # is constant during HEM time step equal to the required emitter temperature (temp_output)
         # Maximun energy for a given HB zones temperature distribution and inlet temperature.
         # The calculation methodology is the same as described in the demand_energy function.
+        timestep: float = self.__simulation_time.timestep()
+        time_available = self.__time_available(time_start, timestep)
 
-        total_time_s = self.__simulation_time.timestep() * units.seconds_per_hour
+        total_time_s = time_available * units.seconds_per_hour
         # time_step_s for HB calculation is a sensitive inputs for the process as, the longer it is, the
         # lower the accuracy due to maintaining Reynolds number working in intervals where the properties
         # of the fluid have changed sufficiently to degrade the accuracy of the calculation.
