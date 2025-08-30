@@ -1119,7 +1119,7 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
         # Demand energy from heat battery
         return self._heat_battery._HeatBatteryDryCore__demand_energy(
             self.__service_name,
-            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,  # Or DOMESTIC_HOT_WATER_DIRECT if that enum exists
+            HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT,
             energy_demand,
             cold_water_temp,  # return temperature (cold water inlet)
             None,
