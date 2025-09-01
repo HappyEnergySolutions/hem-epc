@@ -566,9 +566,9 @@ class TestDHWDemand(unittest.TestCase):
         )
         energy_supply_unmet_demand_conn.demand_energy.assert_has_calls(
             [
-                call(10.227555555555554),
-                call(3.793493333333333),
-                call(0.7252266666666667),
+                call(amount_demanded=10.227555555555554),
+                call(amount_demanded=3.793493333333333),
+                call(amount_demanded=0.7252266666666667),
             ]
         )
 
