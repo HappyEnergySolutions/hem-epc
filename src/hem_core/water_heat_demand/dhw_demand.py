@@ -8,6 +8,7 @@ This module contains the hot water demand calculations.
 import math
 from enum import StrEnum
 from functools import partial
+from typing import Any, cast
 
 # Local imports
 import hem_core.units as units
@@ -238,6 +239,8 @@ class DHWDemand:
 
         if usage_events is not None:
             for event in usage_events:
+                energy_supply_conn_unmet_demand = None
+                hotwatersource = None
                 tapping_point, tapping_point_type, tapping_point_name = (
                     self._get_tapping_point_for_event(event)
                 )
@@ -285,7 +288,7 @@ class DHWDemand:
                 hw_energy_demand[hotwatersource_name] += hw_energy_demand_i
                 hw_duration[hotwatersource_name] += event["duration"]
                 all_events[hotwatersource_name] += 1
-                if hw_demand_i is None:
+                if hw_demand_i is None and energy_supply_conn_unmet_demand is not None:
                     energy_supply_conn_unmet_demand.demand_energy(hw_energy_demand_i)
 
                 event_result = WaterEventResult(
@@ -304,6 +307,7 @@ class DHWDemand:
                 if (
                     not math.isclose(event_result.volume_hot, 0.0, abs_tol=1e-10)
                     and vol_hot_water_left_in_pipework[hotwatersource_name] > 0.0
+                    and hotwatersource is not None
                 ):
                     temp_pipe_flush = self.__temp_hot_water(
                         hotwatersource,
@@ -414,7 +418,7 @@ class DHWDemand:
 
             # Convert from litres to kWh
             # Find underlying cold water source, ignoring pre-heat tanks
-            cold_water_source = hws.get_cold_water_source()
+            cold_water_source: Any = hws.get_cold_water_source()
             cold_water_source_found = False
             while not cold_water_source_found:
                 if hasattr(cold_water_source, "get_cold_water_source") and callable(
@@ -441,9 +445,10 @@ class DHWDemand:
             if hasattr(hws, "get_losses_from_primary_pipework_and_storage") and callable(
                 hws.get_losses_from_primary_pipework_and_storage
             ):
-                primary_pw_losses[hws_name], storage_losses[hws_name] = (
-                    hws.get_losses_from_primary_pipework_and_storage()
+                result = cast(
+                    tuple[float, float], hws.get_losses_from_primary_pipework_and_storage()
                 )
+                primary_pw_losses[hws_name], storage_losses[hws_name] = result
             else:
                 primary_pw_losses[hws_name] = 0.0
                 storage_losses[hws_name] = 0.0
@@ -600,7 +605,7 @@ class DHWDemand:
         usage_events: list[WaterEventResult],
         temp_int_air: float,
         temp_ext_air: float,
-    ) -> (float, float, float):
+    ) -> tuple[float, float, float]:
         pw_losses_internal = 0.0
         pw_losses_external = 0.0
         gains_internal_dhw_use = 0.0
