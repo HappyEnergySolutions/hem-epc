@@ -45,24 +45,24 @@ class OtherHotWater:
         (and volume of warm water draining to WWHRS, if applicable)
 
         Arguments:
-        temp_target           -- temperature of warm water delivered at tap/outlet head, in Celcius
+        temperature_target           -- temperature of warm water delivered at tap/outlet head, in Celcius
         total_demand_duration -- cumulative running time of this event during the current
                                  timestep, in minutes
         """
         total_demand_duration = event["duration"]
-        temp_target = event["temperature"]
+        temperature_target = event["temperature"]
 
         # TODO Account for behavioural variation factor fbeh
-        vol_warm_water = self.__flowrate * total_demand_duration
+        volume_warm_water = self.__flowrate * total_demand_duration
         # ^^^ litres = litres/minute * minutes
-        vol_hot_water = volume_hot_water_required(
-            vol_warm_water=vol_warm_water,
-            temp_target=temp_target,
-            func_temp_hot_water=func_temp_hot_water,
-            func_temp_cold_water=self.__cold_water_source.get_temp_cold_water,
+        volume_hot_water = volume_hot_water_required(
+            volume_warm_water=volume_warm_water,
+            temperature_target=temperature_target,
+            func_temperature_hot_water=func_temp_hot_water,
+            func_temperature_cold_water=self.__cold_water_source.get_temp_cold_water,
         )
-        if vol_hot_water is not None:
-            vol_cold_water = vol_warm_water - vol_hot_water
-            self.__cold_water_source.draw_off_water(volume_needed=vol_cold_water)
+        if volume_hot_water is not None:
+            volume_cold_water = volume_warm_water - volume_hot_water
+            self.__cold_water_source.draw_off_water(volume_needed=volume_cold_water)
 
-        return vol_hot_water, vol_warm_water
+        return volume_hot_water, volume_warm_water
