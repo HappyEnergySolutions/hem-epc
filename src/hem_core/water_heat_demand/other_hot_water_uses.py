@@ -27,9 +27,9 @@ class OtherHotWater:
         """Construct a OtherHotWater object
 
         Arguments:
-        flowrate        -- tap/outlet flow rate, in litres/minute
-        cold_water_feed -- reference to ColdWaterSource object representing the
-                           cold water feed attached to the shower
+        flowrate            -- tap/outlet flow rate, in litres/minute
+        cold_water_source   -- reference to ColdWaterSource object representing the
+                               cold water feed attached to the shower
         """
         self.__flowrate = flowrate
         self.__cold_water_source = cold_water_source
@@ -45,9 +45,10 @@ class OtherHotWater:
         (and volume of warm water draining to WWHRS, if applicable)
 
         Arguments:
-        temperature_target           -- temperature of warm water delivered at tap/outlet head, in Celcius
-        total_demand_duration -- cumulative running time of this event during the current
-                                 timestep, in minutes
+        event                   -- dict containing "temperature" and "duration" keys
+                                    - temperature: temperature of warm water delivered at shower head, in Celsius
+                                    - duration: cumulative running time of this shower during the current timestep, in minutes
+        func_temp_hot_water     -- callable
         """
         total_demand_duration = event["duration"]
         temperature_target = event["temperature"]
