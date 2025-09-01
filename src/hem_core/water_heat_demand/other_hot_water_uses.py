@@ -4,6 +4,10 @@
 This module provides objects to model other hot water uses (any draw from the tap)
 """
 
+from typing import TypedDict
+
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
+
 # Local imports
 from hem_core.water_heat_demand.misc import (
     CallableGetHotWaterTemperature,
@@ -11,10 +15,15 @@ from hem_core.water_heat_demand.misc import (
 )
 
 
+class Event(TypedDict):
+    temperature: float
+    duration: float
+
+
 class OtherHotWater:
     """An object to model all other hot water use"""
 
-    def __init__(self, flowrate, cold_water_source):
+    def __init__(self, flowrate: float, cold_water_source: ColdWaterSource):
         """Construct a OtherHotWater object
 
         Arguments:
@@ -25,10 +34,12 @@ class OtherHotWater:
         self.__flowrate = flowrate
         self.__cold_water_source = cold_water_source
 
-    def get_cold_water_source(self):
+    def get_cold_water_source(self) -> ColdWaterSource:
         return self.__cold_water_source
 
-    def hot_water_demand(self, event, func_temp_hot_water: CallableGetHotWaterTemperature):
+    def hot_water_demand(
+        self, event: Event, func_temp_hot_water: CallableGetHotWaterTemperature
+    ) -> tuple[float | None, float]:
         """Calculate volume of hot water required
 
         (and volume of warm water draining to WWHRS, if applicable)
