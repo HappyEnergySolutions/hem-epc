@@ -86,7 +86,9 @@ def water_demand_to_kWh(litres_demand: float, demand_temp: float, cold_temp: flo
     cold_temp      -- temperature outside the pipe, in degrees C
     """
     kWh_demand = (
-        material_properties.WATER.volumetric_energy_content_kWh_per_litre(demand_temp, cold_temp)
+        material_properties.WATER.volumetric_energy_content_kWh_per_litre(
+            temp_high=demand_temp, temp_base=cold_temp
+        )
         * litres_demand
     )
 
@@ -109,7 +111,7 @@ def volume_hot_water_required(
         if temp_target > temp_hot_water:
             return None
         vol_hot_water = vol_warm_water * frac_hot_water(
-            temp_target, temp_hot_water, temp_cold_water
+            temp_target=temp_target, temp_hot=temp_hot_water, temp_cold=temp_cold_water
         )
         vol_cold_water = vol_warm_water - vol_hot_water
         # Calculate the temperature of hot and warm (mixed) water given the volumes calculated
