@@ -674,8 +674,8 @@ class TestDHWDemand(unittest.TestCase):
             ) = dhw_demand.calc_water_heating(
                 t_idx=t_idx,
                 timestep=timestep,
-                temp_int_air=temp_int_air,
-                temp_ext_air=temp_ext_air,
+                internal_air_temperature=temp_int_air,
+                external_air_temperature=temp_ext_air,
             )
 
             for hws_name in ["hw cylinder", "_electric_showers"]:
@@ -844,8 +844,8 @@ class TestDHWDemand(unittest.TestCase):
             ) = dhw_demand.calc_water_heating(
                 t_idx=t_idx,
                 timestep=timestep,
-                temp_int_air=temp_int_air,
-                temp_ext_air=temp_ext_air,
+                internal_air_temperature=temp_int_air,
+                external_air_temperature=temp_ext_air,
             )
 
             for hws_name in ["hw cylinder", "_electric_showers"]:
@@ -906,8 +906,8 @@ class TestDHWDemand(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     self.dhw_demand.calc_pipework_losses(
-                        hotwatersource_name="hw cylinder",
-                        no_of_hw_events=[
+                        hot_water_source_name="hw cylinder",
+                        no_of_hot_water_events=[
                             0,
                             0,
                             0,
@@ -1019,8 +1019,8 @@ class TestDHWDemand(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     dhw_demand.calc_pipework_losses(
-                        hotwatersource_name="hw cylinder",
-                        no_of_hw_events=0,
+                        hot_water_source_name="hw cylinder",
+                        no_of_hot_water_events=0,
                         demand_water_temperature=55.0,
                         internal_air_temperature=20.0,
                         external_air_temperature=5.0,
@@ -1037,8 +1037,8 @@ class TestDHWDemand(unittest.TestCase):
         expected_message = "Unexpected location value: UNKNOWN_LOCATION"
         with pytest.raises(ValueError, match=expected_message):
             self.dhw_demand.calc_pipework_losses(
-                hotwatersource_name="hw cylinder",
-                no_of_hw_events=0,
+                hot_water_source_name="hw cylinder",
+                no_of_hot_water_events=0,
                 demand_water_temperature=55.0,
                 internal_air_temperature=20.0,
                 external_air_temperature=5.0,

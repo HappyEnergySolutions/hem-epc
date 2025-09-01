@@ -120,21 +120,21 @@ class DHWDemand:
                     "If more than one HotWaterSource is defined, then distribution pipework must be defined for each one"
                 )
 
-        dist_no_hws = [
+        pw_without_hws = [
             name
             for name in hw_pipework_inputs.keys()
             if name not in self.__hot_water_sources.keys()
         ]
-        if dist_no_hws:
+        if pw_without_hws:
             raise ValueError(
-                f"Distribution pipework defined for non-existent HotWaterSource(s): {dist_no_hws}"
+                f"Distribution pipework defined for non-existent HotWaterSource(s): {pw_without_hws}"
             )
-        hws_no_dist = [
+        hws_without_pw = [
             name
             for name in self.__hot_water_sources.keys()
             if name not in hw_pipework_inputs.keys()
         ]
-        for hws_name in hws_no_dist:
+        for hws_name in hws_without_pw:
             if isinstance(self.__hot_water_sources[hws_name], PointOfUse):
                 hw_pipework_inputs[hws_name] = []
             else:
@@ -206,14 +206,19 @@ class DHWDemand:
         return mapping
 
     def __temp_hot_water(
-        self, hotwatersource: HotWaterSource, volume_req_already: float, volume_req: float
+        self,
+        hot_water_source: HotWaterSource,
+        volume_required_already: float,
+        volume_required: float,
     ) -> float:
-        list_temp_vol_req = hotwatersource.get_temp_hot_water(
-            volume_req=volume_req, volume_req_already=volume_req_already
+        list_temperature_for_required_volume = hot_water_source.get_temp_hot_water(
+            volume_req=volume_required, volume_req_already=volume_required_already
         )
 
         # Return average hot water temperature for the required volume
-        return sum(t * v for t, v in list_temp_vol_req) / sum(v for _, v in list_temp_vol_req)
+        return sum(t * v for t, v in list_temperature_for_required_volume) / sum(
+            v for _, v in list_temperature_for_required_volume
+        )
 
     def _get_tapping_point_for_event(
         self, event: Event
@@ -252,23 +257,23 @@ class DHWDemand:
         Arguments:
         t_idx -- timestep index/count
         """
-        hw_demand_vol = {hws_name: 0.0 for hws_name in self.__hot_water_sources.keys()}
+        hw_demand_volume = {hws_name: 0.0 for hws_name in self.__hot_water_sources.keys()}
         hw_energy_demand = {hws_name: 0.0 for hws_name in self.__hot_water_sources.keys()}
         hw_duration = {hws_name: 0.0 for hws_name in self.__hot_water_sources.keys()}
         all_events = {hws_name: 0 for hws_name in self.__hot_water_sources.keys()}
 
-        hw_demand_vol[ELECTRIC_SHOWERS_HWS_NAME] = 0.0
+        hw_demand_volume[ELECTRIC_SHOWERS_HWS_NAME] = 0.0
         hw_energy_demand[ELECTRIC_SHOWERS_HWS_NAME] = 0.0
         hw_duration[ELECTRIC_SHOWERS_HWS_NAME] = 0.0
         all_events[ELECTRIC_SHOWERS_HWS_NAME] = 0
 
         # none_overlapping_events = 0.0
 
-        vol_hot_water_left_in_pipework = {}
+        volume_hot_water_left_in_pipework = {}
         for hws_name in self.__hot_water_sources.keys():
-            vol_hot_water_left_in_pipework[hws_name] = 0.0
+            volume_hot_water_left_in_pipework[hws_name] = 0.0
             for pipework in self.__hw_distribution_pipework[hws_name]:
-                vol_hot_water_left_in_pipework[hws_name] += pipework.volume
+                volume_hot_water_left_in_pipework[hws_name] += pipework.volume
 
         """
         Events have been organised now so that they are structured by timple step t_idx and 
@@ -285,62 +290,67 @@ class DHWDemand:
         if usage_events is not None:
             for event in usage_events:
                 energy_supply_conn_unmet_demand = None
-                hotwatersource = None
+                hot_water_source = None
                 tapping_point, tapping_point_type, tapping_point_name = (
                     self._get_tapping_point_for_event(event=event)
                 )
 
-                func_temp_hot_water: Callable[[float], float] | None = None
+                func_temperature_hot_water: Callable[[float], float] | None = None
                 if isinstance(tapping_point, InstantElecShower):
-                    hotwatersource_name = ELECTRIC_SHOWERS_HWS_NAME
+                    hot_water_source_name = ELECTRIC_SHOWERS_HWS_NAME
                 else:
-                    hotwatersource_name = self.__source_supplying_outlet[
+                    hot_water_source_name = self.__source_supplying_outlet[
                         (tapping_point_type, tapping_point_name)
                     ]
-                    hotwatersource = self.__hot_water_sources[hotwatersource_name]
+                    hot_water_source = self.__hot_water_sources[hot_water_source_name]
                     energy_supply_conn_unmet_demand = self.__energy_supply_conn_unmet_demand[
-                        hotwatersource_name
+                        hot_water_source_name
                     ]
-                    func_temp_hot_water = partial(
-                        self.__temp_hot_water, hotwatersource, hw_demand_vol[hotwatersource_name]
+                    func_temperature_hot_water = partial(
+                        self.__temp_hot_water,
+                        hot_water_source,
+                        hw_demand_volume[hot_water_source_name],
                     )
 
-                the_cold_water_temp = tapping_point.get_cold_water_source()
+                cold_water_temperature = tapping_point.get_cold_water_source()
 
-                temp_event = event["temperature"]
+                temperature_event = event["temperature"]
 
-                if isinstance(tapping_point, InstantElecShower) or func_temp_hot_water is None:
+                if (
+                    isinstance(tapping_point, InstantElecShower)
+                    or func_temperature_hot_water is None
+                ):
                     tapping_point = cast(InstantElecShower, tapping_point)
                     hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(event=event)
                 else:
                     hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(
-                        event=event, func_temp_hot_water=func_temp_hot_water
+                        event=event, func_temp_hot_water=func_temperature_hot_water
                     )
 
                 if hw_demand_i is not None:
-                    hw_demand_vol[hotwatersource_name] += hw_demand_i
-                    list_temp_vol = the_cold_water_temp.get_temp_cold_water(
+                    hw_demand_volume[hot_water_source_name] += hw_demand_i
+                    list_temperature_volume = cold_water_temperature.get_temp_cold_water(
                         volume_needed=hw_demand_target_i - hw_demand_i
                     )
-                    cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
-                        v for _, v in list_temp_vol
+                    cold_water_temperature = sum(t * v for t, v in list_temperature_volume) / sum(
+                        v for _, v in list_temperature_volume
                     )
                 else:
-                    list_temp_vol = the_cold_water_temp.get_temp_cold_water(
+                    list_temperature_volume = cold_water_temperature.get_temp_cold_water(
                         volume_needed=hw_demand_target_i
                     )
-                    cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
-                        v for _, v in list_temp_vol
+                    cold_water_temperature = sum(t * v for t, v in list_temperature_volume) / sum(
+                        v for _, v in list_temperature_volume
                     )
 
                 hw_energy_demand_i = misc.water_demand_to_kWh(
                     litres_demand=hw_demand_target_i,
-                    demand_temperature=temp_event,
+                    demand_temperature=temperature_event,
                     cold_temperature=cold_water_temperature,
                 )
-                hw_energy_demand[hotwatersource_name] += hw_energy_demand_i
-                hw_duration[hotwatersource_name] += event["duration"]
-                all_events[hotwatersource_name] += 1
+                hw_energy_demand[hot_water_source_name] += hw_energy_demand_i
+                hw_duration[hot_water_source_name] += event["duration"]
+                all_events[hot_water_source_name] += 1
                 if hw_demand_i is None and energy_supply_conn_unmet_demand is not None:
                     energy_supply_conn_unmet_demand.demand_energy(
                         amount_demanded=hw_energy_demand_i
@@ -348,7 +358,7 @@ class DHWDemand:
 
                 event_result = WaterEventResult(
                     type=event["type"],
-                    temperature_warm=temp_event,
+                    temperature_warm=temperature_event,
                     volume_warm=hw_demand_target_i,
                     volume_hot=hw_demand_i,
                 )
@@ -357,28 +367,28 @@ class DHWDemand:
                 if event_result.volume_hot is None:
                     continue
 
-                usage_events_with_flushes[hotwatersource_name].append(event_result)
+                usage_events_with_flushes[hot_water_source_name].append(event_result)
                 # Add pipework flushes after every event (except for IES)
                 if (
                     not math.isclose(event_result.volume_hot, 0.0, abs_tol=1e-10)
-                    and vol_hot_water_left_in_pipework[hotwatersource_name] > 0.0
-                    and hotwatersource is not None
+                    and volume_hot_water_left_in_pipework[hot_water_source_name] > 0.0
+                    and hot_water_source is not None
                 ):
-                    temp_pipe_flush = self.__temp_hot_water(
-                        hotwatersource=hotwatersource,
-                        volume_req_already=hw_demand_vol[hotwatersource_name],
-                        volume_req=vol_hot_water_left_in_pipework[hotwatersource_name],
+                    temperature_pipe_flush = self.__temp_hot_water(
+                        hot_water_source=hot_water_source,
+                        volume_required_already=hw_demand_volume[hot_water_source_name],
+                        volume_required=volume_hot_water_left_in_pipework[hot_water_source_name],
                     )
-                    usage_events_with_flushes[hotwatersource_name].append(
+                    usage_events_with_flushes[hot_water_source_name].append(
                         WaterEventResult(
                             type="PipeFlush",
-                            temperature_warm=temp_pipe_flush,
-                            volume_warm=vol_hot_water_left_in_pipework[hotwatersource_name],
-                            volume_hot=vol_hot_water_left_in_pipework[hotwatersource_name],
+                            temperature_warm=temperature_pipe_flush,
+                            volume_warm = volume_hot_water_left_in_pipework[hot_water_source_name],
+                            volume_hot = volume_hot_water_left_in_pipework[hot_water_source_name],
                         )
                     )
-                    hw_demand_vol[hotwatersource_name] += vol_hot_water_left_in_pipework[
-                        hotwatersource_name
+                    hw_demand_volume[hot_water_source_name] += volume_hot_water_left_in_pipework[
+                        hot_water_source_name
                     ]
 
                 # TODO    Enhance analysis for overlapping events
@@ -403,7 +413,7 @@ class DHWDemand:
         # - hot water energy demand (kWh)
         # - usage_events updated to reflect pipework volumes and bath durations
         return (
-            hw_demand_vol,
+            hw_demand_volume,
             hw_duration,
             all_events,
             hw_energy_demand,
@@ -414,8 +424,8 @@ class DHWDemand:
         self,
         t_idx: int,
         timestep: int | float,
-        temp_int_air: float,
-        temp_ext_air: float,
+        internal_air_temperature: float,
+        external_air_temperature: float,
     ) -> tuple[
         dict[str, float],
         dict[str, float],
@@ -455,11 +465,11 @@ class DHWDemand:
                 pw_losses_internal[hws_name],
                 pw_losses_external[hws_name],
                 gains_internal_dhw_use[hws_name],
-            ) = self.pipework_losses_and_internal_gains_from_hw_events(
-                hws_name=hws_name,
+            ) = self.pipework_losses_and_internal_gains_from_hot_water_events(
+                hot_water_source_name=hws_name,
                 usage_events=usage_events[hws_name],
-                temp_int_air=temp_int_air,
-                temp_ext_air=temp_ext_air,
+                internal_air_temperature=internal_air_temperature,
+                external_air_temperature=external_air_temperature,
             )
             pw_losses_total[hws_name] = pw_losses_internal[hws_name] + pw_losses_external[hws_name]
             gains_internal_dhw[hws_name] = (
@@ -496,11 +506,11 @@ class DHWDemand:
                     cold_water_source_found = True
             hw_energy_demand_at_hot_water_source[hws_name] = 0.0
             for event in filtered_events:
-                list_temp_vol = cold_water_source.get_temp_cold_water(
+                list_temperature_volume = cold_water_source.get_temp_cold_water(
                     volume_needed=event.volume_hot
                 )
-                cold_water_temperature = sum(t * v for t, v in list_temp_vol) / sum(
-                    v for _, v in list_temp_vol
+                cold_water_temperature = sum(t * v for t, v in list_temperature_volume) / sum(
+                    v for _, v in list_temperature_volume
                 )
                 hw_energy_demand_at_hot_water_source[hws_name] += misc.water_demand_to_kWh(
                     litres_demand=event.volume_warm,
@@ -536,20 +546,20 @@ class DHWDemand:
 
     def calc_pipework_losses(
         self,
-        hotwatersource_name: str,
-        no_of_hw_events: int,
+        hot_water_source_name: str,
+        no_of_hot_water_events: int,
         demand_water_temperature: float,
         internal_air_temperature: float,
         external_air_temperature: float,
     ) -> tuple[float, float]:
-        if not self.__hw_distribution_pipework[hotwatersource_name]:
+        if not self.__hw_distribution_pipework[hot_water_source_name]:
             # Return heat loss in kWh for the timestep
             return 0.0, 0.0
 
         cool_down_loss_internal = 0
         cool_down_loss_external = 0
 
-        for pipework in self.__hw_distribution_pipework[hotwatersource_name]:
+        for pipework in self.__hw_distribution_pipework[hot_water_source_name]:
             if pipework.location == WaterPipeworkLocation.INTERNAL:
                 cool_down_loss_internal += pipework.calculate_cool_down_loss(
                     inside_temp=demand_water_temperature, outside_temp=internal_air_temperature
@@ -562,9 +572,9 @@ class DHWDemand:
                 # fallback else block with a failed exception
                 raise ValueError(f"Unexpected location value: {pipework.location()}")
 
-        pipework_heat_loss_internal = no_of_hw_events * cool_down_loss_internal
+        pipework_heat_loss_internal = no_of_hot_water_events * cool_down_loss_internal
 
-        pipework_heat_loss_external = no_of_hw_events * cool_down_loss_external
+        pipework_heat_loss_external = no_of_hot_water_events * cool_down_loss_external
 
         # Return heat loss in kWh for the timestep
         return pipework_heat_loss_internal, pipework_heat_loss_external
@@ -684,12 +694,12 @@ class DHWDemand:
 
         return self.__total_no_of_hot_water_tapping_points
 
-    def pipework_losses_and_internal_gains_from_hw_events(
+    def pipework_losses_and_internal_gains_from_hot_water_events(
         self,
-        hws_name: str,
+        hot_water_source_name: str,
         usage_events: list[WaterEventResult],
-        temp_int_air: float,
-        temp_ext_air: float,
+        internal_air_temperature: float,
+        external_air_temperature: float,
     ) -> tuple[float, float, float]:
         pw_losses_internal = 0.0
         pw_losses_external = 0.0
@@ -697,11 +707,11 @@ class DHWDemand:
         for event in usage_events:
             if event.type == "PipeFlush":
                 pw_losses_internal_i, pw_losses_external_i = self.calc_pipework_losses(
-                    hotwatersource_name=hws_name,
-                    no_of_hw_events=1,  # no_of_hw_events,
+                    hot_water_source_name=hot_water_source_name,
+                    no_of_hot_water_events=1,  # no_of_hw_events,
                     demand_water_temperature=event.temperature_warm,
-                    internal_air_temperature=temp_int_air,
-                    external_air_temperature=temp_ext_air,
+                    internal_air_temperature=internal_air_temperature,
+                    external_air_temperature=external_air_temperature,
                 )
                 pw_losses_internal += pw_losses_internal_i
                 pw_losses_external += pw_losses_external_i
@@ -709,6 +719,6 @@ class DHWDemand:
                 gains_internal_dhw_use += FRAC_DHW_ENERGY_INTERNAL_GAINS * misc.water_demand_to_kWh(
                     litres_demand=event.volume_warm,
                     demand_temperature=event.temperature_warm,
-                    cold_temperature=temp_int_air,
+                    cold_temperature=internal_air_temperature,
                 )
         return pw_losses_internal, pw_losses_external, gains_internal_dhw_use
