@@ -72,10 +72,10 @@ class MixerShower:
         vol_warm_water = self.__flowrate * total_shower_duration
         # ^^^ litres = litres/minute * minutes
         vol_hot_water = volume_hot_water_required(
-            vol_warm_water,
-            temp_target,
-            func_temp_hot_water,
-            self.__cold_water_source.get_temp_cold_water,
+            vol_warm_water=vol_warm_water,
+            temp_target=temp_target,
+            func_temp_hot_water=func_temp_hot_water,
+            func_temp_cold_water=self.__cold_water_source.get_temp_cold_water,
         )
         # first calculate the volume of hot water needed if heating from cold water source
 
@@ -103,7 +103,9 @@ class MixerShower:
             if self.__wwhrs_configuration == "B":
                 pass
             elif self.__wwhrs_configuration == "C" or self.__wwhrs_configuration == "A":
-                self.__wwhrs.set_temperature_for_return(wwhrs_cyl_feed_temperature)
+                self.__wwhrs.set_temperature_for_return(
+                    water_temperature=wwhrs_cyl_feed_temperature
+                )
             else:
                 raise ValueError(
                     f"Invalid WWHRS configuration: {self.__wwhrs_configuration}"
@@ -112,9 +114,9 @@ class MixerShower:
         vol_cold_water = vol_warm_water - vol_hot_water
 
         if self.__wwhrs is not None and self.__wwhrs_configuration != "B":
-            self.__wwhrs.draw_off_water(vol_cold_water)
+            self.__wwhrs.draw_off_water(volume_needed=vol_cold_water)
         else:
-            self.__cold_water_source.draw_off_water(vol_cold_water)
+            self.__cold_water_source.draw_off_water(volume_needed=vol_cold_water)
 
         return vol_hot_water, vol_warm_water
 
@@ -172,14 +174,16 @@ class InstantElecShower:
         vol_warm_water = total_shower_duration * 6.0
         vol_warm_water_prev = 0.0
         while not math.isclose(vol_warm_water, vol_warm_water_prev, abs_tol=1e-10):
-            list_temp_vol = self.__cold_water_source.get_temp_cold_water(vol_warm_water)
+            list_temp_vol = self.__cold_water_source.get_temp_cold_water(
+                volume_needed=vol_warm_water
+            )
             temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
             vol_warm_water_prev = vol_warm_water
             vol_warm_water = elec_demand / WATER.volumetric_energy_content_kWh_per_litre(
-                temp_target, temp_cold
+                temp_high=temp_target, temp_base=temp_cold
             )
 
-        self.__elec_supply_conn.demand_energy(elec_demand)
+        self.__elec_supply_conn.demand_energy(amount_demanded=elec_demand)
 
         # Instantaneous electric shower heats its own water, so no demand on
         # the water heating system.
