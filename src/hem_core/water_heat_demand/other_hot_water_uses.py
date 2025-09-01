@@ -56,13 +56,13 @@ class OtherHotWater:
         vol_warm_water = self.__flowrate * total_demand_duration
         # ^^^ litres = litres/minute * minutes
         vol_hot_water = volume_hot_water_required(
-            vol_warm_water,
-            temp_target,
-            func_temp_hot_water,
-            self.__cold_water_source.get_temp_cold_water,
+            vol_warm_water=vol_warm_water,
+            temp_target=temp_target,
+            func_temp_hot_water=func_temp_hot_water,
+            func_temp_cold_water=self.__cold_water_source.get_temp_cold_water,
         )
         if vol_hot_water is not None:
             vol_cold_water = vol_warm_water - vol_hot_water
-            self.__cold_water_source.draw_off_water(vol_cold_water)
+            self.__cold_water_source.draw_off_water(volume_needed=vol_cold_water)
 
         return vol_hot_water, vol_warm_water
