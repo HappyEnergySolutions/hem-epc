@@ -6,6 +6,7 @@ This module contains miscellaneous free functions related to water heat demand.
 
 # Standard library imports
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 # Local imports
@@ -55,7 +56,7 @@ def summarise_events(events: list[WaterEventResult]) -> str:
     return condensed
 
 
-def frac_hot_water(temp_target, temp_hot, temp_cold):
+def frac_hot_water(temp_target: float, temp_hot: float, temp_cold: float) -> float:
     """Calculate the fraction of hot water required when mixing hot and cold
     water to achieve a target temperature
 
@@ -75,7 +76,7 @@ def frac_hot_water(temp_target, temp_hot, temp_cold):
     return fraction
 
 
-def water_demand_to_kWh(litres_demand, demand_temp, cold_temp):
+def water_demand_to_kWh(litres_demand: float, demand_temp: float, cold_temp: float) -> float:
     """
     Calculates the kWh energy content of the hot water demand.
 
@@ -93,8 +94,11 @@ def water_demand_to_kWh(litres_demand, demand_temp, cold_temp):
 
 
 def volume_hot_water_required(
-    vol_warm_water, temp_target, func_temp_hot_water, func_temp_cold_water
-):
+    vol_warm_water: float,
+    temp_target: float,
+    func_temp_hot_water: Callable[[float], float],
+    func_temp_cold_water: Callable[[float], list[tuple[float, float]]],
+) -> float | None:
     temp_hot_water = func_temp_hot_water(vol_warm_water * 0.5)
     list_temp_vol = func_temp_cold_water(vol_warm_water * 0.5)
     temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
