@@ -99,6 +99,7 @@ def volume_hot_water_required(
     list_temp_vol = func_temp_cold_water(vol_warm_water * 0.5)
     temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
     temp_warm_water = temp_hot_water
+    vol_hot_water = None
     while not math.isclose(temp_warm_water, temp_target, abs_tol=1e-10):
         # Calculate the volume of hot/cold water needed if heating from cold water source
         if temp_target > temp_hot_water:
