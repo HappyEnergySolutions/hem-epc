@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.1043861293
+Space heat demand,kWh/m2,0.09873670819
 Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),5.538666667,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,9.880984919e-15,0.0,41.87301026
+Consumption,kWh,2.259303855e-14,0.0,41.87158675
 Generation,kWh,0.0,0.0,0.2395301427
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.2395301427
 Generation to storage,kWh,0.0,0.0,0.0
@@ -16,22 +16,22 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,9.880984919e-15,0.0,41.63348012
-Net import,kWh,9.880984919e-15,0.0,41.63348012
+Grid to consumption (import),kWh,2.259303855e-14,0.0,41.63205661
+Net import,kWh,2.259303855e-14,0.0,41.63205661
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.5234126283,0.0,0.5234126283
-IES,0.0225,0,0.0225
+total,0.5233948344,0.0,0.5233948344
 mechvent1,0.011,0,0.011
 cooking,0.12225,0,0.12225
 lighting,0.0087,0,0.0087
 immersion,0.08814641329,0,0.08814641329
-main,0.270816215,0,0.270816215
+IES,0.0225,0,0.0225
+main,0.2707984211,0,0.2707984211
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,0.7788069313,5.491923011,80.0
 
 Space heating system,Overall CoP
-main,0.5386017071
+main,0.5228340596

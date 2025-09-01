@@ -170,6 +170,15 @@ ColdWaterSourceReference = Annotated[
     ),
 ]
 
+HotWaterSourceReference = Annotated[
+    str,
+    Field(
+        alias="HotWaterSource",
+        description='References a key (e.g., "hw cylinder") in $.HotWaterSource',
+        json_schema_extra={"reference_to": "$.hot_water_source"},
+    ),
+]
+
 HeatSourceWetReference = Annotated[
     str,
     Field(
@@ -611,6 +620,12 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
             gt=0,
         ),
     ]
+    temp_init: Annotated[
+        DegreesCelsius,
+        Field(
+            description="Initial temperature of the PCM heat battery at the start of simulation (unit: ˚C)"
+        ),
+    ]
 
 
 class HeatSourceWetHeatBatteryDryCore(StrictBaseModel):
@@ -623,6 +638,14 @@ class HeatSourceWetHeatBatteryDryCore(StrictBaseModel):
     electricity_circ_pump: float
     electricity_standby: float
     pwr_in: Annotated[float, Field(description="Charging power (kW)")]
+    state_of_charge_init: Annotated[
+        float,
+        Field(
+            description="State of charge at initialisation of dry core heat storage (ratio)",
+            ge=0.0,
+            le=1.0,
+        ),
+    ]
     rated_power_instant: Annotated[
         float, Field(description="Rated instantaneous power output (kW)")
     ]
@@ -753,6 +776,10 @@ class HotWaterSourceHeatBattery(StrictBaseModel):
     type: Literal[HotWaterSourceType.HEAT_BATTERY]
     cold_water_source: ColdWaterSourceReference
     heat_source_wet: HeatSourceWetReference
+    setpoint_temp: Annotated[
+        DegreesCelsius,
+        Field(description="Temperature setpoint for the heat battery hot water output (unit: ˚C)"),
+    ]
 
 
 class MechanicalVentilationDuctwork(StrictBaseModel):
@@ -779,6 +806,13 @@ class MechanicalVentilationDuctwork(StrictBaseModel):
 
 class OtherWaterUse(StrictBaseModel):
     cold_water_source: ColdWaterSourceReference
+    hot_water_source: Annotated[
+        HotWaterSourceReference | None,
+        Field(
+            alias="HotWaterSource",
+            description="Reference to HotWaterSource object that provides hot water to this tapping point. If only one HotWaterSource is defined, then this will be assumed by default",
+        ),
+    ] = None
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)", ge=0)]
 
 
@@ -840,6 +874,13 @@ class ScheduleRepeaterForDouble(StrictBaseModel):
 class ShowerMixer(StrictBaseModel):
     type: Literal[ShowerType.MIXER_SHOWER]
     cold_water_source: ColdWaterSourceReference
+    hot_water_source: Annotated[
+        HotWaterSourceReference | None,
+        Field(
+            alias="HotWaterSource",
+            description="Reference to HotWaterSource object that provides hot water to this shower. If only one HotWaterSource is defined, then this will be assumed by default",
+        ),
+    ] = None
     waste_water_heat_recovery_system: Annotated[
         str | None,
         Field(
@@ -1216,6 +1257,13 @@ WindowShading = WindowShadingObject | WindowShadingObstacle
 
 class Bath(StrictBaseModel):
     cold_water_source: ColdWaterSourceReference
+    hot_water_source: Annotated[
+        HotWaterSourceReference | None,
+        Field(
+            alias="HotWaterSource",
+            description="Reference to HotWaterSource object that provides hot water to this bath. If only one HotWaterSource is defined, then this will be assumed by default",
+        ),
+    ] = None
     flowrate: Annotated[float, Field(description="Tap/outlet flow rate (unit: litre/minute)", ge=0)]
     size: Annotated[float, Field(description="Volume held by bath (unit: litre)", gt=0)]
 
@@ -1484,7 +1532,7 @@ class BuildingElementGroundBase(StrictBaseModel):
 
     # Junction properties (used by all types)
     psi_wall_floor_junc: Annotated[
-        UValue,
+        float,
         Field(
             description="Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
         ),
@@ -1991,7 +2039,10 @@ HotWaterHeatSource = Annotated[
 
 class HotWaterDemand(StrictBaseModel):
     bath: Annotated[dict[str, Bath] | None, Field(alias="Bath")] = None
-    distribution: Annotated[list[WaterPipeworkSimple] | None, Field(alias="Distribution")] = None
+    distribution: Annotated[
+        list[WaterPipeworkSimple] | dict[str, list[WaterPipeworkSimple]] | None,
+        Field(alias="Distribution"),
+    ] = None
     other: Annotated[dict[str, OtherWaterUse] | None, Field(alias="Other")] = None
     shower: Annotated[dict[str, Shower] | None, Field(alias="Shower")] = None
 
@@ -2077,10 +2128,18 @@ class MechanicalVentilation(StrictBaseModel):
         float,
         Field(
             alias="SFP",
-            description="Specific fan power, inclusive of any in use factors (unit: W/l/s)",
+            description="Specific fan power, assumed inclusive of any in use factors unless SFP_in_use_factor also provided (unit: W/l/s)",
             ge=0,
         ),
     ]
+    sfp_in_use_factor: Annotated[
+        float | None,
+        Field(
+            alias="SFP_in_use_factor",
+            description="Adjustment factor to be applied to SFP to account for e.g. type of ducting. Typical range 1 - 2.5",
+            ge=1,
+        ),
+    ] = 1
     design_outdoor_air_flow_rate: Annotated[float, Field(description="(unit: m³/hour)", ge=0)]
     ductwork: Annotated[
         list[MechanicalVentilationDuctwork] | None,
@@ -2524,6 +2583,14 @@ class SpaceHeatSystemElectricStorageHeater(StrictBaseModel):
             ge=0,
         ),
     ]
+    state_of_charge_init: Annotated[
+        float,
+        Field(
+            description="State of charge at initialisation of dry core heat storage (ratio)",
+            ge=0.0,
+            le=1.0,
+        ),
+    ]
     rated_power_instant: Annotated[
         float,
         Field(
@@ -2666,11 +2733,11 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
         ),
     ]
     system_a_utilisation_factor: Annotated[
-        FloatBetween0and1,
+        FloatBetween0and1 | None,
         Field(
             description="Utilisation factor for System A",
         ),
-    ]
+    ] = None
     system_b_efficiencies: Annotated[
         list[NonNegativeFloat] | None,
         Field(
@@ -2680,7 +2747,7 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
     system_b_utilisation_factor: Annotated[
         FloatBetween0and1 | None,
         Field(
-            description="Utilisation factor for System B (optional, defaults to system_a_utilisation_factor)",
+            description="Utilisation factor for System B. Required when using either system_b_efficiencies (pre-corrected data) or when converting system_a_efficiencies to System B (used with system_b_efficiency_factor).",
         ),
     ] = None
     system_c_efficiencies: Annotated[
@@ -2692,19 +2759,19 @@ class WasteWaterHeatRecoverySystem(StrictBaseModel):
     system_c_utilisation_factor: Annotated[
         FloatBetween0and1 | None,
         Field(
-            description="Utilisation factor for System C (optional, defaults to system_a_utilisation_factor)",
+            description="Utilisation factor for System C. Required when using either system_c_efficiencies (pre-corrected data) or when converting system_a_efficiencies to System C (used with system_c_efficiency_factor).",
         ),
     ] = None
     system_b_efficiency_factor: Annotated[
         FloatBetween0and1,
         Field(
-            description="Reduction factor for System B efficiency",
+            description="Reduction factor for converting System A efficiency data to System B (default 0.81). Only used when system_b_efficiencies is not provided.",
         ),
     ] = 0.81
     system_c_efficiency_factor: Annotated[
         FloatBetween0and1,
         Field(
-            description="Reduction factor for System C efficiency)",
+            description="Reduction factor for converting System A efficiency data to System C (default 0.88). Only used when system_c_efficiencies is not provided.",
         ),
     ] = 0.88
 
@@ -3293,10 +3360,6 @@ class InternalGains(RootModel[dict[str, InternalGainsDetails]]):
         return self.root.get("total internal gains") or self.root.get("total_internal_gains")
 
 
-class HotWaterSource(StrictBaseModel):
-    hw_cylinder: Annotated[HotWaterSourceDetails, Field(alias="hw cylinder")]
-
-
 class Input(StrictBaseModel):
     appliance_gains: Annotated[dict[str, ApplianceGains] | None, Field(alias="ApplianceGains")] = (
         None
@@ -3315,7 +3378,7 @@ class Input(StrictBaseModel):
         ),
     ] = None
     hot_water_demand: Annotated[HotWaterDemand, Field(alias="HotWaterDemand")]
-    hot_water_source: Annotated[HotWaterSource, Field(alias="HotWaterSource")]
+    hot_water_source: Annotated[dict[str, HotWaterSourceDetails], Field(alias="HotWaterSource")]
     infiltration_ventilation: Annotated[
         InfiltrationVentilation, Field(alias="InfiltrationVentilation")
     ]

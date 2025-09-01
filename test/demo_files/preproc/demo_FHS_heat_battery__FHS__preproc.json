@@ -231814,6 +231814,7 @@
             "heat_storage_zone_material_kJ_per_K_during_Phase_transition": 1539.625,
             "max_rated_losses": 0.1,
             "max_temperature": 80,
+            "temp_init": 80,
             "number_of_units": 1,
             "phase_transition_temperature_lower": 57,
             "phase_transition_temperature_upper": 59,

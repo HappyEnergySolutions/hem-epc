@@ -17,7 +17,7 @@ class TestSimulationTime(unittest.TestCase):
     def setUp(self):
         """Create SimulationTime object to be tested"""
         self.timestep = 0.5
-        self.simtime = SimulationTime(742, 746, self.timestep)
+        self.simtime = SimulationTime(start_time=742, end_time=746, step=self.timestep)
 
     def test_timestep(self):
         """Test that SimulationTime object returns correct timestep"""
@@ -66,7 +66,7 @@ class TestSimulationTime(unittest.TestCase):
                     "incorrect current day returned",
                 )
                 self.assertEqual(
-                    self.simtime.time_series_idx(0, 1),
+                    self.simtime.time_series_idx(start_day=0, time_series_step=1),
                     [742, 742, 743, 743, 744, 744, 745, 745][i],
                     "incorrect time series index returned",
                 )
@@ -96,17 +96,17 @@ class TestSimulationTime(unittest.TestCase):
 
     def test_time_series_idx_days(self):
         """Test that time_series_idx_days returns the correct day and switches at 9PM"""
-        simtime = SimulationTime(24, 48, 0.5)
+        simtime = SimulationTime(start_time=24, end_time=48, step=0.5)
 
         for i in range(24 * 2):
             with self.subTest(i=i):
                 next(simtime)
-                self.assertEqual(simtime.time_series_idx_days(0), 1 if i < 21 * 2 else 2)
+                self.assertEqual(simtime.time_series_idx_days(start_day=0), 1 if i < 21 * 2 else 2)
 
     def test_create_simulation_time(self):
         """Test that a simulation time object is created correctly from a dict"""
         simtime = create_simulation_time({"start": 10, "end": 20, "step": 5})
 
-        self.assertEqual(simtime._SimulationTime__starttime, 10)
-        self.assertEqual(simtime._SimulationTime__end, 20)
-        self.assertEqual(simtime._SimulationTime__step, 5)
+        self.assertEqual(simtime._SimulationTime__start_time, 10)  # type: ignore[AttributeAccessIssue]
+        self.assertEqual(simtime._SimulationTime__end_time, 20)  # type: ignore[AttributeAccessIssue]
+        self.assertEqual(simtime._SimulationTime__step, 5)  # type: ignore[AttributeAccessIssue]

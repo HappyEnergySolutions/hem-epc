@@ -166,7 +166,41 @@
       "$ref": "#/$defs/HotWaterDemand"
     },
     "HotWaterSource": {
-      "$ref": "#/$defs/HotWaterSource"
+      "additionalProperties": {
+        "discriminator": {
+          "mapping": {
+            "CombiBoiler": "#/$defs/HotWaterSourceCombiBoiler",
+            "HIU": "#/$defs/HotWaterSourceHUI",
+            "HeatBattery": "#/$defs/HotWaterSourceHeatBattery",
+            "PointOfUse": "#/$defs/HotWaterSourcePointOfUse",
+            "SmartHotWaterTank": "#/$defs/HotWaterSourceSmartHotWaterTank",
+            "StorageTank": "#/$defs/StorageTank"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/StorageTank"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceCombiBoiler"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceHUI"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourcePointOfUse"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceSmartHotWaterTank"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceHeatBattery"
+          }
+        ]
+      },
+      "title": "Hotwatersource",
+      "type": "object"
     },
     "InfiltrationVentilation": {
       "$ref": "#/$defs/InfiltrationVentilation"
@@ -539,6 +573,21 @@
           "title": "Coldwatersource",
           "type": "string"
         },
+        "HotWaterSource": {
+          "anyOf": [
+            {
+              "description": "References a key (e.g., \"hw cylinder\") in $.HotWaterSource",
+              "reference_to": "$.hot_water_source",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to HotWaterSource object that provides hot water to this bath. If only one HotWaterSource is defined, then this will be assumed by default",
+          "title": "Hotwatersource"
+        },
         "flowrate": {
           "description": "Tap/outlet flow rate (unit: litre/minute)",
           "minimum": 0,
@@ -831,7 +880,6 @@
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1032,7 +1080,6 @@
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1177,7 +1224,6 @@
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1322,7 +1368,6 @@
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1509,7 +1554,6 @@
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -3704,6 +3748,13 @@
           "title": "Pwr In",
           "type": "number"
         },
+        "state_of_charge_init": {
+          "description": "State of charge at initialisation of dry core heat storage (ratio)",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "State Of Charge Init",
+          "type": "number"
+        },
         "rated_power_instant": {
           "description": "Rated instantaneous power output (kW)",
           "title": "Rated Power Instant",
@@ -3764,6 +3815,7 @@
         "electricity_circ_pump",
         "electricity_standby",
         "pwr_in",
+        "state_of_charge_init",
         "rated_power_instant",
         "heat_storage_capacity",
         "number_of_units",
@@ -3908,6 +3960,12 @@
           "exclusiveMinimum": 0,
           "title": "Velocity In Hex Tube At 1 L Per Min M Per S",
           "type": "number"
+        },
+        "temp_init": {
+          "description": "Initial temperature of the PCM heat battery at the start of simulation (unit: \u02daC)",
+          "minimum": -273.15,
+          "title": "Temp Init",
+          "type": "number"
         }
       },
       "required": [
@@ -3932,7 +3990,8 @@
         "phase_transition_temperature_lower",
         "rated_charge_power",
         "simultaneous_charging_and_discharging",
-        "velocity_in_HEX_tube_at_1_l_per_min_m_per_s"
+        "velocity_in_HEX_tube_at_1_l_per_min_m_per_s",
+        "temp_init"
       ],
       "title": "HeatSourceWetHeatBatteryPCM",
       "type": "object"
@@ -4370,6 +4429,15 @@
               "type": "array"
             },
             {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/WaterPipeworkSimple"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
               "type": "null"
             }
           ],
@@ -4422,50 +4490,6 @@
         }
       },
       "title": "HotWaterDemand",
-      "type": "object"
-    },
-    "HotWaterSource": {
-      "additionalProperties": false,
-      "properties": {
-        "hw cylinder": {
-          "discriminator": {
-            "mapping": {
-              "CombiBoiler": "#/$defs/HotWaterSourceCombiBoiler",
-              "HIU": "#/$defs/HotWaterSourceHUI",
-              "HeatBattery": "#/$defs/HotWaterSourceHeatBattery",
-              "PointOfUse": "#/$defs/HotWaterSourcePointOfUse",
-              "SmartHotWaterTank": "#/$defs/HotWaterSourceSmartHotWaterTank",
-              "StorageTank": "#/$defs/StorageTank"
-            },
-            "propertyName": "type"
-          },
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StorageTank"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceCombiBoiler"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceHUI"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourcePointOfUse"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceSmartHotWaterTank"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceHeatBattery"
-            }
-          ],
-          "title": "Hw Cylinder"
-        }
-      },
-      "required": [
-        "hw cylinder"
-      ],
-      "title": "HotWaterSource",
       "type": "object"
     },
     "HotWaterSourceCombiBoiler": {
@@ -4633,12 +4657,19 @@
           "reference_to": "$.heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
+        },
+        "setpoint_temp": {
+          "description": "Temperature setpoint for the heat battery hot water output (unit: \u02daC)",
+          "minimum": -273.15,
+          "title": "Setpoint Temp",
+          "type": "number"
         }
       },
       "required": [
         "type",
         "ColdWaterSource",
-        "HeatSourceWet"
+        "HeatSourceWet",
+        "setpoint_temp"
       ],
       "title": "HotWaterSourceHeatBattery",
       "type": "object"
@@ -5160,10 +5191,24 @@
           "type": "string"
         },
         "SFP": {
-          "description": "Specific fan power, inclusive of any in use factors (unit: W/l/s)",
+          "description": "Specific fan power, assumed inclusive of any in use factors unless SFP_in_use_factor also provided (unit: W/l/s)",
           "minimum": 0,
           "title": "Sfp",
           "type": "number"
+        },
+        "SFP_in_use_factor": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 1,
+          "description": "Adjustment factor to be applied to SFP to account for e.g. type of ducting. Typical range 1 - 2.5",
+          "title": "Sfp In Use Factor"
         },
         "design_outdoor_air_flow_rate": {
           "description": "(unit: m\u00b3/hour)",
@@ -5438,6 +5483,21 @@
           ],
           "title": "Coldwatersource",
           "type": "string"
+        },
+        "HotWaterSource": {
+          "anyOf": [
+            {
+              "description": "References a key (e.g., \"hw cylinder\") in $.HotWaterSource",
+              "reference_to": "$.hot_water_source",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to HotWaterSource object that provides hot water to this tapping point. If only one HotWaterSource is defined, then this will be assumed by default",
+          "title": "Hotwatersource"
         },
         "flowrate": {
           "description": "Tap/outlet flow rate (unit: litre/minute)",
@@ -6058,6 +6118,21 @@
           "title": "Coldwatersource",
           "type": "string"
         },
+        "HotWaterSource": {
+          "anyOf": [
+            {
+              "description": "References a key (e.g., \"hw cylinder\") in $.HotWaterSource",
+              "reference_to": "$.hot_water_source",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to HotWaterSource object that provides hot water to this shower. If only one HotWaterSource is defined, then this will be assumed by default",
+          "title": "Hotwatersource"
+        },
         "WWHRS": {
           "anyOf": [
             {
@@ -6579,6 +6654,13 @@
           "title": "Pwr In",
           "type": "number"
         },
+        "state_of_charge_init": {
+          "description": "State of charge at initialisation of dry core heat storage (ratio)",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "State Of Charge Init",
+          "type": "number"
+        },
         "rated_power_instant": {
           "description": "The rated power output of the instantaneous backup heater (unit: kW)",
           "minimum": 0,
@@ -6610,6 +6692,7 @@
         "frac_convective",
         "n_units",
         "pwr_in",
+        "state_of_charge_init",
         "rated_power_instant",
         "storage_capacity",
         "Zone"
@@ -7241,11 +7324,19 @@
           "type": "array"
         },
         "system_a_utilisation_factor": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
           "description": "Utilisation factor for System A",
-          "maximum": 1,
-          "minimum": 0,
-          "title": "System A Utilisation Factor",
-          "type": "number"
+          "title": "System A Utilisation Factor"
         },
         "system_b_efficiencies": {
           "anyOf": [
@@ -7276,7 +7367,7 @@
             }
           ],
           "default": null,
-          "description": "Utilisation factor for System B (optional, defaults to system_a_utilisation_factor)",
+          "description": "Utilisation factor for System B. Required when using either system_b_efficiencies (pre-corrected data) or when converting system_a_efficiencies to System B (used with system_b_efficiency_factor).",
           "title": "System B Utilisation Factor"
         },
         "system_c_efficiencies": {
@@ -7308,12 +7399,12 @@
             }
           ],
           "default": null,
-          "description": "Utilisation factor for System C (optional, defaults to system_a_utilisation_factor)",
+          "description": "Utilisation factor for System C. Required when using either system_c_efficiencies (pre-corrected data) or when converting system_a_efficiencies to System C (used with system_c_efficiency_factor).",
           "title": "System C Utilisation Factor"
         },
         "system_b_efficiency_factor": {
           "default": 0.81,
-          "description": "Reduction factor for System B efficiency",
+          "description": "Reduction factor for converting System A efficiency data to System B (default 0.81). Only used when system_b_efficiencies is not provided.",
           "maximum": 1,
           "minimum": 0,
           "title": "System B Efficiency Factor",
@@ -7321,7 +7412,7 @@
         },
         "system_c_efficiency_factor": {
           "default": 0.88,
-          "description": "Reduction factor for System C efficiency)",
+          "description": "Reduction factor for converting System A efficiency data to System C (default 0.88). Only used when system_c_efficiencies is not provided.",
           "maximum": 1,
           "minimum": 0,
           "title": "System C Efficiency Factor",
@@ -7332,8 +7423,7 @@
         "type",
         "ColdWaterSource",
         "flow_rates",
-        "system_a_efficiencies",
-        "system_a_utilisation_factor"
+        "system_a_efficiencies"
       ],
       "title": "WasteWaterHeatRecoverySystem",
       "type": "object"

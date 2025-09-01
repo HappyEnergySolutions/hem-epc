@@ -28,14 +28,6 @@ class TestOtherHotWater(unittest.TestCase):
         self.coldwatersource = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
         self.otherhotwater = OtherHotWater(5.0, self.coldwatersource)
 
-    def test_get_flowrate(self):
-        """Test that OtherWaterUses object returns correct flow rate"""
-        for t_idx, _, _ in self.simtime:
-            with self.subTest(i=t_idx):
-                self.assertEqual(
-                    self.otherhotwater.get_flowrate(), 5.0, "incorrect flow rate returned"
-                )
-
     def test_get_cold_water_source(self):
         """Test the cold water source is created as expected"""
         self.assertIs(
@@ -49,7 +41,10 @@ class TestOtherHotWater(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.otherhotwater.hot_water_demand(40.0, func_temp_hot_water_fixed, 4.0)[0],
+                    self.otherhotwater.hot_water_demand(
+                        event={"temperature": 40.0, "duration": 4.0},
+                        func_temp_hot_water=func_temp_hot_water_fixed,
+                    )[0],
                     [15.2, 15.102, 15.0][t_idx],
                     3,
                     "incorrect hot water demand returned",

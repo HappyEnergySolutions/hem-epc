@@ -34,7 +34,7 @@ class MixerShower:
     def get_cold_water_source(self):
         return self.__cold_water_source
 
-    def hot_water_demand(self, temp_target, func_temp_hot_water, total_shower_duration):
+    def hot_water_demand(self, event, func_temp_hot_water):
         """Calculate volume of hot water required
 
         (and volume of warm water draining to WWHRS, if applicable)
@@ -45,6 +45,9 @@ class MixerShower:
         total_shower_duration -- cumulative running time of this shower during the current
                                 timestep, in minutes
         """
+        total_shower_duration = event["duration"]
+        temp_target = event["temperature"]
+
         # TODO Account for behavioural variation factor fbeh
         vol_warm_water = self.__flowrate * total_shower_duration
         # ^^^ litres = litres/minute * minutes
@@ -123,7 +126,7 @@ class InstantElecShower:
     def get_cold_water_source(self):
         return self.__cold_water_source
 
-    def hot_water_demand(self, temp_target, func_temp_hot_water, total_shower_duration):
+    def hot_water_demand(self, event, func_temp_hot_water):
         """Calculate electrical energy required
 
         (and volume of warm water draining to WWHRS, if applicable)
@@ -133,6 +136,8 @@ class InstantElecShower:
         total_shower_duration -- cumulative running time of this shower during
                                  the current timestep, in minutes
         """
+        total_shower_duration = event["duration"]
+        temp_target = event["temperature"]
 
         # TODO Account for behavioural variation factor fbeh
         elec_demand = self.__pwr * (total_shower_duration / units.minutes_per_hour)

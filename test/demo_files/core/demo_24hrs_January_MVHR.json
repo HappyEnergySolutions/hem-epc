@@ -6,43 +6,244 @@
         "step": 1
     },
     "ExternalConditions": {
-        "air_temperatures": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-        "wind_speeds": [3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1, 3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1, 3.9, 3.8, 3.9, 4.1, 3.8, 4.2, 4.3, 4.1],
-        "diffuse_horizontal_radiation": [0, 0, 0, 0, 0, 0, 0, 0, 52, 85, 95, 88, 80, 58, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        "direct_beam_radiation": [0, 0, 0, 0, 0, 0, 0, 0, 169, 284, 328, 397, 354, 205, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        "solar_reflectivity_of_ground": [0.2, 0.22, 0.2, 0.22, 0.247, 0.24, 0.26, 0.233, 0.287, 0.233, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.213, 0.227, 0.22, 0.24],
+        "air_temperatures": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "wind_speeds": [
+            3.9,
+            3.8,
+            3.9,
+            4.1,
+            3.8,
+            4.2,
+            4.3,
+            4.1,
+            3.9,
+            3.8,
+            3.9,
+            4.1,
+            3.8,
+            4.2,
+            4.3,
+            4.1,
+            3.9,
+            3.8,
+            3.9,
+            4.1,
+            3.8,
+            4.2,
+            4.3,
+            4.1
+        ],
+        "diffuse_horizontal_radiation": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            52,
+            85,
+            95,
+            88,
+            80,
+            58,
+            21,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+        ],
+        "direct_beam_radiation": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            169,
+            284,
+            328,
+            397,
+            354,
+            205,
+            60,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+        ],
+        "solar_reflectivity_of_ground": [
+            0.2,
+            0.22,
+            0.2,
+            0.22,
+            0.247,
+            0.24,
+            0.26,
+            0.233,
+            0.287,
+            0.233,
+            0.2,
+            0.2,
+            0.2,
+            0.2,
+            0.2,
+            0.2,
+            0.2,
+            0.2,
+            0.2,
+            0.2,
+            0.213,
+            0.227,
+            0.22,
+            0.24
+        ],
         "latitude": 51.383,
         "longitude": -0.783,
         "direct_beam_conversion_needed": false,
         "shading_segments": [
-            {"start360": 0, "end360": 45},
-            {"start360": 45, "end360": 90},
-            {"start360": 90, "end360": 135},
-            {"start360": 135, "end360": 180,
+            {
+                "start360": 0,
+                "end360": 45
+            },
+            {
+                "start360": 45,
+                "end360": 90
+            },
+            {
+                "start360": 90,
+                "end360": 135
+            },
+            {
+                "start360": 135,
+                "end360": 180,
                 "shading": [
-                    {"type": "obstacle", "height": 10.5, "distance": 12}
+                    {
+                        "type": "obstacle",
+                        "height": 10.5,
+                        "distance": 12
+                    }
                 ]
             },
-            {"start360": 180, "end360": 225},
-            {"start360": 225, "end360": 270},
-            {"start360": 270, "end360": 315},
-            {"start360": 315, "end360": 360}
+            {
+                "start360": 180,
+                "end360": 225
+            },
+            {
+                "start360": 225,
+                "end360": 270
+            },
+            {
+                "start360": 270,
+                "end360": 315
+            },
+            {
+                "start360": 315,
+                "end360": 360
+            }
         ]
-
     },
     "InternalGains": {
         "metabolic gains": {
             "start_day": 0,
             "time_series_step": 1,
             "schedule": {
-                "main": [256, 368, 584, 416, 712, 448, 816, 648, 256, 368, 584, 416, 712, 448, 816, 648, 256, 368, 584, 416, 712, 448, 816, 648]
+                "main": [
+                    256,
+                    368,
+                    584,
+                    416,
+                    712,
+                    448,
+                    816,
+                    648,
+                    256,
+                    368,
+                    584,
+                    416,
+                    712,
+                    448,
+                    816,
+                    648,
+                    256,
+                    368,
+                    584,
+                    416,
+                    712,
+                    448,
+                    816,
+                    648
+                ]
             }
         },
         "other": {
             "start_day": 0,
             "time_series_step": 1,
             "schedule": {
-                "main": [88, 200, 184, 376, 576, 544, 728, 608, 88, 200, 184, 376, 576, 544, 728, 608, 88, 200, 184, 376, 576, 544, 728, 608]
+                "main": [
+                    88,
+                    200,
+                    184,
+                    376,
+                    576,
+                    544,
+                    728,
+                    608,
+                    88,
+                    200,
+                    184,
+                    376,
+                    576,
+                    544,
+                    728,
+                    608,
+                    88,
+                    200,
+                    184,
+                    376,
+                    576,
+                    544,
+                    728,
+                    608
+                ]
             }
         }
     },
@@ -53,8 +254,22 @@
             "gains_fraction": 0.5,
             "EnergySupply": "mains elec",
             "schedule": {
-                "8hrs": [32.0, 46.0, 33.0, 21.0, 12.0, 17.0, 25.0, 46.0],
-                "main": [{"value": "8hrs", "repeat": 3}]
+                "8hrs": [
+                    32.0,
+                    46.0,
+                    33.0,
+                    21.0,
+                    12.0,
+                    17.0,
+                    25.0,
+                    46.0
+                ],
+                "main": [
+                    {
+                        "value": "8hrs",
+                        "repeat": 3
+                    }
+                ]
             }
         },
         "cooking": {
@@ -63,15 +278,54 @@
             "gains_fraction": 1,
             "EnergySupply": "mains elec",
             "schedule": {
-                "8hrs": [300.0, 120.0, 220.0, 750.0, 890.0, 150.0, 550.0, 280.0],
-                "main": [{"value": "8hrs", "repeat": 3}]
+                "8hrs": [
+                    300.0,
+                    120.0,
+                    220.0,
+                    750.0,
+                    890.0,
+                    150.0,
+                    550.0,
+                    280.0
+                ],
+                "main": [
+                    {
+                        "value": "8hrs",
+                        "repeat": 3
+                    }
+                ]
             }
         }
     },
     "ColdWaterSource": {
         "mains water": {
             "start_day": 0,
-            "temperatures": [3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7],
+            "temperatures": [
+                3.0,
+                3.1,
+                3.2,
+                3.3,
+                3.4,
+                3.5,
+                3.6,
+                3.7,
+                3.0,
+                3.1,
+                3.2,
+                3.3,
+                3.4,
+                3.5,
+                3.6,
+                3.7,
+                3.0,
+                3.1,
+                3.2,
+                3.3,
+                3.4,
+                3.5,
+                3.6,
+                3.7
+            ],
             "time_series_step": 1
         }
     },
@@ -87,23 +341,38 @@
             "start_day": 0,
             "time_series_step": 1,
             "schedule": {
-                "main": [{"value": true, "repeat": 24}]
+                "main": [
+                    {
+                        "value": true,
+                        "repeat": 24
+                    }
+                ]
             }
         },
-        "min_temp":{
+        "min_temp": {
             "type": "SetpointTimeControl",
             "start_day": 0,
             "time_series_step": 1,
-            "schedule":{
-                "main": [{"value": 52.0, "repeat": 24}]
+            "schedule": {
+                "main": [
+                    {
+                        "value": 52.0,
+                        "repeat": 24
+                    }
+                ]
             }
         },
-        "setpoint_temp_max":{
+        "setpoint_temp_max": {
             "type": "SetpointTimeControl",
             "start_day": 0,
             "time_series_step": 1,
-            "schedule":{
-                "main": [{"value": 55.0, "repeat": 24}]
+            "schedule": {
+                "main": [
+                    {
+                        "value": 55.0,
+                        "repeat": 24
+                    }
+                ]
             }
         },
         "main__hw timer__converted_from_OnOffTimeControl": {
@@ -111,7 +380,12 @@
             "start_day": 0,
             "time_series_step": 1,
             "schedule": {
-                "main": [{"value": 21.0, "repeat": 24}]
+                "main": [
+                    {
+                        "value": 21.0,
+                        "repeat": 24
+                    }
+                ]
             }
         }
     },
@@ -188,22 +462,47 @@
     "Events": {
         "Shower": {
             "IES": [
-                {"start": 4.1, "duration": 6, "temperature": 41.0},
-                {"start": 4.5, "duration": 6, "temperature": 41.0},
-                {"start": 6, "duration": 6, "temperature": 41.0}
+                {
+                    "start": 4.1,
+                    "duration": 6,
+                    "temperature": 41.0
+                },
+                {
+                    "start": 4.5,
+                    "duration": 6,
+                    "temperature": 41.0
+                },
+                {
+                    "start": 6,
+                    "duration": 6,
+                    "temperature": 41.0
+                }
             ],
             "mixer": [
-                {"start": 7, "duration": 6, "temperature": 41.0}
+                {
+                    "start": 7,
+                    "duration": 6,
+                    "temperature": 41.0
+                }
             ]
         },
-        "Bath":{
+        "Bath": {
             "medium": [
-                {"start": 6, "temperature": 41.0, "volume":73, "duration":9}
+                {
+                    "start": 6,
+                    "temperature": 41.0,
+                    "volume": 73,
+                    "duration": 9
+                }
             ]
         },
         "Other": {
             "other": [
-                {"start": 7, "duration": 1, "temperature": 41.0}
+                {
+                    "start": 7,
+                    "duration": 1,
+                    "temperature": 41.0
+                }
             ]
         }
     },
@@ -216,7 +515,6 @@
             "Control": "main__hw timer__converted_from_OnOffTimeControl"
         }
     },
-
     "InfiltrationVentilation": {
         "cross_vent_possible": true,
         "shield_class": "Normal",
@@ -232,19 +530,20 @@
                 "pitch": 60
             }
         },
-        "Leaks" : {
-            "ventilation_zone_height" : 6,
+        "Leaks": {
+            "ventilation_zone_height": 6,
             "test_pressure": 50,
             "test_result": 1.2,
-            "env_area":220
+            "env_area": 220
         },
         "MechanicalVentilation": {
-            "mechvent1":{
+            "mechvent1": {
                 "sup_air_flw_ctrl": "ODA",
                 "sup_air_temp_ctrl": "NO_CTRL",
                 "vent_type": "MVHR",
-                "mvhr_eff": 0.80,
-                "SFP":1.5,
+                "mvhr_eff": 0.8,
+                "SFP": 1.5,
+                "SFP_in_use_factor": 1.75,
                 "EnergySupply": "mains elec",
                 "design_outdoor_air_flow_rate": 80,
                 "position_intake": {
@@ -323,7 +622,7 @@
                     "width": 10,
                     "area": 20.0
                 },
-                "wall 1":{
+                "wall 1": {
                     "type": "BuildingElementOpaque",
                     "solar_absorption_coeff": 0.61,
                     "thermal_resistance_construction": 0.71,
@@ -349,7 +648,7 @@
                     "width": 8,
                     "area": 20.0
                 },
-                "wall 3":{
+                "wall 3": {
                     "type": "BuildingElementOpaque",
                     "solar_absorption_coeff": 0.63,
                     "thermal_resistance_construction": 0.73,
@@ -362,7 +661,7 @@
                     "width": 6,
                     "area": 15.0
                 },
-                "window 0":{
+                "window 0": {
                     "type": "BuildingElementTransparent",
                     "thermal_resistance_construction": 0.4,
                     "pitch": 90,
@@ -377,16 +676,28 @@
                     "max_window_open_area": 3,
                     "window_part_list": [
                         {
-                        "mid_height_air_flow_path":1.5
+                            "mid_height_air_flow_path": 1.5
                         }
                     ],
                     "shading": [
-                        {"type": "overhang", "depth": 0.5, "distance": 0.5},
-                        {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
-                        {"type": "sidefinright", "depth":0.25, "distance":0.1}
+                        {
+                            "type": "overhang",
+                            "depth": 0.5,
+                            "distance": 0.5
+                        },
+                        {
+                            "type": "sidefinleft",
+                            "depth": 0.25,
+                            "distance": 0.1
+                        },
+                        {
+                            "type": "sidefinright",
+                            "depth": 0.25,
+                            "distance": 0.1
+                        }
                     ]
                 },
-                "ground":{
+                "ground": {
                     "type": "BuildingElementGround",
                     "total_area": 15.0,
                     "area": 15.0,
@@ -400,7 +711,7 @@
                     "perimeter": 16.0,
                     "psi_wall_floor_junc": 0.5
                 },
-                "wall 4":{
+                "wall 4": {
                     "type": "BuildingElementAdjacentConditionedSpace",
                     "area": 20.0,
                     "pitch": 0.0,
@@ -434,9 +745,9 @@
             "ventilation_strategy": "moderately_ventilated",
             "pitch": 30,
             "orientation360": 180,
-            "base_height":10,
-            "height":1,
-            "width":1,
+            "base_height": 10,
+            "height": 1,
+            "width": 1,
             "EnergySupply": "mains elec",
             "shading": [],
             "inverter_peak_power_dc": 2,

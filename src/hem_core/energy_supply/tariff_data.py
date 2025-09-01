@@ -6,10 +6,11 @@ This module contains data on the energy tariffs
 
 import csv
 import os
+from pathlib import Path
 
 
 class TariffData:
-    def __init__(self, relative_path: str):
+    def __init__(self, relative_path: Path):
         """Construct a TariffData object."""
         self.__tariff_data_file_csv = os.path.normpath(relative_path)
 

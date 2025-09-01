@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.2679928534
+Space heat demand,kWh/m2,0.2599262518
 Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),3.063920423,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
-Consumption,kWh,15.10684928,18.76554333,9.911625792,12.6068352
+Consumption,kWh,13.97394306,18.76271956,9.906739332,11.94060213
 Generation,kWh,0.0,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0,0.0
@@ -16,24 +16,24 @@ Generation to diverter,kWh,0.0,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0,0.0
-Grid to consumption (import),kWh,15.10684928,18.76554333,9.911625792,12.6068352
-Net import,kWh,15.10684928,18.76554333,9.911625792,12.6068352
+Grid to consumption (import),kWh,13.97394306,18.76271956,9.906739332,11.94060213
+Net import,kWh,13.97394306,18.76271956,9.906739332,11.94060213
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
-total,0.258025027,0.1172846458,0.0619476612,0.07879271999
-hp_space_heating: zone 1 radiators,0.1142749921,0.08432878745,0.02994620462,0.0
-hp_space_heating: zone 2 radiators,0.09871680043,0.03295585835,0.01142299022,0.05433795186
-IES,0.016875,0,0.016875,0
+total,0.2538128814,0.1172669973,0.06191712082,0.07462876332
+hp_space_heating: zone 1 radiators,0.1108138021,0.08179725839,0.02901654374,0.0
+hp_space_heating: zone 2 radiators,0.09799052159,0.03546973889,0.01234678751,0.05017399519
 mechvent1,0.001833333333,0,0.001833333333,0
-Boiler_auxiliary: hp,0.001682633024,0,0.001682633024,0
+Boiler_auxiliary: hp,0.001657956243,0,0.001657956243,0
 HeatPump_auxiliary: hp,0.0001875,0,0.0001875,0
+IES,0.016875,0,0.016875,0
 hp_water_heating,0.02445476813,0,0,0.02445476813
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
 hw cylinder,0.8728240865,3.108663573,N/A
 
 Space heating system,Overall CoP
-zone 1 radiators,3.545974888
-zone 2 radiators,1.227587959
+zone 1 radiators,3.617473246
+zone 2 radiators,1.32385116

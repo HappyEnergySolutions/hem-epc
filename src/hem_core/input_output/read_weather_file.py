@@ -7,6 +7,7 @@ This module reads in an energy + weather file.
 import csv
 import datetime
 import io
+from pathlib import Path
 
 import pandas as pd
 
@@ -17,7 +18,7 @@ from hem_core.simulation_time import SimulationTime
 SOLAR_REFLECTIVITY_OF_GROUND = 0.2
 
 
-def epw_weather_data_to_dict(weather_file: str) -> dict:
+def epw_weather_data_to_dict(weather_file: Path) -> dict:
     """Read EPW weather file, and return dictionary of external conditions."""
 
     # Column indices for the weather epw file
@@ -72,7 +73,7 @@ def epw_weather_data_to_dict(weather_file: str) -> dict:
     return external_conditions
 
 
-def cibse_weather_data_to_dict(weather_file: str) -> dict:
+def cibse_weather_data_to_dict(weather_file: Path) -> dict:
     """Read a CIBSE weather file in CSV format, and return dictionary of external conditions."""
 
     # Column indices for the CIBSE weather file
@@ -130,7 +131,7 @@ def cibse_weather_data_to_dict(weather_file: str) -> dict:
     return external_conditions
 
 
-def cibse_weather_data_to_epw(weather_filename: str) -> str:
+def cibse_weather_data_to_epw(weather_filename: Path) -> str:
     """Read a CIBSE weather file in CSV format and convert to EPW."""
 
     external_conditions_dict = cibse_weather_data_to_dict(weather_filename)
@@ -139,12 +140,12 @@ def cibse_weather_data_to_epw(weather_filename: str) -> str:
     start_day = datetime.datetime(year, 1, 1).strftime("%A")
 
     simulation_time = SimulationTime(
-        starttime=0,
-        endtime=8760,
+        start_time=0,
+        end_time=8760,
         step=1,
     )
     external_conditions = create_external_conditions(
-        external_conditions_dict=external_conditions_dict,
+        external_conditions=external_conditions_dict,
         simtime=simulation_time,
     )
 
@@ -213,7 +214,7 @@ DATA PERIODS,1,1,Data,{start_day},1/1,12/31
     return epw_data.getvalue()
 
 
-def _get_cibse_file_misc_data(weather_filename: str) -> dict:
+def _get_cibse_file_misc_data(weather_filename: Path) -> dict:
     """
     Get other data and metadata from the CIBSE CSV file
     that are not necessary under ExternalConditions.
