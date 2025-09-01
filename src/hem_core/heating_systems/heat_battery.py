@@ -5,7 +5,6 @@ This module provides object(s) to model the behaviour of heat batteries.
 """
 
 # Third-party imports
-from __future__ import annotations
 import math
 import numpy as np
 from enum import StrEnum
@@ -73,7 +72,7 @@ class HeatBatteryPCMServiceWaterRegular(HeatBatteryPCMServiceBase):
 
     def __init__(
         self,
-        heat_battery : HeatBatteryPCM,
+        heat_battery : "HeatBatteryPCM",
         service_name : str,
         cold_feed : ColdWaterSource,
         simulation_time : SimulationTime,
@@ -236,7 +235,7 @@ class HeatBatteryPCMServiceSpace(HeatBatteryPCMServiceBase):
     specific to providing space heating.
     """
 
-    def __init__(self, heat_battery:HeatBatteryPCM, service_name:str, control:SetpointTimeControl | CombinationTimeControl) -> None:
+    def __init__(self, heat_battery:"HeatBatteryPCM", service_name:str, control:SetpointTimeControl | CombinationTimeControl) -> None:
         """Construct a HeatBatteryPCMServiceSpace object
 
         Arguments:
