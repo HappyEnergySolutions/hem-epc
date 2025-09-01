@@ -109,8 +109,8 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
 
             energy_demand += misc.water_demand_to_kWh(
                 litres_demand=event.volume_hot,
-                demand_temp=self.__temp_hot_water,
-                cold_temp=temp_cold_water,
+                demand_temperature=self.__temp_hot_water,
+                cold_temperature=temp_cold_water,
             )
         return self._heat_network.demand_energy(
             service_name=self.__service_name,
