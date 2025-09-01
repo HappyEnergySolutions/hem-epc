@@ -60,10 +60,10 @@ class MixerShower:
         (and volume of warm water draining to WWHRS, if applicable)
 
         Arguments:
-        temperature_target           -- temperature of warm water delivered at shower head, in Celcius
-        temperature_hot_water        -- temperature of hot water supply, in Celcius
-        total_shower_duration -- cumulative running time of this shower during the current
-                                timestep, in minutes
+        event                   -- dict containing "temperature" and "duration" keys
+                                    - temperature: temperature of warm water delivered at shower head, in Celsius
+                                    - duration: cumulative running time of this shower during the current timestep, in minutes
+        func_temp_hot_water     -- callable
         """
         total_shower_duration = event["duration"]
         temperature_target = event["temperature"]
@@ -86,7 +86,9 @@ class MixerShower:
         volume_cold_water = volume_warm_water - volume_hot_water
 
         if self.__wwhrs is not None:
-            temperature_hot_water = func_temp_hot_water(volume_hot_water)
+            temperature_hot_water = func_temp_hot_water(
+                volume_hot_water
+            )  # temperature of hot water supply, in Celsius
 
             # Use the unified WWHRS interface
             wwhrs_result = self.__wwhrs.calculate_performance(
@@ -161,9 +163,9 @@ class InstantElecShower:
         (and volume of warm water draining to WWHRS, if applicable)
 
         Arguments:
-        temperature_target           -- temperature of warm water delivered at shower head, in Celcius
-        total_shower_duration -- cumulative running time of this shower during
-                                 the current timestep, in minutes
+        event                   -- dict containing "temperature" and "duration" keys
+                                    - temperature: temperature of warm water delivered at shower head, in Celsius
+                                    - duration: cumulative running time of this shower during the current timestep, in minutes
         """
         total_shower_duration = event["duration"]
         temperature_target = event["temperature"]
