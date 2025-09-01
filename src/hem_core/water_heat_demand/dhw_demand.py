@@ -6,17 +6,21 @@ This module contains the hot water demand calculations.
 
 # Standard library imports
 import math
+from collections.abc import Callable
 from enum import StrEnum
 from functools import partial
-from typing import Any, cast
+from typing import Any, Protocol, TypedDict, cast
 
 # Local imports
 import hem_core.units as units
 import hem_core.water_heat_demand.misc as misc
+from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.point_of_use import PointOfUse
+from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
 from hem_core.input_output.enums import PipeworkContents, ShowerType, WaterPipeworkLocation
 from hem_core.pipework import PipeworkSimple
 from hem_core.water_heat_demand.bath import Bath
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.misc import FRAC_DHW_ENERGY_INTERNAL_GAINS, WaterEventResult
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
 from hem_core.water_heat_demand.shower import InstantElecShower, MixerShower
@@ -24,10 +28,30 @@ from hem_core.water_heat_demand.shower import InstantElecShower, MixerShower
 ELECTRIC_SHOWERS_HWS_NAME = "_electric_showers"
 
 
+class HotWaterSource(Protocol):
+    def get_temp_hot_water(self, volume_req, volume_req_already=0.0) -> list[list[float]]: ...
+    def get_losses_from_primary_pipework_and_storage(self) -> tuple[float, float]: ...
+    def internal_gains(self) -> float: ...
+    def get_cold_water_source(self) -> ColdWaterSource: ...
+    def demand_hot_water(self, usage_events: list[WaterEventResult]) -> float: ...
+
+
+class PreHeatWaterSource(Protocol):
+    def demand_hot_water(self, usage_events: list[WaterEventResult] | None) -> float: ...
+
+
 class OutletType(StrEnum):
     SHOWER = "Shower"
     BATH = "Bath"
     OTHER = "Other"
+
+
+class Event(TypedDict):
+    start: float
+    duration: float
+    temperature: float
+    type: str
+    name: str
 
 
 class DHWDemand:
@@ -39,16 +63,16 @@ class DHWDemand:
 
     def __init__(
         self,
-        showers_dict,
-        baths_dict,
-        other_hw_users_dict,
-        hw_pipework_inputs,
-        cold_water_sources,
-        wwhrs,
-        energy_supplies,
-        event_schedules,
-        hot_water_sources,
-        pre_heated_water_sources=None,
+        showers_dict: dict[str, dict[str, Any]],
+        baths_dict: dict[str, dict[str, Any]],
+        other_hw_users_dict: dict[str, dict[str, Any]],
+        hw_pipework_inputs: list[dict[str, Any]] | dict[str, list[dict[str, Any]]],
+        cold_water_sources: dict[str, ColdWaterSource],
+        wwhrs: dict[str, WWHRS_Instantaneous],
+        energy_supplies: dict[str, EnergySupply],
+        event_schedules: dict[int, Any],
+        hot_water_sources: dict[str, HotWaterSource],
+        pre_heated_water_sources: dict[str, PreHeatWaterSource] | None = None,
     ):
         """Construct a DHWDemand object"""
         self.__cold_water_sources = cold_water_sources
@@ -145,7 +169,12 @@ class DHWDemand:
             showers_dict, baths_dict, other_hw_users_dict
         )
 
-    def __init_outlet_to_source_mapping(self, showers_dict, baths_dict, other_hw_users_dict):
+    def __init_outlet_to_source_mapping(
+        self,
+        showers_dict: dict[str, dict[str, Any]],
+        baths_dict: dict[str, dict[str, Any]],
+        other_hw_users_dict: dict[str, dict[str, Any]],
+    ) -> dict[tuple[OutletType, str], str]:
         mapping = {}
         for outlet_type, outlets_dict in [
             (OutletType.SHOWER, showers_dict),
@@ -174,13 +203,17 @@ class DHWDemand:
                     )
         return mapping
 
-    def __temp_hot_water(self, hotwatersource, volume_req_already, volume_req):
+    def __temp_hot_water(
+        self, hotwatersource: HotWaterSource, volume_req_already: float, volume_req: float
+    ) -> float:
         list_temp_vol_req = hotwatersource.get_temp_hot_water(volume_req, volume_req_already)
 
         # Return average hot water temperature for the required volume
         return sum(t * v for t, v in list_temp_vol_req) / sum(v for _, v in list_temp_vol_req)
 
-    def _get_tapping_point_for_event(self, event):
+    def _get_tapping_point_for_event(
+        self, event: Event
+    ) -> tuple[InstantElecShower | MixerShower | Bath | OtherHotWater, OutletType, str]:
         event_type = event["type"]
         event_name = event["name"]
 
@@ -201,7 +234,15 @@ class DHWDemand:
         else:
             raise ValueError(f"Tapping point not found for event: {event_name}")
 
-    def hot_water_demand(self, t_idx):
+    def hot_water_demand(
+        self, t_idx: int
+    ) -> tuple[
+        dict[str, float],
+        dict[str, float],
+        dict[str, int],
+        dict[str, float],
+        dict[str, list[WaterEventResult]],
+    ]:
         """Calculate the hot water demand for the current timestep
 
         Arguments:
@@ -245,9 +286,9 @@ class DHWDemand:
                     self._get_tapping_point_for_event(event)
                 )
 
+                func_temp_hot_water: Callable[[float], float] | None = None
                 if isinstance(tapping_point, InstantElecShower):
                     hotwatersource_name = ELECTRIC_SHOWERS_HWS_NAME
-                    func_temp_hot_water = None
                 else:
                     hotwatersource_name = self.__source_supplying_outlet[
                         (tapping_point_type, tapping_point_name)
@@ -264,9 +305,13 @@ class DHWDemand:
 
                 temp_event = event["temperature"]
 
-                hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(
-                    event, func_temp_hot_water
-                )
+                if isinstance(tapping_point, InstantElecShower) or func_temp_hot_water is None:
+                    tapping_point = cast(InstantElecShower, tapping_point)
+                    hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(event)
+                else:
+                    hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(
+                        event, func_temp_hot_water
+                    )
 
                 if hw_demand_i is not None:
                     hw_demand_vol[hotwatersource_name] += hw_demand_i
@@ -357,11 +402,22 @@ class DHWDemand:
 
     def calc_water_heating(
         self,
-        t_idx,
-        timestep,
-        temp_int_air,
-        temp_ext_air,
-    ):
+        t_idx: int,
+        timestep: int | float,
+        temp_int_air: float,
+        temp_ext_air: float,
+    ) -> tuple[
+        dict[str, float],
+        dict[str, float],
+        dict[str, int],
+        dict[str, float],
+        dict[str, float],
+        dict[str, float],
+        dict[str, float],
+        dict[str, float],
+        dict[str, float],
+        dict[str, float],
+    ]:
         (
             hw_demand_vol,
             hw_duration,
@@ -409,7 +465,8 @@ class DHWDemand:
             #       than once, which cannot be done with iterator object
             filtered_events = list(
                 filter(
-                    lambda e: not math.isclose(e.volume_hot, 0.0, abs_tol=1e-10),
+                    lambda e: e.volume_hot is not None
+                    and not math.isclose(e.volume_hot, 0.0, abs_tol=1e-10),
                     usage_events[hws_name],
                 )
             )
@@ -445,10 +502,9 @@ class DHWDemand:
             if hasattr(hws, "get_losses_from_primary_pipework_and_storage") and callable(
                 hws.get_losses_from_primary_pipework_and_storage
             ):
-                result = cast(
-                    tuple[float, float], hws.get_losses_from_primary_pipework_and_storage()
+                primary_pw_losses[hws_name], storage_losses[hws_name] = (
+                    hws.get_losses_from_primary_pipework_and_storage()
                 )
-                primary_pw_losses[hws_name], storage_losses[hws_name] = result
             else:
                 primary_pw_losses[hws_name] = 0.0
                 storage_losses[hws_name] = 0.0
@@ -468,12 +524,12 @@ class DHWDemand:
 
     def calc_pipework_losses(
         self,
-        hotwatersource_name,
-        no_of_hw_events,
-        demand_water_temperature,
-        internal_air_temperature,
-        external_air_temperature,
-    ):
+        hotwatersource_name: str,
+        no_of_hw_events: int,
+        demand_water_temperature: float,
+        internal_air_temperature: float,
+        external_air_temperature: float,
+    ) -> tuple[float, float]:
         if not self.__hw_distribution_pipework[hotwatersource_name]:
             # Return heat loss in kWh for the timestep
             return 0.0, 0.0
@@ -501,7 +557,7 @@ class DHWDemand:
         # Return heat loss in kWh for the timestep
         return pipework_heat_loss_internal, pipework_heat_loss_external
 
-    def _create_shower(self, name: str, data: dict) -> MixerShower | InstantElecShower:
+    def _create_shower(self, name: str, data: dict[str, Any]) -> MixerShower | InstantElecShower:
         """Create a shower object from a dictionary of data."""
         cold_water_source_name = data["ColdWaterSource"]
         if cold_water_source_name not in self.__cold_water_sources:
@@ -519,7 +575,9 @@ class DHWDemand:
         else:
             raise ValueError(f"Shower '{name}': Invalid shower type '{shower_type}'")
 
-    def _create_mixer_shower(self, name: str, data: dict, cold_water_source) -> MixerShower:
+    def _create_mixer_shower(
+        self, name: str, data: dict[str, Any], cold_water_source: ColdWaterSource
+    ) -> MixerShower:
         """Create a MixerShower object."""
         wwhrs_instance = None
         if "WWHRS" in data:
@@ -533,7 +591,7 @@ class DHWDemand:
         return MixerShower(data["flowrate"], cold_water_source, wwhrs_instance, wwhrs_configuration)
 
     def _create_instant_elec_shower(
-        self, name: str, data: dict, cold_water_source
+        self, name: str, data: dict[str, Any], cold_water_source: ColdWaterSource
     ) -> InstantElecShower:
         """Create an InstantElecShower object."""
         energy_supply_name = data["EnergySupply"]
@@ -544,7 +602,7 @@ class DHWDemand:
 
         return InstantElecShower(data["rated_power"], cold_water_source, energy_supply_conn)
 
-    def _create_bath(self, name: str, data: dict) -> Bath:
+    def _create_bath(self, name: str, data: dict[str, Any]) -> Bath:
         """Create a bath object from configuration data."""
         cold_water_source_name = data["ColdWaterSource"]
         if cold_water_source_name not in self.__cold_water_sources:
@@ -555,7 +613,7 @@ class DHWDemand:
         cold_water_source = self.__cold_water_sources[cold_water_source_name]
         return Bath(data["size"], cold_water_source, data["flowrate"])
 
-    def _create_other_water_use(self, name: str, data: dict) -> OtherHotWater:
+    def _create_other_water_use(self, name: str, data: dict[str, Any]) -> OtherHotWater:
         """Create an OtherHotWater object from configuration data."""
         cold_water_source_name = data["ColdWaterSource"]
         if cold_water_source_name not in self.__cold_water_sources:
@@ -566,7 +624,7 @@ class DHWDemand:
         cold_water_source = self.__cold_water_sources[cold_water_source_name]
         return OtherHotWater(data["flowrate"], cold_water_source)
 
-    def _create_water_distribution_pipework(self, data: dict) -> PipeworkSimple:
+    def _create_water_distribution_pipework(self, data: dict[str, Any]) -> PipeworkSimple:
         """Create a Pipework_Simple object for water distribution."""
         location = WaterPipeworkLocation(data["location"])
 
