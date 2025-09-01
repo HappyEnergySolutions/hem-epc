@@ -6,20 +6,35 @@ This module provides objects to model showers of different types.
 
 # Standard library imports
 import math
+from typing import TypedDict
 
 # Local imports
 import hem_core.units as units
+from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
 from hem_core.material_properties import WATER
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.misc import (
     CallableGetHotWaterTemperature,
     volume_hot_water_required,
 )
 
 
+class Event(TypedDict):
+    temperature: float
+    duration: float
+
+
 class MixerShower:
     """An object to model mixer showers i.e. those that mix hot and cold water"""
 
-    def __init__(self, flowrate, cold_water_source, wwhrs=None, wwhrs_configuration="A"):
+    def __init__(
+        self,
+        flowrate: float,
+        cold_water_source: ColdWaterSource,
+        wwhrs: WWHRS_Instantaneous | None = None,
+        wwhrs_configuration: str = "A",
+    ):
         """Construct a MixerShower object
 
         Arguments:
@@ -34,10 +49,12 @@ class MixerShower:
         self.__wwhrs = wwhrs
         self.__wwhrs_configuration = wwhrs_configuration.upper() if wwhrs else None
 
-    def get_cold_water_source(self):
+    def get_cold_water_source(self) -> ColdWaterSource:
         return self.__cold_water_source
 
-    def hot_water_demand(self, event, func_temp_hot_water: CallableGetHotWaterTemperature):
+    def hot_water_demand(
+        self, event: Event, func_temp_hot_water: CallableGetHotWaterTemperature
+    ) -> tuple[float | None, float]:
         """Calculate volume of hot water required
 
         (and volume of warm water draining to WWHRS, if applicable)
@@ -109,7 +126,12 @@ class InstantElecShower:
     desired temperature on-demand
     """
 
-    def __init__(self, rated_power, cold_water_source, elec_supply_conn):
+    def __init__(
+        self,
+        rated_power: float,
+        cold_water_source: ColdWaterSource,
+        elec_supply_conn: EnergySupplyConnection,
+    ):
         """Construct an InstantElecShower object
 
         Arguments:
@@ -126,10 +148,12 @@ class InstantElecShower:
         self.__cold_water_source = cold_water_source
         self.__elec_supply_conn = elec_supply_conn
 
-    def get_cold_water_source(self):
+    def get_cold_water_source(self) -> ColdWaterSource:
         return self.__cold_water_source
 
-    def hot_water_demand(self, event, func_temp_hot_water=None):
+    def hot_water_demand(
+        self, event: Event, func_temp_hot_water: CallableGetHotWaterTemperature | None = None
+    ) -> tuple[float, float]:
         """Calculate electrical energy required
 
         (and volume of warm water draining to WWHRS, if applicable)
