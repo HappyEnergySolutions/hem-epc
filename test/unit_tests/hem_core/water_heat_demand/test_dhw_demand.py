@@ -5,16 +5,53 @@ This module contains unit tests for the shower module
 """
 
 # Standard library imports
+import re
 import unittest
 from unittest.mock import MagicMock, call
 
+import pytest
+
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
 from hem_core.input_output.enums import FuelType
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.water_heat_demand.dhw_demand import DHWDemand
+from hem_core.water_heat_demand.dhw_demand import DHWDemand, OutletType, WaterEventResult
+
+
+class HotWaterSourceMock:
+    def __init__(self, cold_feed):
+        self.cold_feed = cold_feed
+
+    def get_temp_hot_water(self, volume_req: float, volume_req_already: float):
+        volume_req_cumulative = volume_req + volume_req_already
+        frac_volume_req_already = volume_req_already / volume_req_cumulative
+        frac_layer_1 = max(0.0, 0.6 - frac_volume_req_already)
+        frac_layer_2 = 0.4 - max(0.0, frac_volume_req_already - 0.6)
+
+        return [
+            (55.0, volume_req_cumulative * frac_layer_1),
+            (45.0, volume_req_cumulative * frac_layer_2),
+        ]
+
+    def get_cold_water_source(self):
+        return self.cold_feed
+
+    def demand_hot_water(self, usage_events: list[WaterEventResult]):
+        return sum(e.temp_warm * e.volume_warm / 4200.0 for e in usage_events)
+
+
+class PreHeatWaterSourceMock:
+    def __init__(self, cold_feed):
+        self.cold_feed = cold_feed
+
+    def demand_hot_water(self, usage_events: list[WaterEventResult]):
+        return None
+
+    def get_cold_water_source(self):
+        return self.cold_feed
 
 
 class TestDHWDemand(unittest.TestCase):
@@ -146,171 +183,320 @@ class TestDHWDemand(unittest.TestCase):
             self.wwhrs,
             self.energy_supplies,
             self.event_schedules,
+            {"hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])},
         )
+
+    def test_unmet_demand_connection_failure(self):
+        energy_supplies = {
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+        with self.assertRaises(ValueError):
+            DHWDemand(
+                self.shower_dict,
+                self.baths_dict,
+                self.other_hw_users_dict,
+                self.hw_pipework_list,
+                self.cold_water_sources,
+                self.wwhrs,
+                energy_supplies,
+                self.event_schedules,
+                hot_water_sources={
+                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
+                },
+            )
 
     def test_hot_water_demand(self):
         expected_results = [
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
             (
-                0.0,
-                0.0,
-                0.0,
-                0.0,
-                [
-                    {
-                        "start": 4.1,
-                        "duration": 6,
-                        "temperature": 41.0,
-                        "type": "Shower",
-                        "name": "IES",
-                        "warm_volume": 20.378383818053738,
-                    },
-                    {
-                        "start": 4.5,
-                        "duration": 6,
-                        "temperature": 41.0,
-                        "type": "Shower",
-                        "name": "IES",
-                        "warm_volume": 20.378383818053738,
-                    },
-                ],
-            ),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (
-                81.141483189812,
-                12.5,
-                1.0,
-                4.532666666666667,
-                [
-                    {
-                        "start": 6,
-                        "duration": 6,
-                        "temperature": 41.0,
-                        "type": "Shower",
-                        "name": "IES",
-                        "warm_volume": 19.85586115605236,
-                    },
-                    {
-                        "start": 6,
-                        "volume": 100.0,
-                        "temperature": 41.0,
-                        "type": "Bath",
-                        "name": "medium",
-                        "warm_volume": 100,
-                        "hot_volume": 73.58490566037736,
-                        "duration": 12.5,
-                    },
-                    {
-                        "type": "PipeFlush",
-                        "hot_volume": 7.556577529434648,
-                        "warm_volume": 7.556577529434648,
-                        "temperature": 55.0,
-                    },
-                ],
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                53.58989404060333,
-                7.0,
-                2.0,
-                2.473208888888889,
-                [
-                    {
-                        "start": 7,
-                        "duration": 6,
-                        "temperature": 41.0,
-                        "type": "Shower",
-                        "name": "mixer",
-                        "warm_volume": 48.0,
-                        "hot_volume": 32.63058513558019,
-                    },
-                    {
-                        "type": "PipeFlush",
-                        "hot_volume": 7.556577529434648,
-                        "warm_volume": 7.556577529434648,
-                        "temperature": 55.0,
-                    },
-                    {
-                        "start": 7,
-                        "duration": 1,
-                        "temperature": 41.0,
-                        "type": "Other",
-                        "name": "other",
-                        "warm_volume": 8.0,
-                        "hot_volume": 5.846153846153845,
-                    },
-                    {
-                        "type": "PipeFlush",
-                        "hot_volume": 7.556577529434648,
-                        "warm_volume": 7.556577529434648,
-                        "temperature": 55.0,
-                    },
-                ],
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
             (
-                64.89041357202146,
-                9.0,
-                2.0,
-                3.09616,
-                [
-                    {
-                        "start": 8,
-                        "duration": 6,
-                        "temperature": 41.0,
-                        "type": "Shower",
-                        "name": "mixer",
-                        "warm_volume": 48.0,
-                        "hot_volume": 32.365493807269814,
-                    },
-                    {
-                        "type": "PipeFlush",
-                        "hot_volume": 7.556577529434648,
-                        "warm_volume": 7.556577529434648,
-                        "temperature": 55.0,
-                    },
-                    {
-                        "start": 8,
-                        "duration": 3,
-                        "temperature": 41.0,
-                        "type": "Bath",
-                        "name": "medium",
-                        "warm_volume": 24.0,
-                        "hot_volume": 17.41176470588235,
-                    },
-                    {
-                        "type": "PipeFlush",
-                        "hot_volume": 7.556577529434648,
-                        "warm_volume": 7.556577529434648,
-                        "temperature": 54.99999999999999,
-                    },
-                ],
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
             ),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
-            (0.0, 0.0, 0.0, 0.0, []),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 12.0, "hw cylinder": 0.0},
+                {"_electric_showers": 2, "hw cylinder": 0.0},
+                {"_electric_showers": 1.7999999999999998, "hw cylinder": 0.0},
+                {
+                    "_electric_showers": [
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="Shower",
+                            volume_warm=20.378383818053738,
+                            volume_hot=0.0,
+                        ),
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="Shower",
+                            volume_warm=20.378383818053738,
+                            volume_hot=0.0,
+                        ),
+                    ],
+                    "hw cylinder": [],
+                },
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 81.141483189812},
+                {"_electric_showers": 6.0, "hw cylinder": 12.5},
+                {"_electric_showers": 1.0, "hw cylinder": 1.0},
+                {"_electric_showers": 0.9, "hw cylinder": 4.532666666666667},
+                {
+                    "_electric_showers": [
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="Shower",
+                            volume_warm=19.85586115605236,
+                            volume_hot=0.0,
+                        ),
+                    ],
+                    "hw cylinder": [
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="Bath",
+                            volume_warm=100,
+                            volume_hot=73.58490566037736,
+                        ),
+                        WaterEventResult(
+                            temp_warm=55.0,
+                            type="PipeFlush",
+                            volume_warm=7.556577529434648,
+                            volume_hot=7.556577529434648,
+                        ),
+                    ],
+                },
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 53.58989404060333},
+                {"_electric_showers": 0.0, "hw cylinder": 7.0},
+                {"_electric_showers": 0.0, "hw cylinder": 2.0},
+                {"_electric_showers": 0.0, "hw cylinder": 2.473208888888889},
+                {
+                    "_electric_showers": [],
+                    "hw cylinder": [
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="Shower",
+                            volume_warm=48.0,
+                            volume_hot=32.63058513558019,
+                        ),
+                        WaterEventResult(
+                            temp_warm=55.0,
+                            type="PipeFlush",
+                            volume_warm=7.556577529434648,
+                            volume_hot=7.556577529434648,
+                        ),
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="PipeFlush",
+                            volume_warm=8.0,
+                            volume_hot=5.846153846153845,
+                        ),
+                        WaterEventResult(
+                            temp_warm=55.0,
+                            type="PipeFlush",
+                            volume_warm=7.556577529434648,
+                            volume_hot=7.556577529434648,
+                        ),
+                    ],
+                },
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 64.89041357202146},
+                {"_electric_showers": 0.0, "hw cylinder": 9.0},
+                {"_electric_showers": 0.0, "hw cylinder": 2.0},
+                {"_electric_showers": 0.0, "hw cylinder": 3.09616},
+                {
+                    "_electric_showers": [],
+                    "hw cylinder": [
+                        WaterEventResult(
+                            temp_warm=41.0,
+                            type="PipeFlush",
+                            volume_warm=48.0,
+                            volume_hot=32.365493807269814,
+                        ),
+                        WaterEventResult(
+                            temp_warm=55.0,
+                            type="PipeFlush",
+                            volume_warm=7.556577529434648,
+                            volume_hot=7.556577529434648,
+                        ),
+                        WaterEventResult(
+                            temp_warm=55.0,
+                            type="Bath",
+                            volume_warm=24.0,
+                            volume_hot=17.41176470588235,
+                        ),
+                        WaterEventResult(
+                            temp_warm=54.99999999999999,
+                            type="PipeFlush",
+                            volume_warm=7.556577529434648,
+                            volume_hot=7.556577529434648,
+                        ),
+                    ],
+                },
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
         ]
 
+        energy_supplies = {
+            "_unmet_demand": MagicMock(),
+            "mains elec": MagicMock(),
+        }
+
         class HotWaterSourceMock:
-            def get_temp_hot_water(self, volume_req_cumulative):
+            def get_temp_hot_water(self, volume_req, volume_req_already):
+                volume_req_cumulative = volume_req + volume_req_already
                 return [(55.0, volume_req_cumulative)]
+
+        dhw_demand = DHWDemand(
+            self.shower_dict,
+            self.baths_dict,
+            self.other_hw_users_dict,
+            self.hw_pipework_list,
+            self.cold_water_sources,
+            self.wwhrs,
+            energy_supplies,
+            self.event_schedules,
+            {"hw cylinder": HotWaterSourceMock()},
+        )
 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                result = self.dhw_demand.hot_water_demand(t_idx, HotWaterSourceMock(), MagicMock())
+                result = dhw_demand.hot_water_demand(t_idx)
                 # For timesteps 7 and 8, use approximate comparison
                 if t_idx in [7, 8]:
                     self.assertAlmostEqual(result[0], expected_results[t_idx][0], places=1)
@@ -322,10 +508,9 @@ class TestDHWDemand(unittest.TestCase):
         energy_supply_unmet_demand_conn = MagicMock()
 
         class HotWaterSourceMock:
-            def get_temp_hot_water(self, volume_req_cumulative):
+            def get_temp_hot_water(self, volume_req, volume_req_already):
+                volume_req_cumulative = volume_req + volume_req_already
                 return [(55.0, volume_req_cumulative)]
-
-        hotwatersource = HotWaterSourceMock()
 
         self.event_schedules[0] = [
             {"start": 0, "volume": 100.0, "temperature": 90.0, "type": "Bath", "name": "medium"},
@@ -333,9 +518,12 @@ class TestDHWDemand(unittest.TestCase):
             {"start": 0, "duration": 1, "temperature": 80.0, "type": "Other", "name": "other"},
         ]
 
+        energy_supply_unmet_demand = MagicMock()
+        energy_supply_unmet_demand_conn = MagicMock()
+        energy_supply_unmet_demand.connection.return_value = energy_supply_unmet_demand_conn
         energy_supplies = {
-            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
-            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+            "_unmet_demand": energy_supply_unmet_demand,
+            "mains elec": MagicMock(),
         }
         dhw_demand = DHWDemand(
             self.shower_dict,
@@ -346,11 +534,18 @@ class TestDHWDemand(unittest.TestCase):
             self.wwhrs,
             energy_supplies,
             self.event_schedules,
+            {"hw cylinder": HotWaterSourceMock()},
         )
 
         self.assertEqual(
-            dhw_demand.hot_water_demand(0, hotwatersource, energy_supply_unmet_demand_conn),
-            (0.0, 19.5, 3.0, 14.746275555555554, []),
+            dhw_demand.hot_water_demand(0),
+            (
+                {"_electric_showers": 0.0, "hw cylinder": 0.0},
+                {"_electric_showers": 0.0, "hw cylinder": 19.5},
+                {"_electric_showers": 0.0, "hw cylinder": 3.0},
+                {"_electric_showers": 0.0, "hw cylinder": 14.746275555555554},
+                {"_electric_showers": [], "hw cylinder": []},
+            ),
         )
         energy_supply_unmet_demand_conn.demand_energy.assert_has_calls(
             [
@@ -360,11 +555,329 @@ class TestDHWDemand(unittest.TestCase):
             ]
         )
 
+    def test_calc_water_heating(self):
+        preheatwatersource = PreHeatWaterSourceMock(self.cold_water_sources["mains water"])
+        hotwatersource = HotWaterSourceMock(preheatwatersource)
+
+        energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+
+        dhw_demand = DHWDemand(
+            self.shower_dict,
+            self.baths_dict,
+            self.other_hw_users_dict,
+            self.hw_pipework_list,
+            self.cold_water_sources,
+            self.wwhrs,
+            energy_supplies,
+            self.event_schedules,
+            hot_water_sources={"hw cylinder": hotwatersource},
+            pre_heated_water_sources={"pre-heat tank": preheatwatersource},
+        )
+
+        temp_int_air = 20.0
+        temp_ext_air = 5.0
+
+        hw_demand_vol_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [87.14841426412852, 58.267631655968856, 72.45826885901587] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        hw_duration_expected = {
+            "hw cylinder": [0.0] * 6 + [12.5, 7.0, 9.0] + [0.0] * 15,
+            "_electric_showers": [0.0] * 4 + [12.0, 0.0, 6.0] + [0.0] * 17,
+        }
+        no_events_expected = {
+            "hw cylinder": [0.0] * 6 + [1, 2, 2] + [0.0] * 15,
+            "_electric_showers": [0] * 4 + [2, 0, 1] + [0] * 17,
+        }
+        hw_energy_demand_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [4.532666666666667, 2.473208888888889, 3.09616] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 4 + [1.7999999999999998, 0.0, 0.9] + [0.0] * 17,
+        }
+        hw_energy_demand_incl_pipework_loss_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [4.91031082679879, 3.2109323644958288, 3.8163186309496315] + [0.0] * 15
+            ),
+        }
+        hw_energy_output_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [1.0571538068629902, 0.7085933280116948, 0.864783804202171] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        dist_pw_losses_expected = {
+            "hw cylinder": (
+                [0.0] * 6
+                + [0.2780167312270571, 0.5560334624541142, 0.5560334624541142]
+                + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        primary_pw_losses_expected = {
+            "hw cylinder": [0.0] * 24,
+            "_electric_showers": [0.0] * 24,
+        }
+        storage_losses_expected = {
+            "hw cylinder": [0.0] * 24,
+            "_electric_showers": [0.0] * 24,
+        }
+        gains_internal_dhw_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [732.3002698651746, 585.9605397303493, 683.5872063970161] + [0.0] * 15
+            ),
+            "_electric_showers": (
+                [0.0] * 4 + [248.68421052631578, 0.0, 121.15384615384616] + [0.0] * 17
+            ),
+        }
+
+        for t_idx, _, timestep in self.simtime:
+            (
+                hw_demand_vol,
+                hw_duration,
+                no_events,
+                hw_energy_demand,
+                hw_energy_demand_incl_pipework_loss,
+                hw_energy_output,
+                dist_pw_losses,
+                primary_pw_losses,
+                storage_losses,
+                gains_internal_dhw,
+            ) = dhw_demand.calc_water_heating(
+                t_idx,
+                timestep,
+                temp_int_air,
+                temp_ext_air,
+            )
+
+            for hws_name in ["hw cylinder", "_electric_showers"]:
+                self.assertAlmostEqual(
+                    hw_demand_vol[hws_name],
+                    hw_demand_vol_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water demand volume for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    hw_duration[hws_name],
+                    hw_duration_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water duration for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    no_events[hws_name],
+                    no_events_expected[hws_name][t_idx],
+                    msg=f"Incorrect number of hot water events for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    hw_energy_demand[hws_name],
+                    hw_energy_demand_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water demand energy for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    dist_pw_losses[hws_name],
+                    dist_pw_losses_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water distribution pipework losses for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    gains_internal_dhw[hws_name],
+                    gains_internal_dhw_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water internal gains for {hws_name} in timestep {t_idx}",
+                )
+
+            self.assertAlmostEqual(
+                hw_energy_demand_incl_pipework_loss["hw cylinder"],
+                hw_energy_demand_incl_pipework_loss_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water demand energy incl. pipework losses in timestep {t_idx}",
+            )
+            self.assertAlmostEqual(
+                hw_energy_output["hw cylinder"],
+                hw_energy_output_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water energy output in timestep {t_idx}",
+            )
+            self.assertAlmostEqual(
+                primary_pw_losses["hw cylinder"],
+                primary_pw_losses_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect primary pipework losses in timestep {t_idx}",
+            )
+            self.assertAlmostEqual(
+                storage_losses["hw cylinder"],
+                storage_losses_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water storage losses in timestep {t_idx}",
+            )
+
+    def test_calc_water_heating_with_internal_gains(self):
+        class HotWaterSourceMockWithInternalGains(HotWaterSourceMock):
+            def __init__(self, cold_feed):
+                super().__init__(cold_feed)
+
+            def internal_gains(self):
+                return 20.0
+
+            def get_losses_from_primary_pipework_and_storage(self):
+                return (5.0, 15.0)
+
+        hotwatersource = HotWaterSourceMockWithInternalGains(self.cold_water_sources["mains water"])
+
+        energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+
+        dhw_demand = DHWDemand(
+            self.shower_dict,
+            self.baths_dict,
+            self.other_hw_users_dict,
+            self.hw_pipework_list,
+            self.cold_water_sources,
+            self.wwhrs,
+            energy_supplies,
+            self.event_schedules,
+            hot_water_sources={"hw cylinder": hotwatersource},
+            pre_heated_water_sources=None,
+        )
+
+        temp_int_air = 20.0
+        temp_ext_air = 5.0
+
+        hw_demand_vol_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [87.14841426412852, 58.267631655968856, 72.45826885901587] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        hw_duration_expected = {
+            "hw cylinder": [0.0] * 6 + [12.5, 7.0, 9.0] + [0.0] * 15,
+            "_electric_showers": [0.0] * 4 + [12.0, 0.0, 6.0] + [0.0] * 17,
+        }
+        no_events_expected = {
+            "hw cylinder": [0.0] * 6 + [1, 2, 2] + [0.0] * 15,
+            "_electric_showers": [0] * 4 + [2, 0, 1] + [0] * 17,
+        }
+        hw_energy_demand_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [4.532666666666667, 2.473208888888889, 3.09616] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 4 + [1.7999999999999998, 0.0, 0.9] + [0.0] * 17,
+        }
+        hw_energy_demand_incl_pipework_loss_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [4.91031082679879, 3.2109323644958288, 3.8163186309496315] + [0.0] * 15
+            ),
+        }
+        hw_energy_output_expected = {
+            "hw cylinder": (
+                [0.0] * 6 + [1.0571538068629902, 0.7085933280116948, 0.864783804202171] + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        dist_pw_losses_expected = {
+            "hw cylinder": (
+                [0.0] * 6
+                + [0.2780167312270571, 0.5560334624541142, 0.5560334624541142]
+                + [0.0] * 15
+            ),
+            "_electric_showers": [0.0] * 24,
+        }
+        primary_pw_losses_expected = {
+            "hw cylinder": [5.0] * 24,
+            "_electric_showers": [0.0] * 24,
+        }
+        storage_losses_expected = {
+            "hw cylinder": [15.0] * 24,
+            "_electric_showers": [0.0] * 24,
+        }
+        gains_internal_dhw_expected = {
+            "hw cylinder": (
+                [20.0] * 4
+                + [20.0, 20.0, 752.3002698651746, 605.9605397303493, 703.5872063970161]
+                + [20.0] * 15
+            ),
+            "_electric_showers": (
+                [0.0] * 4 + [248.68421052631578, 0.0, 121.15384615384616] + [0.0] * 17
+            ),
+        }
+
+        for t_idx, _, timestep in self.simtime:
+            (
+                hw_demand_vol,
+                hw_duration,
+                no_events,
+                hw_energy_demand,
+                hw_energy_demand_incl_pipework_loss,
+                hw_energy_output,
+                dist_pw_losses,
+                primary_pw_losses,
+                storage_losses,
+                gains_internal_dhw,
+            ) = dhw_demand.calc_water_heating(
+                t_idx,
+                timestep,
+                temp_int_air,
+                temp_ext_air,
+            )
+
+            for hws_name in ["hw cylinder", "_electric_showers"]:
+                self.assertAlmostEqual(
+                    hw_demand_vol[hws_name],
+                    hw_demand_vol_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water demand volume for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    hw_duration[hws_name],
+                    hw_duration_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water duration for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    no_events[hws_name],
+                    no_events_expected[hws_name][t_idx],
+                    msg=f"Incorrect number of hot water events for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    hw_energy_demand[hws_name],
+                    hw_energy_demand_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water demand energy for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    dist_pw_losses[hws_name],
+                    dist_pw_losses_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water distribution pipework losses for {hws_name} in timestep {t_idx}",
+                )
+                self.assertAlmostEqual(
+                    gains_internal_dhw[hws_name],
+                    gains_internal_dhw_expected[hws_name][t_idx],
+                    msg=f"Incorrect hot water internal gains for {hws_name} in timestep {t_idx}",
+                )
+
+            self.assertAlmostEqual(
+                hw_energy_demand_incl_pipework_loss["hw cylinder"],
+                hw_energy_demand_incl_pipework_loss_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water demand energy incl. pipework losses in timestep {t_idx}",
+            )
+            self.assertAlmostEqual(
+                hw_energy_output["hw cylinder"],
+                hw_energy_output_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water energy output in timestep {t_idx}",
+            )
+            self.assertAlmostEqual(
+                primary_pw_losses["hw cylinder"],
+                primary_pw_losses_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect primary pipework losses in timestep {t_idx}",
+            )
+            self.assertAlmostEqual(
+                storage_losses["hw cylinder"],
+                storage_losses_expected["hw cylinder"][t_idx],
+                msg=f"Incorrect hot water storage losses in timestep {t_idx}",
+            )
+
     def test_calc_pipework_losses(self):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     self.dhw_demand.calc_pipework_losses(
+                        hotwatersource_name="hw cylinder",
                         no_of_hw_events=[
                             0,
                             0,
@@ -464,12 +977,14 @@ class TestDHWDemand(unittest.TestCase):
             self.wwhrs,
             self.energy_supplies,
             self.event_schedules,
+            {"hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])},
         )
 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     dhw_demand.calc_pipework_losses(
+                        hotwatersource_name="hw cylinder",
                         no_of_hw_events=0,
                         demand_water_temperature=55.0,
                         internal_air_temperature=20.0,
@@ -480,43 +995,247 @@ class TestDHWDemand(unittest.TestCase):
 
     def test_calc_pipework_losses_with_invalid_location(self):
         pipework = MagicMock()
-        pipework.get_location.return_value = "UNKNOWN_LOCATION"
+        pipework.location.return_value = "UNKNOWN_LOCATION"
         pipework._Pipework_Simple__location = "UNKNOWN_LOCATION"
-        self.dhw_demand._DHWDemand__hw_distribution_pipework = [pipework]
+        self.dhw_demand._DHWDemand__hw_distribution_pipework = {"hw cylinder": [pipework]}
 
-        with self.assertRaises(ValueError):
+        expected_message = "Unexpected location value: UNKNOWN_LOCATION"
+        with pytest.raises(ValueError, match=expected_message):
             self.dhw_demand.calc_pipework_losses(
+                hotwatersource_name="hw cylinder",
                 no_of_hw_events=0,
                 demand_water_temperature=55.0,
                 internal_air_temperature=20.0,
                 external_air_temperature=5.0,
             )
 
-    def test_init_invalid_shower_type(self):
+    def test_init_distribution_pointofuse(self):
         self.energy_supplies = {
             "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
             "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
         }
+        hw_pipework_list = {}
 
-        shower_dict = {
-            "mixer": {
-                "type": "InvalidType",
-                "flowrate": 8.0,
-                "ColdWaterSource": "mains water",
-                "WWHRS": "Example_Inst_WWHRS",
-            }
+        dhw_demand = DHWDemand(
+            self.shower_dict,
+            self.baths_dict,
+            self.other_hw_users_dict,
+            hw_pipework_list,
+            self.cold_water_sources,
+            self.wwhrs,
+            self.energy_supplies,
+            self.event_schedules,
+            {"pou": PointOfUse(1.0, MagicMock(), MagicMock(), MagicMock(), MagicMock())},
+        )
+        assert dhw_demand._DHWDemand__hw_distribution_pipework["pou"] == []
+
+    def test_init_distribution_missing_dict(self):
+        self.energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
         }
+        hw_pipework_list = {}
 
-        with self.assertRaises(ValueError):
+        expected_message = "Distribution pipework not specified for HotWaterSource: hw cylinder"
+        with pytest.raises(ValueError, match=expected_message):
             DHWDemand(
-                shower_dict,
+                self.shower_dict,
                 self.baths_dict,
                 self.other_hw_users_dict,
-                self.hw_pipework_list,
+                hw_pipework_list,
                 self.cold_water_sources,
                 self.wwhrs,
                 self.energy_supplies,
                 self.event_schedules,
+                {"hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])},
+            )
+
+    def test_init_distribution_part_missing_list(self):
+        self.energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+        hw_pipework_list = []
+
+        expected_message = "If more than one HotWaterSource is defined, then distribution pipework must be defined for each one"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                self.shower_dict,
+                self.baths_dict,
+                self.other_hw_users_dict,
+                hw_pipework_list,
+                self.cold_water_sources,
+                self.wwhrs,
+                self.energy_supplies,
+                self.event_schedules,
+                {
+                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"]),
+                    "combi": HotWaterSourceMock(self.cold_water_sources["mains water"]),
+                },
+            )
+
+    def test_init_distribution_extra(self):
+        self.energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+        hw_pipework_list = {"hw cylinder": [], "extra": []}
+
+        expected_message = re.escape(
+            "Distribution pipework defined for non-existent HotWaterSource(s): ['extra']"
+        )
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                self.shower_dict,
+                self.baths_dict,
+                self.other_hw_users_dict,
+                hw_pipework_list,
+                self.cold_water_sources,
+                self.wwhrs,
+                self.energy_supplies,
+                self.event_schedules,
+                {"hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])},
+            )
+
+    def test_init_invalid_shower_type(self):
+        """Test that invalid shower type raises ValueError"""
+        expected_message = "Shower 'shower1': Invalid shower type 'InvalidShowerType'"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                showers_dict={
+                    "shower1": {"type": "InvalidShowerType", "ColdWaterSource": "mains water"}
+                },
+                baths_dict={},
+                other_hw_users_dict={},
+                hw_pipework_inputs={},
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+                hot_water_sources={
+                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
+                },
+            )
+
+    def test_init_invalid_wwhrs_name_shower(self):
+        """Test that invalid WWHRS name raises ValueError"""
+        expected_message = "Shower 'shower1': WWHRS 'invalid_name' not found"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                showers_dict={
+                    "shower1": {
+                        "type": "MixerShower",
+                        "ColdWaterSource": "mains water",
+                        "WWHRS": "invalid_name",
+                    }
+                },
+                baths_dict={},
+                other_hw_users_dict={},
+                hw_pipework_inputs={},
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+                hot_water_sources={
+                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
+                },
+            )
+
+    def test_init_invalid_energysupply_name_shower(self):
+        """Test that invalid EnergySupply name raised ValueError"""
+        expected_message = "Shower 'shower1': Energy supply 'invalid_name' not found"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                showers_dict={
+                    "shower1": {
+                        "type": "InstantElecShower",
+                        "ColdWaterSource": "mains water",
+                        "EnergySupply": "invalid_name",
+                    }
+                },
+                baths_dict={},
+                other_hw_users_dict={},
+                hw_pipework_inputs={},
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+                hot_water_sources={
+                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
+                },
+            )
+
+    def test_init_missing_cold_water_source_shower(self):
+        """Test that missing cold water source for shower raises ValueError"""
+        expected_message = "Invalid cold water source name for shower shower1: nonexistent"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                showers_dict={"shower1": {"type": "MixerShower", "ColdWaterSource": "nonexistent"}},
+                baths_dict={},
+                other_hw_users_dict={},
+                hw_pipework_inputs={},
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+                hot_water_sources={
+                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
+                },
+            )
+
+    def test_init_missing_cold_water_source_bath(self):
+        """Test that missing cold water source for bath raises ValueError"""
+        expected_message = "Bath 'bath1': Cold water source 'nonexistent' not found"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                showers_dict={},
+                baths_dict={"bath1": {"ColdWaterSource": "nonexistent"}},
+                other_hw_users_dict={},
+                hw_pipework_inputs={},
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+                hot_water_sources={
+                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
+                },
+            )
+
+    def test_init_missing_cold_water_source_other_water_use(self):
+        """Test that missing cold water source for other water use raises ValueError"""
+        expected_message = "Other water use 'other1': Cold water source 'nonexistent' not found"
+        with pytest.raises(ValueError, match=expected_message):
+            DHWDemand(
+                showers_dict={},
+                baths_dict={},
+                other_hw_users_dict={"other1": {"ColdWaterSource": "nonexistent"}},
+                hw_pipework_inputs={},
+                cold_water_sources={"mains water": self.coldwatersource},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+                hot_water_sources={
+                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
+                },
+            )
+
+    def test_create_water_distribution_pipework_no_tapping_points(self):
+        """Test that creating pipework with no tapping points raises ValueError"""
+        with pytest.raises(
+            ValueError, match="Cannot create pipework: no hot water tapping points defined"
+        ):
+            DHWDemand(
+                showers_dict={},
+                baths_dict={},
+                other_hw_users_dict={},
+                hw_pipework_inputs=self.hw_pipework_list,
+                cold_water_sources={"cold1": {"temperature": 10.0}},
+                wwhrs={},
+                energy_supplies={},
+                event_schedules={},
+                hot_water_sources={
+                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
+                },
             )
 
     def test_hot_water_demand_with_other_event_new_temp(self):
@@ -557,6 +1276,11 @@ class TestDHWDemand(unittest.TestCase):
             "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
         }
 
+        class HotWaterSourceMock:
+            def get_temp_hot_water(self, volume_req, volume_req_already):
+                volume_req_cumulative = volume_req + volume_req_already
+                return [(55.0, volume_req_cumulative)]
+
         # Create a new DHWDemand instance with the custom event schedule
         dhw_demand_other = DHWDemand(
             self.shower_dict,
@@ -567,18 +1291,15 @@ class TestDHWDemand(unittest.TestCase):
             self.wwhrs,
             fresh_energy_supplies,
             event_schedules_with_other,
+            {"hw cylinder": HotWaterSourceMock()},
         )
 
-        class HotWaterSourceMock:
-            def get_temp_hot_water(self, volume_req_cumulative):
-                return [(55.0, volume_req_cumulative)]
-
         # Test timestep 13 with Other event
-        result = dhw_demand_other.hot_water_demand(13, HotWaterSourceMock(), MagicMock())
+        result = dhw_demand_other.hot_water_demand(13)
         # Verify that the Other event was processed
-        self.assertIsNotNone(result[4])  # events list should not be None
-        self.assertEqual(len(result[4]), 2)  # should have 1 event + 1 pipe flush
-        self.assertEqual(result[4][0]["type"], "Other")
+        self.assertIsNotNone(result[4]["hw cylinder"])  # events list should not be None
+        self.assertEqual(len(result[4]["hw cylinder"]), 2)  # should have 1 event + 1 pipe flush
+        self.assertEqual(result[4]["hw cylinder"][0].type, "Other")
 
     def test_hot_water_demand_mixer_new_temp(self):
         """Test mixer shower with new temperature for coverage of line 186"""
@@ -618,6 +1339,11 @@ class TestDHWDemand(unittest.TestCase):
             "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
         }
 
+        class HotWaterSourceMock:
+            def get_temp_hot_water(self, volume_req, volume_req_already):
+                volume_req_cumulative = volume_req + volume_req_already
+                return [(55.0, volume_req_cumulative)]
+
         # Create a new DHWDemand instance with the custom event schedule
         dhw_demand_mixer = DHWDemand(
             self.shower_dict,
@@ -628,19 +1354,15 @@ class TestDHWDemand(unittest.TestCase):
             self.wwhrs,
             fresh_energy_supplies,
             event_schedules_mixer_new,
+            {"hw cylinder": HotWaterSourceMock()},
         )
 
-        class HotWaterSourceMock:
-            def get_temp_hot_water(self, volume_req_cumulative):
-                return [(55.0, volume_req_cumulative)]
-
         # Test timestep 14 with mixer shower at new temperature
-        result = dhw_demand_mixer.hot_water_demand(14, HotWaterSourceMock(), MagicMock())
+        result = dhw_demand_mixer.hot_water_demand(14)
         # Verify that the mixer shower event was processed
-        self.assertIsNotNone(result[4])  # events list should not be None
-        self.assertEqual(len(result[4]), 2)  # should have 1 event + 1 pipe flush
-        self.assertEqual(result[4][0]["type"], "Shower")
-        self.assertEqual(result[4][0]["name"], "mixer")
+        self.assertIsNotNone(result[4]["hw cylinder"])  # events list should not be None
+        self.assertEqual(len(result[4]["hw cylinder"]), 2)  # should have 1 event + 1 pipe flush
+        self.assertEqual(result[4]["hw cylinder"][0].type, "Shower")
 
     def test_hot_water_demand_multiple_mixer_same_temp(self):
         """Test multiple mixer showers with same temperature for line 186 coverage"""
@@ -693,6 +1415,11 @@ class TestDHWDemand(unittest.TestCase):
             "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
         }
 
+        class HotWaterSourceMock:
+            def get_temp_hot_water(self, volume_req, volume_req_already):
+                volume_req_cumulative = volume_req + volume_req_already
+                return [(55.0, volume_req_cumulative)]
+
         # Create a new DHWDemand instance with the custom event schedule
         dhw_demand_multi = DHWDemand(
             self.shower_dict,
@@ -703,21 +1430,215 @@ class TestDHWDemand(unittest.TestCase):
             self.wwhrs,
             fresh_energy_supplies,
             event_schedules_multi_mixer,
+            hot_water_sources={"hw cylinder": HotWaterSourceMock()},
         )
 
-        class HotWaterSourceMock:
-            def get_temp_hot_water(self, volume_req_cumulative):
-                return [(55.0, volume_req_cumulative)]
-
         # Test timestep 13 with multiple mixer showers at same temperature
-        result = dhw_demand_multi.hot_water_demand(13, HotWaterSourceMock(), MagicMock())
+        result = dhw_demand_multi.hot_water_demand(13)
 
         # Verify that both mixer shower events were processed
-        self.assertIsNotNone(result[4])  # events list should not be None
-        self.assertEqual(len(result[4]), 4)  # should have 2 events + 2 pipe flushes
-        self.assertEqual(result[4][0]["type"], "Shower")
-        self.assertEqual(result[4][0]["name"], "mixer")
-        self.assertEqual(result[4][1]["type"], "PipeFlush")
-        self.assertEqual(result[4][2]["type"], "Shower")
-        self.assertEqual(result[4][2]["name"], "mixer")
-        self.assertEqual(result[4][3]["type"], "PipeFlush")
+        self.assertIsNotNone(result[4]["hw cylinder"])  # events list should not be None
+        self.assertEqual(len(result[4]["hw cylinder"]), 4)  # should have 2 events + 2 pipe flushes
+        self.assertEqual(result[4]["hw cylinder"][0].type, "Shower")
+        self.assertEqual(result[4]["hw cylinder"][1].type, "PipeFlush")
+        self.assertEqual(result[4]["hw cylinder"][2].type, "Shower")
+        self.assertEqual(result[4]["hw cylinder"][3].type, "PipeFlush")
+
+    def test_hot_water_demand_invalid_events(self):
+        event_schedules = {
+            0: None,
+            1: None,
+            2: None,
+            3: None,
+            4: None,
+            5: None,
+            6: None,
+            7: None,
+            8: None,
+            9: None,
+            10: None,
+            11: None,
+            12: None,
+            13: [
+                {
+                    "start": 13,
+                    "duration": 3,
+                    "temperature": 42.0,
+                    "type": "Invalid_type",
+                    "name": "mixer",
+                },
+            ],
+            14: [
+                {
+                    "start": 14,
+                    "duration": 5,
+                    "temperature": 43.0,
+                    "type": "Shower",
+                    "name": "invalid_name",
+                }
+            ],
+            15: None,
+            16: None,
+            17: None,
+            18: None,
+            19: None,
+            20: None,
+            21: None,
+            22: None,
+            23: None,
+        }
+
+        # Create fresh energy supplies to avoid connection conflicts
+        fresh_energy_supplies = {
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+            "mains elec": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+        }
+
+        # Create a new DHWDemand instance with the custom event schedule
+        dhw_demand = DHWDemand(
+            self.shower_dict,
+            self.baths_dict,
+            self.other_hw_users_dict,
+            self.hw_pipework_list,
+            self.cold_water_sources,
+            self.wwhrs,
+            fresh_energy_supplies,
+            event_schedules,
+            hot_water_sources={"hw cylinder": MagicMock()},
+        )
+
+        # Test timestep 13 and 14
+        with self.assertRaises(ValueError):
+            dhw_demand.hot_water_demand(13)
+        with self.assertRaises(ValueError):
+            dhw_demand.hot_water_demand(14)
+
+    def test_hot_water_source_assignment(self):
+        # Use unique, minimal test data
+        showers_dict = {
+            "sh2": {
+                "type": "MixerShower",
+                "flowrate": 8.0,
+                "ColdWaterSource": "cw2",
+                "HotWaterSource": "hw_cylinder",
+            }
+        }
+        baths_dict = {}
+        other_hw_users_dict = {
+            "oth1": {"flowrate": 10.0, "ColdWaterSource": "cw2", "HotWaterSource": "combi_boiler"}
+        }
+        hw_pipework_list = {"hw_cylinder": [], "combi_boiler": []}
+        cold_water_sources = {"cw2": self.coldwatersource}
+        wwhrs = {}
+        energy_supplies = {
+            "es2": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+        }
+        event_schedules = {}
+        hot_water_sources = {"hw_cylinder": object(), "combi_boiler": object()}
+        dhw = DHWDemand(
+            showers_dict=showers_dict,
+            baths_dict=baths_dict,
+            other_hw_users_dict=other_hw_users_dict,
+            hw_pipework_inputs=hw_pipework_list,
+            cold_water_sources=cold_water_sources,
+            wwhrs=wwhrs,
+            energy_supplies=energy_supplies,
+            event_schedules=event_schedules,
+            hot_water_sources=hot_water_sources,
+        )
+        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh2")] == "hw_cylinder"
+        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.OTHER, "oth1")] == "combi_boiler"
+
+    def test_default_hot_water_source_assignment(self):
+        """Test default HotWaterSource is used if outlet does not specify one."""
+        # Use unique, minimal test data
+        showers_dict = {"sh3": {"type": "MixerShower", "flowrate": 8.0, "ColdWaterSource": "cw3"}}
+        baths_dict = {}
+        other_hw_users_dict = {}
+        hw_pipework_list = []
+        cold_water_sources = {"cw3": self.coldwatersource}
+        wwhrs = {}
+        energy_supplies = {
+            "es3": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+        }
+        event_schedules = {}
+        hot_water_sources = {"hw_cylinder": object()}
+        dhw = DHWDemand(
+            showers_dict=showers_dict,
+            baths_dict=baths_dict,
+            other_hw_users_dict=other_hw_users_dict,
+            hw_pipework_inputs=hw_pipework_list,
+            cold_water_sources=cold_water_sources,
+            wwhrs=wwhrs,
+            energy_supplies=energy_supplies,
+            event_schedules=event_schedules,
+            hot_water_sources=hot_water_sources,
+        )
+        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh3")] == "hw_cylinder"
+
+    def test_invalid_hot_water_source_assignment(self):
+        # Use unique, minimal test data
+        showers_dict = {
+            "sh2": {
+                "type": "MixerShower",
+                "flowrate": 8.0,
+                "ColdWaterSource": "cw2",
+                "HotWaterSource": "invalid_name",
+            }
+        }
+        baths_dict = {}
+        other_hw_users_dict = {}
+        hw_pipework_list = {"hw_cylinder": [], "combi_boiler": []}
+        cold_water_sources = {"cw2": self.coldwatersource}
+        wwhrs = {}
+        energy_supplies = {
+            "es2": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+        }
+        event_schedules = {}
+        hot_water_sources = {"hw_cylinder": object(), "combi_boiler": object()}
+
+        expected_message = "Invalid HotWaterSource specified for tapping point sh2 of type Shower"
+        with pytest.raises(ValueError, match=re.escape(expected_message)):
+            DHWDemand(
+                showers_dict=showers_dict,
+                baths_dict=baths_dict,
+                other_hw_users_dict=other_hw_users_dict,
+                hw_pipework_inputs=hw_pipework_list,
+                cold_water_sources=cold_water_sources,
+                wwhrs=wwhrs,
+                energy_supplies=energy_supplies,
+                event_schedules=event_schedules,
+                hot_water_sources=hot_water_sources,
+            )
+
+    def test_missing_hot_water_source_assignment(self):
+        # Use unique, minimal test data
+        showers_dict = {"sh2": {"type": "MixerShower", "flowrate": 8.0, "ColdWaterSource": "cw2"}}
+        baths_dict = {}
+        other_hw_users_dict = {}
+        hw_pipework_list = {"hw_cylinder": [], "combi_boiler": []}
+        cold_water_sources = {"cw2": self.coldwatersource}
+        wwhrs = {}
+        energy_supplies = {
+            "es2": EnergySupply(FuelType.ELECTRICITY, self.simtime),
+            "_unmet_demand": EnergySupply(FuelType.UNMET_DEMAND, self.simtime),
+        }
+        event_schedules = {}
+        hot_water_sources = {"hw_cylinder": object(), "combi_boiler": object()}
+
+        expected_message = "HotWaterSource not specified for tapping point sh2 of type Shower"
+        with pytest.raises(ValueError, match=re.escape(expected_message)):
+            DHWDemand(
+                showers_dict=showers_dict,
+                baths_dict=baths_dict,
+                other_hw_users_dict=other_hw_users_dict,
+                hw_pipework_inputs=hw_pipework_list,
+                cold_water_sources=cold_water_sources,
+                wwhrs=wwhrs,
+                energy_supplies=energy_supplies,
+                event_schedules=event_schedules,
+                hot_water_sources=hot_water_sources,
+            )
