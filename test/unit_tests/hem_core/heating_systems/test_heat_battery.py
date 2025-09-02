@@ -1467,8 +1467,8 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.heatbattery.create_service_hot_water_regular(
             service_name=service_name,
             cold_feed=MagicMock(),
-            controlmin=self.ctrl,
-            controlmax=self.ctrl,
+            controlmin=MagicMock(),
+            controlmax=MagicMock(),
         )
 
         for _ in self.simtime:
@@ -1698,8 +1698,8 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.heatbattery.create_service_hot_water_regular(
             service_name=service_name,
             cold_feed=MagicMock(),
-            controlmin=self.ctrl,
-            controlmax=self.ctrl,
+            controlmin=MagicMock(),
+            controlmax=MagicMock(),
         )
 
         for _ in self.simtime:
@@ -2000,8 +2000,8 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.heatbattery.create_service_hot_water_regular(
             service_name=service_name,
             cold_feed=MagicMock(),
-            controlmin=self.ctrl,  # Changed from control
-            controlmax=self.ctrl,  # Added controlmax
+            controlmin=MagicMock(),  # Changed from control
+            controlmax=MagicMock(),  # Added controlmax
         )
 
         # Try to create another with same name - should raise ValueError
@@ -2009,8 +2009,8 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.heatbattery.create_service_hot_water_regular(
                 service_name=service_name,
                 cold_feed=MagicMock(),
-                controlmin=self.ctrl,
-                controlmax=self.ctrl,
+                controlmin=MagicMock(),
+                controlmax=MagicMock(),
             )
 
     def test_heat_battery_operation_mode_string_representations(self):
@@ -2029,8 +2029,8 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.heatbattery.create_service_hot_water_regular(
             service_name=service_name,
             cold_feed=MagicMock(),
-            controlmin=self.ctrl,  # Fixed parameter
-            controlmax=self.ctrl,  # Fixed parameter
+            controlmin=MagicMock(),  # Fixed parameter
+            controlmax=MagicMock(),  # Fixed parameter
         )
 
         # Test with zero timestep
