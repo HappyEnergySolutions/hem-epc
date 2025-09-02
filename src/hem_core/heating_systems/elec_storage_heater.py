@@ -779,11 +779,13 @@ class HeatStorageDryCore(ABC):
         :param target_energy: Target energy to deliver (kWh). If specified, solver stops when this is reached.
         :return: Tuple containing (energy_delivered in kWh, time_used in hours, energy_charged in kWh, final_soc).
         """
-        return self.__energy_output(OutputMode.MAX, time_remaining, target_energy)
+        return self.__energy_output(
+            mode=OutputMode.MAX, time_remaining=time_remaining, target_energy=target_energy
+        )
 
     def _convert_to_kwh(self, power: float, time: float) -> float:
         """Protected version of convert_to_kwh for subclasses"""
-        return self.__convert_to_kwh(power, time)
+        return self.__convert_to_kwh(power=power, time=time)
 
 
 class ElecStorageHeater(HeatStorageDryCore):
@@ -917,7 +919,9 @@ class ElecStorageHeater(HeatStorageDryCore):
         energy_charged_max: float = 0.0
 
         # Calculate minimum energy that can be delivered
-        q_released_min, __, self.__energy_charged, final_soc = self._energy_output(OutputMode.MIN)
+        q_released_min, __, self.__energy_charged, final_soc = self._energy_output(
+            mode=OutputMode.MIN
+        )
         q_released_max = None
 
         if q_released_min > energy_demand:
@@ -1125,30 +1129,30 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
         return self.__cold_feed
 
     def get_temp_hot_water(
-        self, volume_req: float, volume_req_already=0.0
+        self, volume_req: float, volume_req_already: float = 0.0
     ) -> list[tuple[float | None, float]]:
         """Return temperature of hot water at outlet"""
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
 
-        def temp_hot_water(vol):
-            list_temp_vol = self.__cold_feed.get_temp_cold_water(vol)
+        def temp_hot_water(volume: float):
+            list_temp_vol = self.__cold_feed.get_temp_cold_water(volume_needed=volume)
             inlet_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
             return self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(  # type: ignore[AttributeAccessIssue]
                 inlet_temp=inlet_temp,
-                volume=vol,
+                volume=volume,
             )
 
         volume_req_cumulative = volume_req + volume_req_already
-        temp_hot_water_cumulative = temp_hot_water(volume_req_cumulative)
+        temp_hot_water_cumulative = temp_hot_water(volume=volume_req_cumulative)
 
         # Base temperature on the part of the draw-off for volume_req, and
         # ignore any volume previously considered
         if math.isclose(volume_req_already, 0.0, abs_tol=1e-10):
             temp_hot_water_req = temp_hot_water_cumulative
         else:
-            temp_hot_water_req_already = temp_hot_water(volume_req_already)
+            temp_hot_water_req_already = temp_hot_water(volume=volume_req_already)
             temp_hot_water_req = (
                 temp_hot_water_cumulative * volume_req_cumulative
                 - temp_hot_water_req_already * volume_req_already
@@ -1156,7 +1160,7 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
 
         return [(temp_hot_water_req, volume_req)]
 
-    def demand_hot_water(self, usage_events: list[WaterEventResult]):
+    def demand_hot_water(self, usage_events: list[WaterEventResult]) -> float:
         """Process hot water demand directly from dry core heat battery"""
         energy_demand = 0.0
 
@@ -1447,7 +1451,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
     ) -> float:
         # Calculate how much energy can be delivered based on SOC
         timestep = self._get_simulation_time().timestep()
-        time_remaining = self.__time_available(time_start, timestep)
+        time_remaining = self.__time_available(time_start=time_start, timestep=timestep)
 
         energy_charged = 0
         energy_output_required = energy_output_required / self._get_n_units()
@@ -1657,7 +1661,10 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         )
 
     def __energy_output(
-        self, mode: OutputMode, time_remaining=None, target_energy=None
+        self,
+        mode: OutputMode,
+        time_remaining: float | None = None,
+        target_energy: float | None = None,
     ) -> tuple[float, float, float, float]:
         """
         Method for subclasses to access HeatStorageDryCore _energy_output_with_losses.
@@ -1672,7 +1679,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             mode=mode, time_remaining=time_remaining, target_energy=target_energy
         )
 
-    def __energy_output_max(self, temp_output: float, time_start=0.0) -> float:
+    def __energy_output_max(self, temp_output: float, time_start: float = 0.0) -> float:
         """Calculate maximum energy output for current SOC and temperature requirements.
 
         Args:
@@ -1683,7 +1690,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             Maximum energy output (kWh)
         """
         timestep = self._get_simulation_time().timestep()
-        time_remaining = self.__time_available(time_start, timestep)
+        time_remaining = self.__time_available(time_start=time_start, timestep=timestep)
         # First, get the base class calculation which includes charging logic
         q_released_max, __, __, __ = self._energy_output_max(time_remaining=time_remaining)
 
