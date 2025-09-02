@@ -23,10 +23,15 @@ class TestOtherHotWater(unittest.TestCase):
 
     def setUp(self):
         """Create OtherWaterUses object to be tested"""
-        self.simtime = SimulationTime(0, 3, 1)
+        self.simtime = SimulationTime(start_time=0, end_time=3, step=1)
         coldwatertemps = [2.0, 3.0, 4.0]
-        self.coldwatersource = ColdWaterSource(coldwatertemps, self.simtime, 0, 1)
-        self.otherhotwater = OtherHotWater(5.0, self.coldwatersource)
+        self.coldwatersource = ColdWaterSource(
+            cold_water_temps=coldwatertemps,
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1,
+        )
+        self.otherhotwater = OtherHotWater(flowrate=5.0, cold_water_source=self.coldwatersource)
 
     def test_get_cold_water_source(self):
         """Test the cold water source is created as expected"""
