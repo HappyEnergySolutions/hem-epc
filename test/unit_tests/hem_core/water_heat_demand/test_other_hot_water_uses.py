@@ -40,11 +40,16 @@ class TestOtherHotWater(unittest.TestCase):
         """Test that OtherWaterUses object returns correct hot water demand"""
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
+                result = self.otherhotwater.hot_water_demand(
+                    event={"temperature": 40.0, "duration": 4.0},
+                    func_temp_hot_water=func_temp_hot_water_fixed,
+                )[0]
+                if result is None:
+                    raise AssertionError(
+                        "hot_water_demand() returned None when a float was expected"
+                    )
                 self.assertAlmostEqual(
-                    self.otherhotwater.hot_water_demand(
-                        event={"temperature": 40.0, "duration": 4.0},
-                        func_temp_hot_water=func_temp_hot_water_fixed,
-                    )[0],
+                    result,
                     [15.2, 15.102, 15.0][t_idx],
                     3,
                     "incorrect hot water demand returned",
