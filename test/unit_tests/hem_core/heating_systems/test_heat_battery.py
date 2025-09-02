@@ -90,18 +90,6 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
         self.mock_heat_battery = MagicMock()
         self.mock_cold_feed = MagicMock()
         self.service_name = "WaterHeating"
-        self.controlmin = SetpointTimeControl(
-            schedule=[52.0, None, None, None, 52.0, 52.0, 52.0, 52.0],
-            simulation_time=self.simtime,
-            start_day=0,
-            time_series_step=1,
-        )
-        self.controlmax = SetpointTimeControl(
-            schedule=[55.0, 55.0, 55.0, 55.0, 55.0, 55.0, 55.0, 55.0],
-            simulation_time=self.simtime,
-            start_day=0,
-            time_series_step=1,
-        )
         self.heat_battery_service = HeatBatteryPCMServiceWaterDirect(
             heat_battery=self.mock_heat_battery,
             service_name=self.service_name,
