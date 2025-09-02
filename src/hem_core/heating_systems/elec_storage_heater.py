@@ -300,14 +300,14 @@ class HeatStorageDryCore(ABC):
             discharge_rate = -power_interp(soc)
             # Track the total energy delivered (discharged energy)
             ddelivered_dt = (
-                -discharge_rate
+                -discharge_rate.item()
             )  # Energy delivered (positive value) is tracked separately
 
             # Track the total energy charged
             if soc < soc_max:
                 dcharged_dt = charge_rate
             else:
-                dcharged_dt = min(float(ddelivered_dt), charge_rate) if target_charge > 0 else 0.0
+                dcharged_dt = min(ddelivered_dt, charge_rate) if target_charge > 0 else 0.0
 
             # Net SOC rate of change (discharge + charge), divided by storage capacity
             dsoc_dt = (-ddelivered_dt + dcharged_dt) / self.__storage_capacity
@@ -455,7 +455,7 @@ class HeatStorageDryCore(ABC):
                 # The useful energy delivered is the difference between MAX and MIN
                 # (since MIN represents the losses that happen anyway)
                 useful_discharge_rate = total_discharge_rate - loss_rate
-                ddelivered_dt = useful_discharge_rate
+                ddelivered_dt = useful_discharge_rate.item()
             else:
                 # In MIN mode, all output is considered losses
                 ddelivered_dt = 0.0
@@ -466,7 +466,7 @@ class HeatStorageDryCore(ABC):
                 dcharged_dt = charge_rate
             else:
                 dcharged_dt = (
-                    min(float(ddelivered_dt + dlost_dt), charge_rate) if target_charge > 0 else 0.0
+                    min(ddelivered_dt + dlost_dt.item(), charge_rate) if target_charge > 0 else 0.0
                 )
 
             # Net SOC rate of change
