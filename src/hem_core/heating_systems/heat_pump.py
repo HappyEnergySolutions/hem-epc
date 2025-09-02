@@ -47,6 +47,8 @@ from hem_core.units import (
 )
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
+from .base_classes import HeatSourceBase
+
 logger = logging.getLogger(__name__)
 
 # Constants
@@ -3567,7 +3569,7 @@ class HeatPump:
         return results_totals
 
 
-class HeatPump_HWOnly:
+class HeatPump_HWOnly(HeatSourceBase):
     """An object to represent an electric hot-water-only heat pump, tested to EN 16147"""
 
     def __init__(

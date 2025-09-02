@@ -1,13 +1,12 @@
-#!/usr/bin/env python3
-
 """
 This module provides objects to represent the source(s) of cold water.
 """
 
+from hem_core.heating_systems.base_classes import ColdWaterSourceBase
 from hem_core.simulation_time import SimulationTime
 
 
-class ColdWaterSource:
+class ColdWaterSource(ColdWaterSourceBase):
     """An object to represent a source of cold water"""
 
     def __init__(
@@ -18,12 +17,11 @@ class ColdWaterSource:
         time_series_step: float,
     ):
         """Construct a ColdWaterSource object
-
-        Arguments:
-        cold_water_temps -- list of cold water temperatures, in deg C (one entry per hour)
-        simulation_time  -- reference to SimulationTime object
-        start_day        -- first day of the time series, day of the year, 0 to 365 (single value)
-        time_series_step -- timestep of the time series data, in hours
+        Args:
+            cold_water_temps: list of cold water temperatures, in deg C (one entry per hour)
+            simulation_time: reference to SimulationTime object
+            start_day: first day of the time series, day of the year, 0 to 365 (single value)
+            time_series_step: timestep of the time series data, in hours
         """
         self.__cold_water_temps = cold_water_temps
         self.__simulation_time = simulation_time
