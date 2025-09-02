@@ -997,7 +997,7 @@ class TestDHWDemand(unittest.TestCase):
         pipework = MagicMock()
         pipework.location.return_value = "UNKNOWN_LOCATION"
         pipework._Pipework_Simple__location = "UNKNOWN_LOCATION"
-        self.dhw_demand._DHWDemand__hw_distribution_pipework = {"hw cylinder": [pipework]}
+        self.dhw_demand._DHWDemand__hw_distribution_pipework = {"hw cylinder": [pipework]}  # type: ignore[AttributeAccessIssue]
 
         expected_message = "Unexpected location value: UNKNOWN_LOCATION"
         with pytest.raises(ValueError, match=expected_message):
@@ -1027,7 +1027,7 @@ class TestDHWDemand(unittest.TestCase):
             self.event_schedules,
             {"pou": PointOfUse(1.0, MagicMock(), MagicMock(), MagicMock(), MagicMock())},
         )
-        assert dhw_demand._DHWDemand__hw_distribution_pipework["pou"] == []
+        assert dhw_demand._DHWDemand__hw_distribution_pipework["pou"] == []  # type: ignore[AttributeAccessIssue]
 
     def test_init_distribution_missing_dict(self):
         self.energy_supplies = {
@@ -1547,8 +1547,8 @@ class TestDHWDemand(unittest.TestCase):
             event_schedules=event_schedules,
             hot_water_sources=hot_water_sources,
         )
-        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh2")] == "hw_cylinder"
-        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.OTHER, "oth1")] == "combi_boiler"
+        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh2")] == "hw_cylinder"  # type: ignore[AttributeAccessIssue]
+        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.OTHER, "oth1")] == "combi_boiler"  # type: ignore[AttributeAccessIssue]
 
     def test_default_hot_water_source_assignment(self):
         """Test default HotWaterSource is used if outlet does not specify one."""
@@ -1576,7 +1576,7 @@ class TestDHWDemand(unittest.TestCase):
             event_schedules=event_schedules,
             hot_water_sources=hot_water_sources,
         )
-        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh3")] == "hw_cylinder"
+        assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh3")] == "hw_cylinder"  # type: ignore[AttributeAccessIssue]
 
     def test_invalid_hot_water_source_assignment(self):
         # Use unique, minimal test data
