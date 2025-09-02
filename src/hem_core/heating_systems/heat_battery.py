@@ -954,7 +954,7 @@ class HeatBatteryPCM:
 
         Q_max_kJ = -pwr_in * time_step_s / units.seconds_per_hour * units.kJ_per_kWh
         
-        outlet_temp_C = 0.0
+        outlet_temp_C = None
 
         inlet_temp_C_Zone = inlet_temp_C
         for j in range(len(zone_temp_C_dist)):
@@ -989,6 +989,9 @@ class HeatBatteryPCM:
 
             # Update values for the next iteration
             inlet_temp_C_Zone = outlet_temp_C
+
+        if outlet_temp_C is None:
+            raise ValueError("outlet_temp_C was not set") # PRAGMA: nocover
 
         return outlet_temp_C, zone_temp_C_dist, energy_transf_delivered, energy_charged
 
@@ -1325,7 +1328,7 @@ class HeatBatteryPCM:
 
         energy_charged = 0
         
-        outlet_temp_C = 0
+        outlet_temp_C = None
 
         while time_step_s > 0:
             # Processing HB zones
