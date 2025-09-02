@@ -28,8 +28,8 @@ from hem_core.input_output.enums import (
 from hem_core.material_properties import WATER
 from hem_core.simulation_time import SimulationTime
 from hem_core.space_heat_demand.zone import Zone
-from hem_core.water_heat_demand.misc import WaterEventResult
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
+from hem_core.water_heat_demand.misc import WaterEventResult
 
 
 class OutputMode(Enum):
@@ -1124,7 +1124,9 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
     def get_cold_water_source(self) -> ColdWaterSource:
         return self.__cold_feed
 
-    def get_temp_hot_water(self, volume_req: float, volume_req_already=0.0) -> list[tuple[float | None, float]]:
+    def get_temp_hot_water(
+        self, volume_req: float, volume_req_already=0.0
+    ) -> list[tuple[float | None, float]]:
         """Return temperature of hot water at outlet"""
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
@@ -1133,7 +1135,7 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
             list_temp_vol = self.__cold_feed.get_temp_cold_water(vol)
             inlet_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
-            return self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(
+            return self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(  # type: ignore[AttributeAccessIssue]
                 inlet_temp=inlet_temp,
                 volume=vol,
             )
@@ -1417,7 +1419,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         self.__battery_losses = 0.0
         return battery_losses
 
-    def __time_available(self, time_start: float, timestep: int) -> float:
+    def __time_available(self, time_start: float, timestep: float) -> float:
         """Calculate time available for the current service"""
         # Assumes that time spent on other services is evenly spread throughout
         # the timestep so the adjustment for start time below is a proportional
