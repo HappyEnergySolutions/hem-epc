@@ -36,11 +36,14 @@ class TestMixerShower(unittest.TestCase):
         """Test that MixerShower object returns correct volume of hot water"""
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
+                result = self.mixershower.hot_water_demand(
+                    event={"temperature": 40.0, "duration": 5.0},
+                    func_temp_hot_water=func_temp_hot_water_fixed,
+                )[0]
+                if result is None:
+                    raise AssertionError("hot_water_demand returned None when a float was expected")
                 self.assertAlmostEqual(
-                    self.mixershower.hot_water_demand(
-                        event={"temperature": 40.0, "duration": 5.0},
-                        func_temp_hot_water=func_temp_hot_water_fixed,
-                    )[0],
+                    result,
                     [24.7, 24.54081632653061, 24.375][t_idx],
                     msg="incorrect volume of hot water returned",
                 )
@@ -127,11 +130,14 @@ class TestMixerShower(unittest.TestCase):
         # System C doesn't affect hot water demand at the shower (only at the water heater)
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
+                result = self.mixershower.hot_water_demand(
+                    event={"temperature": 40.0, "duration": 5.0},
+                    func_temp_hot_water=func_temp_hot_water_fixed,
+                )[0]
+                if result is None:
+                    raise AssertionError("hot_water_demand returned None when a float was expected")
                 self.assertAlmostEqual(
-                    self.mixershower.hot_water_demand(
-                        event={"temperature": 40.0, "duration": 5.0},
-                        func_temp_hot_water=func_temp_hot_water_fixed,
-                    )[0],
+                    result,
                     [24.7, 24.54081632653061, 24.375][t_idx],
                     msg="incorrect volume of hot water returned",
                 )
