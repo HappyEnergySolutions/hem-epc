@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
 
-class ColdWaterSourceBase(ABC):
+class WaterSupplyBase(ABC):
     @abstractmethod
     def draw_off_water(self, volume_needed: float) -> list[tuple[float, float]]: ...
 

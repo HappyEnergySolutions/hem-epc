@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.external_conditions import ExternalConditions
-from hem_core.heating_systems.base_classes import ColdWaterSourceBase
+from hem_core.heating_systems.base_classes import WaterSupplyBase
 from hem_core.heating_systems.heat_pump import HeatPump_HWOnly
 from hem_core.heating_systems.storage_tank import (
     ImmersionHeater,
@@ -854,7 +854,7 @@ class Test_StorageTank(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(
-                    first=self.storagetank.temp_surrounding_primary_pipework(
+                    first=self.storagetank.get_temperature_surrounding_primary_pipework(
                         pipework_data=self.pipework
                     ),
                     second=[0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0][t_idx],
@@ -875,7 +875,7 @@ class Test_StorageTank(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(
-                    first=self.storagetank.temp_surrounding_primary_pipework(
+                    first=self.storagetank.get_temperature_surrounding_primary_pipework(
                         pipework_data=self.pipework
                     ),
                     second=[20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0][t_idx],
@@ -893,10 +893,12 @@ class Test_StorageTank(unittest.TestCase):
                 reflective=False,
                 contents=PipeworkContents.WATER,
             )
-            self.storagetank.temp_surrounding_primary_pipework(pipework_data=self.pipework)
+            self.storagetank.get_temperature_surrounding_primary_pipework(
+                pipework_data=self.pipework
+            )
 
     def test_get_cold_water_source(self):
-        self.assertTrue(isinstance(self.storagetank.get_cold_water_source(), ColdWaterSourceBase))
+        self.assertTrue(isinstance(self.storagetank.get_cold_water_source(), WaterSupplyBase))
 
     def test_get_temp_hot_water(self):
         self.assertEqual(
@@ -1305,7 +1307,7 @@ class Test_StorageTank(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(timestep=t_idx):
                 self.assertEqual(
-                    first=self.storagetank_with_pipework._primary_pipework_losses(
+                    first=self.storagetank_with_pipework._calculate_primary_pipework_losses(
                         input_energy_adj=input_energy_adj, temp_flow=setpnt_max
                     ),
                     second=[
@@ -1327,7 +1329,7 @@ class Test_StorageTank(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(timestep=t_idx):
                 self.assertEqual(
-                    first=self.storagetank_with_pipework._primary_pipework_losses(
+                    first=self.storagetank_with_pipework._calculate_primary_pipework_losses(
                         input_energy_adj=input_energy_adj, temp_flow=setpnt_max
                     ),
                     second=(0.04746228058715814, 10.657894331822993),
@@ -1397,7 +1399,7 @@ class Test_StorageTank(unittest.TestCase):
 
             Pipework.calculate_cool_down_loss = mock_cool_down_loss
 
-            losses, gains = storage_tank._primary_pipework_losses(
+            losses, gains = storage_tank._calculate_primary_pipework_losses(
                 input_energy_adj=input_energy_adj, temp_flow=setpnt_max
             )
 
@@ -2554,7 +2556,7 @@ class TestSmartHotWaterTank(unittest.TestCase):
             final_temps,
             (
                 [50.0, 50.0, 50.0, 50.0],
-                [0, 1, 2.0, 3, 4, 5, 6, 7, 8],
+                [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],
                 42.10166666666667,
                 [10.0, 15.0, 433.00191204588907, 25.0],
                 [229.00095602294454, 229.00095602294454, 229.00095602294454, 229.00095602294454],
@@ -2587,7 +2589,7 @@ class TestSmartHotWaterTank(unittest.TestCase):
             ),
             second=(
                 [50.0, 50.0, 50.0, 50.0],
-                [0, 1, 2.0, 3, 4, 5, 6, 7, 8],
+                [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],
                 42.10166666666667,
                 [10.0, 15.0, 433.00191204588907, 25.0],
                 [229.00095602294454, 229.00095602294454, 229.00095602294454, 229.00095602294454],

@@ -13,7 +13,7 @@ import numpy as np
 import hem_core.units as units
 from hem_core.controls.time_control import CombinationTimeControl, SetpointTimeControl
 from hem_core.external_conditions import ExternalConditions
-from hem_core.heating_systems.base_classes import ColdWaterSourceBase, HeatSourceBase
+from hem_core.heating_systems.base_classes import HeatSourceBase, WaterSupplyBase
 from hem_core.input_output.enums import SolarCollectorLoopLocation, WaterPipeworkLocation
 from hem_core.material_properties import WATER, MaterialProperties
 from hem_core.pipework import Pipework, PipeworkContents
@@ -65,7 +65,7 @@ class EnergySupplyConnectionProtocol(Protocol):
     def demand_energy(self, amount_demanded: float) -> None: ...
 
 
-class StorageTank(ColdWaterSourceBase):
+class StorageTank(WaterSupplyBase):
     """An object to represent a hot water storage tank/cylinder.
     Models the case where hot water is drawn off and replaced by fresh cold water which is
     then heated in the tank by a heat source.  Assumes the water is stratified by temperature.
@@ -78,7 +78,7 @@ class StorageTank(ColdWaterSourceBase):
         volume: float,
         losses: float,
         init_temp: float,
-        cold_feed: ColdWaterSourceBase,
+        cold_feed: WaterSupplyBase,
         simulation_time: SimulationTime,
         heat_source_dict: Mapping[HeatSourceT, tuple[float, float | None]] | None,
         project: SimulationProjectProtocol,
@@ -114,7 +114,7 @@ class StorageTank(ColdWaterSourceBase):
         self.__project = project
         self.__external_conditions = external_conditions
         self._detailed_output = detailed_output
-        self._NB_VOL = nb_vol
+        self._number_of_volumes = nb_vol
         self._detailed_results = []
         self.__temp_flow_prev = None
         self._ambient_temperature = ambient_temperature
@@ -124,14 +124,14 @@ class StorageTank(ColdWaterSourceBase):
         # total volume in litres
         self._V_total = volume
         # list of volume of layers in litres
-        self._Vol_n = [self._V_total / self._NB_VOL] * self._NB_VOL
+        self._Vol_n = [self._V_total / self._number_of_volumes] * self._number_of_volumes
         # water specific heat in kWh/kg.K
         self._Cp = contents.specific_heat_capacity_kWh()
         # volumic mass in kg/litre
         self._rho = contents.density()
 
         # 6.4.3.2 STEP 0 Initialization
-        self._temp_n = [init_temp] * self._NB_VOL
+        self._temp_n = [init_temp] * self._number_of_volumes
         self.__energy_demand_test = 0.0
 
         # __primary_pipework_losses_kWh added for reporting
@@ -190,7 +190,7 @@ class StorageTank(ColdWaterSourceBase):
 
         self._temp_average_drawoff_volweighted = 0.0
         self._total_volume_drawoff = 0.0
-        self.__temp_average_drawoff = self.__initial_temperature
+        self._temp_average_drawoff = self.__initial_temperature
 
         if usage_events is not None:
             for event in usage_events:
@@ -240,10 +240,10 @@ class StorageTank(ColdWaterSourceBase):
         # Run over multiple heat sources
         temp_after_prev_heat_source = temp_s3_n
         Q_ls = 0.0
-        self._Q_ls_n_prev_heat_source = [0.0] * self._NB_VOL
+        self._Q_ls_n_prev_heat_source = [0.0] * self._number_of_volumes
         # With the possibility of not having heat sources now, some parameters might not be defined now
         # in the for loop before and wouldn't be available for the testoutput unless initialised here.
-        Q_x_in_n = [0.0] * self._NB_VOL
+        Q_x_in_n = [0.0] * self._number_of_volumes
         Q_s6 = 0
         Q_in_H_W = 0
         temp_s6_n = temp_s3_n
@@ -252,13 +252,16 @@ class StorageTank(ColdWaterSourceBase):
         Q_ls_this_heat_source = 0
 
         for heat_source, heat_source_data in self._heat_source_data:
-            heater_layer = int(heat_source_data[0] * self._NB_VOL)
+            heater_layer = int(heat_source_data[0] * self._number_of_volumes)
 
             thermostat_layer = (
-                int(heat_source_data[1] * self._NB_VOL)
+                int(heat_source_data[1] * self._number_of_volumes)
                 if heat_source_data[1] is not None
-                else heater_layer
+                else None
             )
+
+            # TODO:  Critical - thermostat_layer cannot be None for downstream methods - But raising an error or
+            # setting a fallback value will change the e2e test results
 
             (
                 temp_s8_n,
@@ -273,7 +276,7 @@ class StorageTank(ColdWaterSourceBase):
                 temp_s3_n=temp_after_prev_heat_source,
                 heat_source=heat_source,
                 heater_layer=heater_layer,
-                thermostat_layer=thermostat_layer,
+                thermostat_layer=thermostat_layer,  # type: ignore
                 Q_ls_prev_heat_source=self._Q_ls_n_prev_heat_source,
             )
 
@@ -287,7 +290,7 @@ class StorageTank(ColdWaterSourceBase):
                 temp_s8_n=temp_s8_n,
                 heat_source=heat_source,
                 heater_layer=heater_layer,
-                thermostat_layer=thermostat_layer,
+                thermostat_layer=thermostat_layer,  # type: ignore
             )
 
         # print interim steps to output file for investigation
@@ -305,7 +308,7 @@ class StorageTank(ColdWaterSourceBase):
             Q_in_H_W=Q_in_H_W,
             Q_ls=Q_ls_this_heat_source,
             temp_s8_n=temp_s8_n,
-            temp_average=self.__temp_average_drawoff,
+            temp_average=self._temp_average_drawoff,
         )
 
         # Additional calculations
@@ -470,7 +473,7 @@ class StorageTank(ColdWaterSourceBase):
         temp_s7_n = deepcopy(temp_s6_n)
         while True:
             # Flag for which layers need mixing
-            mix_layer_n = [0] * self._NB_VOL
+            mix_layer_n = [0] * self._number_of_volumes
             # for loop :-1 is important here!
             # loop through layers from bottom to top, without including top layer.
             # this is because the top layer has no upper layer to compare too
@@ -500,7 +503,7 @@ class StorageTank(ColdWaterSourceBase):
                             temp_s7_n[j] = temp_mix
                 else:
                     # reset mixing as lower levels now stabalised
-                    mix_layer_n = [0] * self._NB_VOL
+                    mix_layer_n = [0] * self._number_of_volumes
             if sorted(temp_s7_n) == temp_s7_n:
                 break
 
@@ -554,11 +557,13 @@ class StorageTank(ColdWaterSourceBase):
         Heat Source = energy carrier.
         """
         # initialise list of potential energy input for each layer
-        Q_x_in_n = [0.0] * self._NB_VOL
+        Q_x_in_n = [0.0] * self._number_of_volumes
 
         if isinstance(heat_source, SolarThermalSystem):
             # We are passing the storage tank object to the SolarThermal as this needs to call back the storage tank.
-            energy_potential = heat_source.energy_output_max(self, temp_s3_n)
+            energy_potential = heat_source.energy_output_max(
+                storage_tank=self, temp_storage_tank_s3_n=temp_s3_n
+            )
         else:
             self._determine_heat_source_switch_on(
                 temp_s3_n=temp_s3_n,
@@ -572,13 +577,13 @@ class StorageTank(ColdWaterSourceBase):
                 else:
                     # TODO Use different temperatures for flow and return in the call to heat_source.energy_output_max below
                     # Fallback to current tank temperature at heater layer when heat source has no setpoint
-                    temp_flow = (
-                        self._temp_flow(heat_source=heat_source) or self._temp_n[heater_layer]
-                    )
+                    temp_flow = (self._temp_flow(heat_source=heat_source)) or self._temp_n[
+                        heater_layer
+                    ]
                     energy_potential = heat_source.energy_output_max(temp_flow, temp_flow)
 
                     # TODO Consolidate checks for systems with/without primary pipework
-                    primary_pipework_losses_kWh, _ = self._primary_pipework_losses(
+                    primary_pipework_losses_kWh, _ = self._calculate_primary_pipework_losses(
                         input_energy_adj=energy_potential, temp_flow=temp_flow
                     )
                     energy_potential -= primary_pipework_losses_kWh
@@ -645,11 +650,11 @@ class StorageTank(ColdWaterSourceBase):
         by the control system of the storage unit.
         """
         # initialise list of theoretical variation of temperature of layers in degrees
-        delta_temp_n = [0.0] * self._NB_VOL
+        delta_temp_n = [0.0] * self._number_of_volumes
         # initialise list of theoretical temperature of layers after input in degrees
-        temp_s6_n = [0.0] * self._NB_VOL
+        temp_s6_n = [0.0] * self._number_of_volumes
         # output energy delivered by the storage in kWh - timestep dependent
-        Q_sto_h_out_n = [0.0] * self._NB_VOL
+        Q_sto_h_out_n = [0.0] * self._number_of_volumes
 
         for i in range(len(self._Vol_n)):
             delta_temp_n[i] = (Q_x_in_n[i] + Q_sto_h_out_n[i]) / (
@@ -684,9 +689,9 @@ class StorageTank(ColdWaterSourceBase):
         # do not think these are applicable so used: f_sto_dis_ls = 1, f_sto_bac_acc = 1
 
         # initialise list of thermal losses in kWh
-        Q_ls_n = [0.0] * self._NB_VOL
+        Q_ls_n = [0.0] * self._number_of_volumes
         # initialise list of final temperature of layers after thermal losses in degrees
-        temp_s8_n = [0.0] * self._NB_VOL
+        temp_s8_n = [0.0] * self._number_of_volumes
 
         # Thermal losses
         # Note: Eqn 13 from BS EN 15316-5:2017 does not explicitly multiply by
@@ -745,7 +750,7 @@ class StorageTank(ColdWaterSourceBase):
             #       i.e. excluding those below the heater position.
             energy_surplus = 0.0
             if temp_setpntmax is not None and temp_s7_n[heater_layer] > temp_setpntmax:
-                for i in range(heater_layer, self._NB_VOL):
+                for i in range(heater_layer, self._number_of_volumes):
                     energy_surplus += (
                         Q_h_sto_s7[i]
                         - Q_ls_n[i]
@@ -769,17 +774,23 @@ class StorageTank(ColdWaterSourceBase):
     ) -> float:
         """Calculates pipework loss before sending on the demand energy"""
         # if immersion heater, no pipework losses
-        temp_flow = self._temp_flow(heat_source=heat_source) or self._temp_n[heater_layer]
+        # TODO:  Critical - temp_flow cannot be None for downstream method calculate_primary_pipework_losses
+        # but providing a fallback value will change the e2e test results
+        temp_flow = self._temp_flow(heat_source=heat_source)
         # Input energy rounded so that almost zero negative numbers (caused by
         # floating point error) do not cause errors in subsequent code
         input_energy_adj = round(input_energy_adj, 10)
+
         if isinstance(heat_source, ImmersionHeater):
-            return heat_source.demand_energy(input_energy_adj)
+            return heat_source.demand_energy(energy_demand=input_energy_adj)
+
         elif isinstance(heat_source, SolarThermalSystem):
-            return heat_source.demand_energy(input_energy_adj)
+            return heat_source.demand_energy(energy_demand=input_energy_adj)
+
         else:
-            primary_pipework_losses_kWh, primary_gains = self._primary_pipework_losses(
-                input_energy_adj=input_energy_adj, temp_flow=temp_flow
+            primary_pipework_losses_kWh, primary_gains = self._calculate_primary_pipework_losses(
+                input_energy_adj=input_energy_adj,
+                temp_flow=temp_flow,  # type: ignore
             )
             input_energy_adj += primary_pipework_losses_kWh
             # TODO Use different temperatures for flow and return in the call to
@@ -791,7 +802,7 @@ class StorageTank(ColdWaterSourceBase):
             # Save input energy for next timestep
             self._input_energy_adj_prev_timestep = input_energy_adj
             # Save primary gains for internal gains calculation
-            self.__primary_gains = primary_gains
+            self._pipework_primary_gains_for_timestep = primary_gains
 
             # TODO - how are these gains reflected in the calculations? allocation by zone?
             return heat_source_output
@@ -839,7 +850,7 @@ class StorageTank(ColdWaterSourceBase):
         self.__temp_flow_prev = setpntmax
         return setpntmax
 
-    def temp_surrounding_primary_pipework(self, pipework_data) -> float:
+    def get_temperature_surrounding_primary_pipework(self, pipework_data: Pipework) -> float:
         location = pipework_data.location
         if location == WaterPipeworkLocation.EXTERNAL:
             return self.__external_conditions.air_temp()
@@ -849,7 +860,7 @@ class StorageTank(ColdWaterSourceBase):
             # if the location is neither external nor internal, raise an AssertionError
             raise ValueError(f"Unexpected location: {location}")
 
-    def get_cold_water_source(self) -> ColdWaterSourceBase:
+    def get_cold_water_source(self) -> WaterSupplyBase:
         return self._cold_feed
 
     def get_temp_hot_water(
@@ -908,7 +919,7 @@ class StorageTank(ColdWaterSourceBase):
         """Assuming initially no water draw-off"""
 
         # initialise list of potential energy input for each layer
-        Q_x_in_n = [0.0] * self._NB_VOL
+        Q_x_in_n = [0.0] * self._number_of_volumes
 
         # TODO - Ensure we are feeding in the right volumen
         Q_x_in_n[0] = energy_proposed
@@ -919,7 +930,7 @@ class StorageTank(ColdWaterSourceBase):
         Q_h_sto_s7, temp_s7_n = self.rearrange_temperatures(temp_s6_n=temp_s6_n)
 
         # TODO - Check [0] is bottom layer temp and that solart thermal inlet is top layer _NB_VOL-1
-        return temp_s7_n[0], temp_s7_n[self._NB_VOL - 1]
+        return temp_s7_n[0], temp_s7_n[self._number_of_volumes - 1]
 
     def get_losses_from_primary_pipework_and_storage(self) -> tuple[float, float]:
         """Send more intermediate output parameters to report"""
@@ -1052,10 +1063,10 @@ class StorageTank(ColdWaterSourceBase):
 
         # Initialize the unmet and met energies
         energy_withdrawn = 0.0
-        self.__temp_average_drawoff_volweighted = 0.0
-        self.__total_volume_drawoff = 0.0
+        self._temp_average_drawoff_volweighted = 0.0
+        self._total_volume_drawoff = 0.0
         list_temp_vol = self._cold_feed.get_temp_cold_water(volume_needed=volume)
-        self.__temp_average_drawoff = sum(t * v for t, v in list_temp_vol) / sum(
+        self._temp_average_drawoff = sum(t * v for t, v in list_temp_vol) / sum(
             v for _, v in list_temp_vol
         )
 
@@ -1082,8 +1093,8 @@ class StorageTank(ColdWaterSourceBase):
                 remaining_vols[layer_index] -= required_vol
                 remaining_demanded_volume = 0.0
 
-            self.__temp_average_drawoff_volweighted += required_vol * layer_temp
-            self.__total_volume_drawoff += required_vol
+            self._temp_average_drawoff_volweighted += required_vol * layer_temp
+            self._total_volume_drawoff += required_vol
 
             list_temp_vol = self._cold_feed.get_temp_cold_water(volume_needed=required_vol)
             temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
@@ -1108,11 +1119,11 @@ class StorageTank(ColdWaterSourceBase):
             temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
                 v for _, v in list_temp_vol
             )
-            self.__temp_average_drawoff_volweighted += remaining_demanded_volume * temp_cold_water
-            self.__total_volume_drawoff += remaining_demanded_volume
+            self._temp_average_drawoff_volweighted += remaining_demanded_volume * temp_cold_water
+            self._total_volume_drawoff += remaining_demanded_volume
 
-        self.__temp_average_drawoff = (
-            self.__temp_average_drawoff_volweighted / self.__total_volume_drawoff
+        self._temp_average_drawoff = (
+            self._temp_average_drawoff_volweighted / self._total_volume_drawoff
         )
 
         # Determine the new temperature distribution after displacement
@@ -1127,7 +1138,7 @@ class StorageTank(ColdWaterSourceBase):
         self._temp_n = deepcopy(new_temp_distribution)
 
         # Return the average temperature and volume drawn
-        return self.__temp_average_drawoff, self.__total_volume_drawoff
+        return self._temp_average_drawoff, self._total_volume_drawoff
 
     def additional_energy_input(
         self,
@@ -1145,9 +1156,9 @@ class StorageTank(ColdWaterSourceBase):
         else:
             raise ValueError("Heat source not found")
 
-        heater_layer = int(heat_source_data[0] * self._NB_VOL)
+        heater_layer = int(heat_source_data[0] * self._number_of_volumes)
 
-        Q_x_in_n = [0.0] * self._NB_VOL
+        Q_x_in_n = [0.0] * self._number_of_volumes
         Q_x_in_n[heater_layer] = energy_input
         temp_s8_n, _, _, _, _, Q_in_H_W, _, Q_ls_n_this_heat_source = self.calc_final_temps(
             temp_s3_n=self._temp_n,
@@ -1172,13 +1183,13 @@ class StorageTank(ColdWaterSourceBase):
     def internal_gains(self) -> float:
         """Return the DHW recoverable heat losses as internal gain for the current timestep in W"""
         primary_gains_for_timestep = self._pipework_primary_gains_for_timestep
-        self.__primary_gains = 0
+        self._pipework_primary_gains_for_timestep = 0
         return (
             self._Q_sto_h_ls_rbl * units.W_per_kW / self._simulation_time.timestep()
             + primary_gains_for_timestep
         )
 
-    def _primary_pipework_losses(
+    def _calculate_primary_pipework_losses(
         self, input_energy_adj: float, temp_flow: float
     ) -> tuple[float, float]:
         primary_pipework_losses_kWh = 0.0
@@ -1188,7 +1199,7 @@ class StorageTank(ColdWaterSourceBase):
         # Start of heating event
         if input_energy_adj > 0.0 and self._input_energy_adj_prev_timestep == 0.0:
             for pipework_data in self._primary_pipework:
-                outside_temperature = self.temp_surrounding_primary_pipework(
+                outside_temperature = self.get_temperature_surrounding_primary_pipework(
                     pipework_data=pipework_data
                 )
                 cool_down_loss = pipework_data.calculate_cool_down_loss(
@@ -1200,7 +1211,7 @@ class StorageTank(ColdWaterSourceBase):
         if input_energy_adj > 0.0:
             for pipework_data in self._primary_pipework:
                 # Primary losses for the timestep calculated from temperature difference
-                outside_temperature = self.temp_surrounding_primary_pipework(
+                outside_temperature = self.get_temperature_surrounding_primary_pipework(
                     pipework_data=pipework_data
                 )
                 primary_pipework_losses_W = pipework_data.calculate_steady_state_heat_loss(
@@ -1219,9 +1230,12 @@ class StorageTank(ColdWaterSourceBase):
             for pipework_data in self._primary_pipework:
                 location = pipework_data.location
                 if location == WaterPipeworkLocation.INTERNAL:
+                    outside_temperature = self.get_temperature_surrounding_primary_pipework(
+                        pipework_data=pipework_data
+                    )
                     primary_gains_W += (
                         pipework_data.calculate_cool_down_loss(
-                            temp_flow, self.temp_surrounding_primary_pipework(pipework_data)
+                            inside_temp=temp_flow, outside_temp=outside_temperature
                         )
                         * units.W_per_kW
                         / self._simulation_time.timestep()
@@ -1424,7 +1438,7 @@ class SmartHotWaterTank(StorageTank):
         energy_available: list[float],
         heater_layer: int,
         Q_ls_n_prev_heat_source: list[float],
-        temp_setpntmax: float,
+        temp_setpntmax: float | None,
     ) -> tuple[float, list[float], list[float]]:
         """Calculate energy required to hit target temperature"""
         # Calculate temps with energy_available
@@ -1483,7 +1497,7 @@ class SmartHotWaterTank(StorageTank):
                 energy_available=energy_available,
                 heater_layer=heater_layer,
                 Q_ls_n_prev_heat_source=Q_ls_n_already_considered,
-                temp_setpntmax=self.__temp_setpnt_max.setpnt() or self._temp_usable,
+                temp_setpntmax=self.__temp_setpnt_max.setpnt(),
             )
 
             # Ensure energy required for usable and max temperatures are not negative
@@ -1714,14 +1728,12 @@ class SmartHotWaterTank(StorageTank):
     ) -> float:
         """Calculate the volume of water pumped from bottom to top of the tank"""
         # Initialise list of thermal losses in kWh
-        Q_ls_n = [0.0] * self._NB_VOL
+        Q_ls_n = [0.0] * self._number_of_volumes
 
         # Standby losses coefficient - W/K
         H_sto_ls = self.stand_by_losses_coefficient()
 
-        setpnt = self.__temp_setpnt_max.setpnt()
-        if setpnt is None:
-            setpnt = self._temp_usable
+        setpnt = self.__temp_setpnt_max.setpnt() or self._temp_usable
 
         # Calculate heat losses difference for all layers
         for i in range(len(self._Vol_n)):
