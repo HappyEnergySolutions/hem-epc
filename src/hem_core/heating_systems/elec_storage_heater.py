@@ -746,8 +746,8 @@ class ElecStorageHeater(HeatStorageDryCore):
         simulation_time: SimulationTime,
         control: SetpointTimeControl,
         charge_control: ChargeControl,
-        dry_core_min_output: float,
-        dry_core_max_output: float,
+        dry_core_min_output: list[list[float]],
+        dry_core_max_output: list[list[float]],
         state_of_charge_init: float,
         output_detailed_results=False,
     ):
