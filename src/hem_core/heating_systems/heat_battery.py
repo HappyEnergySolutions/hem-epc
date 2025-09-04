@@ -1082,7 +1082,7 @@ class HeatBatteryPCM:
 
         # iterating through time steps.
         total_charge = 0
-        for j in range(n_time_steps):
+        for _ in range(n_time_steps):
             # Processing HB zones
             outlet_temp_C, zone_temp_C_dist, energy_transf_charged, __ = (
                 self.__process_heat_battery_zones(
@@ -1202,7 +1202,7 @@ class HeatBatteryPCM:
             n_time_steps = 1
 
         # iterating through time steps.
-        for j in range(n_time_steps):
+        for _ in range(n_time_steps):
             # Processing HB zones
             outlet_temp_C, zone_temp_C_dist, __, __ = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
@@ -1270,7 +1270,7 @@ class HeatBatteryPCM:
         n_time_steps = int(total_time_s / time_step_s)
 
         # iterating through time steps.
-        for j in range(n_time_steps):
+        for _ in range(n_time_steps):
             # Processing HB zones
             outlet_temp_C, zone_temp_C_dist, energy_transf_delivered, __ = (
                 self.__process_heat_battery_zones(
@@ -1310,10 +1310,6 @@ class HeatBatteryPCM:
         return energy_delivered_HB * self.__n_units
 
     def __first_call(self) -> None:
-        timestep: float = self.__simulation_time.timestep()
-        current_hour: int = self.__simulation_time.current_hour()
-        time_range = (current_hour) * self.__time_unit
-
         self.__flag_first_call = False
 
     def __demand_energy(
@@ -1630,7 +1626,7 @@ class HeatBatteryPCM:
             if parameter in ["Temps_after_losses", "hb_after_only_charge_zone_temp"]:
                 # Create labels for each element in the list
                 labels = None
-                for t_idx, service_results in enumerate(self.__detailed_results):
+                for service_results in self.__detailed_results:
                     # Determine the number of elements in the list for this parameter
                     if labels is None:
                         labels = [
@@ -1644,7 +1640,7 @@ class HeatBatteryPCM:
             else:
                 # Default behaviour for scalar parameters
                 results_per_timestep["auxiliary"][(parameter, param_unit)] = []
-                for t_idx, service_results in enumerate(self.__detailed_results):
+                for service_results in self.__detailed_results:
                     result = service_results[-1][parameter]
                     results_per_timestep["auxiliary"][(parameter, param_unit)].append(result)
 
@@ -1658,18 +1654,22 @@ class HeatBatteryPCM:
                         f"{parameter}{i}"
                         for i in range(len(service_results[service_idx][parameter]))
                     ]
-                    for label, result in zip(labels, service_results[service_idx][parameter], strict=False):
+                    for label, _ in zip(
+                        labels, service_results[service_idx][parameter], strict=False
+                    ):
                         results_per_timestep[service_name][(label, param_unit)] = []
                 else:
                     results_per_timestep[service_name][(parameter, param_unit)] = []
                 # Look up value of required parameter in each timestep
-                for t_idx, service_results in enumerate(self.__detailed_results):
+                for service_results in self.__detailed_results:
                     if parameter == "hb_zone_temperatures":
                         labels = [
                             f"{parameter}{i}"
                             for i in range(len(service_results[service_idx][parameter]))
                         ]
-                        for label, result in zip(labels, service_results[service_idx][parameter], strict=False):
+                        for label, result in zip(
+                            labels, service_results[service_idx][parameter], strict=False
+                        ):
                             results_per_timestep[service_name][(label, param_unit)].append(result)
 
                     else:
@@ -1718,7 +1718,7 @@ class HeatBatteryPCM:
                     results_per_timestep["auxiliary"][(parameter, param_unit)]
                 )
         # For each service, report required output parameters
-        for service_idx, service_name in enumerate(self.__energy_supply_connections.keys()):
+        for service_name in self.__energy_supply_connections.keys():
             results_annual[service_name] = {}
             for parameter, param_unit, incl_in_annual in output_parameters:
                 if incl_in_annual:
