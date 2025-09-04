@@ -6,26 +6,27 @@ This module provides object(s) to model the behaviour of heat batteries.
 
 # Third-party imports
 import math
-import numpy as np
 from enum import StrEnum
+from typing import Any
+
+import numpy as np
 
 # Local imports
 import hem_core.units as units
 import hem_core.water_heat_demand.misc as misc
-from hem_core.simulation_time import SimulationTime
 from hem_core.controls.time_control import (
-    TimeControl,
     ChargeControl,
-    SetpointTimeControl,
     CombinationTimeControl,
+    SetpointTimeControl,
+    TimeControl,
 )
-from hem_core.material_properties import WATER
-from hem_core.heating_systems.enums import HeatingServiceType
-from hem_core.water_heat_demand.misc import WaterEventResult
 from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
 from hem_core.external_conditions import ExternalConditions
-from typing import Any
+from hem_core.heating_systems.enums import HeatingServiceType
+from hem_core.material_properties import WATER
+from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
+from hem_core.water_heat_demand.misc import WaterEventResult
 
 
 class HeatBatteryPCMOperationMode(StrEnum):
@@ -1638,7 +1639,7 @@ class HeatBatteryPCM:
                         for label in labels:
                             results_per_timestep["auxiliary"][(label, param_unit)] = []
                     # Append each element of the list to the respective label
-                    for label, result in zip(labels, service_results[-1][parameter]):
+                    for label, result in zip(labels, service_results[-1][parameter], strict=False):
                         results_per_timestep["auxiliary"][(label, param_unit)].append(result)
             else:
                 # Default behaviour for scalar parameters
@@ -1657,7 +1658,7 @@ class HeatBatteryPCM:
                         f"{parameter}{i}"
                         for i in range(len(service_results[service_idx][parameter]))
                     ]
-                    for label, result in zip(labels, service_results[service_idx][parameter]):
+                    for label, result in zip(labels, service_results[service_idx][parameter], strict=False):
                         results_per_timestep[service_name][(label, param_unit)] = []
                 else:
                     results_per_timestep[service_name][(parameter, param_unit)] = []
@@ -1668,7 +1669,7 @@ class HeatBatteryPCM:
                             f"{parameter}{i}"
                             for i in range(len(service_results[service_idx][parameter]))
                         ]
-                        for label, result in zip(labels, service_results[service_idx][parameter]):
+                        for label, result in zip(labels, service_results[service_idx][parameter], strict=False):
                             results_per_timestep[service_name][(label, param_unit)].append(result)
 
                     else:
