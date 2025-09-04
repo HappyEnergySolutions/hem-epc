@@ -1519,7 +1519,7 @@ class HeatBatteryPCM:
         self.__service_results = []
         self.__energy_charged = 0.0
 
-    def output_detailed_results(self, hot_water_energy_output:dict[str, float], hotwatersource_name_for_heatbatt_service:dict[str, str]) -> tuple[dict[str, dict[tuple[str, str], Any]], dict[str, dict[tuple[str, str], Any]]]:
+    def output_detailed_results(self, hot_water_energy_output:dict[str, list[float]], hotwatersource_name_for_heatbatt_service:dict[str, str]) -> tuple[dict[str, dict[tuple[str, str], Any]], dict[str, dict[tuple[str, str], Any]]]:
         """Output detailed results of heat battery calculation"""
         
         if self.__detailed_results is None:

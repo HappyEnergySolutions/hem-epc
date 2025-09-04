@@ -974,7 +974,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             * self.heatbattery._HeatBatteryPCM__power_circ_pump  # type: ignore[reportAttributeAccessIssue]
         ) + (self.heatbattery._HeatBatteryPCM__power_standby * time_remaining_current_timestep)  # type: ignore[reportAttributeAccessIssue]
 
-        self.heatbattery._HeatBatteryPCM__energy_supply_conn.demand_energy.assert_called_once_with(
+        self.heatbattery._HeatBatteryPCM__energy_supply_conn.demand_energy.assert_called_once_with(  # type: ignore[reportAttributeAccessIssue]
             amount_demanded=expected_energy_aux
         )
 
@@ -1522,7 +1522,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
         expected_results_annual["Overall"][("energy_delivered_H4", "kWh")] = None
 
         results_per_timestep, results_annual = self.heatbattery.output_detailed_results(
-            {"hwsname": 100.0}, {service_name: "hwsname_other"}
+            {"hwsname": [100.0]}, {service_name: "hwsname_other"}
         )
 
         # Check keys match
@@ -1797,19 +1797,19 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.ctrl_true = SetpointTimeControl([21, 20], self.simtime, 0, 2)
 
         self.heatbattery = HeatBatteryPCM(
-            self.heat_dict,
-            self.ctrl,
-            self.energysupply,
-            self.energysupplyconn,
-            self.simtime,
-            self.extcond,
+            heat_battery_dict=self.heat_dict,
+            charge_control=self.ctrl,
+            energy_supply=self.energysupply,
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            ext_cond=self.extcond,
             n_zones=8,
             hb_time_step=20,
             output_detailed_results=False,
         )
 
         with self.assertRaises(ValueError):
-            self.heatbattery.output_detailed_results(20, "service")
+            self.heatbattery.output_detailed_results({}, {})
 
     def test_demand_energy_low_temp_minimum_run_coverage(self):
         # Create a fresh heat battery
