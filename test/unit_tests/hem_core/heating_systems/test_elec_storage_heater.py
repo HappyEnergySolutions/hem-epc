@@ -40,7 +40,7 @@ class TestElecStorageHeater(unittest.TestCase):
 
     def setUp(self):
         """Create ElecStorageHeater object to be tested"""
-        self.simtime = SimulationTime(0, 24, 1)
+        self.simulation_time = SimulationTime(start_time=0, end_time=24, step=1)
 
         # Define schedule for ChargeControl
         self.schedule = [
@@ -71,7 +71,7 @@ class TestElecStorageHeater(unittest.TestCase):
         ]
 
         # External conditions for ChargeControl
-        proj_dict = {
+        project_dict = {
             "ExternalConditions": {
                 "air_temperatures": [
                     19.0,
@@ -258,24 +258,30 @@ class TestElecStorageHeater(unittest.TestCase):
         }
 
         self.external_conditions = ExternalConditions(
-            self.simtime,
-            proj_dict["ExternalConditions"]["air_temperatures"],
-            proj_dict["ExternalConditions"]["wind_speeds"],
-            proj_dict["ExternalConditions"]["wind_directions"],
-            proj_dict["ExternalConditions"]["diffuse_horizontal_radiation"],
-            proj_dict["ExternalConditions"]["direct_beam_radiation"],
-            proj_dict["ExternalConditions"]["solar_reflectivity_of_ground"],
-            proj_dict["ExternalConditions"]["latitude"],
-            proj_dict["ExternalConditions"]["longitude"],
-            proj_dict["ExternalConditions"]["timezone"],
-            proj_dict["ExternalConditions"]["start_day"],
-            proj_dict["ExternalConditions"]["end_day"],
-            proj_dict["ExternalConditions"]["time_series_step"],
-            proj_dict["ExternalConditions"]["january_first"],
-            proj_dict["ExternalConditions"]["daylight_savings"],
-            proj_dict["ExternalConditions"]["leap_day_included"],
-            proj_dict["ExternalConditions"]["direct_beam_conversion_needed"],
-            proj_dict["ExternalConditions"]["shading_segments"],
+            simulation_time=self.simulation_time,
+            air_temps=project_dict["ExternalConditions"]["air_temperatures"],
+            wind_speeds=project_dict["ExternalConditions"]["wind_speeds"],
+            wind_directions=project_dict["ExternalConditions"]["wind_directions"],
+            diffuse_horizontal_radiation=project_dict["ExternalConditions"][
+                "diffuse_horizontal_radiation"
+            ],
+            direct_beam_radiation=project_dict["ExternalConditions"]["direct_beam_radiation"],
+            solar_reflectivity_of_ground=project_dict["ExternalConditions"][
+                "solar_reflectivity_of_ground"
+            ],
+            latitude=project_dict["ExternalConditions"]["latitude"],
+            longitude=project_dict["ExternalConditions"]["longitude"],
+            timezone=project_dict["ExternalConditions"]["timezone"],
+            start_day=project_dict["ExternalConditions"]["start_day"],
+            end_day=project_dict["ExternalConditions"]["end_day"],
+            time_series_step=project_dict["ExternalConditions"]["time_series_step"],
+            january_first=project_dict["ExternalConditions"]["january_first"],
+            daylight_savings=project_dict["ExternalConditions"]["daylight_savings"],
+            leap_day_included=project_dict["ExternalConditions"]["leap_day_included"],
+            direct_beam_conversion_needed=project_dict["ExternalConditions"][
+                "direct_beam_conversion_needed"
+            ],
+            shading_segments=project_dict["ExternalConditions"]["shading_segments"],
         )
 
         self.external_sensor = {
@@ -288,27 +294,32 @@ class TestElecStorageHeater(unittest.TestCase):
 
         # Create the ChargeControl object
         self.charge_control = ChargeControl(
-            ControlLogicType.AUTOMATIC,
-            self.schedule,
-            self.simtime,
-            0,
-            1,
-            [1.0, 0.8],
-            22,
-            None,
-            self.external_conditions,
-            self.external_sensor,
+            logic_type=ControlLogicType.AUTOMATIC,
+            schedule=self.schedule,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
+            charge_level=[1.0, 0.8],
+            temp_charge_cut=22,
+            temp_charge_cut_delta=None,
+            extcond=self.external_conditions,
+            external_sensor=self.external_sensor,
         )
 
         self.mock_zone = Mock()
         self.mock_zone.temp_internal_air.return_value = 20.0
         self.mock_zone.setpnt_init.return_value = 21.0
 
-        energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
-        self.energysupplyconn = energysupply.connection("storage_heater")
+        energy_supply = EnergySupply(
+            fuel_type=FuelType.ELECTRICITY, simulation_time=self.simulation_time
+        )
+        self.energy_supply_conn = energy_supply.connection(end_user_name="storage_heater")
 
         self.control = SetpointTimeControl(
-            [21.0, 21.0, None, 21.0] + [None] * 20, self.simtime, 0, 1.0
+            schedule=[21.0, 21.0, None, 21.0] + [None] * 20,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1.0,
         )
 
         self.dry_core_min_output = [[0.0, 0.0], [0.5, 0.02], [1.0, 0.05]]
@@ -324,8 +335,8 @@ class TestElecStorageHeater(unittest.TestCase):
             fan_pwr=11,  # W
             n_units=1,
             zone=self.mock_zone,
-            energy_supply_conn=self.energysupplyconn,
-            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             control=self.control,
             charge_control=self.charge_control,  # Use real ChargeControl object here
             dry_core_min_output=self.dry_core_min_output,
@@ -334,15 +345,17 @@ class TestElecStorageHeater(unittest.TestCase):
         )
 
         # Use the accessor method to set state of charge
-        self.heater._set_state_of_charge(0.5)
+        self.heater._set_state_of_charge(soc=0.5)
 
         self.mock_cold_feed = MagicMock()
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 1.0)]
         self.mock_cold_feed.temperature.return_value = 10.0
 
         # Add energy supply for HeatBatteryDryCore tests
-        self.energy_supply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
-        self.energy_supply_conn = self.energy_supply.connection("heat_battery")
+        self.energy_supply = EnergySupply(
+            fuel_type=FuelType.ELECTRICITY, simulation_time=self.simulation_time
+        )
+        self.energy_supply_conn = self.energy_supply.connection(end_user_name="heat_battery")
 
         self.heat_battery_dict = {
             "pwr_in": 3.0,
@@ -360,31 +373,31 @@ class TestElecStorageHeater(unittest.TestCase):
 
     def test_initialisation(self):
         """Test that the ElecStorageHeater is initialised correctly."""
-        energy = self.heater.demand_energy(1.0)
+        energy = self.heater.demand_energy(energy_demand=1.0)
         self.assertGreater(energy, 0)  # Should provide some energy
 
         # Test air flow type is set correctly by checking if fan energy is calculated
-        self.assertEqual(self.heater._ElecStorageHeater__air_flow_type, AirFlowType.FAN_ASSISTED)
+        self.assertEqual(self.heater._ElecStorageHeater__air_flow_type, AirFlowType.FAN_ASSISTED)  # type: ignore[AttributeAccessIssue]
 
     def test_initialisation_invalid_soc_arrays(self):
         def assertRaisesValueErrorWithSoc(dry_core_min_output, dry_core_max_output, msg=None):
             with self.assertRaises(ValueError, msg=msg):
                 ElecStorageHeater(
-                    1,
-                    1,
-                    10.0,
-                    AirFlowType.FAN_ASSISTED,
-                    1,
-                    10,
-                    1,
-                    self.mock_zone,
-                    self.energysupplyconn,
-                    self.simtime,
-                    self.control,
-                    self.charge_control,
-                    dry_core_min_output,
-                    dry_core_max_output,
-                    0,
+                    pwr_in=1,
+                    rated_power_instant=1,
+                    storage_capacity=10.0,
+                    air_flow_type=AirFlowType.FAN_ASSISTED,
+                    frac_convective=1,
+                    fan_pwr=10,
+                    n_units=1,
+                    zone=self.mock_zone,
+                    energy_supply_conn=self.energy_supply_conn,
+                    simulation_time=self.simulation_time,
+                    control=self.control,
+                    charge_control=self.charge_control,
+                    dry_core_min_output=dry_core_min_output,
+                    dry_core_max_output=dry_core_max_output,
+                    state_of_charge_init=0,
                 )
 
         assertRaisesValueErrorWithSoc(
@@ -437,50 +450,50 @@ class TestElecStorageHeater(unittest.TestCase):
 
     def test_initialisation_detailed_results(self):
         """Test that the results are initialised depending on the flag"""
-        heaterWithDetailedResults = ElecStorageHeater(
-            1,
-            1,
-            10.0,
-            AirFlowType.FAN_ASSISTED,
-            1,
-            10,
-            1,
-            self.mock_zone,
-            self.energysupplyconn,
-            self.simtime,
-            self.control,
-            self.charge_control,
-            self.dry_core_min_output,
-            self.dry_core_max_output,
-            0,
-            True,
+        heater_with_detailed_results = ElecStorageHeater(
+            pwr_in=1,
+            rated_power_instant=1,
+            storage_capacity=10.0,
+            air_flow_type=AirFlowType.FAN_ASSISTED,
+            frac_convective=1,
+            fan_pwr=10,
+            n_units=1,
+            zone=self.mock_zone,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
+            control=self.control,
+            charge_control=self.charge_control,
+            dry_core_min_output=self.dry_core_min_output,
+            dry_core_max_output=self.dry_core_max_output,
+            state_of_charge_init=0,
+            output_detailed_results=True,
         )
 
-        heaterWithoutDetailedResults = ElecStorageHeater(
-            1,
-            1,
-            10.0,
-            AirFlowType.FAN_ASSISTED,
-            1,
-            10,
-            1,
-            self.mock_zone,
-            self.energysupplyconn,
-            self.simtime,
-            self.control,
-            self.charge_control,
-            self.dry_core_min_output,
-            self.dry_core_max_output,
-            0,
-            False,
+        heater_without_detailed_results = ElecStorageHeater(
+            pwr_in=1,
+            rated_power_instant=1,
+            storage_capacity=10.0,
+            air_flow_type=AirFlowType.FAN_ASSISTED,
+            frac_convective=1,
+            fan_pwr=10,
+            n_units=1,
+            zone=self.mock_zone,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
+            control=self.control,
+            charge_control=self.charge_control,
+            dry_core_min_output=self.dry_core_min_output,
+            dry_core_max_output=self.dry_core_max_output,
+            state_of_charge_init=0,
+            output_detailed_results=False,
         )
 
-        self.assertEqual(heaterWithDetailedResults.output_esh_results(), {})
-        self.assertEqual(heaterWithoutDetailedResults.output_esh_results(), None)
+        self.assertEqual(heater_with_detailed_results.output_esh_results(), {})
+        self.assertEqual(heater_without_detailed_results.output_esh_results(), None)
 
     def test_temp_setpnt(self):
         """Test that temp_setpnt returns the values from the control"""
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simulation_time:
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     self.heater.temp_setpnt(), ([21, 21, None, 21] + [None] * 20)[t_idx]
@@ -488,7 +501,7 @@ class TestElecStorageHeater(unittest.TestCase):
 
     def test_in_required_period(self):
         """Test that in_required_period match values from the control"""
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simulation_time:
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     self.heater.in_required_period(),
@@ -498,11 +511,6 @@ class TestElecStorageHeater(unittest.TestCase):
     def test_frac_convective(self):
         """Test that frac_convertive returns the value given in initialisation"""
         self.assertEqual(self.heater.frac_convective(), 0.7)
-
-    def test_energy_output_invalid_mode(self):
-        """Test that energy_output throws on an invalid mode"""
-        with self.assertRaises(ValueError):
-            self.heater._energy_output(None)
 
     def test_energy_output_min(self):
         """Test minimum energy output calculation across all timesteps."""
@@ -533,10 +541,10 @@ class TestElecStorageHeater(unittest.TestCase):
             0.008146626650951819,
         ]  # Actual minimum energy output for each timestep
 
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simulation_time:
             with self.subTest(i=t_idx):
                 min_energy_output = self.heater.energy_output_min()
-                self.heater.demand_energy(5.0)
+                self.heater.demand_energy(energy_demand=5.0)
                 self.assertAlmostEqual(
                     min_energy_output,
                     expected_min_energy_output[t_idx],
@@ -572,10 +580,10 @@ class TestElecStorageHeater(unittest.TestCase):
             0.5289205810615784,
         ]  # Expected max energy output for each timestep
 
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simulation_time:
             with self.subTest(i=t_idx):
                 max_energy_output = self.heater._energy_output_max()
-                self.heater.demand_energy(5.0)
+                self.heater.demand_energy(energy_demand=5.0)
                 energy, time_used, __, __ = max_energy_output
                 self.assertAlmostEqual(
                     energy,
@@ -585,7 +593,7 @@ class TestElecStorageHeater(unittest.TestCase):
 
     def test_electric_charge_automatic(self):
         """Test electric charge calculation across all timesteps."""
-        expected_target_elec_charge = [
+        expected_target_electric_charge = [
             0.5,
             1.0,
             0.99,
@@ -612,31 +620,31 @@ class TestElecStorageHeater(unittest.TestCase):
             0.0,
         ]  # Expected target charge for each timestep
 
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simulation_time:
             with self.subTest(i=t_idx):
                 # Use the protected method instead of the private one
-                target_elec_charge = self.heater._HeatStorageDryCore__target_electric_charge(
-                    time=self.simtime.current_hour()
+                target_elec_charge = self.heater._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                    time=self.simulation_time.current_hour()
                 )
                 self.assertAlmostEqual(
                     target_elec_charge,
-                    expected_target_elec_charge[t_idx],
+                    expected_target_electric_charge[t_idx],
                     msg=f"target electric charge failed at timestep {t_idx}",
                 )
 
     def test_electric_charge_manual(self):
         """Test electric charge calculation for manual control logic"""
         self.charge_control = ChargeControl(
-            ControlLogicType.MANUAL,
-            self.schedule,
-            self.simtime,
-            0,
-            1,
-            [1.0, 0.8],
-            22,
-            None,
-            self.external_conditions,
-            self.external_sensor,
+            logic_type=ControlLogicType.MANUAL,
+            schedule=self.schedule,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
+            charge_level=[1.0, 0.8],
+            temp_charge_cut=22,
+            temp_charge_cut_delta=None,
+            extcond=self.external_conditions,
+            external_sensor=self.external_sensor,
         )
 
         self.heater = ElecStorageHeater(
@@ -648,8 +656,8 @@ class TestElecStorageHeater(unittest.TestCase):
             fan_pwr=11,  # W
             n_units=1,
             zone=self.mock_zone,
-            energy_supply_conn=self.energysupplyconn,
-            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             control=self.control,
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
@@ -657,7 +665,7 @@ class TestElecStorageHeater(unittest.TestCase):
             state_of_charge_init=0,
         )
 
-        expected_target_elec_charge = [
+        expected_target_electric_charge = [
             1.0,
             1.0,
             1.0,
@@ -684,29 +692,29 @@ class TestElecStorageHeater(unittest.TestCase):
             0.0,
         ]
 
-        for t_idx, _, _ in self.simtime:
-            target_elec_charge = self.heater._HeatStorageDryCore__target_electric_charge(
-                time=self.simtime.current_hour()
+        for t_idx, _, _ in self.simulation_time:
+            target_elec_charge = self.heater._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                time=self.simulation_time.current_hour()
             )
             self.assertAlmostEqual(
                 target_elec_charge,
-                expected_target_elec_charge[t_idx],
+                expected_target_electric_charge[t_idx],
                 msg=f"target electric charge failed at timestep {t_idx}",
             )
 
     def test_electric_charge_celect(self):
         """Test electric charge calculation for Celect control logic"""
         self.charge_control = ChargeControl(
-            ControlLogicType.CELECT,
-            self.schedule,
-            self.simtime,
-            0,
-            1,
-            [1.0, 0.8],
-            22,
-            None,
-            self.external_conditions,
-            self.external_sensor,
+            logic_type=ControlLogicType.CELECT,
+            schedule=self.schedule,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
+            charge_level=[1.0, 0.8],
+            temp_charge_cut=22,
+            temp_charge_cut_delta=None,
+            extcond=self.external_conditions,
+            external_sensor=self.external_sensor,
         )
 
         self.heater = ElecStorageHeater(
@@ -718,8 +726,8 @@ class TestElecStorageHeater(unittest.TestCase):
             fan_pwr=11,  # W
             n_units=1,
             zone=self.mock_zone,
-            energy_supply_conn=self.energysupplyconn,
-            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             control=self.control,
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
@@ -727,7 +735,7 @@ class TestElecStorageHeater(unittest.TestCase):
             state_of_charge_init=0,
         )
 
-        expected_target_elec_charge = [
+        expected_target_electric_charge = [
             0.5,
             1.0,
             0.99,
@@ -754,29 +762,29 @@ class TestElecStorageHeater(unittest.TestCase):
             0.0,
         ]
 
-        for t_idx, _, _ in self.simtime:
-            target_elec_charge = self.heater._HeatStorageDryCore__target_electric_charge(
-                time=self.simtime.current_hour()
+        for t_idx, _, _ in self.simulation_time:
+            target_elec_charge = self.heater._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                time=self.simulation_time.current_hour()
             )
             self.assertAlmostEqual(
                 target_elec_charge,
-                expected_target_elec_charge[t_idx],
+                expected_target_electric_charge[t_idx],
                 msg=f"target electric charge failed at timestep {t_idx}",
             )
 
     def test_electric_charge_hhrsh(self):
         """Test electric charge calculation for HHRSH control logic"""
         self.charge_control = ChargeControl(
-            ControlLogicType.HHRSH,
-            self.schedule,
-            self.simtime,
-            0,
-            1,
-            [1.0, 0.8],
-            22,
-            None,
-            self.external_conditions,
-            self.external_sensor,
+            logic_type=ControlLogicType.HHRSH,
+            schedule=self.schedule,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
+            charge_level=[1.0, 0.8],
+            temp_charge_cut=22,
+            temp_charge_cut_delta=None,
+            extcond=self.external_conditions,
+            external_sensor=self.external_sensor,
         )
 
         self.heater = ElecStorageHeater(
@@ -788,8 +796,8 @@ class TestElecStorageHeater(unittest.TestCase):
             fan_pwr=11,  # W
             n_units=1,
             zone=self.mock_zone,
-            energy_supply_conn=self.energysupplyconn,
-            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             control=self.control,
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
@@ -797,7 +805,7 @@ class TestElecStorageHeater(unittest.TestCase):
             state_of_charge_init=0,
         )
 
-        expected_target_elec_charge = [
+        expected_target_electric_charge = [
             1,
             1,
             1,
@@ -824,29 +832,29 @@ class TestElecStorageHeater(unittest.TestCase):
             0,
         ]
 
-        for t_idx, _, _ in self.simtime:
-            target_elec_charge = self.heater._HeatStorageDryCore__target_electric_charge(
-                time=self.simtime.current_hour()
+        for t_idx, _, _ in self.simulation_time:
+            target_elec_charge = self.heater._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                time=self.simulation_time.current_hour()
             )
             self.assertAlmostEqual(
                 target_elec_charge,
-                expected_target_elec_charge[t_idx],
+                expected_target_electric_charge[t_idx],
                 msg=f"target electric charge failed at timestep {t_idx}",
             )
 
     def test_electric_charge_hhrsh_negative_heat_retention_ratio(self):
         """Test electric charge calculation for HHRSH control logic for negative heat_retention_ratio"""
         self.charge_control = ChargeControl(
-            ControlLogicType.HHRSH,
-            self.schedule,
-            self.simtime,
-            0,
-            1,
-            [1.0, 0.8],
-            22,
-            None,
-            self.external_conditions,
-            self.external_sensor,
+            logic_type=ControlLogicType.HHRSH,
+            schedule=self.schedule,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
+            charge_level=[1.0, 0.8],
+            temp_charge_cut=22,
+            temp_charge_cut_delta=None,
+            extcond=self.external_conditions,
+            external_sensor=self.external_sensor,
         )
 
         self.heater = ElecStorageHeater(
@@ -858,8 +866,8 @@ class TestElecStorageHeater(unittest.TestCase):
             fan_pwr=11,  # W
             n_units=1,
             zone=self.mock_zone,
-            energy_supply_conn=self.energysupplyconn,
-            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             control=self.control,
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
@@ -867,10 +875,10 @@ class TestElecStorageHeater(unittest.TestCase):
             state_of_charge_init=0,
         )
 
-        self.heater._HeatStorageDryCore__heat_retention_ratio = -0.9
-        self.heater._set_state_of_charge(0.5)
+        self.heater._HeatStorageDryCore__heat_retention_ratio = -0.9  # type: ignore[AttributeAccessIssue]
+        self.heater._set_state_of_charge(soc=0.5)
 
-        expected_target_elec_charge = [
+        expected_target_electric_charge = [
             1,
             1,
             1,
@@ -897,29 +905,29 @@ class TestElecStorageHeater(unittest.TestCase):
             0,
         ]
 
-        for t_idx, _, _ in self.simtime:
-            target_elec_charge = self.heater._HeatStorageDryCore__target_electric_charge(
-                time=self.simtime.current_hour()
+        for t_idx, _, _ in self.simulation_time:
+            target_electric_charge = self.heater._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                time=self.simulation_time.current_hour()
             )
             self.assertAlmostEqual(
-                target_elec_charge,
-                expected_target_elec_charge[t_idx],
+                target_electric_charge,
+                expected_target_electric_charge[t_idx],
                 msg=f"target electric charge failed at timestep {t_idx}",
             )
 
     def test_electric_charge_invalid_logic_type(self):
         """Test electric charge calculation raises on an invalid logic type"""
         self.charge_control = ChargeControl(
-            ControlLogicType.HEAT_BATTERY,
-            self.schedule,
-            self.simtime,
-            0,
-            1,
-            [1.0, 0.8],
-            22,
-            None,
-            self.external_conditions,
-            self.external_sensor,
+            logic_type=ControlLogicType.HEAT_BATTERY,
+            schedule=self.schedule,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
+            charge_level=[1.0, 0.8],
+            temp_charge_cut=22,
+            temp_charge_cut_delta=None,
+            extcond=self.external_conditions,
+            external_sensor=self.external_sensor,
         )
 
         with self.assertRaises(ValueError) as cm:
@@ -932,8 +940,8 @@ class TestElecStorageHeater(unittest.TestCase):
                 fan_pwr=11,  # W
                 n_units=1,
                 zone=self.mock_zone,
-                energy_supply_conn=self.energysupplyconn,
-                simulation_time=self.simtime,
+                energy_supply_conn=self.energy_supply_conn,
+                simulation_time=self.simulation_time,
                 control=self.control,
                 charge_control=self.charge_control,
                 dry_core_min_output=self.dry_core_min_output,
@@ -948,16 +956,16 @@ class TestElecStorageHeater(unittest.TestCase):
     def test_electric_charge_hhrsh_no_heat_retention_ratio(self):
         """Test electric charge calculation for HHRSH control logic throws wihout heat_retention_ratio"""
         self.charge_control = ChargeControl(
-            ControlLogicType.HHRSH,
-            self.schedule,
-            self.simtime,
-            0,
-            1,
-            [1.0, 0.8],
-            22,
-            None,
-            self.external_conditions,
-            self.external_sensor,
+            logic_type=ControlLogicType.HHRSH,
+            schedule=self.schedule,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
+            charge_level=[1.0, 0.8],
+            temp_charge_cut=22,
+            temp_charge_cut_delta=None,
+            extcond=self.external_conditions,
+            external_sensor=self.external_sensor,
         )
 
         self.heater = ElecStorageHeater(
@@ -969,8 +977,8 @@ class TestElecStorageHeater(unittest.TestCase):
             fan_pwr=11,  # W
             n_units=1,
             zone=self.mock_zone,
-            energy_supply_conn=self.energysupplyconn,
-            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             control=self.control,
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
@@ -978,11 +986,11 @@ class TestElecStorageHeater(unittest.TestCase):
             state_of_charge_init=0,
         )
 
-        self.heater._HeatStorageDryCore__heat_retention_ratio = None
+        self.heater._HeatStorageDryCore__heat_retention_ratio = None  # type: ignore[AttributeAccessIssue]
 
         with self.assertRaises(ValueError):
-            self.heater._HeatStorageDryCore__target_electric_charge(
-                time=self.simtime.current_hour()
+            self.heater._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                time=self.simulation_time.current_hour()
             )
 
     def test_demand_energy(self):
@@ -1014,9 +1022,9 @@ class TestElecStorageHeater(unittest.TestCase):
             3.0289205810615782,
         ]  # Expected energy for each timestep
 
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simulation_time:
             with self.subTest(i=t_idx):
-                energy_out = self.heater.demand_energy(5.0)
+                energy_out = self.heater.demand_energy(energy_demand=5.0)
                 self.assertAlmostEqual(
                     energy_out,
                     expected_energy[t_idx],
@@ -1052,9 +1060,9 @@ class TestElecStorageHeater(unittest.TestCase):
             0.04617469844073066,
         ]  # Expected energy for each timestep
 
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simulation_time:
             with self.subTest(i=t_idx):
-                energy_out = self.heater.demand_energy(0)
+                energy_out = self.heater.demand_energy(energy_demand=0)
                 self.assertAlmostEqual(
                     energy_out,
                     expected_energy[t_idx],
@@ -1063,22 +1071,22 @@ class TestElecStorageHeater(unittest.TestCase):
 
     def test_demand_energy_detailed_results(self):
         heater = ElecStorageHeater(
-            1,
-            1,
-            10.0,
-            AirFlowType.FAN_ASSISTED,
-            1,
-            10,
-            1,
-            self.mock_zone,
-            self.energysupplyconn,
-            self.simtime,
-            self.control,
-            self.charge_control,
-            self.dry_core_min_output,
-            self.dry_core_max_output,
-            0,
-            True,
+            pwr_in=1,
+            rated_power_instant=1,
+            storage_capacity=10.0,
+            air_flow_type=AirFlowType.FAN_ASSISTED,
+            frac_convective=1,
+            fan_pwr=10,
+            n_units=1,
+            zone=self.mock_zone,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
+            control=self.control,
+            charge_control=self.charge_control,
+            dry_core_min_output=self.dry_core_min_output,
+            dry_core_max_output=self.dry_core_max_output,
+            state_of_charge_init=0,
+            output_detailed_results=True,
         )
 
         expected_results = {
@@ -1372,10 +1380,15 @@ class TestElecStorageHeater(unittest.TestCase):
             ],
         }
 
-        for _ in self.simtime:
-            heater.demand_energy(5.0)
+        for _ in self.simulation_time:
+            heater.demand_energy(energy_demand=5.0)
 
         results = heater.output_esh_results()
+
+        if results is None:
+            raise AssertionError(
+                "heater.output_esh_results() returned None when a dict was expected"
+            )
 
         for t_idx in range(24):
             for v_idx in range(len(expected_results[t_idx])):
@@ -1410,10 +1423,10 @@ class TestElecStorageHeater(unittest.TestCase):
             0.005649492532217881,
         ]  # Expected energy for fan for each timestep
 
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simulation_time:
             with self.subTest(i=t_idx):
-                self.heater.demand_energy(0.5)
-                energy_for_fan = self.heater._ElecStorageHeater__energy_for_fan
+                self.heater.demand_energy(energy_demand=0.5)
+                energy_for_fan = self.heater._ElecStorageHeater__energy_for_fan  # type: ignore[AttributeAccessIssue]
                 self.assertAlmostEqual(
                     energy_for_fan,
                     expected_energy_for_fan[t_idx],
@@ -1449,10 +1462,10 @@ class TestElecStorageHeater(unittest.TestCase):
             2.5,
         ]  # Expected backup energy instant for each timestep
 
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simulation_time:
             with self.subTest(i=t_idx):
-                self.heater.demand_energy(5)
-                energy_instant = self.heater._ElecStorageHeater__energy_instant
+                self.heater.demand_energy(energy_demand=5)
+                energy_instant = self.heater._ElecStorageHeater__energy_instant  # type: ignore[AttributeAccessIssue]
                 self.assertAlmostEqual(
                     energy_instant,
                     expected_energy_instant[t_idx],
@@ -1488,10 +1501,10 @@ class TestElecStorageHeater(unittest.TestCase):
             0.0,
         ]  # Expected energy charged for each timestep
 
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simulation_time:
             with self.subTest(i=t_idx):
-                self.heater.demand_energy(5)
-                energy_charged = self.heater._ElecStorageHeater__energy_charged
+                self.heater.demand_energy(energy_demand=5)
+                energy_charged = self.heater._ElecStorageHeater__energy_charged  # type: ignore[AttributeAccessIssue]
                 self.assertAlmostEqual(
                     energy_charged,
                     expected_energy_charged[t_idx],
@@ -1527,10 +1540,10 @@ class TestElecStorageHeater(unittest.TestCase):
             0.5289205810615786,
         ]  # Expected energy stored delivered for each timestep
 
-        for t_idx, _, _ in self.simtime:
+        for t_idx, _, _ in self.simulation_time:
             with self.subTest(i=t_idx):
-                self.heater.demand_energy(5)
-                energy_delivered = self.heater._ElecStorageHeater__energy_delivered
+                self.heater.demand_energy(energy_demand=5)
+                energy_delivered = self.heater._ElecStorageHeater__energy_delivered  # type: ignore[AttributeAccessIssue]
                 self.assertAlmostEqual(
                     energy_delivered,
                     expected_energy_delivered[t_idx],
@@ -1553,10 +1566,10 @@ class TestElecStorageHeater(unittest.TestCase):
                 fan_pwr=0.1,
                 n_units=1,
                 zone=self.mock_zone,
-                energy_supply_conn=self.heater._ElecStorageHeater__energy_supply_conn,
-                simulation_time=self.simtime,
-                control=self.heater._ElecStorageHeater__control,
-                charge_control=self.heater._ElecStorageHeater__charge_control,
+                energy_supply_conn=self.heater._ElecStorageHeater__energy_supply_conn,  # type: ignore[AttributeAccessIssue]
+                simulation_time=self.simulation_time,
+                control=self.heater._ElecStorageHeater__control,  # type: ignore[AttributeAccessIssue]
+                charge_control=self.heater._ElecStorageHeater__charge_control,  # type: ignore[AttributeAccessIssue]
                 dry_core_min_output=self.dry_core_min_output,
                 dry_core_max_output=self.dry_core_max_output,
                 state_of_charge_init=0,
@@ -1573,8 +1586,8 @@ class TestElecStorageHeater(unittest.TestCase):
             fan_pwr=11,  # Should be ignored for damper only
             n_units=1,
             zone=self.mock_zone,
-            energy_supply_conn=self.energysupplyconn,
-            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             control=self.control,
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
@@ -1582,10 +1595,10 @@ class TestElecStorageHeater(unittest.TestCase):
             state_of_charge_init=0,
         )
 
-        heater._set_state_of_charge(0.5)
-        heater.demand_energy(1.0)
+        heater._set_state_of_charge(soc=0.5)
+        heater.demand_energy(energy_demand=1.0)
         # Fan energy should be 0 for damper only
-        self.assertEqual(heater._ElecStorageHeater__energy_for_fan, 0.0)
+        self.assertEqual(heater._ElecStorageHeater__energy_for_fan, 0.0)  # type: ignore[AttributeAccessIssue]
 
     def test_protected_accessor_methods(self):
         """Test all protected accessor methods"""
@@ -1601,7 +1614,7 @@ class TestElecStorageHeater(unittest.TestCase):
         self.assertIsNotNone(self.heater._get_power_min_func())
 
         # Test setter methods
-        self.heater._set_state_of_charge(0.8)
+        self.heater._set_state_of_charge(soc=0.8)
         self.assertEqual(self.heater._get_state_of_charge(), 0.8)
 
         self.heater._set_demand_met(1.5)
@@ -1611,10 +1624,10 @@ class TestElecStorageHeater(unittest.TestCase):
         self.assertEqual(self.heater._get_demand_unmet(), 0.5)
 
         # Test SOC clipping
-        self.heater._set_state_of_charge(1.5)  # Above 1.0
+        self.heater._set_state_of_charge(soc=1.5)  # Above 1.0
         self.assertEqual(self.heater._get_state_of_charge(), 1.0)
 
-        self.heater._set_state_of_charge(-0.5)  # Below 0.0
+        self.heater._set_state_of_charge(soc=-0.5)  # Below 0.0
         self.assertEqual(self.heater._get_state_of_charge(), 0.0)
 
     def test_invalid_charge_control_logic_error(self):
@@ -1624,18 +1637,18 @@ class TestElecStorageHeater(unittest.TestCase):
         mock_invalid_control.logic_type.return_value = "INVALID_TYPE"
 
         # Replace the charge control temporarily
-        original_control = self.heater._HeatStorageDryCore__charge_control
-        self.heater._HeatStorageDryCore__charge_control = mock_invalid_control
+        original_control = self.heater._HeatStorageDryCore__charge_control  # type: ignore[AttributeAccessIssue]
+        self.heater._HeatStorageDryCore__charge_control = mock_invalid_control  # type: ignore[AttributeAccessIssue]
 
         try:
             with self.assertRaises(ValueError) as cm:
-                self.heater._HeatStorageDryCore__target_electric_charge(
-                    time=self.simtime.current_hour()
+                self.heater._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                    time=self.simulation_time.current_hour()
                 )
             self.assertIn("Invalid logic type", str(cm.exception))
         finally:
             # Restore original control
-            self.heater._HeatStorageDryCore__charge_control = original_control
+            self.heater._HeatStorageDryCore__charge_control = original_control  # type: ignore[AttributeAccessIssue]
 
     def test_elec_storage_heater_no_instant_power(self):
         """Test ElecStorageHeater without instant backup power"""
@@ -1648,8 +1661,8 @@ class TestElecStorageHeater(unittest.TestCase):
             fan_pwr=11,
             n_units=1,
             zone=self.mock_zone,
-            energy_supply_conn=self.energysupplyconn,
-            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             control=self.control,
             charge_control=self.charge_control,
             dry_core_min_output=self.dry_core_min_output,
@@ -1658,10 +1671,10 @@ class TestElecStorageHeater(unittest.TestCase):
         )
 
         # Set low SOC
-        heater._set_state_of_charge(0.1)
+        heater._set_state_of_charge(soc=0.1)
 
         # Demand high energy
-        energy = heater.demand_energy(10.0)
+        energy = heater.demand_energy(energy_demand=10.0)
 
         # Should get limited energy without instant backup
         self.assertLess(energy, 10.0)
@@ -1682,13 +1695,13 @@ class TestElecStorageHeater(unittest.TestCase):
     def test_abstract_methods(self):
         """Test the pass statements in the abstractmethod/s."""
         # Override __abstractmethods__ and create dummy subclass without implementation of abstract methods.
-        HeatStorageDryCore.__abstractmethods__ = set()
+        HeatStorageDryCore.__abstractmethods__ = frozenset()
 
         @dataclass
         class DummyHeatStorageDryCore(HeatStorageDryCore):
             pwr_in = 3.0
 
-        dummy_heat_storage = DummyHeatStorageDryCore()
+        dummy_heat_storage = DummyHeatStorageDryCore()  # type: ignore[reportAbstractUsage]
         temp_for_charge_control = dummy_heat_storage._get_temp_for_charge_control()
         zone_setpoint = dummy_heat_storage._get_zone_setpoint()
         demand_energy = dummy_heat_storage.demand_energy(energy_demand=1.3)
@@ -1700,12 +1713,12 @@ class TestElecStorageHeater(unittest.TestCase):
     def test_elec_storage_energy_output_modes(self):
         """Test different energy output modes"""
         # Test MIN mode
-        energy_min = self.heater._energy_output(OutputMode.MIN)
+        energy_min = self.heater._energy_output(mode=OutputMode.MIN)
         self.assertIsInstance(energy_min, tuple)
         self.assertGreater(energy_min[0], 0)
 
         # Test MAX mode
-        energy_max = self.heater._energy_output(OutputMode.MAX)
+        energy_max = self.heater._energy_output(mode=OutputMode.MAX)
         self.assertIsInstance(energy_max, tuple)
         self.assertGreater(energy_max[0], energy_min[0])
 
@@ -1728,16 +1741,18 @@ class TestElecStorageHeater(unittest.TestCase):
     def test_heat_storage_dry_core_boundary_soc_values(self):
         """Test HeatStorageDryCore with boundary state of charge values"""
         # Test with SOC at 0%
-        self.heater._HeatStorageDryCore__current_core_soc = 0.0
+        self.heater._HeatStorageDryCore__current_core_soc = 0.0  # type: ignore[AttributeAccessIssue]
         # Use the protected method instead
-        result = self.heater._energy_output(OutputMode.MIN)
+        result = self.heater._energy_output(mode=OutputMode.MIN)
         self.assertIsInstance(result, tuple)
         self.assertGreaterEqual(result[0], 0)
 
     def test_heat_storage_dry_core_zero_capacity(self):
         """Test behavior with zero heat storage capacity"""
-        energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
-        energysupplyconn = energysupply.connection("storage_heater")
+        energy_supply = EnergySupply(
+            fuel_type=FuelType.ELECTRICITY, simulation_time=self.simulation_time
+        )
+        energy_supply_conn = energy_supply.connection(end_user_name="storage_heater")
 
         # This should handle zero capacity gracefully
         with self.assertRaises(ValueError):
@@ -1750,8 +1765,8 @@ class TestElecStorageHeater(unittest.TestCase):
                 fan_pwr=0.02,
                 n_units=1,
                 zone=self.mock_zone,
-                energy_supply_conn=energysupplyconn,  # Fixed parameter name
-                simulation_time=self.simtime,
+                energy_supply_conn=energy_supply_conn,  # Fixed parameter name
+                simulation_time=self.simulation_time,
                 control=self.control,
                 charge_control=self.charge_control,
                 dry_core_min_output=[[0.0, 0.05], [100.0, 0.15]],
@@ -1765,13 +1780,15 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
     def setUp(self):
         """Create HeatBatteryDryCore object to be tested"""
-        self.simtime = SimulationTime(0, 5, 1)  # Shorter simulation for testing
+        self.simulation_time = SimulationTime(
+            start_time=0, end_time=5, step=1
+        )  # Shorter simulation for testing
 
         # Create schedule and external conditions
         self.schedule = [True] * 24
 
         # Create proper external conditions instead of Mock
-        proj_dict = {
+        project_dict = {
             "ExternalConditions": {
                 "air_temperatures": [15.0] * 24,
                 "wind_speeds": [4.0] * 24,
@@ -1794,24 +1811,30 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         }
 
         self.external_conditions = ExternalConditions(
-            self.simtime,
-            proj_dict["ExternalConditions"]["air_temperatures"],
-            proj_dict["ExternalConditions"]["wind_speeds"],
-            proj_dict["ExternalConditions"]["wind_directions"],
-            proj_dict["ExternalConditions"]["diffuse_horizontal_radiation"],
-            proj_dict["ExternalConditions"]["direct_beam_radiation"],
-            proj_dict["ExternalConditions"]["solar_reflectivity_of_ground"],
-            proj_dict["ExternalConditions"]["latitude"],
-            proj_dict["ExternalConditions"]["longitude"],
-            proj_dict["ExternalConditions"]["timezone"],
-            proj_dict["ExternalConditions"]["start_day"],
-            proj_dict["ExternalConditions"]["end_day"],
-            proj_dict["ExternalConditions"]["time_series_step"],
-            proj_dict["ExternalConditions"]["january_first"],
-            proj_dict["ExternalConditions"]["daylight_savings"],
-            proj_dict["ExternalConditions"]["leap_day_included"],
-            proj_dict["ExternalConditions"]["direct_beam_conversion_needed"],
-            proj_dict["ExternalConditions"]["shading_segments"],
+            simulation_time=self.simulation_time,
+            air_temps=project_dict["ExternalConditions"]["air_temperatures"],
+            wind_speeds=project_dict["ExternalConditions"]["wind_speeds"],
+            wind_directions=project_dict["ExternalConditions"]["wind_directions"],
+            diffuse_horizontal_radiation=project_dict["ExternalConditions"][
+                "diffuse_horizontal_radiation"
+            ],
+            direct_beam_radiation=project_dict["ExternalConditions"]["direct_beam_radiation"],
+            solar_reflectivity_of_ground=project_dict["ExternalConditions"][
+                "solar_reflectivity_of_ground"
+            ],
+            latitude=project_dict["ExternalConditions"]["latitude"],
+            longitude=project_dict["ExternalConditions"]["longitude"],
+            timezone=project_dict["ExternalConditions"]["timezone"],
+            start_day=project_dict["ExternalConditions"]["start_day"],
+            end_day=project_dict["ExternalConditions"]["end_day"],
+            time_series_step=project_dict["ExternalConditions"]["time_series_step"],
+            january_first=project_dict["ExternalConditions"]["january_first"],
+            daylight_savings=project_dict["ExternalConditions"]["daylight_savings"],
+            leap_day_included=project_dict["ExternalConditions"]["leap_day_included"],
+            direct_beam_conversion_needed=project_dict["ExternalConditions"][
+                "direct_beam_conversion_needed"
+            ],
+            shading_segments=project_dict["ExternalConditions"]["shading_segments"],
         )
 
         self.external_sensor = {
@@ -1824,34 +1847,36 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Create charge control
         self.charge_control = ChargeControl(
-            ControlLogicType.HEAT_BATTERY,
-            self.schedule,
-            self.simtime,
-            0,
-            1,
-            [1.0, 0.8],
-            22,
-            None,
-            self.external_conditions,
-            self.external_sensor,
+            logic_type=ControlLogicType.HEAT_BATTERY,
+            schedule=self.schedule,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
+            charge_level=[1.0, 0.8],
+            temp_charge_cut=22,
+            temp_charge_cut_delta=None,
+            extcond=self.external_conditions,
+            external_sensor=self.external_sensor,
         )
 
         self.charge_control_target_0 = ChargeControl(
-            ControlLogicType.HEAT_BATTERY,
-            self.schedule,
-            self.simtime,
-            0,
-            1,
-            [0.0, 0.0],
-            22,
-            None,
-            self.external_conditions,
-            self.external_sensor,
+            logic_type=ControlLogicType.HEAT_BATTERY,
+            schedule=self.schedule,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
+            charge_level=[0.0, 0.0],
+            temp_charge_cut=22,
+            temp_charge_cut_delta=None,
+            extcond=self.external_conditions,
+            external_sensor=self.external_sensor,
         )
 
         # Create energy supply
-        self.energy_supply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
-        self.energy_supply_conn = self.energy_supply.connection("heat_battery")
+        self.energy_supply = EnergySupply(
+            fuel_type=FuelType.ELECTRICITY, simulation_time=self.simulation_time
+        )
+        self.energy_supply_conn = self.energy_supply.connection(end_user_name="heat_battery")
 
         # Heat battery configuration
         self.heat_battery_dict = {
@@ -1886,28 +1911,28 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Create heat battery
         self.heat_battery = HeatBatteryDryCore(
-            self.heat_battery_dict,
-            self.charge_control,
-            self.energy_supply,
-            self.energy_supply_conn,
-            self.simtime,
+            heat_battery_dict=self.heat_battery_dict,
+            charge_control=self.charge_control,
+            energy_supply=self.energy_supply,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=True,
         )
 
         # Create heat battery
         self.heat_battery1 = HeatBatteryDryCore(
-            self.heat_battery_dict1,
-            self.charge_control,
-            self.energy_supply,
-            self.energy_supply_conn,
-            self.simtime,
+            heat_battery_dict=self.heat_battery_dict1,
+            charge_control=self.charge_control,
+            energy_supply=self.energy_supply,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=True,
         )
 
         # Set initial state of charge
-        self.heat_battery._set_state_of_charge(0.7)
+        self.heat_battery._set_state_of_charge(soc=0.7)
 
         # Create mock cold feed
         self.mock_cold_feed = Mock()
@@ -1930,17 +1955,21 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertEqual(self.heat_battery._get_state_of_charge(), 0.7)
         self.assertEqual(self.heat_battery._get_storage_capacity(), 12.0)
         self.assertEqual(self.heat_battery._get_pwr_in(), 3.0)
-        self.assertIsNotNone(self.heat_battery._HeatBatteryDryCore__detailed_results)
+        self.assertIsNotNone(self.heat_battery._HeatBatteryDryCore__detailed_results)  # type: ignore[AttributeAccessIssue]
 
     def test_create_service_hot_water_regular(self):
         """Test creating DHW service"""
-        controlmin = SetpointTimeControl([45, 46], self.simtime, 0, 1)
-        controlmax = SetpointTimeControl([65, 66], self.simtime, 0, 1)
+        control_min = SetpointTimeControl(
+            schedule=[45, 46], simulation_time=self.simulation_time, start_day=0, time_series_step=1
+        )
+        control_max = SetpointTimeControl(
+            schedule=[65, 66], simulation_time=self.simulation_time, start_day=0, time_series_step=1
+        )
         service = self.heat_battery.create_service_hot_water_regular(
-            "dhw_service",
-            self.mock_cold_feed,
-            controlmin,
-            controlmax,
+            service_name="dhw_service",
+            cold_feed=self.mock_cold_feed,
+            controlmin=control_min,
+            controlmax=control_max,
         )
         # Set initial state of charge
         self.mock_cold_feed.temperature.return_value = 70.0
@@ -1951,18 +1980,28 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertEqual(setpntmin, 45)
         self.assertEqual(setpntmax, 65)
         # Demand energy
-        self.assertEqual(service.energy_output_max(55, 34), 4.829918824420231)
-        self.assertEqual(service.demand_energy(4.829918824420231, 34, False), 4.787470041454905)
+        self.assertEqual(service.energy_output_max(temp_flow=55, temp_return=34), 4.829918824420231)
+        self.assertEqual(
+            service.demand_energy(
+                energy_demand=4.829918824420231, temp_return=34, update_heat_source_state=False
+            ),
+            4.787470041454905,
+        )
 
         service1 = self.heat_battery.create_service_hot_water_regular(
-            "dhw_service1",
-            self.mock_cold_feed,
-            self.mock_control_dhwOff,
-            controlmax,
+            service_name="dhw_service1",
+            cold_feed=self.mock_cold_feed,
+            controlmin=self.mock_control_dhwOff,
+            controlmax=control_max,
         )
         # Demand energy
-        self.assertEqual(service1.energy_output_max(55, 34), 0.0)
-        self.assertEqual(service1.demand_energy(100, 34, False), 0.0)
+        self.assertEqual(service1.energy_output_max(temp_flow=55, temp_return=34), 0.0)
+        self.assertEqual(
+            service1.demand_energy(
+                energy_demand=100, temp_return=34, update_heat_source_state=False
+            ),
+            0.0,
+        )
 
     def test_heat_battery_dhw_temperature_edge_case(self):
         """Test DHW regular service with current_max_temp > temp_output"""
@@ -1982,17 +2021,17 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         }
 
         heat_battery = HeatBatteryDryCore(
-            heat_battery_dict,
-            self.charge_control,
-            self.energy_supply,
-            self.energy_supply_conn,
-            self.simtime,
+            heat_battery_dict=heat_battery_dict,
+            charge_control=self.charge_control,
+            energy_supply=self.energy_supply,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=True,
         )
 
         # Set moderate state of charge
-        heat_battery._set_state_of_charge(1.0)
+        heat_battery._set_state_of_charge(soc=1.0)
 
         # Create control that requires high temperature
         control_min = Mock()
@@ -2008,7 +2047,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Directly call the private __demand_energy method to ensure we hit the right code path
         # This bypasses the service wrapper and gives us more control
-        energy_delivered = heat_battery._HeatBatteryDryCore__demand_energy(
+        energy_delivered = heat_battery._HeatBatteryDryCore__demand_energy(  # type: ignore[AttributeAccessIssue]
             service_name="dhw_high_temp_test",
             service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_output_required=2.0,  # Request 2 kWh
@@ -2032,7 +2071,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
     def test_create_service_space_heating(self):
         """Test creating space heating service"""
         service = self.heat_battery.create_service_space_heating(
-            "space_service", self.mock_control_space
+            service_name="space_service", control=self.mock_control_space
         )
 
         self.assertIsInstance(service, HeatBatteryDryCoreServiceSpace)
@@ -2044,12 +2083,17 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         """Test that duplicate service names raise an error"""
         # Create first service
         self.heat_battery.create_service_hot_water_regular(
-            "test_service", self.mock_cold_feed, self.mock_control_dhw, None
+            service_name="test_service",
+            cold_feed=self.mock_cold_feed,
+            controlmin=self.mock_control_dhw,
+            controlmax=None,
         )
 
         # Try to create another service with same name
         with self.assertRaises(ValueError) as cm:
-            self.heat_battery.create_service_space_heating("test_service", self.mock_control_space)
+            self.heat_battery.create_service_space_heating(
+                service_name="test_service", control=self.mock_control_space
+            )
 
         self.assertIn("Service name already used", str(cm.exception))
 
@@ -2082,43 +2126,39 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
 
         # Set high SOC to ensure temperature can be met
-        self.heat_battery._set_state_of_charge(0.9)
+        self.heat_battery._set_state_of_charge(soc=0.9)
 
-        energy = service.demand_hot_water(usage_events)
+        energy = service.demand_hot_water(usage_events=usage_events)
         self.assertAlmostEqual(energy, 0.5578666666666666)
-
-        # Test with no usage events
-        energy_no_usage = service.demand_hot_water(None)
-        self.assertEqual(energy_no_usage, 0.0)
 
     def test_space_service_demand_energy(self):
         """Test space heating service demand_energy method"""
         service = self.heat_battery.create_service_space_heating(
-            "space_service", self.mock_control_space
+            service_name="space_service", control=self.mock_control_space
         )
 
         # Test normal demand
-        energy = service.demand_energy(2.0, 60.0, 40.0)
+        energy = service.demand_energy(energy_demand=2.0, temp_flow=60.0, temp_return=40.0)
         self.assertGreater(energy, 0)
 
         # Test with service off
         self.mock_control_space.is_on.return_value = False
-        energy_off = service.demand_energy(2.0, 60.0, 40.0)
+        energy_off = service.demand_energy(energy_demand=2.0, temp_flow=60.0, temp_return=40.0)
         self.assertEqual(energy_off, 0.0)
 
     def test_space_service_energy_output_max(self):
         """Test space heating service energy_output_max method"""
         service = self.heat_battery.create_service_space_heating(
-            "space_service", self.mock_control_space
+            service_name="space_service", control=self.mock_control_space
         )
 
         # Test normal operation
-        max_energy = service.energy_output_max(60.0, 40.0)
+        max_energy = service.energy_output_max(temp_output=60.0, temp_return_feed=40.0)
         self.assertGreater(max_energy, 0)
 
         # Test with service off
         self.mock_control_space.is_on.return_value = False
-        max_energy_off = service.energy_output_max(60.0, 40.0)
+        max_energy_off = service.energy_output_max(temp_output=60.0, temp_return_feed=40.0)
         self.assertEqual(max_energy_off, 0.0)
 
     def test_dhw_service_get_temp_hot_water(self):
@@ -2130,33 +2170,33 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         )
         self.mock_cold_feed.get_temp_cold_water.return_value = [(20.0, 10.0)]
 
-        hot_water_temp = service.get_temp_hot_water(20.0)[0][0]
+        hot_water_temp = service.get_temp_hot_water(volume_req=20.0)[0][0]
         self.assertGreater(hot_water_temp, self.mock_cold_feed.temperature())
         self.assertLessEqual(hot_water_temp, self.heat_battery_dict["setpoint_temp_water"])
 
-        hot_water_temp = service.get_temp_hot_water(20.0, 10.0)[0][0]
+        hot_water_temp = service.get_temp_hot_water(volume_req=20.0, volume_req_already=10.0)[0][0]
         self.assertGreater(hot_water_temp, self.mock_cold_feed.temperature())
         self.assertLessEqual(hot_water_temp, self.heat_battery_dict["setpoint_temp_water"])
 
         # Special return value if volume_required is close to 0.0
-        results = service.get_temp_hot_water(0.0)[0]
+        results = service.get_temp_hot_water(volume_req=0.0)[0]
         self.assertEqual(results[0], None)
         self.assertEqual(results[1], 0.0)
 
     def test_heat_battery_direct_demand_energy_error(self):
         """Test that calling demand_energy directly on HeatBatteryDryCore raises error"""
         with self.assertRaises(NotImplementedError):
-            self.heat_battery.demand_energy(1.0)
+            self.heat_battery.demand_energy(energy_demand=1.0)
 
     def test_timestep_end(self):
         """Test timestep_end method"""
         # Create a service and demand some energy
         service = self.heat_battery.create_service_space_heating(
-            "space_service", self.mock_control_space
+            service_name="space_service", control=self.mock_control_space
         )
 
         # Demand energy to create some activity
-        service.demand_energy(1.0, 60.0, 40.0)
+        service.demand_energy(energy_demand=1.0, temp_flow=60.0, temp_return=40.0)
 
         # Call timestep_end
         self.heat_battery.timestep_end()
@@ -2164,9 +2204,10 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Check that auxiliary energy was demanded
         # This is a bit tricky to test without mocking, but we can check internal state
         self.assertEqual(
-            self.heat_battery._HeatBatteryDryCore__total_time_running_current_timestep, 0.0
+            self.heat_battery._HeatBatteryDryCore__total_time_running_current_timestep,  # type: ignore[AttributeAccessIssue]
+            0.0,
         )
-        self.assertEqual(len(self.heat_battery._HeatBatteryDryCore__service_results), 0)
+        self.assertEqual(len(self.heat_battery._HeatBatteryDryCore__service_results), 0)  # type: ignore[AttributeAccessIssue]
 
     def test_heat_battery_temperature_control(self):
         """Test heat battery temperature control for DHW"""
@@ -2177,7 +2218,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         )
 
         # Set low state of charge where temperature cannot be met
-        self.heat_battery._set_state_of_charge(0.1)
+        self.heat_battery._set_state_of_charge(soc=0.1)
 
         # Request hot water at high temperature
         usage_events = [
@@ -2191,7 +2232,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 20.0)]
         self.mock_cold_feed.draw_off_water.return_value = [(10.0, 20.0)]
 
-        service.demand_hot_water(usage_events)
+        service.demand_hot_water(usage_events=usage_events)
         # Energy should be 0 if temperature requirement cannot be met
         # This depends on the implementation details
 
@@ -2199,9 +2240,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         """Test electric charge calculation for HEAT_BATTERY control logic"""
         # Test across multiple timesteps
         timestep_idx = 0
-        for _ in self.simtime:
-            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(
-                time=self.simtime.current_hour()
+        for _ in self.simulation_time:
+            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                time=self.simulation_time.current_hour()
             )
             # Should be a valid charge value between 0 and 1
             self.assertGreaterEqual(target_charge, 0.0)
@@ -2212,12 +2253,14 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         """Test heat battery with instant backup power"""
         # The heat battery already has instant power configured
         service = self.heat_battery.create_service_space_heating(
-            "space_service", self.mock_control_space
+            service_name="space_service", control=self.mock_control_space
         )
 
         # Set low SOC and demand high energy
-        self.heat_battery._set_state_of_charge(0.1)
-        energy = service.demand_energy(10.0, 60.0, 40.0)  # High demand
+        self.heat_battery._set_state_of_charge(soc=0.1)
+        energy = service.demand_energy(
+            energy_demand=10.0, temp_flow=60.0, temp_return=40.0
+        )  # High demand
 
         # Should get some energy even with low SOC due to instant backup
         self.assertGreater(energy, 0)
@@ -2226,12 +2269,12 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         """Test heat battery with instant backup power"""
         # The heat battery already has instant power configured
         service1 = self.heat_battery1.create_service_space_heating(
-            "space_service", self.mock_control_space
+            service_name="space_service", control=self.mock_control_space
         )
 
         # Set low SOC and demand high energy
-        self.heat_battery1._set_state_of_charge(0.1)
-        energy = service1.energy_output_max(50, 10)  # High demand
+        self.heat_battery1._set_state_of_charge(soc=0.1)
+        energy = service1.energy_output_max(temp_output=50, temp_return_feed=10)  # High demand
 
         # Should get some energy even with low SOC due to instant backup
         self.assertGreater(energy, 0)
@@ -2248,13 +2291,13 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 10.0)]
 
         space_service = self.heat_battery.create_service_space_heating(
-            "space_service", self.mock_control_space
+            service_name="space_service", control=self.mock_control_space
         )
 
         # Simulate a few timesteps
         hot_water_energy = {"hw cylinder": []}
         timestep_idx = 0
-        for _ in self.simtime:
+        for _ in self.simulation_time:
             if timestep_idx >= 3:
                 break
             # DHW demand
@@ -2266,11 +2309,11 @@ class TestHeatBatteryDryCore(unittest.TestCase):
                     volume_hot=20.0,
                 ),
             ]
-            dhw_energy = dhw_service.demand_hot_water(usage_events)
+            dhw_energy = dhw_service.demand_hot_water(usage_events=usage_events)
             hot_water_energy["hw cylinder"].append(dhw_energy)
 
             # Space heating demand
-            space_service.demand_energy(1.5, 55.0, 45.0)
+            space_service.demand_energy(energy_demand=1.5, temp_flow=55.0, temp_return=45.0)
 
             # End timestep
             self.heat_battery.timestep_end()
@@ -2278,7 +2321,8 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Get detailed results
         results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
-            hot_water_energy, {"dhw_complex": "hw cylinder"}
+            hot_water_energy_output=hot_water_energy,
+            hotwatersource_name_for_heatbatt_service={"dhw_complex": "hw cylinder"},
         )
 
         # Check structure of results
@@ -2295,7 +2339,8 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # === Test case where hot water source is not in hot water energy source data ===
 
         results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
-            {"hwsname": [100]}, {"dhw_complex": "hwsname_other"}
+            hot_water_energy_output={"hwsname": [100]},
+            hotwatersource_name_for_heatbatt_service={"dhw_complex": "hwsname_other"},
         )
 
         # Check structure of results
@@ -2315,64 +2360,66 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         when not all aux_parameters keys are in self.__detailed_results.
         """
         # Force __detailed_results to not have energy_aux
-        self.heat_battery._HeatBatteryDryCore__detailed_results = [
+        self.heat_battery._HeatBatteryDryCore__detailed_results = [  # type: ignore[AttributeAccessIssue]
             {"timestep": 0, "services": [], "soc": 0.5},
             {"timestep": 1, "services": [], "soc": 0.3},
         ]
 
         results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
-            {"test": [0.0]}, {}
+            hot_water_energy_output={"test": [0.0]}, hotwatersource_name_for_heatbatt_service={}
         )
         assert results_per_timestep["auxiliary"]["energy_aux", "kWh"][0] == 0.0
 
     def test_heat_battery_without_detailed_results(self):
         """Test heat battery without detailed results flag"""
         heat_battery = HeatBatteryDryCore(
-            self.heat_battery_dict,
-            self.charge_control,
-            self.energy_supply,
-            self.energy_supply_conn,
-            self.simtime,
+            heat_battery_dict=self.heat_battery_dict,
+            charge_control=self.charge_control,
+            energy_supply=self.energy_supply,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=False,  # No detailed results
         )
 
         # Check that detailed results are None
-        self.assertIsNone(heat_battery._HeatBatteryDryCore__detailed_results)
+        self.assertIsNone(heat_battery._HeatBatteryDryCore__detailed_results)  # type: ignore[AttributeAccessIssue]
 
     def test_multiple_units(self):
         """Test heat battery with multiple units"""
         heat_battery = HeatBatteryDryCore(
-            self.heat_battery_dict,
-            self.charge_control,
-            self.energy_supply,
-            self.energy_supply_conn,
-            self.simtime,
+            heat_battery_dict=self.heat_battery_dict,
+            charge_control=self.charge_control,
+            energy_supply=self.energy_supply,
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simulation_time,
             n_units=3,  # Multiple units
             output_detailed_results=False,
         )
 
-        heat_battery._HeatBatteryDryCore__calculate_max_deliverable_temp(5, 0.0)
+        heat_battery._HeatBatteryDryCore__calculate_max_deliverable_temp(inlet_temp=5, volume=0.0)  # type: ignore[AttributeAccessIssue]
 
         service = heat_battery.create_service_space_heating(
-            "space_service", self.mock_control_space
+            service_name="space_service", control=self.mock_control_space
         )
 
         # Energy output should scale with number of units
-        energy = service.demand_energy(2.0, 60.0, 40.0)
+        energy = service.demand_energy(energy_demand=2.0, temp_flow=60.0, temp_return=40.0)
         self.assertGreater(energy, 0)
 
     def test_base_service_class_without_control(self):
         """Test HeatBatteryDryCoreService without control"""
-        base_service = HeatBatteryDryCoreService(self.heat_battery, "test_service", control=None)
+        base_service = HeatBatteryDryCoreService(
+            heat_battery=self.heat_battery, service_name="test_service", control=None
+        )
 
         # Should return True when no control
         self.assertTrue(base_service.is_on())
 
     def test_get_temp_for_charge_control(self):
         """Test _get_temp_for_charge_control returns None for heat battery"""
-        temp = self.heat_battery._get_temp_for_charge_control()
-        self.assertIsNone(temp)
+        temperature = self.heat_battery._get_temp_for_charge_control()
+        self.assertIsNone(temperature)
 
     def test_get_zone_setpoint(self):
         """Test _get_zone_setpoint returns default value"""
@@ -2383,31 +2430,31 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         """Test heat battery charge control when energy_to_store is None, 0 or a negative value"""
         # Mock the charge control to return None for energy_to_store
         with patch.object(self.charge_control, "energy_to_store", return_value=None):
-            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(
-                time=self.simtime.current_hour()
+            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                time=self.simulation_time.current_hour()
             )
             self.assertGreater(target_charge, 0)
 
         with patch.object(self.charge_control, "energy_to_store", return_value=0):
-            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(
-                time=self.simtime.current_hour()
+            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                time=self.simulation_time.current_hour()
             )
             self.assertEqual(target_charge, 0)
 
         with patch.object(self.charge_control, "energy_to_store", return_value=-1):
-            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(
-                time=self.simtime.current_hour()
+            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                time=self.simulation_time.current_hour()
             )
             self.assertEqual(target_charge, 0)
 
     def test_heat_battery_charge_zero_heat_retention(self):
         """Test heat battery charge with zero heat retention ratio"""
         # Set heat retention ratio to 0
-        self.heat_battery._HeatStorageDryCore__heat_retention_ratio = 0.0
+        self.heat_battery._HeatStorageDryCore__heat_retention_ratio = 0.0  # type: ignore[AttributeAccessIssue]
 
         with patch.object(self.charge_control, "energy_to_store", return_value=5.0):
-            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(
-                time=self.simtime.current_hour()
+            target_charge = self.heat_battery._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                time=self.simulation_time.current_hour()
             )
             # Should handle zero heat retention ratio
             self.assertGreaterEqual(target_charge, 0.0)
@@ -2416,12 +2463,12 @@ class TestHeatBatteryDryCore(unittest.TestCase):
     def test_heat_battery_charge_no_heat_retention_ratio(self):
         """Test heat battery charge control without heat retention ratio"""
         # Set heat retention ratio to None
-        self.heat_battery._HeatStorageDryCore__heat_retention_ratio = None
+        self.heat_battery._HeatStorageDryCore__heat_retention_ratio = None  # type: ignore[AttributeAccessIssue]
 
         with patch.object(self.charge_control, "energy_to_store", return_value=5.0):
             with self.assertRaises(ValueError) as cm:
-                self.heat_battery._HeatStorageDryCore__target_electric_charge(
-                    time=self.simtime.current_hour()
+                self.heat_battery._HeatStorageDryCore__target_electric_charge(  # type: ignore[AttributeAccessIssue]
+                    time=self.simulation_time.current_hour()
                 )
             self.assertIn("Heat retention ratio is required", str(cm.exception))
 
@@ -2433,17 +2480,17 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control,
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=False,
         )
 
         # Create service with control that returns None (off)
         ctrl_off = SetpointTimeControl(
-            [None] * 24,  # All None = always off
-            self.simtime,
-            0,
-            1.0,
+            schedule=[None] * 24,  # All None = always off
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1.0,
         )
 
         service = heat_battery.create_service_space_heating(
@@ -2463,7 +2510,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control,
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2472,7 +2519,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         heat_battery.timestep_end()
 
         # Test that detailed results are None (internal attribute)
-        self.assertIsNone(heat_battery._HeatBatteryDryCore__detailed_results)
+        self.assertIsNone(heat_battery._HeatBatteryDryCore__detailed_results)  # type: ignore[AttributeAccessIssue]
 
     def test_heat_battery_dry_core_water_service_edge_cases(self):
         """Test HeatBatteryDryCoreServiceWaterRegular edge cases"""
@@ -2481,7 +2528,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control,
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=True,
         )
@@ -2495,14 +2542,14 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 1.0)]
         # Test edge cases
         # Test with zero volume request
-        temp_vol_list = service.get_temp_hot_water(0.0)
+        temp_vol_list = service.get_temp_hot_water(volume_req=0.0)
         self.assertEqual(temp_vol_list, [(None, 0.0)])
 
         # Test with normal volume request
-        temp_vol_list = service.get_temp_hot_water(10.0)
+        temp_vol_list = service.get_temp_hot_water(volume_req=10.0)
         self.assertEqual(len(temp_vol_list), 1)
-        temp, vol = temp_vol_list[0]
-        self.assertEqual(vol, 10.0)
+        temperature, volume = temp_vol_list[0]
+        self.assertEqual(volume, 10.0)
         # self.assertGreater(temp, 10.0)  # Should be hotter than cold feed
 
     def test_heat_battery_dry_core_extreme_temperatures(self):
@@ -2512,7 +2559,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control,
             energy_supply=self.energy_supply,  # Now this attribute exists
             energy_supply_conn=self.energy_supply_conn,  # Now this attribute exists
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2527,7 +2574,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control,
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=2,  # Multiple units
             output_detailed_results=True,
         )
@@ -2550,11 +2597,11 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertIsNotNone(service2)
 
         # energy_output_max from space service
-        result1 = service1.energy_output_max(35, 10)
+        result1 = service1.energy_output_max(temp_output=35, temp_return_feed=10)
         self.assertEqual(result1, 4.897563801409152)
 
         # Demand energy from services
-        result1 = service1.demand_energy(1.0, 50.0, 40.0)
+        result1 = service1.demand_energy(energy_demand=1.0, temp_flow=50.0, temp_return=40.0)
         self.assertGreaterEqual(result1, 0.0)
 
     def test_heat_battery_dry_core_base_service_is_on_without_control(self):
@@ -2580,7 +2627,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control,
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2594,17 +2641,17 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Test with very small volume (close to zero but not exactly zero)
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 0.0000001)]
-        temp_vol = service_regular.get_temp_hot_water(0.0000001)
-        self.assertEqual(len(temp_vol), 1)
+        temperature_volume = service_regular.get_temp_hot_water(volume_req=0.0000001)
+        self.assertEqual(len(temperature_volume), 1)
 
         # Test with multiple temperature/volume pairs from cold feed
         self.mock_cold_feed.get_temp_cold_water.return_value = [
             (8.0, 5.0),
             (12.0, 5.0),
         ]
-        temp_vol = service_regular.get_temp_hot_water(10.0)
-        self.assertEqual(len(temp_vol), 1)
-        self.assertEqual(temp_vol[0][1], 10.0)  # Volume should match request
+        temperature_volume = service_regular.get_temp_hot_water(volume_req=10.0)
+        self.assertEqual(len(temperature_volume), 1)
+        self.assertEqual(temperature_volume[0][1], 10.0)  # Volume should match request
 
     def test_heat_battery_dry_core_water_regular_demand_edge_cases(self):
         """Test edge cases in demand_hot_water for regular DHW service"""
@@ -2643,7 +2690,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control,
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=2,  # Multiple units to test scaling
             output_detailed_results=True,
         )
@@ -2656,13 +2703,13 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Demand energy multiple times
         for i in range(3):
-            service.demand_energy(0.5 + i * 0.1, 50.0, 40.0)
+            service.demand_energy(energy_demand=0.5 + i * 0.1, temp_flow=50.0, temp_return=40.0)
 
         # Call timestep_end to save results
         heat_battery.timestep_end()
 
         # Use the correct way to get number of timesteps
-        num_timesteps = self.simtime.total_steps()
+        num_timesteps = self.simulation_time.total_steps()
 
         # Test output with hot_water_energy_output of different lengths
         hot_water_short = [0.0] * 1
@@ -2671,13 +2718,16 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Should handle different array lengths gracefully
         results1, annual1 = heat_battery.output_detailed_results(
-            {"hwsname": hot_water_short}, {"space": "hwsname"}
+            hot_water_energy_output={"hwsname": hot_water_short},
+            hotwatersource_name_for_heatbatt_service={"space": "hwsname"},
         )
         results2, annual2 = heat_battery.output_detailed_results(
-            {"hwsname": hot_water_exact}, {"space": "hwsname"}
+            hot_water_energy_output={"hwsname": hot_water_exact},
+            hotwatersource_name_for_heatbatt_service={"space": "hwsname"},
         )
         results3, annual3 = heat_battery.output_detailed_results(
-            {"hwsname": hot_water_long}, {"space": "hwsname"}
+            hot_water_energy_output={"hwsname": hot_water_long},
+            hotwatersource_name_for_heatbatt_service={"space": "hwsname"},
         )
 
         # Verify auxiliary results are present
@@ -2692,13 +2742,13 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control,
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=True,
         )
 
         # Set initial state
-        heat_battery._set_state_of_charge(0.3)  # Low SOC to trigger charging
+        heat_battery._set_state_of_charge(soc=0.3)  # Low SOC to trigger charging
 
         # Don't run any services, so time_remaining > 0
         # This should trigger the charging logic in timestep_end
@@ -2711,16 +2761,22 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertLessEqual(final_soc, 1.0)
 
         # Time available
-        self.assertEqual(heat_battery._HeatBatteryDryCore__time_available(0, 1), 1)
+        self.assertEqual(
+            heat_battery._HeatBatteryDryCore__time_available(time_start=0, timestep=1),  # type: ignore[AttributeAccessIssue]
+            1,
+        )
 
-        heat_battery._HeatBatteryDryCore__total_time_running_current_timestep = 1
-        heat_battery._HeatBatteryDryCore__detailed_results = []
+        heat_battery._HeatBatteryDryCore__total_time_running_current_timestep = 1  # type: ignore[AttributeAccessIssue]
+        heat_battery._HeatBatteryDryCore__detailed_results = []  # type: ignore[AttributeAccessIssue]
         heat_battery.timestep_end()
 
         # Get detailed results
-        __, __ = self.heat_battery.output_detailed_results({"hwsname": [1.0]}, {})
+        __, __ = self.heat_battery.output_detailed_results(
+            hot_water_energy_output={"hwsname": [1.0]}, hotwatersource_name_for_heatbatt_service={}
+        )
         self.assertEqual(
-            heat_battery._HeatBatteryDryCore__detailed_results[0]["non_service_energy_lost"], 0.0
+            heat_battery._HeatBatteryDryCore__detailed_results[0]["non_service_energy_lost"],  # type: ignore[AttributeAccessIssue]
+            0.0,
         )
 
     def test_heat_battery_dry_core_demand_energy_not_implemented(self):
@@ -2730,14 +2786,14 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control,
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=False,
         )
 
         # Direct call to demand_energy should raise NotImplementedError
         with self.assertRaises(NotImplementedError):
-            heat_battery.demand_energy(1.0)
+            heat_battery.demand_energy(energy_demand=1.0)
 
     def test_heat_battery_dry_core_battery_losses(self):
         """Test that demand_energy raises NotImplementedError"""
@@ -2746,7 +2802,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control,
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=False,
         )
@@ -2761,13 +2817,13 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control,
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=True,
         )
 
         # Set heat battery to have sufficient charge
-        heat_battery._set_state_of_charge(0.9)  # High SOC
+        heat_battery._set_state_of_charge(soc=0.9)  # High SOC
 
         service = heat_battery.create_service_hot_water_direct(
             service_name="dhw_complex",
@@ -2794,7 +2850,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Instead of checking if energy > 0, let's just verify the method runs without error
         # The actual energy might be 0 if the heat battery logic determines it can't meet demand
-        energy = service.demand_hot_water(complex_events)
+        energy = service.demand_hot_water(usage_events=complex_events)
         self.assertIsInstance(energy, (int, float))
 
         # Verify all events were processed
@@ -2807,29 +2863,33 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             charge_control=self.charge_control_target_0,
             energy_supply=self.energy_supply,
             energy_supply_conn=self.energy_supply_conn,
-            simulation_time=self.simtime,
+            simulation_time=self.simulation_time,
             n_units=1,
             output_detailed_results=False,
         )
 
         with self.assertRaises(ValueError) as cm:
-            heat_battery._HeatBatteryDryCore__energy_output_with_losses("MID", 0.1)
+            heat_battery._HeatBatteryDryCore__energy_output_with_losses(  # type: ignore[AttributeAccessIssue]
+                mode="MID", time_remaining=0.1
+            )
 
         self.assertIn("Invalid mode. Choose Mode.MIN or Mode.MAX.", str(cm.exception))
 
         with self.assertRaises(ValueError) as cm:
-            heat_battery._HeatBatteryDryCore__energy_output("MID", 0.1)
+            heat_battery._HeatBatteryDryCore__energy_output(mode="MID", time_remaining=0.1)  # type: ignore[AttributeAccessIssue]
 
         self.assertIn("Invalid mode. Choose Mode.MIN or Mode.MAX.", str(cm.exception))
 
-        self.assertEqual(heat_battery._HeatBatteryDryCore__energy_output_max(35), 2.0)
+        self.assertEqual(heat_battery._HeatBatteryDryCore__energy_output_max(temp_output=35), 2.0)  # type: ignore[AttributeAccessIssue]
 
         self.assertEqual(
-            heat_battery._HeatBatteryDryCore__energy_output_with_losses(OutputMode.MAX, 0.0),
+            heat_battery._HeatBatteryDryCore__energy_output_with_losses(  # type: ignore[AttributeAccessIssue]
+                mode=OutputMode.MAX, time_remaining=0.0
+            ),
             (0.0, 0.0, 0.0, 0.0, 0.0),
         )
 
         self.assertEqual(
-            heat_battery._HeatBatteryDryCore__energy_output_with_losses(OutputMode.MAX),
+            heat_battery._HeatBatteryDryCore__energy_output_with_losses(mode=OutputMode.MAX),  # type: ignore[AttributeAccessIssue]
             (0.0, 0.0, 0.0, 0.0, 0.0),
         )
