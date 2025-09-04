@@ -202,7 +202,6 @@ exclude = [
   "./test/unit_tests/hem_core/space_heat_demand/test_zone.py",
   "./test/unit_tests/hem_core/water_heat_demand/test_cold_water_source.py",
   "./test/unit_tests/hem_core/water_heat_demand/test_dhw_demand.py",
-  "./test/unit_tests/hem_core/water_heat_demand/test_misc.py",
   "./test/unit_tests/hem_core/water_heat_demand/test_other_hot_water_uses.py",
   "./test/unit_tests/hem_core/test_pipework.py",
   "./tools/add_min_temp_and_setpoint_temps.py",
