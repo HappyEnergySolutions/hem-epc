@@ -17,7 +17,7 @@ from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.external_conditions import ExternalConditions
 from hem_core.heating_systems.enums import HeatingServiceType
-from hem_core.heating_systems.heat_battery import (
+from hem_core.heating_systems.heat_battery_pcm import (
     HeatBatteryPCM,
     HeatBatteryPCMOperationMode,
     HeatBatteryPCMServiceBase,
