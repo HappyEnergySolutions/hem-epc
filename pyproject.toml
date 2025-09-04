@@ -111,6 +111,9 @@ line-length = 100
 indent-width = 4
 target-version = "py312"
 exclude = [
+    # Exclude .git directory from ruff checks, some branches end in .py and ruff thinks
+    # the .git/refs/ are python files...
+    ".git/",
     # Ruff automaticlly ignores any files/directories in .gitignore by default.
 
     # Verbose list of existing files.
