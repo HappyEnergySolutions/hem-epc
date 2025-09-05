@@ -1177,3 +1177,47 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             heat_battery._HeatBatteryDryCore__energy_output_with_losses(mode=OutputMode.MAX),  # type: ignore[AttributeAccessIssue]
             (0.0, 0.0, 0.0, 0.0, 0.0),
         )
+
+    def test_demand_hot_water_with_none_temperature(self):
+        """Test demand_hot_water when get_temp_hot_water returns None temperature"""
+        # Create a service for testing - this will be a HeatBatteryDryCoreServiceWaterDirect
+        service = self.heat_battery.create_service_hot_water_direct(
+            service_name="test_dhw",
+            setpoint_temp=65.0,  # High setpoint
+            cold_feed=self.mock_cold_feed,
+        )
+
+        # Create test usage events
+        usage_events = [
+            WaterEventResult(
+                type="Shower", temperature_warm=40.0, volume_warm=50.0, volume_hot=30.0
+            ),
+            WaterEventResult(
+                type="Bath", temperature_warm=38.0, volume_warm=100.0, volume_hot=60.0
+            ),
+        ]
+
+        # Mock get_temp_hot_water to return None for the first event, valid temp for second
+        service.get_temp_hot_water = Mock(
+            side_effect=[
+                [(None, 30.0)],  # First call returns None temperature
+                [(45.0, 60.0)],  # Second call returns valid temperature
+            ]
+        )
+
+        # Mock cold feed methods
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 1.0)]
+        self.mock_cold_feed.draw_off_water.return_value = [(10.0, 30.0), (10.0, 60.0)]
+
+        # Call the method under test
+        result = service.demand_hot_water(usage_events)
+
+        # Should not crash and should process the second event
+        self.assertIsNotNone(result)
+        self.assertIsInstance(result, float)
+
+        # Verify get_temp_hot_water was called twice (once per event)
+        self.assertEqual(service.get_temp_hot_water.call_count, 2)
+
+        # Verify cold feed was only called once (for the second event, since first was skipped)
+        self.assertEqual(self.mock_cold_feed.draw_off_water.call_count, 2)
