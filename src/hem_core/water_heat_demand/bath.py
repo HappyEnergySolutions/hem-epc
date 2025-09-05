@@ -57,10 +57,10 @@ class Bath:
 
         vol_warm_water = min(vol_warm_water, self.__bathsize)
         vol_hot_water = volume_hot_water_required(
-            vol_warm_water=vol_warm_water,
-            temp_target=temp_target,
-            func_temp_hot_water=func_temp_hot_water,
-            func_temp_cold_water=self.__cold_water_source.get_temp_cold_water,
+            volume_warm_water=vol_warm_water,
+            temperature_target=temp_target,
+            func_temperature_hot_water=func_temp_hot_water,
+            func_temperature_cold_water=self.__cold_water_source.get_temp_cold_water,
         )
         if vol_hot_water is not None:
             vol_cold_water = vol_warm_water - vol_hot_water

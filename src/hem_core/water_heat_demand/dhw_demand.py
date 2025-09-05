@@ -290,7 +290,7 @@ class DHWDemand:
 
                 event_result = WaterEventResult(
                     type=event["type"],
-                    temp_warm=temp_event,
+                    temperature_warm=temp_event,
                     volume_warm=hw_demand_target_i,
                     volume_hot=hw_demand_i,
                 )
@@ -313,7 +313,7 @@ class DHWDemand:
                     usage_events_with_flushes[hotwatersource_name].append(
                         WaterEventResult(
                             type="PipeFlush",
-                            temp_warm=temp_pipe_flush,
+                            temperature_warm=temp_pipe_flush,
                             volume_warm=vol_hot_water_left_in_pipework[hotwatersource_name],
                             volume_hot=vol_hot_water_left_in_pipework[hotwatersource_name],
                         )
@@ -431,7 +431,7 @@ class DHWDemand:
                 )
                 hw_energy_demand_at_hot_water_source[hws_name] += misc.water_demand_to_kWh(
                     event.volume_warm,
-                    event.temp_warm,
+                    event.temperature_warm,
                     cold_water_temperature,
                 )
 
@@ -609,7 +609,7 @@ class DHWDemand:
                 pw_losses_internal_i, pw_losses_external_i = self.calc_pipework_losses(
                     hws_name,
                     1,  # no_of_hw_events,
-                    event.temp_warm,
+                    event.temperature_warm,
                     temp_int_air,
                     temp_ext_air,
                 )
@@ -618,7 +618,7 @@ class DHWDemand:
             else:
                 gains_internal_dhw_use += FRAC_DHW_ENERGY_INTERNAL_GAINS * misc.water_demand_to_kWh(
                     event.volume_warm,
-                    event.temp_warm,
+                    event.temperature_warm,
                     temp_int_air,
                 )
         return pw_losses_internal, pw_losses_external, gains_internal_dhw_use

@@ -39,7 +39,7 @@ def get_event_data_solthermal():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=41.0,
+                temperature_warm=41.0,
                 volume_warm=48.0,
                 volume_hot=30.5956261482843,
             )
@@ -48,7 +48,7 @@ def get_event_data_solthermal():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=45.0,
+                temperature_warm=45.0,
                 volume_warm=48.0,
                 volume_hot=36.4281898110265,
             ),
@@ -57,7 +57,7 @@ def get_event_data_solthermal():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=41.0,
+                temperature_warm=41.0,
                 volume_warm=52.0,
                 volume_hot=34.4038433055010,
             ),
@@ -68,7 +68,7 @@ def get_event_data_solthermal():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=41.0,
+                temperature_warm=41.0,
                 volume_warm=48.0,
                 volume_hot=33.3416695316938,
             ),
@@ -79,7 +79,7 @@ def get_event_data_solthermal():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=41.0,
+                temperature_warm=41.0,
                 volume_warm=52.0,
                 volume_hot=40.521971319747124,
             ),
@@ -90,7 +90,7 @@ def get_event_data_solthermal():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=41.0,
+                temperature_warm=41.0,
                 volume_warm=48.0,
                 volume_hot=30.5956261482843,
             ),
@@ -99,7 +99,7 @@ def get_event_data_solthermal():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=45.0,
+                temperature_warm=45.0,
                 volume_warm=48.0,
                 volume_hot=36.42818981102645,
             ),
@@ -108,7 +108,7 @@ def get_event_data_solthermal():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=41.0,
+                temperature_warm=41.0,
                 volume_warm=52.0,
                 volume_hot=34.40384330550096,
             ),
@@ -123,19 +123,19 @@ def get_event_data_immersion():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=41.0,
+                temperature_warm=41.0,
                 volume_warm=48.0,
                 volume_hot=33.0666666666667,
             ),
             WaterEventResult(
                 type="Bath",
-                temp_warm=43.0,
+                temperature_warm=43.0,
                 volume_warm=100.0,
                 volume_hot=73.3333333333333,
             ),
             WaterEventResult(
                 type="Other",
-                temp_warm=40.0,
+                temperature_warm=40.0,
                 volume_warm=8.0,
                 volume_hot=5.3333333333333,
             ),
@@ -143,7 +143,7 @@ def get_event_data_immersion():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=41.0,
+                temperature_warm=41.0,
                 volume_warm=48.0,
                 volume_hot=33.0334075723831,
             ),
@@ -152,7 +152,7 @@ def get_event_data_immersion():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=45.0,
+                temperature_warm=45.0,
                 volume_warm=48.0,
                 volume_hot=37.8988082756996,
             ),
@@ -161,7 +161,7 @@ def get_event_data_immersion():
         [
             WaterEventResult(
                 type="Shower",
-                temp_warm=41.0,
+                temperature_warm=41.0,
                 volume_warm=52.0,
                 volume_hot=35.4545454545455,
             ),
@@ -705,13 +705,13 @@ class Test_StorageTank(unittest.TestCase):
                 for event in usage_events:
                     volume_hot = (
                         event.volume_warm
-                        * (event.temp_warm - self.coldwatertemps[t_idx])
+                        * (event.temperature_warm - self.coldwatertemps[t_idx])
                         / (temp_hot - self.coldwatertemps[t_idx])
                     )
                     usage_events2.append(
                         WaterEventResult(
                             type=event.type,
-                            temp_warm=event.temp_warm,
+                            temperature_warm=event.temperature_warm,
                             volume_warm=event.volume_warm,
                             volume_hot=volume_hot,
                         )
@@ -1078,7 +1078,7 @@ class Test_StorageTank(unittest.TestCase):
         self.storagetank._StorageTank__total_volume_drawoff = 0.0
 
         event = WaterEventResult(
-            temp_warm=41.0,
+            temperature_warm=41.0,
             type="Other",
             volume_warm=8.0,
             volume_hot=5.511111111111113,
@@ -1101,7 +1101,7 @@ class Test_StorageTank(unittest.TestCase):
 
         # Test with a layer that has no volume
         event = WaterEventResult(
-            temp_warm=41.0,
+            temperature_warm=41.0,
             type="Other",
             volume_warm=8.0,
             volume_hot=5.511111111111113,
@@ -2224,13 +2224,13 @@ class TestSmartHotWaterTank(unittest.TestCase):
                 for event in usage_events:
                     volume_hot = (
                         event.volume_warm
-                        * (event.temp_warm - self.coldwatertemps[t_idx])
+                        * (event.temperature_warm - self.coldwatertemps[t_idx])
                         / (temp_hot - self.coldwatertemps[t_idx])
                     )
                     usage_events1.append(
                         WaterEventResult(
                             type=event.type,
-                            temp_warm=event.temp_warm,
+                            temperature_warm=event.temperature_warm,
                             volume_warm=event.volume_warm,
                             volume_hot=volume_hot,
                         )
@@ -2243,13 +2243,13 @@ class TestSmartHotWaterTank(unittest.TestCase):
                 for event in usage_events:
                     volume_hot = (
                         event.volume_warm
-                        * (event.temp_warm - self.coldwatertemps[t_idx])
+                        * (event.temperature_warm - self.coldwatertemps[t_idx])
                         / (temp_hot - self.coldwatertemps[t_idx])
                     )
                     usage_events2.append(
                         WaterEventResult(
                             type=event.type,
-                            temp_warm=event.temp_warm,
+                            temperature_warm=event.temperature_warm,
                             volume_warm=event.volume_warm,
                             volume_hot=volume_hot,
                         )

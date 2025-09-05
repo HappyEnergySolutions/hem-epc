@@ -84,19 +84,19 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             [
                 WaterEventResult(
                     type="Other",
-                    temp_warm=60.0,
+                    temperature_warm=60.0,
                     volume_warm=34.93868988826640,
                     volume_hot=34.93868988826640,
                 ),
                 WaterEventResult(
                     type="Other",
-                    temp_warm=60.0,
+                    temperature_warm=60.0,
                     volume_warm=75.65325966014560,
                     volume_hot=75.65325966014560,
                 ),
                 WaterEventResult(
                     type="Other",
-                    temp_warm=60.0,
+                    temperature_warm=60.0,
                     volume_warm=0.0,
                     volume_hot=0.0,
                 ),
@@ -104,7 +104,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             [
                 WaterEventResult(
                     type="Other",
-                    temp_warm=60.0,
+                    temperature_warm=60.0,
                     volume_warm=32.60190808710678,
                     volume_hot=32.60190808710678,
                 ),

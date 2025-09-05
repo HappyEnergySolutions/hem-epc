@@ -6,6 +6,7 @@ This module contains miscellaneous free functions related to water heat demand.
 
 # Standard library imports
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 # Local imports
@@ -24,7 +25,7 @@ class WaterEventResult:
     type: str  # TODO Convert to enum: Shower, Bath, Other, PipeFlush
 
     # Temperature of water at outlet (Celsius)
-    temp_warm: float
+    temperature_warm: float
 
     # Volume of water at outlet (litres)
     volume_warm: float
@@ -38,7 +39,7 @@ class WaterEventResult:
 
         hot_volume = self.volume_hot
         warm_volume = self.volume_warm
-        temperature = self.temp_warm
+        temperature = self.temperature_warm
         abbrev = abbreviations.get(self.type, "?")
         # TODO Consolidate rounding to 10 significant figures below with rounding of other values
         #      in hem.py CsvWriter class. Requires wider refactoring to avoid circular imports.
@@ -55,37 +56,43 @@ def summarise_events(events: list[WaterEventResult]) -> str:
     return condensed
 
 
-def frac_hot_water(temp_target, temp_hot, temp_cold):
+def calc_fraction_hot_water(
+    temperature_target: float, temperature_hot: float, temperature_cold: float
+) -> float:
     """Calculate the fraction of hot water required when mixing hot and cold
     water to achieve a target temperature
 
     Arguments:
-    temp_target -- temperature to be achieved, in any units
-    temp_hot    -- temperature of hot water to be mixed, in same units as temp_target
-    temp_cold   -- temperature of cold water to be mixed, in same units as temp_target
+    temperature_target -- temperature to be achieved, in any units
+    temperature_hot    -- temperature of hot water to be mixed, in same units as temp_target
+    temperature_cold   -- temperature of cold water to be mixed, in same units as temp_target
     """
-    fraction = (temp_target - temp_cold) / (temp_hot - temp_cold)
+    fraction = (temperature_target - temperature_cold) / (temperature_hot - temperature_cold)
     if (fraction < 0.0 and not math.isclose(fraction, 0.0, abs_tol=1e-10)) or (
         fraction > 1.0 and not math.isclose(fraction, 1.0, abs_tol=1e-10)
     ):
         raise ValueError(
-            f"Cannot achieve temperature {temp_target} by mixing "
-            f"water at {temp_cold} and {temp_hot}"
+            f"Cannot achieve temperature {temperature_target} by mixing "
+            f"water at {temperature_cold} and {temperature_hot}"
         )
     return fraction
 
 
-def water_demand_to_kWh(litres_demand, demand_temp, cold_temp):
+def water_demand_to_kWh(
+    litres_demand: float, demand_temperature: float, cold_temperature: float
+) -> float:
     """
     Calculates the kWh energy content of the hot water demand.
 
     Arguments:
-    litres_demand  -- hot water demand in litres
-    demand_temp    -- temperature of hot water inside the pipe, in degrees C
-    cold_temp      -- temperature outside the pipe, in degrees C
+    litres_demand       -- hot water demand in litres
+    demand_temperature  -- temperature of hot water inside the pipe, in degrees C
+    cold_temperature    -- temperature outside the pipe, in degrees C
     """
     kWh_demand = (
-        material_properties.WATER.volumetric_energy_content_kWh_per_litre(demand_temp, cold_temp)
+        material_properties.WATER.volumetric_energy_content_kWh_per_litre(
+            temp_high=demand_temperature, temp_base=cold_temperature
+        )
         * litres_demand
     )
 
@@ -93,25 +100,35 @@ def water_demand_to_kWh(litres_demand, demand_temp, cold_temp):
 
 
 def volume_hot_water_required(
-    vol_warm_water, temp_target, func_temp_hot_water, func_temp_cold_water
-):
-    temp_hot_water = func_temp_hot_water(vol_warm_water * 0.5)
-    list_temp_vol = func_temp_cold_water(vol_warm_water * 0.5)
-    temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
-    temp_warm_water = temp_hot_water
-    while not math.isclose(temp_warm_water, temp_target, abs_tol=1e-10):
+    volume_warm_water: float,
+    temperature_target: float,
+    func_temperature_hot_water: Callable[[float], float],
+    func_temperature_cold_water: Callable[[float], list[tuple[float, float]]],
+) -> float | None:
+    temperature_hot_water = func_temperature_hot_water(volume_warm_water * 0.5)
+    list_temperature_volume = func_temperature_cold_water(volume_warm_water * 0.5)
+    temperature_cold_water = sum(t * v for t, v in list_temperature_volume) / sum(
+        v for _, v in list_temperature_volume
+    )
+    temperature_warm_water = temperature_hot_water
+    volume_hot_water = None
+    while not math.isclose(temperature_warm_water, temperature_target, abs_tol=1e-10):
         # Calculate the volume of hot/cold water needed if heating from cold water source
-        if temp_target > temp_hot_water:
+        if temperature_target > temperature_hot_water:
             return None
-        vol_hot_water = vol_warm_water * frac_hot_water(
-            temp_target, temp_hot_water, temp_cold_water
+        volume_hot_water = volume_warm_water * calc_fraction_hot_water(
+            temperature_target=temperature_target,
+            temperature_hot=temperature_hot_water,
+            temperature_cold=temperature_cold_water,
         )
-        vol_cold_water = vol_warm_water - vol_hot_water
+        volume_cold_water = volume_warm_water - volume_hot_water
         # Calculate the temperature of hot and warm (mixed) water given the volumes calculated
-        temp_hot_water = func_temp_hot_water(vol_hot_water)
-        list_temp_vol = func_temp_cold_water(vol_cold_water)
-        temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
-        temp_warm_water = (
-            vol_hot_water * temp_hot_water + vol_cold_water * temp_cold_water
-        ) / vol_warm_water
-    return vol_hot_water
+        temperature_hot_water = func_temperature_hot_water(volume_hot_water)
+        list_temperature_volume = func_temperature_cold_water(volume_cold_water)
+        temperature_cold_water = sum(t * v for t, v in list_temperature_volume) / sum(
+            v for _, v in list_temperature_volume
+        )
+        temperature_warm_water = (
+            volume_hot_water * temperature_hot_water + volume_cold_water * temperature_cold_water
+        ) / volume_warm_water
+    return volume_hot_water

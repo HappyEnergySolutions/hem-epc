@@ -146,8 +146,8 @@ class BoilerServiceWaterCombi(BoilerService):
 
             energy_demand += misc.water_demand_to_kWh(
                 litres_demand=event.volume_hot,
-                demand_temp=self.__temp_hot_water,
-                cold_temp=temp_cold_water,
+                demand_temperature=self.__temp_hot_water,
+                cold_temperature=temp_cold_water,
             )
 
         combi_loss = self.boiler_combi_loss(energy_demand=energy_demand, timestep=timestep)

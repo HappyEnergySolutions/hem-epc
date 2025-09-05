@@ -397,13 +397,13 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         usage_events = [
             WaterEventResult(
                 type="Other",
-                temp_warm=40.0,
+                temperature_warm=40.0,
                 volume_warm=50.0,
                 volume_hot=8.0,
             ),
             WaterEventResult(
                 type="Other",
-                temp_warm=35.0,
+                temperature_warm=35.0,
                 volume_warm=0.0,
                 volume_hot=0.0,
             ),
@@ -510,7 +510,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         usage_events = [
             WaterEventResult(
                 type="Other",
-                temp_warm=80.0,  # Higher than what can be achieved at low SOC
+                temperature_warm=80.0,  # Higher than what can be achieved at low SOC
                 volume_warm=20.0,
                 volume_hot=20.0,
             ),
@@ -590,7 +590,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             usage_events = [
                 WaterEventResult(
                     type="Other",
-                    temp_warm=40.0,
+                    temperature_warm=40.0,
                     volume_warm=30.0,
                     volume_hot=20.0,
                 ),
@@ -1117,9 +1117,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Test with multiple valid events of different temperatures
         complex_events = [
-            WaterEventResult(type="Other", temp_warm=40.0, volume_warm=7.5, volume_hot=5.0),
-            WaterEventResult(type="Other", temp_warm=55.0, volume_warm=7.5, volume_hot=10.0),
-            WaterEventResult(type="Other", temp_warm=65.0, volume_warm=7.5, volume_hot=3.0),
+            WaterEventResult(type="Other", temperature_warm=40.0, volume_warm=7.5, volume_hot=5.0),
+            WaterEventResult(type="Other", temperature_warm=55.0, volume_warm=7.5, volume_hot=10.0),
+            WaterEventResult(type="Other", temperature_warm=65.0, volume_warm=7.5, volume_hot=3.0),
         ]
 
         # Mock cold feed to return different temperatures for each draw

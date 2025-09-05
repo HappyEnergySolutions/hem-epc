@@ -60,8 +60,8 @@ class PointOfUse:
 
             water_energy_demand += misc.water_demand_to_kWh(
                 litres_demand=event.volume_hot,
-                demand_temp=self.__temp_hot_water,
-                cold_temp=temp_cold_water,
+                demand_temperature=self.__temp_hot_water,
+                cold_temperature=temp_cold_water,
             )
 
         energy_used = self.demand_energy(energy_demand=water_energy_demand)
