@@ -28,6 +28,11 @@ jobs:
           versionSpec: '$(python.version)'
         displayName: Use Python $(python.version)
 
+      - task: NodeTool@0
+        inputs:
+          versionSpec: '18.x'  # or '20.x' for newer Node
+        displayName: Install Node.js
+
       - template: templates/install_dependencies.yaml
 
       - template: templates/linting.yaml
