@@ -111,12 +111,14 @@ line-length = 100
 indent-width = 4
 target-version = "py312"
 exclude = [
+    # Exclude .git directory from ruff checks, some branches end in .py and ruff thinks
+    # the .git/refs/ are python files...
+    ".git/",
     # Ruff automaticlly ignores any files/directories in .gitignore by default.
 
     # Verbose list of existing files.
     # As we fix linting issues, delete each file from this list until we have no more ignores.
     "./src/hem_core/cooling_systems/air_conditioning.py",
-    "./src/hem_core/heating_systems/heat_battery.py",
     "./test/batch_running_tool/post_processing/QA_output_format.py",
     "./test/batch_running_tool/post_processing/af_colours.py",
     "./test/batch_running_tool/post_processing/collect_impact_assessment_results.py",
