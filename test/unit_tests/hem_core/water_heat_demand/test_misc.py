@@ -10,7 +10,7 @@ import unittest
 from hem_core.simulation_time import SimulationTime
 
 # Local imports
-from hem_core.water_heat_demand.misc import frac_hot_water, water_demand_to_kWh
+from hem_core.water_heat_demand.misc import calc_fraction_hot_water, water_demand_to_kWh
 
 
 class TestMisc(unittest.TestCase):
@@ -18,15 +18,19 @@ class TestMisc(unittest.TestCase):
 
     def test_frac_hot_water(self):
         self.assertEqual(
-            frac_hot_water(temp_target=40, temp_hot=55, temp_cold=5),
+            calc_fraction_hot_water(temperature_target=40, temperature_hot=55, temperature_cold=5),
             0.7,
             "incorrect fraction of hot water returned",
         )
 
         with self.assertRaises(ValueError):
-            frac_hot_water(temp_target=60.0, temp_hot=55.0, temp_cold=5.0)
+            calc_fraction_hot_water(
+                temperature_target=60.0, temperature_hot=55.0, temperature_cold=5.0
+            )
         with self.assertRaises(ValueError):
-            frac_hot_water(temp_target=0.0, temp_hot=55.0, temp_cold=5.0)
+            calc_fraction_hot_water(
+                temperature_target=0.0, temperature_hot=55.0, temperature_cold=5.0
+            )
 
     def test_water_demand_to_kWh(self):
         """Test that correct water demand to kWh is returned when queried"""
@@ -38,8 +42,8 @@ class TestMisc(unittest.TestCase):
                 self.assertAlmostEqual(
                     water_demand_to_kWh(
                         litres_demand=litres_demand[t_idx],
-                        demand_temp=demand_temperatures[t_idx],
-                        cold_temp=cold_temperatures[t_idx],
+                        demand_temperature=demand_temperatures[t_idx],
+                        cold_temperature=cold_temperatures[t_idx],
                     ),
                     [0.20339, 0.36029, 0.55787, 0.76707, 1.01694, 1.18547, 1.46440, 1.67360][t_idx],
                     5,

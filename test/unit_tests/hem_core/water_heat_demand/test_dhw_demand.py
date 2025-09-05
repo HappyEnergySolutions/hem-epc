@@ -42,7 +42,7 @@ class HotWaterSourceMock:
         return self.cold_feed
 
     def demand_hot_water(self, usage_events: list[WaterEventResult]) -> float:
-        return sum(e.temp_warm * e.volume_warm / 4200.0 for e in usage_events)
+        return sum(e.temperature_warm * e.volume_warm / 4200.0 for e in usage_events)
 
 
 class PreHeatWaterSourceMock:
@@ -256,13 +256,13 @@ class TestDHWDemand(unittest.TestCase):
                 {
                     "_electric_showers": [
                         WaterEventResult(
-                            temp_warm=41.0,
+                            temperature_warm=41.0,
                             type="Shower",
                             volume_warm=20.378383818053738,
                             volume_hot=0.0,
                         ),
                         WaterEventResult(
-                            temp_warm=41.0,
+                            temperature_warm=41.0,
                             type="Shower",
                             volume_warm=20.378383818053738,
                             volume_hot=0.0,
@@ -286,7 +286,7 @@ class TestDHWDemand(unittest.TestCase):
                 {
                     "_electric_showers": [
                         WaterEventResult(
-                            temp_warm=41.0,
+                            temperature_warm=41.0,
                             type="Shower",
                             volume_warm=19.85586115605236,
                             volume_hot=0.0,
@@ -294,13 +294,13 @@ class TestDHWDemand(unittest.TestCase):
                     ],
                     "hw cylinder": [
                         WaterEventResult(
-                            temp_warm=41.0,
+                            temperature_warm=41.0,
                             type="Bath",
                             volume_warm=100,
                             volume_hot=73.58490566037736,
                         ),
                         WaterEventResult(
-                            temp_warm=55.0,
+                            temperature_warm=55.0,
                             type="PipeFlush",
                             volume_warm=7.556577529434648,
                             volume_hot=7.556577529434648,
@@ -317,25 +317,25 @@ class TestDHWDemand(unittest.TestCase):
                     "_electric_showers": [],
                     "hw cylinder": [
                         WaterEventResult(
-                            temp_warm=41.0,
+                            temperature_warm=41.0,
                             type="Shower",
                             volume_warm=48.0,
                             volume_hot=32.63058513558019,
                         ),
                         WaterEventResult(
-                            temp_warm=55.0,
+                            temperature_warm=55.0,
                             type="PipeFlush",
                             volume_warm=7.556577529434648,
                             volume_hot=7.556577529434648,
                         ),
                         WaterEventResult(
-                            temp_warm=41.0,
+                            temperature_warm=41.0,
                             type="PipeFlush",
                             volume_warm=8.0,
                             volume_hot=5.846153846153845,
                         ),
                         WaterEventResult(
-                            temp_warm=55.0,
+                            temperature_warm=55.0,
                             type="PipeFlush",
                             volume_warm=7.556577529434648,
                             volume_hot=7.556577529434648,
@@ -352,25 +352,25 @@ class TestDHWDemand(unittest.TestCase):
                     "_electric_showers": [],
                     "hw cylinder": [
                         WaterEventResult(
-                            temp_warm=41.0,
+                            temperature_warm=41.0,
                             type="PipeFlush",
                             volume_warm=48.0,
                             volume_hot=32.365493807269814,
                         ),
                         WaterEventResult(
-                            temp_warm=55.0,
+                            temperature_warm=55.0,
                             type="PipeFlush",
                             volume_warm=7.556577529434648,
                             volume_hot=7.556577529434648,
                         ),
                         WaterEventResult(
-                            temp_warm=55.0,
+                            temperature_warm=55.0,
                             type="Bath",
                             volume_warm=24.0,
                             volume_hot=17.41176470588235,
                         ),
                         WaterEventResult(
-                            temp_warm=54.99999999999999,
+                            temperature_warm=54.99999999999999,
                             type="PipeFlush",
                             volume_warm=7.556577529434648,
                             volume_hot=7.556577529434648,

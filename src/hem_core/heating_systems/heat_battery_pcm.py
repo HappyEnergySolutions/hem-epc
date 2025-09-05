@@ -212,7 +212,7 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
             for event in usage_events:
                 hot_temp = self.get_temp_hot_water(event.volume_hot)[0][0]
 
-                if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
+                if hot_temp is None:
                     continue
 
                 list_temp_vol = self.__cold_feed.draw_off_water(event.volume_hot)
