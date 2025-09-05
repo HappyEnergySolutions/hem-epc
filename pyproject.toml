@@ -111,12 +111,14 @@ line-length = 100
 indent-width = 4
 target-version = "py312"
 exclude = [
+    # Exclude .git directory from ruff checks, some branches end in .py and ruff thinks
+    # the .git/refs/ are python files...
+    ".git/",
     # Ruff automaticlly ignores any files/directories in .gitignore by default.
 
     # Verbose list of existing files.
     # As we fix linting issues, delete each file from this list until we have no more ignores.
     "./src/hem_core/cooling_systems/air_conditioning.py",
-    "./src/hem_core/heating_systems/heat_battery.py",
     "./test/batch_running_tool/post_processing/QA_output_format.py",
     "./test/batch_running_tool/post_processing/af_colours.py",
     "./test/batch_running_tool/post_processing/collect_impact_assessment_results.py",
@@ -169,7 +171,6 @@ exclude = [
     # Verbose list of existing files.
     # As we fix type-hinting in each file, delete it from this list until we have no more ignores.
   "./src/hem_core/heating_systems/emitters.py",
-  "./src/hem_core/heating_systems/heat_battery.py",
   "./src/hem_core/heating_systems/heat_pump.py",
   "./src/hem_core/heating_systems/storage_tank.py",
   "./src/hem_core/heating_systems/wwhrs.py",
@@ -193,20 +194,14 @@ exclude = [
   "./test/batch_running_tool/batch_tool.py",
   "./test/unit_tests/hem_core/energy_supply/test_pv.py",
   "./test/unit_tests/hem_core/heating_systems/test_boiler.py",
-  "./test/unit_tests/hem_core/heating_systems/test_elec_storage_heater.py",
   "./test/unit_tests/hem_core/heating_systems/test_emitters.py",
-  "./test/unit_tests/hem_core/heating_systems/test_heat_battery.py",
   "./test/unit_tests/hem_core/heating_systems/test_heat_pump.py",
   "./test/unit_tests/hem_core/heating_systems/test_storage_tank.py",
+  "./test/unit_tests/hem_core/heating_systems/test_heat_battery_drycore.py",
   "./test/unit_tests/hem_core/input_output/test_input.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_building_element.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_internal_gains.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_zone.py",
-  "./test/unit_tests/hem_core/water_heat_demand/test_cold_water_source.py",
-  "./test/unit_tests/hem_core/water_heat_demand/test_dhw_demand.py",
-  "./test/unit_tests/hem_core/water_heat_demand/test_misc.py",
-  "./test/unit_tests/hem_core/water_heat_demand/test_other_hot_water_uses.py",
-  "./test/unit_tests/hem_core/water_heat_demand/test_shower.py",
   "./test/unit_tests/hem_core/test_pipework.py",
   "./tools/add_min_temp_and_setpoint_temps.py",
   "./tools/add_water_heater_and_thermostat_positions.py",

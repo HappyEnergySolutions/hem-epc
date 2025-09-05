@@ -838,24 +838,21 @@ class CombinationTimeControl:
         else:
             if not has_setpoint:
                 raise ValueError("No OnOff or Setpoint in in_req_period()")
+            # Apply operations for Setpoint + Setpoint combinations based on the operation
+            if operation == ControlCombinationOperation.AND_:
+                return all(results)
+            elif operation == ControlCombinationOperation.OR_:
+                return any(results)
+            elif operation == ControlCombinationOperation.XOR:
+                return sum(results) == 1  # XOR is true if exactly one result is True
+            elif operation == ControlCombinationOperation.MAX:
+                return max(results)
+            elif operation == ControlCombinationOperation.MIN:
+                return min(results)
+            elif operation == ControlCombinationOperation.MEAN:
+                return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
             else:
-                # Apply operations for Setpoint + Setpoint combinations based on the operation
-                if operation == ControlCombinationOperation.AND_:
-                    return all(results)
-                elif operation == ControlCombinationOperation.OR_:
-                    return any(results)
-                elif operation == ControlCombinationOperation.XOR:
-                    return sum(results) == 1  # XOR is true if exactly one result is True
-                elif operation == ControlCombinationOperation.MAX:
-                    return max(results)
-                elif operation == ControlCombinationOperation.MIN:
-                    return min(results)
-                elif operation == ControlCombinationOperation.MEAN:
-                    return (
-                        sum(results) / len(results) > 0.5
-                    )  # Mean evaluates to True if average > 0.5
-                else:
-                    raise ValueError(f"Unsupported operation: {operation}")  # PRAGMA: nocover
+                raise ValueError(f"Unsupported operation: {operation}")  # PRAGMA: nocover
 
     def __evaluate_control_setpnt(self, control_name: str) -> float | None:
         """Evaluate a single control"""
@@ -904,25 +901,28 @@ class CombinationTimeControl:
             has_setpoint = True
 
         # Ensure valid combinations
-        if has_onoff and has_setpoint:
-            if operation == ControlCombinationOperation.AND_:
-                setpnt_value = [item for item in results if isinstance(item, float)]
-                bool_value = [item for item in results if isinstance(item, bool)]
-                if len(setpnt_value) > 1:
-                    raise ValueError("Only one numerical value allowed in AND operation")
-                if all(bool_value):
-                    return setpnt_value[0]
+        if has_onoff:
+            if has_setpoint:
+                if operation == ControlCombinationOperation.AND_:
+                    setpnt_value = [item for item in results if isinstance(item, float)]
+                    bool_value = [item for item in results if isinstance(item, bool)]
+                    if len(setpnt_value) > 1:
+                        raise ValueError("Only one numerical value allowed in AND operation")
+                    if all(bool_value):
+                        return setpnt_value[0]
+                    else:
+                        return None
                 else:
-                    return None
+                    raise ValueError(
+                        "OnOff + Setpoint combination setpnt() only supports the AND operation"
+                    )
             else:
                 raise ValueError(
-                    "OnOff + Setpoint combination setpnt() only supports the AND operation"
+                    "OnOff + OnOff combination is not applicable for in_req_period() operation"
                 )
-
-        elif has_onoff and not has_setpoint:
-            raise ValueError("OnOff + OnOff combination is not applicable for setpnt() operation")
-
-        elif has_setpoint and not has_onoff:
+        else:
+            if not has_setpoint:
+                raise ValueError("No OnOff or Setpoint in in_req_period()")
             # Apply operations for Setpoint + Setpoint combinations based on the operation
             if operation == ControlCombinationOperation.MAX:
                 return max(results)

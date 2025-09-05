@@ -6,17 +6,26 @@ This module provides object(s) to model the behaviour of heat batteries.
 
 # Third-party imports
 import math
-import numpy as np
 from enum import StrEnum
+from typing import Any
+
+import numpy as np
 
 # Local imports
 import hem_core.units as units
 import hem_core.water_heat_demand.misc as misc
-from hem_core.simulation_time import SimulationTime
-from hem_core.controls.time_control import TimeControl, ChargeControl
-from hem_core.units import Celcius2Kelvin, Kelvin2Celcius
-from hem_core.material_properties import WATER
+from hem_core.controls.time_control import (
+    ChargeControl,
+    CombinationTimeControl,
+    SetpointTimeControl,
+    TimeControl,
+)
+from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
+from hem_core.external_conditions import ExternalConditions
 from hem_core.heating_systems.enums import HeatingServiceType
+from hem_core.material_properties import WATER
+from hem_core.simulation_time import SimulationTime
+from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.misc import WaterEventResult
 
 
@@ -67,13 +76,13 @@ class HeatBatteryPCMServiceWaterRegular(HeatBatteryPCMServiceBase):
 
     def __init__(
         self,
-        heat_battery,
-        service_name,
-        cold_feed,
-        simulation_time,
-        controlmin,
-        controlmax,
-    ):
+        heat_battery: "HeatBatteryPCM",
+        service_name: str,
+        cold_feed: ColdWaterSource,
+        simulation_time: SimulationTime,
+        controlmin: SetpointTimeControl | CombinationTimeControl,
+        controlmax: SetpointTimeControl | CombinationTimeControl,
+    ) -> None:
         """Construct a HeatBatteryPCMServiceWaterRegular object
 
         Arguments:
@@ -81,12 +90,12 @@ class HeatBatteryPCMServiceWaterRegular(HeatBatteryPCMServiceBase):
         service_name       -- name of the service demanding energy from the heat_battery_data
         cold_feed          -- reference to ColdWaterSource object
         simulation_time    -- reference to SimulationTime object
-        controlmin            -- reference to a control object which must select current
-                                the minimum timestep temperature
-        controlmax            -- reference to a control object which must select current
-                                the maximum timestep temperature
+        controlmin         -- reference to a control object which must select current
+                              the minimum timestep temperature
+        controlmax         -- reference to a control object which must select current
+                              the maximum timestep temperature
         """
-        super().__init__(heat_battery, service_name, controlmin)
+        super().__init__(heat_battery=heat_battery, service_name=service_name, control=controlmin)
 
         self.__cold_feed = cold_feed
         self.__service_name = service_name
@@ -94,41 +103,43 @@ class HeatBatteryPCMServiceWaterRegular(HeatBatteryPCMServiceBase):
         self.__controlmin = controlmin
         self.__controlmax = controlmax
 
-    def setpnt(self):
+    def setpnt(self) -> tuple[float | None, float | None]:
         """Return setpoint (not necessarily temperature)"""
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
-    def demand_energy(self, energy_demand, temp_return, update_heat_source_state=True):
+    def demand_energy(
+        self, energy_demand: float, temp_return: float, update_heat_source_state: bool = True
+    ) -> float:
         """Demand energy (in kWh) from the heat_battery"""
         service_on = self.is_on()
         if not service_on:
             energy_demand = 0.0
 
         return self._heat_battery._HeatBatteryPCM__demand_energy(
-            self.__service_name,
-            HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
-            energy_demand,
-            temp_return,
-            self.__controlmax.setpnt(),
-            service_on,
+            service_name=self.__service_name,
+            service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+            energy_output_required=energy_demand,
+            temp_return_feed=temp_return,
+            temp_output=self.__controlmax.setpnt(),
+            service_on=service_on,
             update_heat_source_state=update_heat_source_state,
         )
 
-    def energy_output_max(self, temp_flow, temp_return):
+    def energy_output_max(self, temp_flow: float, temp_return: float) -> float:
         """Calculate the maximum energy output of the heat_battery"""
         service_on = self.is_on()
         if not service_on:
             return 0.0
 
-        return self._heat_battery._HeatBatteryPCM__energy_output_max(temp_flow)
+        return self._heat_battery._HeatBatteryPCM__energy_output_max(temp_output=temp_flow)
 
 
 class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
     """An object to represent a direct water heating service provided by a heat battery.
-    
+
     This is similar to a combi boiler or HIU providing hot water on demand.
     """
-    
+
     def __init__(
         self,
         heat_battery,
@@ -138,7 +149,7 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
         simulation_time,
     ):
         """Construct a HeatBatteryPCMServiceWaterDirect object
-        
+
         Arguments:
         heat_battery    -- reference to the HeatBatteryPCM object providing the service
         service_name    -- name of the service demanding energy from the heat battery
@@ -151,18 +162,20 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
         self.__cold_feed = cold_feed
         self.__simulation_time = simulation_time
         self.__service_name = service_name
-    
+
     def get_cold_water_source(self):
         return self.__cold_feed
-    
+
     def get_temp_hot_water(self, volume_req, volume_req_already=0.0):
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
 
         def temp_hot_water(vol):
             list_temp_vol = self.__cold_feed.get_temp_cold_water(vol)
-            inlet_temp = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(v for _, v in list_temp_vol)
-    
+            inlet_temp = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
+                v for _, v in list_temp_vol
+            )
+
             return self._heat_battery._HeatBatteryPCM__get_temp_hot_water(
                 inlet_temp,
                 vol,
@@ -183,7 +196,7 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
             ) / volume_req
 
         return [(temp_hot_water_req, volume_req)]
-    
+
     def demand_hot_water(self, usage_events: list[WaterEventResult]):
         """Process hot water demand directly from dry core heat battery"""
         energy_demand = 0.0
@@ -214,12 +227,12 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
 
         # Demand energy from heat battery
         return self._heat_battery._HeatBatteryPCM__demand_energy(
-            self.__service_name,
-            HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT,
-            energy_demand,
-            cold_water_temp,  # return temperature (cold water inlet)
-            None,  # flow temperature (hot water outlet)
-            True,
+            service_name=self.__service_name,
+            service_type=HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT,
+            energy_output_required=energy_demand,
+            temp_return_feed=cold_water_temp,  # return temperature (cold water inlet)
+            temp_output=None,  # flow temperature (hot water outlet)
+            service_on=True,
             update_heat_source_state=True,
         )
 
@@ -231,7 +244,12 @@ class HeatBatteryPCMServiceSpace(HeatBatteryPCMServiceBase):
     specific to providing space heating.
     """
 
-    def __init__(self, heat_battery, service_name, control):
+    def __init__(
+        self,
+        heat_battery: "HeatBatteryPCM",
+        service_name: str,
+        control: SetpointTimeControl | CombinationTimeControl,
+    ) -> None:
         """Construct a HeatBatteryPCMServiceSpace object
 
         Arguments:
@@ -239,41 +257,50 @@ class HeatBatteryPCMServiceSpace(HeatBatteryPCMServiceBase):
         service_name -- name of the service demanding energy from the heat battery
         control      -- reference to a control object which must implement is_on() and setpnt() funcs
         """
-        super().__init__(heat_battery, service_name, control)
+        super().__init__(heat_battery=heat_battery, service_name=service_name, control=control)
         self.__service_name = service_name
         self.__control = control
 
-    def temp_setpnt(self):
+    def temp_setpnt(self) -> float | None:
         return self.__control.setpnt()
 
-    def in_required_period(self):
+    def in_required_period(self) -> bool:
         return self.__control.in_required_period()
 
     def demand_energy(
-        self, energy_demand, temp_flow, temp_return, time_start=0.0, update_heat_source_state=True
-    ):
+        self,
+        energy_demand: float,
+        temp_flow: float,
+        temp_return: float,
+        time_start: float = 0.0,
+        update_heat_source_state: float = True,
+    ) -> float:
         """Demand energy (in kWh) from the heat battery"""
         service_on = self.is_on()
         if not service_on:
             energy_demand = 0.0
 
         return self._heat_battery._HeatBatteryPCM__demand_energy(
-            self.__service_name,
-            HeatingServiceType.SPACE,
-            energy_demand,
-            temp_return,
-            temp_flow,
-            service_on,
-            time_start,
+            service_name=self.__service_name,
+            service_type=HeatingServiceType.SPACE,
+            energy_output_required=energy_demand,
+            temp_return_feed=temp_return,
+            temp_output=temp_flow,
+            service_on=service_on,
+            time_start=time_start,
             update_heat_source_state=update_heat_source_state,
         )
 
-    def energy_output_max(self, temp_output, temp_return_feed, time_start=0.0):
+    def energy_output_max(
+        self, temp_output: float, temp_return_feed: float, time_start: float = 0.0
+    ) -> float:
         """Calculate the maximum energy output of the heat battery"""
         if not self.is_on():
             return 0.0
 
-        return self._heat_battery._HeatBatteryPCM__energy_output_max(temp_output, time_start)
+        return self._heat_battery._HeatBatteryPCM__energy_output_max(
+            temp_output=temp_output, time_start=time_start
+        )
 
 
 class HeatBatteryPCM:
@@ -287,26 +314,30 @@ class HeatBatteryPCM:
         hydraulic (with Heat Pump or solar thermal) is ready but not connected to the
         rest of the HEM code. 
     """
-    
+
     # Default configuration constants
     DEFAULT_N_ZONES = 8  # Number of zones in heat battery
     DEFAULT_TIME_STEP_SECONDS = 20  # Time step for iterative calculations (seconds)
-    DEFAULT_INLET_TEMP_CELSIUS = 10  # Initial inlet temperature for Reynolds number calculation (°C)
-    DEFAULT_OUTLET_TEMP_CELSIUS = 53  # Estimated outlet temperature for Reynolds number calculation (°C)
-    
+    DEFAULT_INLET_TEMP_CELSIUS = (
+        10  # Initial inlet temperature for Reynolds number calculation (°C)
+    )
+    DEFAULT_OUTLET_TEMP_CELSIUS = (
+        53  # Estimated outlet temperature for Reynolds number calculation (°C)
+    )
+
     def __init__(
         self,
-        heat_battery_dict,
-        charge_control,
-        energy_supply,
-        energy_supply_conn,
-        simulation_time,
-        ext_cond,
-        n_zones=DEFAULT_N_ZONES,
-        hb_time_step=DEFAULT_TIME_STEP_SECONDS,
-        initial_inlet_temp=DEFAULT_INLET_TEMP_CELSIUS,
-        estimated_outlet_temp=DEFAULT_OUTLET_TEMP_CELSIUS,
-        output_detailed_results=False,
+        heat_battery_dict: dict,
+        charge_control: ChargeControl,
+        energy_supply: EnergySupply,
+        energy_supply_conn: EnergySupplyConnection,
+        simulation_time: SimulationTime,
+        ext_cond: ExternalConditions,
+        n_zones: int = DEFAULT_N_ZONES,
+        hb_time_step: int = DEFAULT_TIME_STEP_SECONDS,
+        initial_inlet_temp: float = DEFAULT_INLET_TEMP_CELSIUS,
+        estimated_outlet_temp: float = DEFAULT_OUTLET_TEMP_CELSIUS,
+        output_detailed_results: bool = False,
     ):
         """Construct a HeatBatteryPCM object
 
@@ -342,7 +373,6 @@ class HeatBatteryPCM:
                               -- dictionary with service name strings as keys and corresponding
                                  EnergySupplyConnection objects as values
         output_detailed_results -- flag to create detailed emitter output results
-
         """
         self.__hb_time_step = hb_time_step  # 20secs is the current preferred timestep to run the heat battery iterative calculations
         # Number of zones in heat battery
@@ -435,15 +465,15 @@ class HeatBatteryPCM:
 
         # Set up EnergySupplyConnection for this service
         self.__energy_supply_connections[service_name] = self.__energy_supply.connection(
-            service_name
+            end_user_name=service_name
         )
 
     def create_service_hot_water_regular(
         self,
-        service_name,
-        cold_feed,
-        controlmin,
-        controlmax,
+        service_name: str,
+        cold_feed: ColdWaterSource,
+        controlmin: SetpointTimeControl | CombinationTimeControl,
+        controlmax: SetpointTimeControl | CombinationTimeControl,
     ) -> HeatBatteryPCMServiceWaterRegular:
         """Return a HeatBatteryPCMServiceWaterRegular object and create an EnergySupplyConnection for it
 
@@ -460,11 +490,11 @@ class HeatBatteryPCM:
         self.__create_service_connection(service_name)
         return HeatBatteryPCMServiceWaterRegular(
             self,
-            service_name,
-            cold_feed,
-            self.__simulation_time,
-            controlmin,
-            controlmax,
+            service_name=service_name,
+            cold_feed=cold_feed,
+            simulation_time=self.__simulation_time,
+            controlmin=controlmin,
+            controlmax=controlmax,
         )
 
     def create_service_hot_water_direct(
@@ -474,7 +504,7 @@ class HeatBatteryPCM:
         cold_feed,
     ) -> HeatBatteryPCMServiceWaterDirect:
         """Return a HeatBatteryPCMServiceWaterDirect object and create an EnergySupplyConnection for it
-        
+
         Arguments:
         service_name  -- name of the service demanding energy from the heat battery
         setpoint_temp -- temperature of hot water to be provided, in deg C
@@ -491,9 +521,9 @@ class HeatBatteryPCM:
 
     def create_service_space_heating(
         self,
-        service_name,
-        control,
-    ) -> HeatBatteryPCMServiceSpace:
+        service_name: str,
+        control: SetpointTimeControl | CombinationTimeControl,
+    ) -> HeatBatteryPCMServiceBase:
         """Return a HeatBatteryPCMServiceSpace object and create an EnergySupplyConnection for it
 
         Arguments:
@@ -503,12 +533,12 @@ class HeatBatteryPCM:
         self.__create_service_connection(service_name)
         return HeatBatteryPCMServiceSpace(
             self,
-            service_name,
-            control,
+            service_name=service_name,
+            control=control,
         )
 
     def get_battery_losses(self) -> float:
-        """ Return battery losses """
+        """Return battery losses"""
         battery_losses = self.__battery_losses * self.__n_units
         self.__battery_losses = 0.0
         return battery_losses
@@ -526,7 +556,7 @@ class HeatBatteryPCM:
         else:
             return 0.0
 
-    def __time_available(self, time_start, timestep):
+    def __time_available(self, time_start: float, timestep: float) -> float:
         """Calculate time available for the current service"""
         # Assumes that time spent on other services is evenly spread throughout
         # the timestep so the adjustment for start time below is a proportional
@@ -537,18 +567,24 @@ class HeatBatteryPCM:
         return time_available
 
     def __calculate_heat_transfer_coeff(
-        self, A, B, flow_rate_l_per_min, reynold_number_at_1_l_per_min
-    ):
+        self, A: float, B: float, flow_rate_l_per_min: float, reynold_number_at_1_l_per_min: float
+    ) -> float:
         # Equations parameters A and B are based on test data.
         # Consider adding further documentation and evidence for this in future updates.
         return A * np.log(reynold_number_at_1_l_per_min * flow_rate_l_per_min) + B
 
-    def __calculate_heat_transfer_kW_per_K(self, heat_transfer_coeff, surface_area_m2):
+    def __calculate_heat_transfer_kW_per_K(
+        self, heat_transfer_coeff: float, surface_area_m2: float
+    ) -> float:
         return (heat_transfer_coeff * surface_area_m2) / units.W_per_kW
 
     def __calculate_outlet_temp_C(
-        self, heat_transfer_kW_per_K, zone_temp_C, inlet_temp_C, flow_rate_kg_per_s
-    ):
+        self,
+        heat_transfer_kW_per_K: float,
+        zone_temp_C: float,
+        inlet_temp_C: float,
+        flow_rate_kg_per_s: float,
+    ) -> float:
         """
         Heat transfer from heat battery zone to water flowing through it.
             UAZ(n) = UA1Z(n) ------- (a) When the heat battery is discharging e.g. hot water heating mode.
@@ -579,7 +615,9 @@ class HeatBatteryPCM:
             + heat_transfer_kW_per_K
         )
 
-    def __calculate_water_kinematic_viscosity_m2_per_s(self, inlet_temp_C, outlet_temp_C):
+    def __calculate_water_kinematic_viscosity_m2_per_s(
+        self, inlet_temp_C: float, outlet_temp_C: float
+    ) -> float:
         """
         Calculate the kinematic viscosity of water (m²/s) based on average circuit temperature.
 
@@ -619,26 +657,26 @@ class HeatBatteryPCM:
 
     def __calculate_reynold_number_at_1_l_per_min(
         self,
-        water_kinematic_viscosity_m2_per_s,
-        velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-        diameter_m,
-    ):
+        water_kinematic_viscosity_m2_per_s: float,
+        velocity_in_HEX_tube_at_1_l_per_min_m_per_s: float,
+        diameter_m: float,
+    ) -> float:
         return (
             velocity_in_HEX_tube_at_1_l_per_min_m_per_s * diameter_m
         ) / water_kinematic_viscosity_m2_per_s
 
     def __get_zone_properties(
         self,
-        index,
+        index: int,
         mode: HeatBatteryPCMOperationMode,
-        zone_temp_C_dist,
-        inlet_temp_C,
-        inlet_temp_C_Zone,
-        Q_max_kJ,
-        reynold_number_at_1_l_per_min,
-        flow_rate_kg_per_s,
-        time_step_s,
-    ):
+        zone_temp_C_dist: list[float],
+        inlet_temp_C: float,
+        inlet_temp_C_Zone: float,
+        Q_max_kJ: float,
+        reynold_number_at_1_l_per_min: float,
+        flow_rate_kg_per_s: float,
+        time_step_s: float,
+    ) -> tuple[float, int, float, float]:
         outlet_temp_C = 0
         if mode == HeatBatteryPCMOperationMode.ONLY_CHARGING:
             zone_index = len(zone_temp_C_dist) - index - 1
@@ -657,15 +695,22 @@ class HeatBatteryPCM:
             zone_index = index
             zone_temp_C_start = zone_temp_C_dist[zone_index]
             heat_transfer_coeff = self.__calculate_heat_transfer_coeff(
-                self.__A, self.__B, self.__flow_rate_l_per_min, reynold_number_at_1_l_per_min
+                A=self.__A,
+                B=self.__B,
+                flow_rate_l_per_min=self.__flow_rate_l_per_min,
+                reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min,
             )
             heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(
-                heat_transfer_coeff, self.__heat_exchanger_surface_area_m2
+                heat_transfer_coeff=heat_transfer_coeff,
+                surface_area_m2=self.__heat_exchanger_surface_area_m2,
             )
 
             # Calculate outlet temperature and heat exchange for this zone
             outlet_temp_C = self.__calculate_outlet_temp_C(
-                heat_transfer_kW_per_K, zone_temp_C_start, inlet_temp_C_Zone, flow_rate_kg_per_s
+                heat_transfer_kW_per_K=heat_transfer_kW_per_K,
+                zone_temp_C=zone_temp_C_start,
+                inlet_temp_C=inlet_temp_C_Zone,
+                flow_rate_kg_per_s=flow_rate_kg_per_s,
             )
             energy_transf = (
                 WATER.specific_heat_capacity_kWh()
@@ -679,7 +724,9 @@ class HeatBatteryPCM:
 
         return energy_transf, zone_index, zone_temp_C_start, outlet_temp_C
 
-    def __calculate_zone_energy_required(self, zone_temp_C_start, target_temp):
+    def __calculate_zone_energy_required(
+        self, zone_temp_C_start: float, target_temp: float
+    ) -> float:
         Q_required = 0
         if zone_temp_C_start >= self.__phase_transition_temperature_upper:
             Q_required = self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition * (
@@ -723,12 +770,19 @@ class HeatBatteryPCM:
         return Q_required
 
     def __process_zone_simultaneous_charging(
-        self, zone_temp_C_start, target_temp, Q_max_kJ, energy_transf, energy_charged
-    ):
+        self,
+        zone_temp_C_start: float,
+        target_temp: float,
+        Q_max_kJ: float,
+        energy_transf: float,
+        energy_charged: float,
+    ) -> tuple[float, float, float]:
         Q_required = 0
 
         if zone_temp_C_start < target_temp:  # zone initially below full charge
-            Q_required = self.__calculate_zone_energy_required(zone_temp_C_start, target_temp)
+            Q_required = self.__calculate_zone_energy_required(
+                zone_temp_C_start=zone_temp_C_start, target_temp=target_temp
+            )
 
             if energy_transf >= 0:  # inlet water withdraws energy from battery
                 if (
@@ -795,7 +849,9 @@ class HeatBatteryPCM:
 
         return Q_max_kJ, energy_charged, energy_transf
 
-    def __calculate_new_zone_temperature(self, zone_temp_C_start, energy_transf):
+    def __calculate_new_zone_temperature(
+        self, zone_temp_C_start: float, energy_transf: float
+    ) -> float:
         """
         ranges _1, _2, and _3 refer to:
         _1: temperature of PCM above transition phase
@@ -937,34 +993,36 @@ class HeatBatteryPCM:
 
     def __process_heat_battery_zones(
         self,
-        inlet_temp_C,
-        zone_temp_C_dist,
-        flow_rate_kg_per_s,
-        time_step_s,
-        reynold_number_at_1_l_per_min,
-        pwr_in=0,
-        mode=HeatBatteryPCMOperationMode.NORMAL,
-    ):
+        inlet_temp_C: float,
+        zone_temp_C_dist: list[float],
+        flow_rate_kg_per_s: float,
+        time_step_s: float,
+        reynold_number_at_1_l_per_min: float,
+        pwr_in: float = 0.0,
+        mode: HeatBatteryPCMOperationMode = HeatBatteryPCMOperationMode.NORMAL,
+    ) -> tuple[float, list[float], list[float], float]:
         target_temp = self.__max_temp_of_charge * self.__charge_control.target_charge()
-        energy_transf_delivered = self.__n_zones * [0]
+        energy_transf_delivered = self.__n_zones * [0.0]
         energy_charged = 0
 
         Q_max_kJ = -pwr_in * time_step_s / units.seconds_per_hour * units.kJ_per_kWh
+
+        outlet_temp_C = None
 
         inlet_temp_C_Zone = inlet_temp_C
         for j in range(len(zone_temp_C_dist)):
             # Get zone index, starting temperature, outlet temperature and energy_transfer based on operation mode
             energy_transf, zone_index, zone_temp_C_start, outlet_temp_C = (
                 self.__get_zone_properties(
-                    j,
-                    mode,
-                    zone_temp_C_dist,
-                    inlet_temp_C,
-                    inlet_temp_C_Zone,
-                    Q_max_kJ,
-                    reynold_number_at_1_l_per_min,
-                    flow_rate_kg_per_s,
-                    time_step_s,
+                    index=j,
+                    mode=mode,
+                    zone_temp_C_dist=zone_temp_C_dist,
+                    inlet_temp_C=inlet_temp_C,
+                    inlet_temp_C_Zone=inlet_temp_C_Zone,
+                    Q_max_kJ=Q_max_kJ,
+                    reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min,
+                    flow_rate_kg_per_s=flow_rate_kg_per_s,
+                    time_step_s=time_step_s,
                 )
             )
 
@@ -973,24 +1031,31 @@ class HeatBatteryPCM:
             # Process energy transfer in zone with simultaneous charging.
             if Q_max_kJ < 0:
                 Q_max_kJ, energy_charged, energy_transf = self.__process_zone_simultaneous_charging(
-                    zone_temp_C_start, target_temp, Q_max_kJ, energy_transf, energy_charged
+                    zone_temp_C_start=zone_temp_C_start,
+                    target_temp=target_temp,
+                    Q_max_kJ=Q_max_kJ,
+                    energy_transf=energy_transf,
+                    energy_charged=energy_charged,
                 )
 
             # Recalculate zone temperatures after energy transfer
             zone_temp_C_dist[zone_index] = self.__calculate_new_zone_temperature(
-                zone_temp_C_start,
-                energy_transf,
+                zone_temp_C_start=zone_temp_C_start,
+                energy_transf=energy_transf,
             )
 
             # Update values for the next iteration
             inlet_temp_C_Zone = outlet_temp_C
 
+        if outlet_temp_C is None:
+            raise ValueError("outlet_temp_C was not set")  # PRAGMA: nocover
+
         return outlet_temp_C, zone_temp_C_dist, energy_transf_delivered, energy_charged
 
     def __charge_battery_hydraulic(
         self,
-        inlet_temp_C,
-    ):
+        inlet_temp_C: float,
+    ) -> float:
         # Charge the battery (update the zones temperature).
         # It follows the same methodology as energy_demand function.
 
@@ -1017,7 +1082,7 @@ class HeatBatteryPCM:
 
         # iterating through time steps.
         total_charge = 0
-        for j in range(n_time_steps):
+        for _ in range(n_time_steps):
             # Processing HB zones
             outlet_temp_C, zone_temp_C_dist, energy_transf_charged, __ = (
                 self.__process_heat_battery_zones(
@@ -1032,12 +1097,14 @@ class HeatBatteryPCM:
 
             # RN for next time step.
             water_kinematic_viscosity_m2_per_s = (
-                self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
+                self.__calculate_water_kinematic_viscosity_m2_per_s(
+                    inlet_temp_C=inlet_temp_C, outlet_temp_C=outlet_temp_C
+                )
             )
             reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(
-                water_kinematic_viscosity_m2_per_s,
-                self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-                self.__capillary_diameter_m,
+                water_kinematic_viscosity_m2_per_s=water_kinematic_viscosity_m2_per_s,
+                velocity_in_HEX_tube_at_1_l_per_min_m_per_s=self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
+                diameter_m=self.__capillary_diameter_m,
             )
 
             energy_charged_during_battery_time_step = math.fsum(energy_transf_charged)
@@ -1050,11 +1117,11 @@ class HeatBatteryPCM:
 
         return total_charge
 
-    def __charge_battery(self):
+    def __charge_battery(self) -> tuple[float, list[float]]:
         # Charge the battery (update the zones temperature).
         # It follows the same methodology as energy_demand function.
         timestep: float = self.__simulation_time.timestep()
-        time_available = self.__time_available(0.0, timestep)
+        time_available = self.__time_available(time_start=0.0, timestep=timestep)
 
         pwr_in = self.__electric_charge()
 
@@ -1082,7 +1149,7 @@ class HeatBatteryPCM:
 
         return energy_charged, zone_temp_C_dist
 
-    def __battery_heat_loss(self):
+    def __battery_heat_loss(self) -> tuple[float, list[float]]:
         # Battery losses
         timestep: float = self.__simulation_time.timestep()
         time_step_s = timestep * units.seconds_per_hour  # time_available * units.seconds_per_hour
@@ -1113,12 +1180,12 @@ class HeatBatteryPCM:
 
         # Initial Reynold number
         water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(
-            self.__initial_inlet_temp, self.__estimated_outlet_temp
+            inlet_temp_C=self.__initial_inlet_temp, outlet_temp_C=self.__estimated_outlet_temp
         )
         reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(
-            water_kinematic_viscosity_m2_per_s,
-            self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-            self.__capillary_diameter_m,
+            water_kinematic_viscosity_m2_per_s=water_kinematic_viscosity_m2_per_s,
+            velocity_in_HEX_tube_at_1_l_per_min_m_per_s=self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
+            diameter_m=self.__capillary_diameter_m,
         )
 
         flow_rate_kg_per_s = (
@@ -1127,6 +1194,7 @@ class HeatBatteryPCM:
 
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
         inlet_temp_C = inlet_temp
+        outlet_temp_C = inlet_temp
 
         if total_time_s > time_step_s:
             n_time_steps = int(total_time_s / time_step_s)
@@ -1134,7 +1202,7 @@ class HeatBatteryPCM:
             n_time_steps = 1
 
         # iterating through time steps.
-        for j in range(n_time_steps):
+        for _ in range(n_time_steps):
             # Processing HB zones
             outlet_temp_C, zone_temp_C_dist, __, __ = self.__process_heat_battery_zones(
                 inlet_temp_C=inlet_temp_C,
@@ -1147,19 +1215,21 @@ class HeatBatteryPCM:
 
             # RN for next time step.
             water_kinematic_viscosity_m2_per_s = (
-                self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
+                self.__calculate_water_kinematic_viscosity_m2_per_s(
+                    inlet_temp_C=inlet_temp_C, outlet_temp_C=outlet_temp_C
+                )
             )
             reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(
-                water_kinematic_viscosity_m2_per_s,
-                self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-                self.__capillary_diameter_m,
+                water_kinematic_viscosity_m2_per_s=water_kinematic_viscosity_m2_per_s,
+                velocity_in_HEX_tube_at_1_l_per_min_m_per_s=self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
+                diameter_m=self.__capillary_diameter_m,
             )
 
             inlet_temp_C = outlet_temp_C
 
         return outlet_temp_C
 
-    def __energy_output_max(self, temp_output, time_start=0.0):
+    def __energy_output_max(self, temp_output: float, time_start: float = 0.0) -> float:
         # Return the energy the battery can provide assuming the HB temperature inlet
         # is constant during HEM time step equal to the required emitter temperature (temp_output)
         # Maximun energy for a given HB zones temperature distribution and inlet temperature.
@@ -1182,12 +1252,12 @@ class HeatBatteryPCM:
 
         # Initial Reynold number
         water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(
-            self.__initial_inlet_temp, self.__estimated_outlet_temp
+            inlet_temp_C=self.__initial_inlet_temp, outlet_temp_C=self.__estimated_outlet_temp
         )
         reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(
-            water_kinematic_viscosity_m2_per_s,
-            self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-            self.__capillary_diameter_m,
+            water_kinematic_viscosity_m2_per_s=water_kinematic_viscosity_m2_per_s,
+            velocity_in_HEX_tube_at_1_l_per_min_m_per_s=self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
+            diameter_m=self.__capillary_diameter_m,
         )
 
         flow_rate_kg_per_s = (
@@ -1200,7 +1270,7 @@ class HeatBatteryPCM:
         n_time_steps = int(total_time_s / time_step_s)
 
         # iterating through time steps.
-        for j in range(n_time_steps):
+        for _ in range(n_time_steps):
             # Processing HB zones
             outlet_temp_C, zone_temp_C_dist, energy_transf_delivered, __ = (
                 self.__process_heat_battery_zones(
@@ -1215,12 +1285,14 @@ class HeatBatteryPCM:
 
             # RN for next time step.
             water_kinematic_viscosity_m2_per_s = (
-                self.__calculate_water_kinematic_viscosity_m2_per_s(inlet_temp_C, outlet_temp_C)
+                self.__calculate_water_kinematic_viscosity_m2_per_s(
+                    inlet_temp_C=inlet_temp_C, outlet_temp_C=outlet_temp_C
+                )
             )
             reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(
-                water_kinematic_viscosity_m2_per_s,
-                self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-                self.__capillary_diameter_m,
+                water_kinematic_viscosity_m2_per_s=water_kinematic_viscosity_m2_per_s,
+                velocity_in_HEX_tube_at_1_l_per_min_m_per_s=self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
+                diameter_m=self.__capillary_diameter_m,
             )
 
             energy_delivered_ts = math.fsum(energy_transf_delivered)
@@ -1237,31 +1309,27 @@ class HeatBatteryPCM:
 
         return energy_delivered_HB * self.__n_units
 
-    def __first_call(self):
-        timestep: float = self.__simulation_time.timestep()
-        current_hour: int = self.__simulation_time.current_hour()
-        time_range = (current_hour) * self.__time_unit
-
+    def __first_call(self) -> None:
         self.__flag_first_call = False
 
     def __demand_energy(
         self,
-        service_name,
-        service_type,
-        energy_output_required,
-        temp_return_feed,
-        temp_output,
-        service_on,
-        time_start=0.0,
-        update_heat_source_state=True,
-    ):
+        service_name: str,
+        service_type: str,
+        energy_output_required: float,
+        temp_return_feed: float,
+        temp_output: float | None,
+        service_on: bool,
+        time_start: float = 0.0,
+        update_heat_source_state: bool = True,
+    ) -> float:
         # Return the energy provided by the HB during a HEM time step (assuming
         # an inlet temperature constant) and update the HB state (zones distribution temperatures)
         # The HEM time step is divided into sub-timesteps. For each sub-timestep the zones temperature are
         # calculated (loop through zones).
 
         timestep: float = self.__simulation_time.timestep()
-        time_available = self.__time_available(time_start, timestep)
+        time_available = self.__time_available(time_start=time_start, timestep=timestep)
         # __demand_energy is called for each service in each timestep
         # Some calculations are only required once per timestep
         # Perform these calculations here
@@ -1277,12 +1345,12 @@ class HeatBatteryPCM:
 
         # Initial Reynold number
         water_kinematic_viscosity_m2_per_s = self.__calculate_water_kinematic_viscosity_m2_per_s(
-            self.__initial_inlet_temp, self.__estimated_outlet_temp
+            inlet_temp_C=self.__initial_inlet_temp, outlet_temp_C=self.__estimated_outlet_temp
         )
         reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(
-            water_kinematic_viscosity_m2_per_s,
-            self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-            self.__capillary_diameter_m,
+            water_kinematic_viscosity_m2_per_s=water_kinematic_viscosity_m2_per_s,
+            velocity_in_HEX_tube_at_1_l_per_min_m_per_s=self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
+            diameter_m=self.__capillary_diameter_m,
         )
 
         flow_rate_kg_per_s = (
@@ -1319,6 +1387,8 @@ class HeatBatteryPCM:
 
         energy_charged = 0
 
+        outlet_temp_C = None
+
         while time_step_s > 0:
             # Processing HB zones
             (
@@ -1342,16 +1412,18 @@ class HeatBatteryPCM:
             time_running_current_service += time_step_s
             # RN for next time step.
             water_kinematic_viscosity_m2_per_s = (
-                self.__calculate_water_kinematic_viscosity_m2_per_s(temp_return_feed, outlet_temp_C)
+                self.__calculate_water_kinematic_viscosity_m2_per_s(
+                    inlet_temp_C=temp_return_feed, outlet_temp_C=outlet_temp_C
+                )
             )
             reynold_number_at_1_l_per_min = self.__calculate_reynold_number_at_1_l_per_min(
-                water_kinematic_viscosity_m2_per_s,
-                self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
-                self.__capillary_diameter_m,
+                water_kinematic_viscosity_m2_per_s=water_kinematic_viscosity_m2_per_s,
+                velocity_in_HEX_tube_at_1_l_per_min_m_per_s=self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s,
+                diameter_m=self.__capillary_diameter_m,
             )
 
             energy_delivered_ts = math.fsum(energy_transf_delivered) / units.kJ_per_kWh
-            
+
             energy_delivered_HB += energy_delivered_ts  # demand_per_time_step_kwh
             # balance = total_energy - energy_charged
             max_instant_power = energy_delivered_ts / time_step_s
@@ -1369,13 +1441,8 @@ class HeatBatteryPCM:
                 # Energy supplied, run to complete water loop
                 break
 
-            if (
-                time_running_current_service + time_step_s
-                > time_available * units.seconds_per_hour
-            ):
-                time_step_s = (
-                    time_available * units.seconds_per_hour - time_running_current_service
-                )
+            if time_running_current_service + time_step_s > time_available * units.seconds_per_hour:
+                time_step_s = time_available * units.seconds_per_hour - time_running_current_service
 
         if update_heat_source_state:
             self.__zone_temp_C_dist_initial = zone_temp_C_dist
@@ -1414,7 +1481,9 @@ class HeatBatteryPCM:
 
         return energy_delivered_HB * self.__n_units
 
-    def __calc_auxiliary_energy(self, timestep, time_remaining_current_timestep):
+    def __calc_auxiliary_energy(
+        self, timestep: float, time_remaining_current_timestep: float
+    ) -> float:
         """Calculation of heat battery auxilary energy consumption"""
 
         # Energy used by circulation pump
@@ -1423,11 +1492,11 @@ class HeatBatteryPCM:
         # Energy used in standby mode
         energy_aux += self.__power_standby * time_remaining_current_timestep
 
-        self.__energy_supply_conn.demand_energy(energy_aux)
+        self.__energy_supply_conn.demand_energy(amount_demanded=energy_aux)
 
         return energy_aux
 
-    def timestep_end(self):
+    def timestep_end(self) -> None:
         """ " Calculations to be done at the end of each timestep"""
         timestep: float = self.__simulation_time.timestep()
         time_remaining_current_timestep = timestep - self.__total_time_running_current_timestep
@@ -1437,7 +1506,9 @@ class HeatBatteryPCM:
         self.__flag_first_call = True
 
         # Calculatin auxiliary energy to provide services during timestep
-        energy_aux = self.__calc_auxiliary_energy(timestep, time_remaining_current_timestep)
+        energy_aux = self.__calc_auxiliary_energy(
+            timestep=timestep, time_remaining_current_timestep=time_remaining_current_timestep
+        )
 
         self.__battery_losses, zone_temp_C_after_losses = self.__battery_heat_loss()
 
@@ -1452,7 +1523,9 @@ class HeatBatteryPCM:
         # if self.__charge_control.is_on():
         #    self.__energy_charged = self.__charge_battery_hydraulic(self.__max_temp_of_charge)
 
-        self.__energy_supply_conn.demand_energy(self.__energy_charged * self.__n_units)
+        self.__energy_supply_conn.demand_energy(
+            amount_demanded=self.__energy_charged * self.__n_units
+        )
 
         # If detailed results are to be output, save the results from the current timestep
         if self.__detailed_results is not None:
@@ -1508,8 +1581,15 @@ class HeatBatteryPCM:
         self.__service_results = []
         self.__energy_charged = 0.0
 
-    def output_detailed_results(self, hot_water_energy_output, hotwatersource_name_for_heatbatt_service):
+    def output_detailed_results(
+        self,
+        hot_water_energy_output: dict[str, list[float]],
+        hotwatersource_name_for_heatbatt_service: dict[str, str],
+    ) -> tuple[dict[str, dict[tuple[str, str], Any]], dict[str, dict[tuple[str, str], Any]]]:
         """Output detailed results of heat battery calculation"""
+
+        if self.__detailed_results is None:
+            raise ValueError("No detailed results")
 
         # Define parameters to output
         # Second element of each tuple controls whether item is summed for annual total
@@ -1539,13 +1619,14 @@ class HeatBatteryPCM:
         ]
 
         results_per_timestep = {"auxiliary": {}}
+        service_results = []
         # Report auxiliary parameters (not specific to a service)
         for parameter, param_unit, _ in aux_parameters:
             # Check if the parameter is a list to handle individual elements
             if parameter in ["Temps_after_losses", "hb_after_only_charge_zone_temp"]:
                 # Create labels for each element in the list
                 labels = None
-                for t_idx, service_results in enumerate(self.__detailed_results):
+                for service_results in self.__detailed_results:
                     # Determine the number of elements in the list for this parameter
                     if labels is None:
                         labels = [
@@ -1554,12 +1635,12 @@ class HeatBatteryPCM:
                         for label in labels:
                             results_per_timestep["auxiliary"][(label, param_unit)] = []
                     # Append each element of the list to the respective label
-                    for label, result in zip(labels, service_results[-1][parameter]):
+                    for label, result in zip(labels, service_results[-1][parameter], strict=False):
                         results_per_timestep["auxiliary"][(label, param_unit)].append(result)
             else:
                 # Default behaviour for scalar parameters
                 results_per_timestep["auxiliary"][(parameter, param_unit)] = []
-                for t_idx, service_results in enumerate(self.__detailed_results):
+                for service_results in self.__detailed_results:
                     result = service_results[-1][parameter]
                     results_per_timestep["auxiliary"][(parameter, param_unit)].append(result)
 
@@ -1573,18 +1654,22 @@ class HeatBatteryPCM:
                         f"{parameter}{i}"
                         for i in range(len(service_results[service_idx][parameter]))
                     ]
-                    for label, result in zip(labels, service_results[service_idx][parameter]):
+                    for label, _ in zip(
+                        labels, service_results[service_idx][parameter], strict=False
+                    ):
                         results_per_timestep[service_name][(label, param_unit)] = []
                 else:
                     results_per_timestep[service_name][(parameter, param_unit)] = []
                 # Look up value of required parameter in each timestep
-                for t_idx, service_results in enumerate(self.__detailed_results):
+                for service_results in self.__detailed_results:
                     if parameter == "hb_zone_temperatures":
                         labels = [
                             f"{parameter}{i}"
                             for i in range(len(service_results[service_idx][parameter]))
                         ]
-                        for label, result in zip(labels, service_results[service_idx][parameter]):
+                        for label, result in zip(
+                            labels, service_results[service_idx][parameter], strict=False
+                        ):
                             results_per_timestep[service_name][(label, param_unit)].append(result)
 
                     else:
@@ -1603,8 +1688,9 @@ class HeatBatteryPCM:
                 #      being addressed on another branch.
                 hws_name = hotwatersource_name_for_heatbatt_service.get(service_name, None)
                 results_per_timestep[service_name][("energy_delivered_H4", "kWh")] = (
-                    [None] * len(results_per_timestep[service_name][("energy_delivered_total", "kWh")])
-                    if hws_name not in hot_water_energy_output.keys()
+                    [None]
+                    * len(results_per_timestep[service_name][("energy_delivered_total", "kWh")])
+                    if hws_name not in hot_water_energy_output
                     else hot_water_energy_output[hws_name]
                 )
             else:
@@ -1632,7 +1718,7 @@ class HeatBatteryPCM:
                     results_per_timestep["auxiliary"][(parameter, param_unit)]
                 )
         # For each service, report required output parameters
-        for service_idx, service_name in enumerate(self.__energy_supply_connections.keys()):
+        for service_name in self.__energy_supply_connections.keys():
             results_annual[service_name] = {}
             for parameter, param_unit, incl_in_annual in output_parameters:
                 if incl_in_annual:
@@ -1641,7 +1727,7 @@ class HeatBatteryPCM:
                     )
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
                     results_annual["Overall"][(parameter, param_unit)] += parameter_annual_total
-            
+
             if None in results_per_timestep[service_name][("energy_delivered_H4", "kWh")]:
                 results_annual[service_name][("energy_delivered_H4", "kWh")] = None
                 results_annual["Overall"][("energy_delivered_H4", "kWh")] = None

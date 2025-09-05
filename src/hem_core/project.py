@@ -8,6 +8,7 @@ initialises the relevant objects in the core model.
 # Standard library imports
 import importlib.metadata
 import logging
+import sys
 from collections import OrderedDict
 from copy import deepcopy
 from datetime import datetime, timedelta
@@ -37,9 +38,10 @@ from hem_core.energy_supply.inverter import Inverter
 from hem_core.energy_supply.pv import OnSiteGenerationBase, PhotovoltaicPanel, PhotovoltaicSystem
 from hem_core.external_conditions import create_external_conditions, init_orientation
 from hem_core.heating_systems.boiler import Boiler
-from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
+from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
 from hem_core.heating_systems.emitters import Emitters, WetEmitterType
-from hem_core.heating_systems.heat_battery import HeatBatteryPCM
+from hem_core.heating_systems.heat_battery_drycore import HeatBatteryDryCore
+from hem_core.heating_systems.heat_battery_pcm import HeatBatteryPCM
 from hem_core.heating_systems.heat_network import HeatNetwork
 from hem_core.heating_systems.heat_pump import (
     HeatPump,
@@ -116,9 +118,10 @@ def progress_bar(t_idx, total_steps):
     bar = "█" * filled_length + "-" * (bar_length - filled_length)
 
     # Display the progress bar and the timesteps completed vs total
-    logger.info(
-        f"Progress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}"
+    sys.stdout.write(
+        f"\rProgress: |{bar}| {percentage:.2f}% Complete - Timesteps completed: {t_idx + 1} / {total_steps}"
     )
+    sys.stdout.flush()
 
 
 def dict_to_ctrl(name: str, data: dict, simtime: SimulationTime, extcond, data_control: dict):
@@ -3153,7 +3156,7 @@ class Project:
             if self.__display_progress:
                 progress_bar(t_idx, self.__simtime.total_steps())
                 if t_idx + 1 == self.__simtime.total_steps():
-                    logger.info("Run complete.")
+                    print("\nRun complete.")
 
         # Report detailed outputs from heat source wet objects, if requested and available
         if self.__detailed_output_heating_cooling:
