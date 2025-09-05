@@ -950,11 +950,14 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
                 list_temp_vol = self.__cold_feed.draw_off_water(volume_needed=event.volume_hot)
                 cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
+                if hot_temp is None:
+                    continue  # Skip this event if no temperature available
+
                 # Calculate energy needed to heat water
                 energy_demand += misc.water_demand_to_kWh(
                     litres_demand=event.volume_hot,
-                    demand_temp=hot_temp,
-                    cold_temp=cold_temp,
+                    demand_temperature=hot_temp,
+                    cold_temperature=cold_temp,
                 )
 
         # Demand energy from heat battery
