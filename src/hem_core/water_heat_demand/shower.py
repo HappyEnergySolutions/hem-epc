@@ -6,7 +6,6 @@ This module provides objects to model showers of different types.
 
 # Standard library imports
 import math
-from typing import TypedDict
 
 # Local imports
 import hem_core.units as units
@@ -18,11 +17,7 @@ from hem_core.water_heat_demand.misc import (
     CallableGetHotWaterTemperature,
     volume_hot_water_required,
 )
-
-
-class Event(TypedDict):
-    temperature: float
-    duration: float
+from hem_core.water_heat_demand.types import Event
 
 
 class MixerShower:
@@ -72,10 +67,10 @@ class MixerShower:
         volume_warm_water = self.__flowrate * total_shower_duration
         # ^^^ litres = litres/minute * minutes
         volume_hot_water = volume_hot_water_required(
-            vol_warm_water=volume_warm_water,
-            temp_target=temperature_target,
-            func_temp_hot_water=func_temp_hot_water,
-            func_temp_cold_water=self.__cold_water_source.get_temp_cold_water,
+            volume_warm_water=volume_warm_water,
+            temperature_target=temperature_target,
+            func_temperature_hot_water=func_temp_hot_water,
+            func_temperature_cold_water=self.__cold_water_source.get_temp_cold_water,
         )
         # first calculate the volume of hot water needed if heating from cold water source
 
