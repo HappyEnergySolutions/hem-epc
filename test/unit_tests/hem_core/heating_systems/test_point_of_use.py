@@ -25,7 +25,7 @@ class TestPointOfUse(unittest.TestCase):
         self.simtime = SimulationTime(0, 2, 1)
         self.energysupply = EnergySupply(FuelType.ELECTRICITY, self.simtime)
         self.energysupplyconn = self.energysupply.connection("shower")
-        self.coldwatertemps = [15, 20, 25]
+        self.coldwatertemps = [15.0, 20.0, 25.0]
         self.coldfeed = ColdWaterSource(self.coldwatertemps, self.simtime, 0, 1)
         self.temp_hot_water = 55
 
