@@ -24,9 +24,13 @@ class TestMisc(unittest.TestCase):
         )
 
         with self.assertRaises(ValueError):
-            calc_fraction_hot_water(temperature_target=60.0, temperature_hot=55.0, temperature_cold=5.0)
+            calc_fraction_hot_water(
+                temperature_target=60.0, temperature_hot=55.0, temperature_cold=5.0
+            )
         with self.assertRaises(ValueError):
-            calc_fraction_hot_water(temperature_target=0.0, temperature_hot=55.0, temperature_cold=5.0)
+            calc_fraction_hot_water(
+                temperature_target=0.0, temperature_hot=55.0, temperature_cold=5.0
+            )
 
     def test_water_demand_to_kWh(self):
         """Test that correct water demand to kWh is returned when queried"""
