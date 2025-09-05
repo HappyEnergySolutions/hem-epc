@@ -38,9 +38,10 @@ from hem_core.energy_supply.inverter import Inverter
 from hem_core.energy_supply.pv import OnSiteGenerationBase, PhotovoltaicPanel, PhotovoltaicSystem
 from hem_core.external_conditions import create_external_conditions, init_orientation
 from hem_core.heating_systems.boiler import Boiler
-from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater, HeatBatteryDryCore
+from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
 from hem_core.heating_systems.emitters import Emitters, WetEmitterType
-from hem_core.heating_systems.heat_battery import HeatBatteryPCM
+from hem_core.heating_systems.heat_battery_drycore import HeatBatteryDryCore
+from hem_core.heating_systems.heat_battery_pcm import HeatBatteryPCM
 from hem_core.heating_systems.heat_network import HeatNetwork
 from hem_core.heating_systems.heat_pump import (
     HeatPump,
