@@ -60,6 +60,7 @@ from hem_core.input_output.enums import (
     WindowTreatmentControl,
     WindowTreatmentType,
     WindShieldLocation,
+    WWHRSConfiguration,
     ZoneTemperatureControlBasis,
 )
 from hem_core.units import calculate_thermal_resistance_of_virtual_layer
@@ -890,10 +891,10 @@ class ShowerMixer(StrictBaseModel):
         ),
     ] = None
     wwhrs_configuration: Annotated[
-        Literal["A", "B", "C"] | None,
+        WWHRSConfiguration | None,
         Field(
             alias="WWHRS_configuration",
-            description="WWHRS system configuration for this shower connection (A: both shower and cylinder get pre-heated water, B: only shower gets pre-heated water, C: only cylinder gets pre-heated water)",
+            description="WWHRS system configuration for this shower connection",
         ),
     ] = None
     flowrate: Annotated[float, Field(description="Shower flow rate (unit: litre/minute)", ge=0)]
@@ -903,7 +904,7 @@ class ShowerMixer(StrictBaseModel):
         """Validate that WWHRS_configuration is provided when WWHRS is specified."""
         if self.waste_water_heat_recovery_system is not None and self.wwhrs_configuration is None:
             # Default to System A if not specified (matching the shower.py implementation)
-            self.wwhrs_configuration = "A"
+            self.wwhrs_configuration = WWHRSConfiguration.SHOWER_AND_WATER_HEATING_SYSTEM
         if self.waste_water_heat_recovery_system is None and self.wwhrs_configuration is not None:
             raise ValueError(
                 "WWHRS_configuration should not be specified when WWHRS is not provided"

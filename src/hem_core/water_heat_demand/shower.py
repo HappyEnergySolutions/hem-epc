@@ -11,6 +11,7 @@ import math
 import hem_core.units as units
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
+from hem_core.input_output.enums import WWHRSConfiguration
 from hem_core.material_properties import WATER
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.misc import (
@@ -28,7 +29,7 @@ class MixerShower:
         flowrate: float,
         cold_water_source: ColdWaterSource,
         wwhrs: WWHRS_Instantaneous | None = None,
-        wwhrs_configuration: str = "A",
+        wwhrs_configuration: WWHRSConfiguration = WWHRSConfiguration.SHOWER_AND_WATER_HEATING_SYSTEM,
     ):
         """Construct a MixerShower object
 

@@ -11,7 +11,7 @@ from hem_core.energy_supply.energy_supply import EnergySupply
 
 # Local imports
 from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
-from hem_core.input_output.enums import FuelType
+from hem_core.input_output.enums import FuelType, WWHRSConfiguration
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.shower import InstantElecShower, MixerShower
@@ -96,7 +96,7 @@ class TestMixerShower(unittest.TestCase):
             flowrate=6.5,
             cold_water_source=self.coldwatersource,
             wwhrs=wwhrs,
-            wwhrs_configuration="B",
+            wwhrs_configuration=WWHRSConfiguration.SHOWER,
         )
 
         # With Techncial Recommendations calculations for System B
@@ -157,7 +157,7 @@ class TestMixerShower(unittest.TestCase):
             flowrate=6.5,
             cold_water_source=self.coldwatersource,
             wwhrs=wwhrs,
-            wwhrs_configuration="C",
+            wwhrs_configuration=WWHRSConfiguration.WATER_HEATING_SYSTEM,
         )
 
         # System C doesn't affect hot water demand at the shower (only at the water heater)

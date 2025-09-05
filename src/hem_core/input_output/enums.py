@@ -444,6 +444,20 @@ class EdgeInsulationDirection(StrEnum):
     VERTICAL = "vertical"
 
 
+class WWHRSConfiguration(StrEnum):
+    """
+    WWHRS system configuration
+
+    A - Both shower and water heating system get pre-heated water
+    B - Only shower gets pre-heated water
+    C - Only water heating system gets pre-heated water
+    """
+
+    SHOWER_AND_WATER_HEATING_SYSTEM = "A"
+    SHOWER = "B"
+    WATER_HEATING_SYSTEM = "C"
+
+
 # FHS-specific enums
 class EnergySupplyType(StrEnum):
     MAINS_ELECTRIC = "mains elec"

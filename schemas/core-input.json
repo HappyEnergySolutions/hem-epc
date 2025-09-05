@@ -6143,20 +6143,14 @@
         "WWHRS_configuration": {
           "anyOf": [
             {
-              "enum": [
-                "A",
-                "B",
-                "C"
-              ],
-              "type": "string"
+              "$ref": "#/$defs/WWHRSConfiguration"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "description": "WWHRS system configuration for this shower connection (A: both shower and cylinder get pre-heated water, B: only shower gets pre-heated water, C: only cylinder gets pre-heated water)",
-          "title": "Wwhrs Configuration"
+          "description": "WWHRS system configuration for this shower connection"
         },
         "flowrate": {
           "description": "Shower flow rate (unit: litre/minute)",
@@ -7279,6 +7273,16 @@
         "Shielded"
       ],
       "title": "VentilationShieldClass",
+      "type": "string"
+    },
+    "WWHRSConfiguration": {
+      "description": "WWHRS system configuration\n\nA - Both shower and water heating system get pre-heated water\nB - Only shower gets pre-heated water\nC - Only water heating system gets pre-heated water",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ],
+      "title": "WWHRSConfiguration",
       "type": "string"
     },
     "WasteWaterHeatRecoverySystem": {
