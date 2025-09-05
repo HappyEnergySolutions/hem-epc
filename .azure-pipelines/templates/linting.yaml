@@ -12,6 +12,16 @@ steps:
       # Never restore the cache across-agents, some Unix directory paths won't be valid on Windows.
       path: $(PRE_COMMIT_HOME)
 
+
+  - script: |
+      echo "=== Git info ==="
+      git log -1 --oneline
+      echo "=== Function signature in CI ==="
+      grep -A 5 "def water_demand_to_kWh" src/hem_core/water_heat_demand/misc.py
+      echo "=== Function call in CI ==="
+      sed -n '950,960p' src/hem_core/heating_systems/heat_battery_drycore.py
+    displayName: 'Debug CI environment'
+ 
   - script: |
       uv run pre-commit run --all-files --hook-stage=pre-merge-commit
     displayName: Linting (pre-merge hooks)
