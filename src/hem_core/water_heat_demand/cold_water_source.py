@@ -4,11 +4,19 @@
 This module provides objects to represent the source(s) of cold water.
 """
 
+from hem_core.simulation_time import SimulationTime
+
 
 class ColdWaterSource:
     """An object to represent a source of cold water"""
 
-    def __init__(self, cold_water_temps, simulation_time, start_day, time_series_step):
+    def __init__(
+        self,
+        cold_water_temps: list[float],
+        simulation_time: SimulationTime,
+        start_day: int,
+        time_series_step: float,
+    ):
         """Construct a ColdWaterSource object
 
         Arguments:
@@ -22,13 +30,15 @@ class ColdWaterSource:
         self.__start_day = start_day
         self.__time_series_step = time_series_step
 
-    def get_temp_cold_water(self, volume_needed):
+    def get_temp_cold_water(self, volume_needed: float) -> list[tuple[float, float]]:
         """Return the cold water temperature and volume for the current timestep"""
         # volume_needed -- added for compatibility with other pre-heated sources such as storage tanks
         temperature = self.__cold_water_temps[
-            self.__simulation_time.time_series_idx(self.__start_day, self.__time_series_step)
+            self.__simulation_time.time_series_idx(
+                start_day=self.__start_day, time_series_step=self.__time_series_step
+            )
         ]
         return [(temperature, volume_needed)]
 
-    def draw_off_water(self, volume_needed):
-        return self.get_temp_cold_water(volume_needed)
+    def draw_off_water(self, volume_needed: float) -> list[tuple[float, float]]:
+        return self.get_temp_cold_water(volume_needed=volume_needed)
