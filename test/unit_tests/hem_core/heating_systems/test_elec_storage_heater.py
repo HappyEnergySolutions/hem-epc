@@ -7,8 +7,7 @@ This module contains unit tests for the ElecStorageHeater module
 # Standard library imports
 import re
 import unittest
-from dataclasses import dataclass
-from unittest.mock import MagicMock, Mock, patch
+from unittest.mock import MagicMock, Mock
 
 import pytest
 
@@ -20,14 +19,12 @@ from hem_core.heating_systems.elec_storage_heater import (
     ElecStorageHeater,
     OutputMode,
 )
-from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.input_output.enums import (
     AirFlowType,
     ControlLogicType,
     FuelType,
 )
 from hem_core.simulation_time import SimulationTime
-from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
 class TestElecStorageHeater(unittest.TestCase):

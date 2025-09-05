@@ -18,16 +18,13 @@ from scipy.interpolate import interp1d
 # Local imports
 import hem_core.units as units
 import hem_core.water_heat_demand.misc as misc
-from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
-from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.controls.time_control import ChargeControl
 from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.input_output.enums import (
-    AirFlowType,
     ControlLogicType,
 )
 from hem_core.material_properties import WATER
 from hem_core.simulation_time import SimulationTime
-from hem_core.space_heat_demand.zone import Zone
 from hem_core.water_heat_demand.misc import WaterEventResult
 
 

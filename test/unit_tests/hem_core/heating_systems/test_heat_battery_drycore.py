@@ -5,17 +5,15 @@ This module contains unit tests for the ElecStorageHeater module
 """
 
 # Standard library imports
-import re
 import unittest
 from dataclasses import dataclass
 from unittest.mock import MagicMock, Mock, patch
-
-import pytest
 
 # Local imports
 from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.external_conditions import ExternalConditions
+from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.heating_systems.heat_battery_drycore import (
     HeatBatteryDryCore,
     HeatBatteryDryCoreService,
@@ -24,9 +22,7 @@ from hem_core.heating_systems.heat_battery_drycore import (
     HeatStorageDryCore,
     OutputMode,
 )
-from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.input_output.enums import (
-    AirFlowType,
     ControlLogicType,
     FuelType,
 )
@@ -239,6 +235,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertIsNone(temp_for_charge_control)
         self.assertIsNone(zone_setpoint)
         self.assertIsNone(demand_energy)
+
     def test_heat_battery_initialization(self):
         """Test HeatBatteryDryCore initialization"""
         self.assertEqual(self.heat_battery._get_state_of_charge(), 0.7)

@@ -116,7 +116,7 @@ exclude = [
     # Verbose list of existing files.
     # As we fix linting issues, delete each file from this list until we have no more ignores.
     "./src/hem_core/cooling_systems/air_conditioning.py",
-    "./src/hem_core/heating_systems/heat_battery.py",
+    "./src/hem_core/heating_systems/heat_battery_pcm.py",
     "./test/batch_running_tool/post_processing/QA_output_format.py",
     "./test/batch_running_tool/post_processing/af_colours.py",
     "./test/batch_running_tool/post_processing/collect_impact_assessment_results.py",
@@ -169,6 +169,7 @@ exclude = [
     # Verbose list of existing files.
     # As we fix type-hinting in each file, delete it from this list until we have no more ignores.
   "./src/hem_core/heating_systems/elec_storage_heater.py",
+  "./src/hem_core/heating_systems/heat_battery_drycore.py",
   "./src/hem_core/heating_systems/emitters.py",
   "./src/hem_core/heating_systems/heat_pump.py",
   "./src/hem_core/heating_systems/storage_tank.py",
