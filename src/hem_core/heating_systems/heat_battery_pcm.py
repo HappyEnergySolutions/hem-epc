@@ -108,7 +108,11 @@ class HeatBatteryPCMServiceWaterRegular(HeatBatteryPCMServiceBase):
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def demand_energy(
-        self, energy_demand: float, temp_return: float, update_heat_source_state: bool = True
+        self,
+        energy_demand: float,
+        temp_flow: float,
+        temp_return: float,
+        update_heat_source_state: bool = True,
     ) -> float:
         """Demand energy (in kWh) from the heat_battery"""
         service_on = self.is_on()
