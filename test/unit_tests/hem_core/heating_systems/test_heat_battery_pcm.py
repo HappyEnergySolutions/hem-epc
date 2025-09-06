@@ -178,6 +178,26 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
 
         self.assertEqual(result, 100)
 
+    def test_demand_hot_water_fallback_path(self):
+        """Test demand_hot_water fallback cold water temperature calculation"""
+        # Setup mock for fallback sampling
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(15.0, 1.0)]
+        self.mock_heat_battery._HeatBatteryPCM__demand_energy.return_value = 0
+
+        # Test with None usage_events (triggers fallback path)
+        result = self.heat_battery_service.demand_hot_water(usage_events=None)
+
+        # Verify fallback method was called
+        self.mock_cold_feed.get_temp_cold_water.assert_called_with(1.0)
+
+        # Verify __demand_energy was called with fallback cold water temp
+        self.mock_heat_battery._HeatBatteryPCM__demand_energy.assert_called_once()
+        call_kwargs = self.mock_heat_battery._HeatBatteryPCM__demand_energy.call_args.kwargs
+        self.assertEqual(call_kwargs["temp_return_feed"], 15.0)
+        self.assertEqual(call_kwargs["energy_output_required"], 0.0)
+
+        self.assertEqual(result, 0)
+
 
 class TestHeatBatteryPCMServiceWaterRegular(unittest.TestCase):
     def setUp(self):

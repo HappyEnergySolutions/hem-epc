@@ -422,6 +422,29 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         energy = service.demand_hot_water(usage_events=usage_events)
         self.assertAlmostEqual(energy, 0.5578666666666666)
 
+    def test_dhw_service_demand_hot_water_fallback_path(self):
+        """Test DHW service demand_hot_water fallback cold water temperature calculation"""
+        service = self.heat_battery.create_service_hot_water_direct(
+            service_name="dhw_fallback",
+            setpoint_temp=65.0,
+            cold_feed=self.mock_cold_feed,
+        )
+
+        # Setup mock for fallback sampling
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(15.0, 1.0)]
+
+        # Set reasonable SOC
+        self.heat_battery._set_state_of_charge(soc=0.5)
+
+        # Test with None usage_events (triggers fallback path)
+        energy = service.demand_hot_water(usage_events=None)
+
+        # Verify fallback method was called
+        self.mock_cold_feed.get_temp_cold_water.assert_called_with(1.0)
+
+        # Should return 0 energy since no events processed
+        self.assertEqual(energy, 0.0)
+
     def test_space_service_demand_energy(self):
         """Test space heating service demand_energy method"""
         service = self.heat_battery.create_service_space_heating(

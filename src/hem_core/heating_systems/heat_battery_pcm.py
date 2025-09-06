@@ -197,16 +197,11 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
 
         return [(temp_hot_water_req, volume_req)]
 
-    def demand_hot_water(self, usage_events: list[WaterEventResult]):
+    def demand_hot_water(self, usage_events: list[WaterEventResult] | None):
         """Process hot water demand directly from dry core heat battery"""
         energy_demand = 0.0
-
-        # Get cold water temperature for return temperature
-        # Use a small volume to get the temperature without actually drawing water
-        cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(1.0)
-        cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(
-            v for _, v in cold_water_temp_vol
-        )
+        total_volume = 0.0
+        weighted_cold_temp_sum = 0.0
 
         if usage_events is not None:
             for event in usage_events:
@@ -224,6 +219,20 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
                     hot_temp,
                     cold_temp,
                 )
+
+                # Accumulate for weighted average cold water temperature
+                total_volume += event.volume_hot
+                weighted_cold_temp_sum += cold_temp * event.volume_hot
+
+        # Calculate weighted average cold water temperature
+        if total_volume > 0:
+            cold_water_temp = weighted_cold_temp_sum / total_volume
+        else:
+            # Fallback to sampling method if no events processed
+            cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(1.0)
+            cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(
+                v for _, v in cold_water_temp_vol
+            )
 
         # Demand energy from heat battery
         return self._heat_battery._HeatBatteryPCM__demand_energy(
