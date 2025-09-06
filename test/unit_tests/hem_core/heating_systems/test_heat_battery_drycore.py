@@ -205,6 +205,11 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.mock_control_space.setpnt.return_value = 21.0
         self.mock_control_space.in_required_period.return_value = True
 
+        # Create default control max for tests that need it
+        self.default_control_max = SetpointTimeControl(
+            schedule=[65, 66], simulation_time=self.simulation_time, start_day=0, time_series_step=1
+        )
+
     def test_abstract_method_definitions(self):
         """Test that abstract methods are defined in base class"""
         # These methods should be defined in the base class
@@ -372,7 +377,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             service_name="test_service",
             cold_feed=self.mock_cold_feed,
             controlmin=self.mock_control_dhw,
-            controlmax=None,
+            controlmax=self.default_control_max,
         )
 
         # Try to create another service with same name
@@ -875,7 +880,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             service_name="dhw1",
             cold_feed=self.mock_cold_feed,  # Now this attribute exists
             controlmin=self.mock_control_dhw,
-            controlmax=None,
+            controlmax=self.default_control_max,
         )
 
         # Test services work correctly
