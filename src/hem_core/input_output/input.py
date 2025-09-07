@@ -660,7 +660,6 @@ class HeatSourceWetHeatBatteryDryCore(StrictBaseModel):
         Field(description="Lookup table for maximum output based on charge level"),
     ]
     fan_pwr: Annotated[float, Field(description="Fan power (W)")]
-    setpoint_temp_water: Annotated[float, Field(description="Water setpoint temperature (°C)")]
 
 
 # Discriminated union for HeatSourceWetHeatBattery

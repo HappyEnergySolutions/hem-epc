@@ -420,7 +420,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.heat_battery._set_state_of_charge(soc=0.9)
 
         energy = service.demand_hot_water(usage_events=usage_events)
-        self.assertAlmostEqual(energy, 0.5578666666666666)
+        self.assertAlmostEqual(energy, 0.511377777777777)
 
     def test_space_service_demand_energy(self):
         """Test space heating service demand_energy method"""

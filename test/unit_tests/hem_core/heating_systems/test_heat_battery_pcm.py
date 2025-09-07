@@ -110,27 +110,26 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
 
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(20.0), [(60, 20.0)])
 
-        self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args[0][0], 25
-        )
-        self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args[0][1], 20
-        )
+        # Check keyword arguments instead of positional
+        call_kwargs = self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args.kwargs
+        self.assertEqual(call_kwargs["inlet_temp"], 25.0)
+        self.assertEqual(call_kwargs["volume"], 20.0)
+        self.assertEqual(call_kwargs["setpoint_temp"], 60.0)
 
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(10.0, 5.0), [(60.0, 10.0)])
 
-        self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][0][0], 25
-        )
-        self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][0][1], 15
-        )
-        self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][0][0], 25
-        )
-        self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][0][1], 5
-        )
+        # Check the subsequent calls using call_args_list
+        call_list = self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list
+
+        # Second call (cumulative volume)
+        self.assertEqual(call_list[1].kwargs["inlet_temp"], 25.0)
+        self.assertEqual(call_list[1].kwargs["volume"], 15.0)  # cumulative
+        self.assertEqual(call_list[1].kwargs["setpoint_temp"], 60.0)
+
+        # Third call (remaining volume)
+        self.assertEqual(call_list[2].kwargs["inlet_temp"], 25.0)
+        self.assertEqual(call_list[2].kwargs["volume"], 5.0)  # remaining
+        self.assertEqual(call_list[2].kwargs["setpoint_temp"], 60.0)
 
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(0.0), [(None, 0.0)])
 
@@ -956,7 +955,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
 
         energy = service.demand_hot_water(usage_events)
-        self.assertEqual(energy, 0.6480015855031136)
+        self.assertEqual(energy, 0.5113777776161836)
 
         # Test with no usage events
         energy_no_usage = service.demand_hot_water([])
@@ -1332,20 +1331,28 @@ class TestHeatBatteryPCM(unittest.TestCase):
     def test_get_temp_hot_water(self):
         """Test that get_temp_hot_water returns the correct values"""
         self.assertAlmostEqual(
-            self.heatbattery._HeatBatteryPCM__get_temp_hot_water(inlet_temp=50, volume=20),  # type: ignore[reportAttributeAccessIssue]
+            self.heatbattery._HeatBatteryPCM__get_temp_hot_water(  # type: ignore[reportAttributeAccessIssue]
+                inlet_temp=50, volume=20, setpoint_temp=80
+            ),
             79.868961365603,
         )
         self.assertAlmostEqual(
-            self.heatbattery._HeatBatteryPCM__get_temp_hot_water(inlet_temp=50, volume=10),  # type: ignore[reportAttributeAccessIssue]
+            self.heatbattery._HeatBatteryPCM__get_temp_hot_water(  # type: ignore[reportAttributeAccessIssue]
+                inlet_temp=50, volume=10, setpoint_temp=80
+            ),
             79.868961365603,
         )
         self.assertAlmostEqual(
-            self.heatbattery._HeatBatteryPCM__get_temp_hot_water(inlet_temp=40, volume=10),  # type: ignore[reportAttributeAccessIssue]
+            self.heatbattery._HeatBatteryPCM__get_temp_hot_water(  # type: ignore[reportAttributeAccessIssue]
+                inlet_temp=40, volume=10, setpoint_temp=80
+            ),
             79.825281820804,
         )
         self.assertAlmostEqual(
-            self.heatbattery._HeatBatteryPCM__get_temp_hot_water(inlet_temp=60, volume=100),  # type: ignore[reportAttributeAccessIssue]
-            75.71329168924312,
+            self.heatbattery._HeatBatteryPCM__get_temp_hot_water(  # type: ignore[reportAttributeAccessIssue]
+                inlet_temp=60, volume=100, setpoint_temp=65
+            ),
+            65,
         )
 
     @patch.object(
