@@ -1372,20 +1372,16 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         return (energy_delivered_HB + self.__energy_instant) * self._get_n_units()
 
     def __calculate_max_deliverable_temp(
-        self, inlet_temp: float, volume: float = 20, setpoint_temp: float = 65
+        self, inlet_temp: float, volume: float, setpoint_temp: float
     ) -> float:
         """Calculate maximum temperature that can be delivered based on SOC and inlet conditions.
 
         This method calculates the maximum outlet temperature achievable based on:
-        - Current state of charge (SOC)
-        - Inlet water temperature
-        - dhw volume through the system - Nominal value set to 20l as per pcm when get_temp_hot_water is called,
-          Actual volume required is used within the demand_energy function
-        - Maximum power output at current SOC
 
         Args:
-            inlet_temp: Inlet water temperature (°C)
-
+            inlet_temp      -- Inlet water temperature (°C)
+            volume          -- Volume of DHW required (l)
+            setpoint_temp   -- temperature of hot water to be provided (°C)
         Returns:
             Maximum outlet temperature achievable (°C)
         """
