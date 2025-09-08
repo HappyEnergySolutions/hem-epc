@@ -205,6 +205,11 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.mock_control_space.setpnt.return_value = 21.0
         self.mock_control_space.in_required_period.return_value = True
 
+        # Create default control max for tests that need it
+        self.default_control_max = SetpointTimeControl(
+            schedule=[65, 66], simulation_time=self.simulation_time, start_day=0, time_series_step=1
+        )
+
     def test_abstract_method_definitions(self):
         """Test that abstract methods are defined in base class"""
         # These methods should be defined in the base class
@@ -372,7 +377,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             service_name="test_service",
             cold_feed=self.mock_cold_feed,
             controlmin=self.mock_control_dhw,
-            controlmax=None,
+            controlmax=self.default_control_max,
         )
 
         # Try to create another service with same name
@@ -608,7 +613,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Get detailed results
         results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
             hot_water_energy_output=hot_water_energy,
-            hotwatersource_name_for_heatbatt_service={"dhw_complex": "hw cylinder"},
+            hot_water_source_name_for_heat_battery_service={"dhw_complex": "hw cylinder"},
         )
 
         # Check structure of results
@@ -626,7 +631,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
             hot_water_energy_output={"hwsname": [100]},
-            hotwatersource_name_for_heatbatt_service={"dhw_complex": "hwsname_other"},
+            hot_water_source_name_for_heat_battery_service={"dhw_complex": "hwsname_other"},
         )
 
         # Check structure of results
@@ -652,7 +657,8 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         ]
 
         results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
-            hot_water_energy_output={"test": [0.0]}, hotwatersource_name_for_heatbatt_service={}
+            hot_water_energy_output={"test": [0.0]},
+            hot_water_source_name_for_heat_battery_service={},
         )
         assert results_per_timestep["auxiliary"]["energy_aux", "kWh"][0] == 0.0
 
@@ -875,7 +881,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             service_name="dhw1",
             cold_feed=self.mock_cold_feed,  # Now this attribute exists
             controlmin=self.mock_control_dhw,
-            controlmax=None,
+            controlmax=self.default_control_max,
         )
 
         # Test services work correctly
@@ -1003,15 +1009,15 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Should handle different array lengths gracefully
         results1, annual1 = heat_battery.output_detailed_results(
             hot_water_energy_output={"hwsname": hot_water_short},
-            hotwatersource_name_for_heatbatt_service={"space": "hwsname"},
+            hot_water_source_name_for_heat_battery_service={"space": "hwsname"},
         )
         results2, annual2 = heat_battery.output_detailed_results(
             hot_water_energy_output={"hwsname": hot_water_exact},
-            hotwatersource_name_for_heatbatt_service={"space": "hwsname"},
+            hot_water_source_name_for_heat_battery_service={"space": "hwsname"},
         )
         results3, annual3 = heat_battery.output_detailed_results(
             hot_water_energy_output={"hwsname": hot_water_long},
-            hotwatersource_name_for_heatbatt_service={"space": "hwsname"},
+            hot_water_source_name_for_heat_battery_service={"space": "hwsname"},
         )
 
         # Verify auxiliary results are present
@@ -1056,7 +1062,8 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Get detailed results
         __, __ = self.heat_battery.output_detailed_results(
-            hot_water_energy_output={"hwsname": [1.0]}, hotwatersource_name_for_heatbatt_service={}
+            hot_water_energy_output={"hwsname": [1.0]},
+            hot_water_source_name_for_heat_battery_service={},
         )
         self.assertEqual(
             heat_battery._HeatBatteryDryCore__detailed_results[0]["non_service_energy_lost"],  # type: ignore[AttributeAccessIssue]
@@ -1177,3 +1184,47 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             heat_battery._HeatBatteryDryCore__energy_output_with_losses(mode=OutputMode.MAX),  # type: ignore[AttributeAccessIssue]
             (0.0, 0.0, 0.0, 0.0, 0.0),
         )
+
+    def test_demand_hot_water_with_none_temperature(self):
+        """Test demand_hot_water when get_temp_hot_water returns None temperature"""
+        # Create a service for testing - this will be a HeatBatteryDryCoreServiceWaterDirect
+        service = self.heat_battery.create_service_hot_water_direct(
+            service_name="test_dhw",
+            setpoint_temp=65.0,  # High setpoint
+            cold_feed=self.mock_cold_feed,
+        )
+
+        # Create test usage events
+        usage_events = [
+            WaterEventResult(
+                type="Shower", temperature_warm=40.0, volume_warm=50.0, volume_hot=30.0
+            ),
+            WaterEventResult(
+                type="Bath", temperature_warm=38.0, volume_warm=100.0, volume_hot=60.0
+            ),
+        ]
+
+        # Mock get_temp_hot_water to return None for the first event, valid temp for second
+        service.get_temp_hot_water = Mock(
+            side_effect=[
+                [(None, 30.0)],  # First call returns None temperature
+                [(45.0, 60.0)],  # Second call returns valid temperature
+            ]
+        )
+
+        # Mock cold feed methods
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 1.0)]
+        self.mock_cold_feed.draw_off_water.return_value = [(10.0, 30.0), (10.0, 60.0)]
+
+        # Call the method under test
+        result = service.demand_hot_water(usage_events)
+
+        # Should not crash and should process the second event
+        self.assertIsNotNone(result)
+        self.assertIsInstance(result, float)
+
+        # Verify get_temp_hot_water was called twice (once per event)
+        self.assertEqual(service.get_temp_hot_water.call_count, 2)
+
+        # Verify cold feed was only called once (for the second event, since first was skipped)
+        self.assertEqual(self.mock_cold_feed.draw_off_water.call_count, 2)

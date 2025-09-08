@@ -115,16 +115,16 @@ class ElecStorageHeater(HeatStorageDryCore):
         else:
             self.__esh_detailed_results = None
 
-    def temp_setpnt(self):
+    def temp_setpnt(self) -> float | None:
         return self.__control.setpnt()
 
-    def in_required_period(self):
+    def in_required_period(self) -> bool:
         return self.__control.in_required_period()
 
-    def frac_convective(self):
+    def frac_convective(self) -> float:
         return self.__frac_convective
 
-    def _get_temp_for_charge_control(self) -> float:
+    def _get_temp_for_charge_control(self) -> float | None:
         """Get temperature for charge control calculations."""
         return self.__zone.temp_internal_air()
 
@@ -149,7 +149,10 @@ class ElecStorageHeater(HeatStorageDryCore):
         energy_charged_max: float = 0.0
 
         # Calculate minimum energy that can be delivered
-        q_released_min, __, self.__energy_charged, final_soc = self._energy_output(OutputMode.MIN)
+        q_released_min, __, self.__energy_charged, final_soc = self._energy_output(
+            mode=OutputMode.MIN
+        )
+        q_released_max = None
 
         if q_released_min > energy_demand:
             # Deliver at least the minimum energy
@@ -183,7 +186,7 @@ class ElecStorageHeater(HeatStorageDryCore):
                 # Deliver exactly the demanded energy using the differential equation solver
                 self.__energy_delivered, time_used_max, self.__energy_charged, final_soc = (
                     self._energy_output(
-                        OutputMode.MAX,
+                        mode=OutputMode.MAX,
                         time_remaining=None,  # Will use default timestep
                         target_energy=energy_demand,
                     )
@@ -198,12 +201,12 @@ class ElecStorageHeater(HeatStorageDryCore):
         # Ensure energy_delivered does not exceed q_released_max
         self.__energy_delivered = min(
             self.__energy_delivered,
-            q_released_max if "q_released_max" in locals() else q_released_min,
+            q_released_max if q_released_max is not None else q_released_min,
         )
 
         # Update state of charge using the final SOC from the differential equation solver
         # The ODE has already integrated the charging and discharging accurately
-        self._set_state_of_charge(final_soc)
+        self._set_state_of_charge(soc=final_soc)
 
         # Calculate fan energy
         self.__energy_for_fan: float = 0.0
@@ -214,7 +217,7 @@ class ElecStorageHeater(HeatStorageDryCore):
 
         # Log the energy charged, fan energy, and total energy delivered
         self.__energy_supply_conn.demand_energy(
-            self._get_n_units()
+            amount_demanded=self._get_n_units()
             * (self.__energy_charged + self.__energy_instant + self.__energy_for_fan)
         )
 
@@ -233,11 +236,12 @@ class ElecStorageHeater(HeatStorageDryCore):
                 time_used_max,
             ]
 
-            self.__esh_detailed_results[self._get_simulation_time().index()] = dr_list
+            if self.__esh_detailed_results is not None:
+                self.__esh_detailed_results[self._get_simulation_time().index()] = dr_list
 
         # Return total net energy delivered (discharged + instant heat + fan energy)
         return self._get_n_units() * (self.__energy_delivered + self.__energy_instant)
 
-    def output_esh_results(self):
+    def output_esh_results(self) -> dict[int, list[float | int]] | None:
         """Return the data dictionary containing detailed emitter results"""
         return self.__esh_detailed_results
