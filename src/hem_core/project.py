@@ -40,15 +40,11 @@ from hem_core.external_conditions import create_external_conditions, init_orient
 from hem_core.heating_systems.boiler import Boiler
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
 from hem_core.heating_systems.emitters import Emitters, WetEmitterType
+from hem_core.heating_systems.enums import SourceType
 from hem_core.heating_systems.heat_battery_drycore import HeatBatteryDryCore
 from hem_core.heating_systems.heat_battery_pcm import HeatBatteryPCM
 from hem_core.heating_systems.heat_network import HeatNetwork
-from hem_core.heating_systems.heat_pump import (
-    HeatPump,
-    HeatPump_HWOnly,
-    HeatPumpEmitterType,
-    SourceType,
-)
+from hem_core.heating_systems.heat_pump import HeatPump, HeatPump_HWOnly, HeatPumpEmitterType
 from hem_core.heating_systems.instant_elec_heater import InstantElecHeater
 from hem_core.heating_systems.point_of_use import PointOfUse
 from hem_core.heating_systems.storage_tank import (
@@ -1135,7 +1131,8 @@ class Project:
             if heat_source_type == enums.HeatSourceWetType.HEAT_PUMP:
                 throughput_exhaust_air = None
                 proj_obj = None
-                if SourceType.is_exhaust_air(data["source_type"]):
+                source_type = SourceType(data["source_type"])
+                if source_type.is_exhaust_air:
                     # Check that ventilation system exists and is compatible with exhaust air HP
                     if self.__mech_vents is not None:
                         for mech_vent in self.__mech_vents:
