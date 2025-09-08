@@ -956,7 +956,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
 
         energy = service.demand_hot_water(usage_events)
-        self.assertEqual(energy, 0.6480015855031136)
+        self.assertEqual(energy, 0.6481608340886954)
 
         # Test with no usage events
         energy_no_usage = service.demand_hot_water([])
@@ -1333,19 +1333,19 @@ class TestHeatBatteryPCM(unittest.TestCase):
         """Test that get_temp_hot_water returns the correct values"""
         self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__get_temp_hot_water(inlet_temp=50, volume=20),  # type: ignore[reportAttributeAccessIssue]
-            79.868961365603,
+            79.70798180572169,
         )
         self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__get_temp_hot_water(inlet_temp=50, volume=10),  # type: ignore[reportAttributeAccessIssue]
-            79.868961365603,
+            79.8652529090689,
         )
         self.assertAlmostEqual(
-            self.heatbattery._HeatBatteryPCM__get_temp_hot_water(inlet_temp=40, volume=10),  # type: ignore[reportAttributeAccessIssue]
+            self.heatbattery._HeatBatteryPCM__get_temp_hot_water(inlet_temp=40, volume=1),  # type: ignore[reportAttributeAccessIssue]
             79.825281820804,
         )
         self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__get_temp_hot_water(inlet_temp=60, volume=100),  # type: ignore[reportAttributeAccessIssue]
-            75.71329168924312,
+            79.27069489268565,
         )
 
     @patch.object(

@@ -1174,7 +1174,7 @@ class HeatBatteryPCM:
     def __get_temp_hot_water(self, inlet_temp: float, volume: float) -> float:
         total_time_s = volume / self.__flow_rate_l_per_min * units.seconds_per_minute
 
-        time_step_s = min(self.__hb_time_step * 5, 100)
+        time_step_s = self.__hb_time_step
 
         pwr_in = self.__electric_charge()
 
