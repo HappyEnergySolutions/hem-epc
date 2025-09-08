@@ -1529,7 +1529,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
     def output_detailed_results(
         self,
         hot_water_energy_output: dict[str, list[float]],
-        hotwatersource_name_for_heatbatt_service,
+        hot_water_source_name_for_heat_battery_service: dict[str, str],
     ) -> tuple[
         dict[str, dict[tuple[str, str], list[float | int]]],
         dict[str, dict[tuple[str, str], float | int]],

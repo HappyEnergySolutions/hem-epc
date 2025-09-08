@@ -613,7 +613,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Get detailed results
         results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
             hot_water_energy_output=hot_water_energy,
-            hotwatersource_name_for_heatbatt_service={"dhw_complex": "hw cylinder"},
+            hot_water_source_name_for_heat_battery_service={"dhw_complex": "hw cylinder"},
         )
 
         # Check structure of results
@@ -631,7 +631,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
             hot_water_energy_output={"hwsname": [100]},
-            hotwatersource_name_for_heatbatt_service={"dhw_complex": "hwsname_other"},
+            hot_water_source_name_for_heat_battery_service={"dhw_complex": "hwsname_other"},
         )
 
         # Check structure of results
@@ -657,7 +657,8 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         ]
 
         results_per_timestep, results_annual = self.heat_battery.output_detailed_results(
-            hot_water_energy_output={"test": [0.0]}, hotwatersource_name_for_heatbatt_service={}
+            hot_water_energy_output={"test": [0.0]},
+            hot_water_source_name_for_heat_battery_service={},
         )
         assert results_per_timestep["auxiliary"]["energy_aux", "kWh"][0] == 0.0
 
@@ -1008,15 +1009,15 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Should handle different array lengths gracefully
         results1, annual1 = heat_battery.output_detailed_results(
             hot_water_energy_output={"hwsname": hot_water_short},
-            hotwatersource_name_for_heatbatt_service={"space": "hwsname"},
+            hot_water_source_name_for_heat_battery_service={"space": "hwsname"},
         )
         results2, annual2 = heat_battery.output_detailed_results(
             hot_water_energy_output={"hwsname": hot_water_exact},
-            hotwatersource_name_for_heatbatt_service={"space": "hwsname"},
+            hot_water_source_name_for_heat_battery_service={"space": "hwsname"},
         )
         results3, annual3 = heat_battery.output_detailed_results(
             hot_water_energy_output={"hwsname": hot_water_long},
-            hotwatersource_name_for_heatbatt_service={"space": "hwsname"},
+            hot_water_source_name_for_heat_battery_service={"space": "hwsname"},
         )
 
         # Verify auxiliary results are present
@@ -1061,7 +1062,8 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Get detailed results
         __, __ = self.heat_battery.output_detailed_results(
-            hot_water_energy_output={"hwsname": [1.0]}, hotwatersource_name_for_heatbatt_service={}
+            hot_water_energy_output={"hwsname": [1.0]},
+            hot_water_source_name_for_heat_battery_service={},
         )
         self.assertEqual(
             heat_battery._HeatBatteryDryCore__detailed_results[0]["non_service_energy_lost"],  # type: ignore[AttributeAccessIssue]

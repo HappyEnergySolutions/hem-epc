@@ -12,7 +12,6 @@ steps:
       # Never restore the cache across-agents, some Unix directory paths won't be valid on Windows.
       path: $(PRE_COMMIT_HOME)
 
-
   - script: |
       uv run pre-commit run --all-files --hook-stage=pre-merge-commit
     displayName: Linting (pre-merge hooks)
