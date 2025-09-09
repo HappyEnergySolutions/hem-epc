@@ -13,6 +13,10 @@ import numpy as np
 # Local imports
 from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import (
+    FloorType,
+    MassDistributionClass,
+    TerrainClass,
+    VentilationShieldClass,
     WindShieldLocation,
     ZoneTemperatureControlBasis,
 )
@@ -191,8 +195,8 @@ class TestZone(unittest.TestCase):
         self.wind_direction.extend(wind_direction_day_Nov * 30)
         self.wind_direction.extend(wind_direction_day_Dec * 31)
 
-        self.diffuse_horizontal_radiation = [333, 610, 572, 420, 0, 10, 90, 275]
-        self.direct_beam_radiation = [420, 750, 425, 500, 0, 40, 0, 388]
+        self.diffuse_horizontal_radiation = [333.0, 610.0, 572.0, 420.0, 0.0, 10.0, 90.0, 275.0]
+        self.direct_beam_radiation = [420.0, 750.0, 425.0, 500.0, 0.0, 40.0, 0.0, 388.0]
         self.solar_reflectivity_of_ground = [0.2] * 8760
         self.latitude = 51.42
         self.longitude = -0.75
@@ -244,7 +248,7 @@ class TestZone(unittest.TestCase):
             orientation=0,
             pitch=0,
             altitude=30,
-            on_off_ctrl_obj=False,
+            on_off_ctrl_obj=None,
             ventilation_zone_base_height=2.5,
         )
         self.window = {"window 0": window_obj}
@@ -273,16 +277,16 @@ class TestZone(unittest.TestCase):
         self.infilvent = InfiltrationVentilation(
             self.simtime,
             f_cross=True,
-            shield_class="Normal",
-            terrain_class="OpenField",
+            shield_class=VentilationShieldClass.NORMAL,
+            terrain_class=TerrainClass.OPEN_FIELD,
             average_roof_pitch=20.0,
             windows=self.window,
             vents=self.vent,
             leaks=self.leaks,
             combustion_appliances={},
             ATDs={},
-            mech_vents=None,
-            space_heating_ductworks=None,
+            mech_vents=[],
+            space_heating_ductworks=[],
             detailed_output_heating_cooling=False,
             altitude=30.0,
             total_volume=250.0,
@@ -291,12 +295,14 @@ class TestZone(unittest.TestCase):
 
         # Create objects for the different building elements in the zone
         be_opaque_I = BuildingElementOpaque(
-            20, False, 180, 0.60, 0.25, 19000.0, "I", 0, 0, 2, 10, extcond
+            20, False, 180, 0.60, 0.25, 19000.0, MassDistributionClass.I, 0, 0, 2, 10, extcond
         )
         be_opaque_D = BuildingElementOpaque(
-            26, True, 45, 0.55, 0.33, 16000.0, "D", 0, 0, 2, 10, extcond
+            26, True, 45, 0.55, 0.33, 16000.0, MassDistributionClass.D, 0, 0, 2, 10, extcond
         )
-        be_ZTC = BuildingElementAdjacentConditionedSpace(22.5, 135, 0.50, 18000.0, "E", extcond)
+        be_ZTC = BuildingElementAdjacentConditionedSpace(
+            22.5, 135, 0.50, 18000.0, MassDistributionClass.E, extcond
+        )
         be_ground = BuildingElementGround(
             25.0,
             25.0,
@@ -304,29 +310,29 @@ class TestZone(unittest.TestCase):
             1.33,
             0.2,
             17000.0,
-            "IE",
-            "Suspended_floor",
+            MassDistributionClass.IE,
+            FloorType.SUSPENDED_FLOOR,
             edge_insulation=None,
             h_upper=0.5,
-            u_f_s=None,
+            u_f_s=0.0,  # todo
             u_w=0.5,
             area_per_perimeter_vent=0.01,
             shield_fact_location=WindShieldLocation.SHELTERED,
             d_we=0.3,
             r_f_ins=7,
-            z_b=None,
-            r_w_b=None,
-            h_w=None,
+            z_b=0.0,  # todo
+            r_w_b=0.0,  # todo
+            h_w=0.0,  # todo
             perimeter=20.0,
             psi_wall_floor_junc=0.7,
             ext_cond=extcond,
             simulation_time=self.simtime,
         )
         be_transparent = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, False, None, extcond, self.simtime
+            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, [], [], extcond, self.simtime
         )
         be_ZTU = BuildingElementAdjacentUnconditionedSpace_Simple(
-            30, 130, 0.50, 0.6, 18000.0, "E", extcond
+            30, 130, 0.50, 0.6, 18000.0, MassDistributionClass.E, extcond
         )
 
         # Put building element objects in a list that can be iterated over
@@ -372,7 +378,7 @@ class TestZone(unittest.TestCase):
             print_heat_balance=True,
         )
 
-        self.assertEqual(self.zone._Zone__tb_heat_trans_coeff, 4)
+        self.assertEqual(self.zone._Zone__tb_heat_trans_coeff, 4)  # type: ignore[AttributeAccessIssue]
 
     def test_setpnt_init(self):
         """Test that setpnt_init returns the correct value"""
@@ -411,7 +417,7 @@ class TestZone(unittest.TestCase):
 
     def test_total_heat_loss_area_invalid_building_element(self):
         """Test that total_heat_loss_area throws on an invalid building element"""
-        self.zone._Zone__building_elements = [None]
+        self.zone._Zone__building_elements = [None]  # type: ignore[AttributeAccessIssue]
         with self.assertRaises(TypeError):
             self.zone.total_heat_loss_area()
 
@@ -442,7 +448,7 @@ class TestZone(unittest.TestCase):
 
         expected = np.linalg.solve(coeffs, rhs)
 
-        result = self.zone._Zone__fast_solver(coeffs, rhs)
+        result = self.zone._Zone__fast_solver(coeffs, rhs)  # type: ignore[AttributeAccessIssue]
 
         np.testing.assert_allclose(result, expected)
 
@@ -525,7 +531,7 @@ class TestZone(unittest.TestCase):
             dtype=np.float64,
         )
 
-        heat_balance_dict = self.zone.update_temperatures(
+        heat_balance_dict: dict = self.zone.update_temperatures(
             delta_t,
             temp_ext_air,
             gains_internal,
@@ -536,7 +542,7 @@ class TestZone(unittest.TestCase):
             avg_supply_temp,
         )
 
-        np.testing.assert_allclose(self.zone._Zone__temp_prev, temp_prev_expected)
+        np.testing.assert_allclose(self.zone._Zone__temp_prev, temp_prev_expected)  # type: ignore[AttributeAccessIssue]
 
         self.assertEqual(heat_balance_dict.keys(), heat_balance_dict_expected.keys())
         for key1 in heat_balance_dict_expected.keys():
@@ -550,22 +556,22 @@ class TestZone(unittest.TestCase):
 
     def test_ach_req_to_reach_temperature(self):
         """Test that ach_req_to_reach_temperature returns the correct values"""
-        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 8.8, 9.8, 8.2, 8.1)
+        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 8.8, 9.8, 8.2, 8.1)  # type: ignore[AttributeAccessIssue]
         self.assertAlmostEqual(ach, 0.08)
 
-        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 12, 9.8, 8.2, 8.1)
+        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 12, 9.8, 8.2, 8.1)  # type: ignore[AttributeAccessIssue]
         self.assertAlmostEqual(ach, 0.08)
 
-        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 8.8, 12, 8.2, 10)
+        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 8.8, 12, 8.2, 10)  # type: ignore[AttributeAccessIssue]
         self.assertAlmostEqual(ach, 21.65371789094187)
 
-        ach = self.zone._Zone___ach_req_to_reach_temperature(5, 0.08, 48, 9.9, 8.8, 12, 11, 10)
+        ach = self.zone._Zone___ach_req_to_reach_temperature(5, 0.08, 48, 9.9, 8.8, 12, 11, 10)  # type: ignore[AttributeAccessIssue]
         self.assertAlmostEqual(ach, 48)
 
     def test_calc_cooling_potential_from_ventilation(self):
         """Test that calc_cooling_potential_from_ventilation returns the correct values"""
         temp_free, ach_cooling, ach_to_trigger_heating = (
-            self.zone._Zone__calc_cooling_potential_from_ventilation(
+            self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
                 1800.0,
                 17.8,
                 6.6,
@@ -589,7 +595,7 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_to_trigger_heating, 0.13105245458346534)
 
         temp_free, ach_cooling, ach_to_trigger_heating = (
-            self.zone._Zone__calc_cooling_potential_from_ventilation(
+            self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
                 1800.0,
                 17.8,
                 6.6,
@@ -613,7 +619,7 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_to_trigger_heating, 0.13105245458346534)
 
         temp_free, ach_cooling, ach_to_trigger_heating = (
-            self.zone._Zone__calc_cooling_potential_from_ventilation(
+            self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
                 1800.0,
                 17.8,
                 6.6,
@@ -636,10 +642,10 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_cooling, 0.13)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.13105245458346534)
 
-        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE
+        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE  # type: ignore[AttributeAccessIssue]
 
         temp_free, ach_cooling, ach_to_trigger_heating = (
-            self.zone._Zone__calc_cooling_potential_from_ventilation(
+            self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
                 1800.0,
                 17.8,
                 6.6,
@@ -663,7 +669,7 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_to_trigger_heating, 0.1306962441148573)
 
         temp_free, ach_cooling, ach_to_trigger_heating = (
-            self.zone._Zone__calc_cooling_potential_from_ventilation(
+            self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
                 1800.0,
                 17.8,
                 6.6,
@@ -687,7 +693,7 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_to_trigger_heating, 0.1306962441148573)
 
         temp_free, ach_cooling, ach_to_trigger_heating = (
-            self.zone._Zone__calc_cooling_potential_from_ventilation(
+            self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
                 1800.0,
                 17.8,
                 6.6,
@@ -712,23 +718,23 @@ class TestZone(unittest.TestCase):
 
     def test_interp_heat_cool_demand(self):
         """Test that interp_heat_cool_demand returns the correct values"""
-        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR
-        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 18, 21.2)
+        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR  # type: ignore[AttributeAccessIssue]
+        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 18, 21.2)  # type: ignore[AttributeAccessIssue]
         self.assertAlmostEqual(heat_cool_demand, 1.2500000000000002)
 
-        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE
-        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 20, 19)
+        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE  # type: ignore[AttributeAccessIssue]
+        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 20, 19)  # type: ignore[AttributeAccessIssue]
         self.assertAlmostEqual(heat_cool_demand, 0)
 
     def test_interp_heat_cool_demand_invalid(self):
         """Test that interp_heat_cool_demand throws on invalid parameters"""
         with self.assertRaises(ValueError):
-            self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE
-            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 19)
+            self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE  # type: ignore[AttributeAccessIssue]
+            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 19)  # type: ignore[AttributeAccessIssue]
 
         with self.assertRaises(ValueError):
-            self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR
-            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 18, 18)
+            self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR  # type: ignore[AttributeAccessIssue]
+            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 18, 18)  # type: ignore[AttributeAccessIssue]
 
     def test_space_heat_cool_demand(self):
         """Test that space_heat_cool_demand returns the correct values"""
@@ -748,8 +754,8 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_cooling, 0.14)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
 
-        self.zone._Zone__control_obj = MagicMock()
-        self.zone._Zone__control_obj.setpnt.return_value = 25
+        self.zone._Zone__control_obj = MagicMock()  # type: ignore[AttributeAccessIssue]
+        self.zone._Zone__control_obj.setpnt.return_value = 25  # type: ignore[AttributeAccessIssue]
 
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
@@ -763,12 +769,12 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
 
         with self.assertRaises(ValueError):
-            self.zone._Zone__control_obj.setpnt.return_value = 20
+            self.zone._Zone__control_obj.setpnt.return_value = 20  # type: ignore[AttributeAccessIssue]
             self.zone.space_heat_cool_demand(
                 0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
             )
 
-        self.zone._Zone__control_obj.setpnt.return_value = None
+        self.zone._Zone__control_obj.setpnt.return_value = None  # type: ignore[AttributeAccessIssue]
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
                 0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
@@ -781,7 +787,7 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
 
         with self.assertRaises(ValueError):
-            self.zone._Zone__control_obj = None
+            self.zone._Zone__control_obj = None  # type: ignore[AttributeAccessIssue]
             self.zone.space_heat_cool_demand(
                 0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 2.6e32, 2.7e32, 2.8, 0.0, 0.0, 0.17, 0.14, None
             )
@@ -830,7 +836,7 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_cooling, 0.14)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.17)
 
-        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE
+        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE  # type: ignore[AttributeAccessIssue]
 
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
@@ -854,7 +860,7 @@ class TestZone(unittest.TestCase):
         self.assertAlmostEqual(ach_cooling, 0.14)
         self.assertAlmostEqual(ach_to_trigger_heating, 0.14)
 
-        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR
+        self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR  # type: ignore[AttributeAccessIssue]
 
         with patch.object(
             self.zone, "_Zone__interp_heat_cool_demand"
@@ -878,15 +884,17 @@ class TestZone(unittest.TestCase):
     def test_space_heat_cool_demand_fast_solver(self):
         """Test that space_heat_cool_demand uses the fast_solver if set"""
         with patch.object(
-            self.zone, "_Zone__fast_solver", wraps=self.zone._Zone__fast_solver
+            self.zone,
+            "_Zone__fast_solver",
+            wraps=self.zone._Zone__fast_solver,  # type: ignore[AttributeAccessIssue]
         ) as mock_fast_solver:
-            self.zone._Zone__use_fast_solver = False
+            self.zone._Zone__use_fast_solver = False  # type: ignore[AttributeAccessIssue]
             self.zone.space_heat_cool_demand(
                 0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
             )
             mock_fast_solver.assert_not_called()
 
-            self.zone._Zone__use_fast_solver = True
+            self.zone._Zone__use_fast_solver = True  # type: ignore[AttributeAccessIssue]
             self.zone.space_heat_cool_demand(
                 0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
             )
