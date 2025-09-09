@@ -314,15 +314,15 @@ class TestZone(unittest.TestCase):
             FloorType.SUSPENDED_FLOOR,
             edge_insulation=None,
             h_upper=0.5,
-            u_f_s=0.0,  # todo
+            u_f_s=None,
             u_w=0.5,
             area_per_perimeter_vent=0.01,
             shield_fact_location=WindShieldLocation.SHELTERED,
             d_we=0.3,
             r_f_ins=7,
-            z_b=0.0,  # todo
-            r_w_b=0.0,  # todo
-            h_w=0.0,  # todo
+            z_b=None,
+            r_w_b=None,
+            h_w=None,
             perimeter=20.0,
             psi_wall_floor_junc=0.7,
             ext_cond=extcond,
