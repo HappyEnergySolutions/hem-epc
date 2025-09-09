@@ -5,7 +5,7 @@ from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.external_conditions import ExternalConditions
 from hem_core.heating_systems.base_classes import WaterSupplyBase
-from hem_core.heating_systems.heat_pump import HeatPump_HWOnly
+from hem_core.heating_systems.heat_pump import HeatPump_HWOnly, HWHeatPumpData
 from hem_core.heating_systems.storage_tank import (
     ImmersionHeater,
     PipeworkData,
@@ -648,7 +648,7 @@ class Test_StorageTank(unittest.TestCase):
             external_conditions=self.__external_conditions_solthermal,
         )
 
-        self.heat_dict = {
+        self.heat_dict: dict[str, HWHeatPumpData] = {
             "M": {
                 "cop_dhw": 2.7,
                 "hw_tapping_prof_daily_total": 5.845,
