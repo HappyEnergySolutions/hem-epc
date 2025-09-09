@@ -4,6 +4,8 @@
 This module provides object(s) to model the behaviour of heat batteries.
 """
 
+import logging
+
 # Third-party imports
 import math
 from enum import StrEnum
@@ -27,6 +29,8 @@ from hem_core.material_properties import WATER
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.misc import WaterEventResult
+
+logger = logging.getLogger(__name__)
 
 
 class HeatBatteryPCMOperationMode(StrEnum):
@@ -821,8 +825,8 @@ class HeatBatteryPCM:
                         energy_transf < Q_required
                     ):  # inlet temperature would take zone temperature over target temperature!
                         if self.__flag_1_warning[0]:
-                            print(
-                                f"\nWarning: Inlet temperature pushing over battery max temp! {energy_transf}"
+                            logger.warning(
+                                f"Warning: Inlet temperature pushing over battery max temp! {energy_transf}"
                             )
                             self.__flag_1_warning[0] = False
                     else:  # There is plenty of charging after taking zone temperature to target
@@ -842,8 +846,8 @@ class HeatBatteryPCM:
                     Q_max_kJ = 0
             else:
                 if self.__flag_1_warning[1]:
-                    print(
-                        f"\nWarning: Inlet temperature pushing over battery max temp! {energy_transf}"
+                    logger.warning(
+                        f"Warning: Inlet temperature pushing over battery max temp! {energy_transf}"
                     )
                     self.__flag_1_warning[1] = False
 
