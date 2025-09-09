@@ -5,6 +5,9 @@ entries for SAP 2012 and SAP 10. DAHPSE was based on a draft of
 BS EN 15316-4-2:2017 and is described in the SAP calculation method CALCM-01.
 """
 
+import logging
+
+# Standard library imports
 import math
 from copy import deepcopy
 from enum import Enum, auto
@@ -43,6 +46,8 @@ from hem_core.units import (
     seconds_per_minute,
 )
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
+
+logger = logging.getLogger(__name__)
 
 # Constants
 N_EXER = 3.0
@@ -253,8 +258,8 @@ def interpolate_exhaust_air_heat_pump_test_data(
             # design flow temps and test letters are present for this air flow
             # rate and the first one
             if set(fixed_temps_and_test_letters) != set(air_flowrate_flow_temps_test_letters):
-                print(
-                    "Warning: Different test points have been provided for different air flow rates"
+                logger.warning(
+                    "Different test points have been provided for different air flow rates"
                 )
 
     # Construct test data records interpolated by air flow rate
@@ -637,10 +642,8 @@ class HeatPumpTestData:
         if len(self.__design_flow_temps) < 1:
             raise ValueError("No test data provided for heat pump performance")
         elif len(self.__design_flow_temps) > 4:
-            print(
-                "Warning: Test data for a maximum of 4 design flow temperatures is expected. "
-                + str(len(self.__design_flow_temps))
-                + " have been provided."
+            logger.warning(
+                f"Test data for a maximum of 4 design flow temperatures is expected. {len(self.__design_flow_temps)} have been provided."
             )
         for design_flow_temp, data in self.__testdata.items():
             if dupl[design_flow_temp]:
