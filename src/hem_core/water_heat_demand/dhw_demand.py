@@ -6,7 +6,6 @@ This module contains the hot water demand calculations.
 
 # Standard library imports
 import math
-from collections.abc import Callable
 from enum import StrEnum
 from functools import partial
 from typing import Any, Protocol, TypedDict, cast
@@ -297,7 +296,7 @@ class DHWDemand:
                     self._get_tapping_point_for_event(event=event)
                 )
 
-                func_temperature_hot_water: Callable[[float], float] | None = None
+                func_temperature_hot_water: misc.CallableGetHotWaterTemperature | None = None
                 if isinstance(tapping_point, InstantElecShower):
                     hot_water_source_name = ELECTRIC_SHOWERS_HWS_NAME
                 else:

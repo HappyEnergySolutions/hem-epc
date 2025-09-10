@@ -4,13 +4,15 @@
 This module provides objects to model showers of different types.
 """
 
-from collections.abc import Callable
 from typing import Any
 
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
 # Local imports
-from hem_core.water_heat_demand.misc import volume_hot_water_required
+from hem_core.water_heat_demand.misc import (
+    CallableGetHotWaterTemperature,
+    volume_hot_water_required,
+)
 
 
 class Bath:
@@ -33,7 +35,7 @@ class Bath:
         return self.__cold_water_source
 
     def hot_water_demand(
-        self, event: dict, func_temp_hot_water: Callable[[float], float]
+        self, event: dict, func_temp_hot_water: CallableGetHotWaterTemperature
     ) -> tuple[Any | None, float]:
         """Calculate volume of hot water required
 
