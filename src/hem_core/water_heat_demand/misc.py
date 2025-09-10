@@ -34,7 +34,7 @@ class WaterEventResult:
     volume_warm: float
 
     # Hot water demand volume (litres)
-    volume_hot: float | None
+    volume_hot: float
 
     def format_event(self) -> str:
         # Map event types to abbreviations

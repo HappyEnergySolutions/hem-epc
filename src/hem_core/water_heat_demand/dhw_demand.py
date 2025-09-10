@@ -357,16 +357,16 @@ class DHWDemand:
                         amount_demanded=hw_energy_demand_i
                     )
 
+                # If event demand cannot be met, skip to the next one
+                if hw_demand_i is None:
+                    continue
+
                 event_result = WaterEventResult(
                     type=event["type"],
                     temperature_warm=temperature_event,
                     volume_warm=hw_demand_target_i,
                     volume_hot=hw_demand_i,
                 )
-
-                # If event demand cannot be met, skip to the next one
-                if event_result.volume_hot is None:
-                    continue
 
                 usage_events_with_flushes[hot_water_source_name].append(event_result)
                 # Add pipework flushes after every event (except for IES)
@@ -384,8 +384,8 @@ class DHWDemand:
                         WaterEventResult(
                             type="PipeFlush",
                             temperature_warm=temperature_pipe_flush,
-                            volume_warm = volume_hot_water_left_in_pipework[hot_water_source_name],
-                            volume_hot = volume_hot_water_left_in_pipework[hot_water_source_name],
+                            volume_warm=volume_hot_water_left_in_pipework[hot_water_source_name],
+                            volume_hot=volume_hot_water_left_in_pipework[hot_water_source_name],
                         )
                     )
                     hw_demand_volume[hot_water_source_name] += volume_hot_water_left_in_pipework[
