@@ -368,7 +368,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                     "temp_outlet": 55,
                     "temp_source": 20,
                     "temp_test": -7,
-                    "ext_air_ratio": 0.25,
+                    "eahp_mixed_ext_air_ratio": 0.25,
                 }
             ),
             HeatPumpData(
@@ -381,7 +381,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                     "temp_outlet": 55,
                     "temp_source": 20,
                     "temp_test": -7,
-                    "ext_air_ratio": 0.75,
+                    "eahp_mixed_ext_air_ratio": 0.75,
                 }
             ),
             HeatPumpData(
@@ -394,7 +394,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                     "temp_outlet": 34,
                     "temp_source": 20,
                     "temp_test": 2,
-                    "ext_air_ratio": 0.25,
+                    "eahp_mixed_ext_air_ratio": 0.25,
                 }
             ),
             HeatPumpData(
@@ -407,7 +407,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                     "temp_outlet": 34,
                     "temp_source": 20,
                     "temp_test": 2,
-                    "ext_air_ratio": 0.75,
+                    "eahp_mixed_ext_air_ratio": 0.75,
                 }
             ),
         ]
@@ -420,7 +420,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "temp_outlet": 55,
                 "temp_source": 20,
                 "temp_test": -7,
-                "ext_air_ratio": 0.45,
+                "eahp_mixed_ext_air_ratio": 0.45,
             },
             {
                 "test_letter": "B",
@@ -430,7 +430,7 @@ class TestHeatPumpFreeFunctions(unittest.TestCase):
                 "temp_outlet": 34,
                 "temp_source": 20,
                 "temp_test": 2,
-                "ext_air_ratio": 0.45,
+                "eahp_mixed_ext_air_ratio": 0.45,
             },
         ]
         source_type = SourceType("ExhaustAirMixed")
@@ -2356,7 +2356,7 @@ class TestHeatPump(unittest.TestCase):
                     "temp_outlet": 34,
                     "temp_source": 0,
                     "temp_test": -7,
-                    "ext_air_ratio": 0.62,
+                    "eahp_mixed_ext_air_ratio": 0.62,
                 },
                 {
                     "air_flow_rate": 100.0,
@@ -2367,7 +2367,7 @@ class TestHeatPump(unittest.TestCase):
                     "temp_outlet": 30,
                     "temp_source": 0,
                     "temp_test": 2,
-                    "ext_air_ratio": 0.62,
+                    "eahp_mixed_ext_air_ratio": 0.62,
                 },
                 {
                     "air_flow_rate": 100.0,
@@ -2378,7 +2378,7 @@ class TestHeatPump(unittest.TestCase):
                     "temp_outlet": 27,
                     "temp_source": 0,
                     "temp_test": 7,
-                    "ext_air_ratio": 0.62,
+                    "eahp_mixed_ext_air_ratio": 0.62,
                 },
                 {
                     "air_flow_rate": 100.0,
@@ -2389,7 +2389,7 @@ class TestHeatPump(unittest.TestCase):
                     "temp_outlet": 24,
                     "temp_source": 0,
                     "temp_test": 12,
-                    "ext_air_ratio": 0.62,
+                    "eahp_mixed_ext_air_ratio": 0.62,
                 },
                 {
                     "air_flow_rate": 100.0,
@@ -2400,7 +2400,7 @@ class TestHeatPump(unittest.TestCase):
                     "temp_outlet": 34,
                     "temp_source": 0,
                     "temp_test": -7,
-                    "ext_air_ratio": 0.62,
+                    "eahp_mixed_ext_air_ratio": 0.62,
                 },
             ],
         }
@@ -2669,7 +2669,7 @@ class TestHeatPump(unittest.TestCase):
         self.heat_dict["test_data_EN14825"] = [
             {
                 "test_letter": "A",
-                "ext_air_ratio": 0.5,
+                "eahp_mixed_ext_air_ratio": 0.5,
                 "air_flow_rate": 50,
                 "design_flow_temp": 45,
                 "temp_outlet": 35,
@@ -2680,7 +2680,7 @@ class TestHeatPump(unittest.TestCase):
             },
             {
                 "test_letter": "B",
-                "ext_air_ratio": 0.5,
+                "eahp_mixed_ext_air_ratio": 0.5,
                 "air_flow_rate": 50,
                 "design_flow_temp": 45,
                 "temp_outlet": 35,
@@ -2691,7 +2691,7 @@ class TestHeatPump(unittest.TestCase):
             },
             {
                 "test_letter": "C",
-                "ext_air_ratio": 0.5,
+                "eahp_mixed_ext_air_ratio": 0.5,
                 "air_flow_rate": 50,
                 "design_flow_temp": 45,
                 "temp_outlet": 35,
@@ -2702,7 +2702,7 @@ class TestHeatPump(unittest.TestCase):
             },
             {
                 "test_letter": "D",
-                "ext_air_ratio": 0.5,
+                "eahp_mixed_ext_air_ratio": 0.5,
                 "air_flow_rate": 50,
                 "design_flow_temp": 45,
                 "temp_outlet": 35,
@@ -2713,7 +2713,7 @@ class TestHeatPump(unittest.TestCase):
             },
             {
                 "test_letter": "F",
-                "ext_air_ratio": 0.6,
+                "eahp_mixed_ext_air_ratio": 0.6,
                 "air_flow_rate": 50,
                 "design_flow_temp": 45,
                 "temp_outlet": 35,
@@ -3139,7 +3139,7 @@ class TestHeatPump(unittest.TestCase):
         self.heat_dict["test_data_EN14825"] = [
             {
                 "test_letter": "A",
-                "ext_air_ratio": 0.5,
+                "eahp_mixed_ext_air_ratio": 0.5,
                 "air_flow_rate": 50,
                 "design_flow_temp": 45,
                 "temp_outlet": 35,
@@ -3150,7 +3150,7 @@ class TestHeatPump(unittest.TestCase):
             },
             {
                 "test_letter": "B",
-                "ext_air_ratio": 0.5,
+                "eahp_mixed_ext_air_ratio": 0.5,
                 "air_flow_rate": 50,
                 "design_flow_temp": 45,
                 "temp_outlet": 35,
@@ -3161,7 +3161,7 @@ class TestHeatPump(unittest.TestCase):
             },
             {
                 "test_letter": "C",
-                "ext_air_ratio": 0.5,
+                "eahp_mixed_ext_air_ratio": 0.5,
                 "air_flow_rate": 50,
                 "design_flow_temp": 45,
                 "temp_outlet": 35,
@@ -3172,7 +3172,7 @@ class TestHeatPump(unittest.TestCase):
             },
             {
                 "test_letter": "D",
-                "ext_air_ratio": 0.5,
+                "eahp_mixed_ext_air_ratio": 0.5,
                 "air_flow_rate": 50,
                 "design_flow_temp": 45,
                 "temp_outlet": 35,
@@ -3183,7 +3183,7 @@ class TestHeatPump(unittest.TestCase):
             },
             {
                 "test_letter": "F",
-                "ext_air_ratio": 0.5,
+                "eahp_mixed_ext_air_ratio": 0.5,
                 "air_flow_rate": 50,
                 "design_flow_temp": 45,
                 "temp_outlet": 35,
@@ -3950,7 +3950,7 @@ class TestHeatPump(unittest.TestCase):
                     "temp_outlet": 34,
                     "temp_source": 0,
                     "temp_test": -7,
-                    "ext_air_ratio": 0.62,
+                    "eahp_mixed_ext_air_ratio": 0.62,
                 },
                 {
                     "air_flow_rate": 100.0,
@@ -3961,7 +3961,7 @@ class TestHeatPump(unittest.TestCase):
                     "temp_outlet": 30,
                     "temp_source": 0,
                     "temp_test": 2,
-                    "ext_air_ratio": 0.62,
+                    "eahp_mixed_ext_air_ratio": 0.62,
                 },
                 {
                     "air_flow_rate": 100.0,
@@ -3972,7 +3972,7 @@ class TestHeatPump(unittest.TestCase):
                     "temp_outlet": 27,
                     "temp_source": 0,
                     "temp_test": 7,
-                    "ext_air_ratio": 0.62,
+                    "eahp_mixed_ext_air_ratio": 0.62,
                 },
                 {
                     "air_flow_rate": 100.0,
@@ -3983,7 +3983,7 @@ class TestHeatPump(unittest.TestCase):
                     "temp_outlet": 24,
                     "temp_source": 0,
                     "temp_test": 12,
-                    "ext_air_ratio": 0.62,
+                    "eahp_mixed_ext_air_ratio": 0.62,
                 },
                 {
                     "air_flow_rate": 100.0,
@@ -3994,7 +3994,7 @@ class TestHeatPump(unittest.TestCase):
                     "temp_outlet": 34,
                     "temp_source": 0,
                     "temp_test": -7,
-                    "ext_air_ratio": 0.62,
+                    "eahp_mixed_ext_air_ratio": 0.62,
                 },
             ],
         }
