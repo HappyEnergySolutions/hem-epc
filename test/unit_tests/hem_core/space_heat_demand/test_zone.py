@@ -38,7 +38,7 @@ class TestZone(unittest.TestCase):
 
     def setUp(self):
         """Create Zone object to be tested"""
-        self.simtime = SimulationTime(0, 2, 1)
+        self.simtime = SimulationTime(start_time=0, end_time=2, step=1)
         air_temp_day_Jan = [
             0.0,
             0.5,
@@ -219,24 +219,24 @@ class TestZone(unittest.TestCase):
             {"number": 8, "start": -135, "end": -180},
         ]
         extcond = ExternalConditions(
-            self.simtime,
-            self.airtemp,
-            self.windspeed,
-            self.wind_direction,
-            self.diffuse_horizontal_radiation,
-            self.direct_beam_radiation,
-            self.solar_reflectivity_of_ground,
-            self.latitude,
-            self.longitude,
-            self.timezone,
-            self.start_day,
-            self.end_day,
-            self.time_series_step,
-            self.january_first,
-            self.daylight_savings,
-            self.leap_day_included,
-            self.direct_beam_conversion_needed,
-            self.shading_segments,
+            simulation_time=self.simtime,
+            air_temps=self.airtemp,
+            wind_speeds=self.windspeed,
+            wind_directions=self.wind_direction,
+            diffuse_horizontal_radiation=self.diffuse_horizontal_radiation,
+            direct_beam_radiation=self.direct_beam_radiation,
+            solar_reflectivity_of_ground=self.solar_reflectivity_of_ground,
+            latitude=self.latitude,
+            longitude=self.longitude,
+            timezone=self.timezone,
+            start_day=self.start_day,
+            end_day=self.end_day,
+            time_series_step=self.time_series_step,
+            january_first=self.january_first,
+            daylight_savings=self.daylight_savings,
+            leap_day_included=self.leap_day_included,
+            direct_beam_conversion_needed=self.direct_beam_conversion_needed,
+            shading_segments=self.shading_segments,
         )
 
         window_part_list = [{"mid_height_air_flow_path": 1.5}]
@@ -275,7 +275,7 @@ class TestZone(unittest.TestCase):
         }
 
         self.infilvent = InfiltrationVentilation(
-            self.simtime,
+            simulation_time=self.simtime,
             f_cross=True,
             shield_class=VentilationShieldClass.NORMAL,
             terrain_class=TerrainClass.OPEN_FIELD,
@@ -295,23 +295,50 @@ class TestZone(unittest.TestCase):
 
         # Create objects for the different building elements in the zone
         be_opaque_I = BuildingElementOpaque(
-            20, False, 180, 0.60, 0.25, 19000.0, MassDistributionClass.I, 0, 0, 2, 10, extcond
+            area=20,
+            is_unheated_pitched_roof=False,
+            pitch=180,
+            solar_absorption_coeff=0.60,
+            thermal_resistance_construction=0.25,
+            areal_heat_capacity=19000.0,
+            mass_distribution_class=MassDistributionClass.I,
+            orientation=0,
+            base_height=0,
+            height=2,
+            width=10,
+            ext_cond=extcond,
         )
         be_opaque_D = BuildingElementOpaque(
-            26, True, 45, 0.55, 0.33, 16000.0, MassDistributionClass.D, 0, 0, 2, 10, extcond
+            area=26,
+            is_unheated_pitched_roof=True,
+            pitch=45,
+            solar_absorption_coeff=0.55,
+            thermal_resistance_construction=0.33,
+            areal_heat_capacity=16000.0,
+            mass_distribution_class=MassDistributionClass.D,
+            orientation=0,
+            base_height=0,
+            height=2,
+            width=10,
+            ext_cond=extcond,
         )
         be_ZTC = BuildingElementAdjacentConditionedSpace(
-            22.5, 135, 0.50, 18000.0, MassDistributionClass.E, extcond
+            area=22.5,
+            pitch=135,
+            thermal_resistance_construction=0.50,
+            areal_heat_capacity=18000.0,
+            mass_distribution_class=MassDistributionClass.E,
+            ext_cond=extcond,
         )
         be_ground = BuildingElementGround(
-            25.0,
-            25.0,
-            90,
-            1.33,
-            0.2,
-            17000.0,
-            MassDistributionClass.IE,
-            FloorType.SUSPENDED_FLOOR,
+            total_area=25.0,
+            area=25.0,
+            pitch=90,
+            u_value=1.33,
+            thermal_resistance_floor_construction=0.2,
+            areal_heat_capacity=17000.0,
+            mass_distribution_class=MassDistributionClass.IE,
+            floor_type=FloorType.SUSPENDED_FLOOR,
             edge_insulation=None,
             h_upper=0.5,
             u_f_s=None,
@@ -329,19 +356,36 @@ class TestZone(unittest.TestCase):
             simulation_time=self.simtime,
         )
         be_transparent = BuildingElementTransparent(
-            90, 0.4, 180, 0.75, 0.25, 1, 1.25, 4, [], [], extcond, self.simtime
+            pitch=90,
+            thermal_resistance_construction=0.4,
+            orientation=180,
+            g_value=0.75,
+            frame_area_fraction=0.25,
+            base_height=1,
+            height=1.25,
+            width=4,
+            shading=[],
+            treatment=[],
+            ext_cond=extcond,
+            simtime=self.simtime,
         )
         be_ZTU = BuildingElementAdjacentUnconditionedSpace_Simple(
-            30, 130, 0.50, 0.6, 18000.0, MassDistributionClass.E, extcond
+            area=30,
+            pitch=130,
+            thermal_resistance_construction=0.50,
+            thermal_resistance_unconditioned_space=0.6,
+            areal_heat_capacity=18000.0,
+            mass_distribution_class=MassDistributionClass.E,
+            ext_cond=extcond,
         )
 
         # Put building element objects in a list that can be iterated over
         self.be_objs = [be_opaque_I, be_opaque_D, be_ZTC, be_ground, be_transparent, be_ZTU]
 
         # Create objects for thermal bridges
-        tb_linear_1 = ThermalBridgeLinear(0.28, 5.0)
-        tb_linear_2 = ThermalBridgeLinear(0.25, 6.0)
-        tb_point = ThermalBridgePoint(1.4)
+        tb_linear_1 = ThermalBridgeLinear(linear_therm_trans=0.28, length=5.0)
+        tb_linear_2 = ThermalBridgeLinear(linear_therm_trans=0.25, length=6.0)
+        tb_point = ThermalBridgePoint(heat_transfer_coeff=1.4)
 
         # Put thermal bridge objects in a list that can be iterated over
         tb_objs = [tb_linear_1, tb_linear_2, tb_point]
@@ -351,14 +395,14 @@ class TestZone(unittest.TestCase):
         self.temp_setpnt_basis = ZoneTemperatureControlBasis.AIR
 
         self.zone = Zone(
-            80.0,
-            250.0,
-            self.be_objs,
-            tb_objs,
-            self.infilvent,
-            self.temp_ext_air_init,
-            self.temp_setpnt_init,
-            self.temp_setpnt_basis,
+            area=80.0,
+            volume=250.0,
+            building_elements=self.be_objs,
+            thermal_bridging=tb_objs,
+            vent_obj=self.infilvent,
+            temp_ext_air_init=self.temp_ext_air_init,
+            temp_setpnt_init=self.temp_setpnt_init,
+            temp_setpnt_basis=self.temp_setpnt_basis,
             control_obj=None,
             print_heat_balance=True,
         )
@@ -366,14 +410,14 @@ class TestZone(unittest.TestCase):
     def test_init_single_thermal_bridging_value(self):
         """Test that constructor can take a single value for the thermal bridging"""
         self.zone = Zone(
-            80.0,
-            250.0,
-            self.be_objs,
-            4,
-            self.infilvent,
-            self.temp_ext_air_init,
-            self.temp_setpnt_init,
-            self.temp_setpnt_basis,
+            area=80.0,
+            volume=250.0,
+            building_elements=self.be_objs,
+            thermal_bridging=4,
+            vent_obj=self.infilvent,
+            temp_ext_air_init=self.temp_ext_air_init,
+            temp_setpnt_init=self.temp_setpnt_init,
+            temp_setpnt_basis=self.temp_setpnt_basis,
             control_obj=None,
             print_heat_balance=True,
         )
@@ -448,7 +492,7 @@ class TestZone(unittest.TestCase):
 
         expected = np.linalg.solve(coeffs, rhs)
 
-        result = self.zone._Zone__fast_solver(coeffs, rhs)  # type: ignore[AttributeAccessIssue]
+        result = self.zone._Zone__fast_solver(coeffs=coeffs, rhs=rhs)  # type: ignore[AttributeAccessIssue]
 
         np.testing.assert_allclose(result, expected)
 
@@ -532,14 +576,14 @@ class TestZone(unittest.TestCase):
         )
 
         heat_balance_dict: dict = self.zone.update_temperatures(
-            delta_t,
-            temp_ext_air,
-            gains_internal,
-            gains_solar,
-            gains_heat_cool,
-            frac_convective,
-            ach,
-            avg_supply_temp,
+            delta_t=delta_t,
+            temp_ext_air=temp_ext_air,
+            gains_internal=gains_internal,
+            gains_solar=gains_solar,
+            gains_heat_cool=gains_heat_cool,
+            frac_convective=frac_convective,
+            ach=ach,
+            avg_supply_temp=avg_supply_temp,
         )
 
         np.testing.assert_allclose(self.zone._Zone__temp_prev, temp_prev_expected)  # type: ignore[AttributeAccessIssue]
@@ -556,37 +600,73 @@ class TestZone(unittest.TestCase):
 
     def test_ach_req_to_reach_temperature(self):
         """Test that ach_req_to_reach_temperature returns the correct values"""
-        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 8.8, 9.8, 8.2, 8.1)  # type: ignore[AttributeAccessIssue]
+        ach = self.zone._Zone___ach_req_to_reach_temperature(  # type: ignore[AttributeAccessIssue]
+            temp_target=21,
+            ach_min=0.08,
+            ach_max=48,
+            temp_ach_min=9.9,
+            temp_ach_max=8.8,
+            temp_int_air_min=9.8,
+            temp_int_air_max=8.2,
+            temp_supply=8.1,
+        )
         self.assertAlmostEqual(ach, 0.08)
 
-        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 12, 9.8, 8.2, 8.1)  # type: ignore[AttributeAccessIssue]
+        ach = self.zone._Zone___ach_req_to_reach_temperature(  # type: ignore[AttributeAccessIssue]
+            temp_target=21,
+            ach_min=0.08,
+            ach_max=48,
+            temp_ach_min=9.9,
+            temp_ach_max=12,
+            temp_int_air_min=9.8,
+            temp_int_air_max=8.2,
+            temp_supply=8.1,
+        )
         self.assertAlmostEqual(ach, 0.08)
 
-        ach = self.zone._Zone___ach_req_to_reach_temperature(21, 0.08, 48, 9.9, 8.8, 12, 8.2, 10)  # type: ignore[AttributeAccessIssue]
+        ach = self.zone._Zone___ach_req_to_reach_temperature(  # type: ignore[AttributeAccessIssue]
+            temp_target=21,
+            ach_min=0.08,
+            ach_max=48,
+            temp_ach_min=9.9,
+            temp_ach_max=8.8,
+            temp_int_air_min=12,
+            temp_int_air_max=8.2,
+            temp_supply=10,
+        )
         self.assertAlmostEqual(ach, 21.65371789094187)
 
-        ach = self.zone._Zone___ach_req_to_reach_temperature(5, 0.08, 48, 9.9, 8.8, 12, 11, 10)  # type: ignore[AttributeAccessIssue]
+        ach = self.zone._Zone___ach_req_to_reach_temperature(  # type: ignore[AttributeAccessIssue]
+            temp_target=5,
+            ach_min=0.08,
+            ach_max=48,
+            temp_ach_min=9.9,
+            temp_ach_max=8.8,
+            temp_int_air_min=12,
+            temp_int_air_max=11,
+            temp_supply=10,
+        )
         self.assertAlmostEqual(ach, 48)
 
     def test_calc_cooling_potential_from_ventilation(self):
         """Test that calc_cooling_potential_from_ventilation returns the correct values"""
         temp_free, ach_cooling, ach_to_trigger_heating = (
             self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
-                1800.0,
-                17.8,
-                6.6,
-                0.0,
-                0.0,
-                0.0,
-                21.0,
-                24.0,
-                22.0,
-                20.0,
-                20.0,
-                None,
-                0.16,
-                0.13,
-                17.8,
+                delta_t=1800.0,
+                temp_ext_air=17.8,
+                gains_internal=6.6,
+                gains_solar=0.0,
+                gains_heat_cool=0.0,
+                frac_conv_gains_heat_cool=0.0,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                temp_setpnt_cool_vent=22.0,
+                temp_free=20.0,
+                temp_int_air_free=20.0,
+                ach_cooling=None,
+                ach_windows_open=0.16,
+                ach_target=0.13,
+                avg_supply_temp=17.8,
             )
         )
 
@@ -596,21 +676,21 @@ class TestZone(unittest.TestCase):
 
         temp_free, ach_cooling, ach_to_trigger_heating = (
             self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
-                1800.0,
-                17.8,
-                6.6,
-                0.0,
-                0.0,
-                0.0,
-                21.0,
-                24.0,
-                18.0,
-                20.0,
-                20.0,
-                None,
-                0.16,
-                0.13,
-                17.8,
+                delta_t=1800.0,
+                temp_ext_air=17.8,
+                gains_internal=6.6,
+                gains_solar=0.0,
+                gains_heat_cool=0.0,
+                frac_conv_gains_heat_cool=0.0,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                temp_setpnt_cool_vent=18.0,
+                temp_free=20.0,
+                temp_int_air_free=20.0,
+                ach_cooling=None,
+                ach_windows_open=0.16,
+                ach_target=0.13,
+                avg_supply_temp=17.8,
             )
         )
 
@@ -620,21 +700,21 @@ class TestZone(unittest.TestCase):
 
         temp_free, ach_cooling, ach_to_trigger_heating = (
             self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
-                1800.0,
-                17.8,
-                6.6,
-                0.0,
-                0.0,
-                0.0,
-                21.0,
-                15.0,
-                18.0,
-                20.0,
-                20.0,
-                None,
-                0.16,
-                0.13,
-                17.8,
+                delta_t=1800.0,
+                temp_ext_air=17.8,
+                gains_internal=6.6,
+                gains_solar=0.0,
+                gains_heat_cool=0.0,
+                frac_conv_gains_heat_cool=0.0,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=15.0,
+                temp_setpnt_cool_vent=18.0,
+                temp_free=20.0,
+                temp_int_air_free=20.0,
+                ach_cooling=None,
+                ach_windows_open=0.16,
+                ach_target=0.13,
+                avg_supply_temp=17.8,
             )
         )
 
@@ -646,21 +726,21 @@ class TestZone(unittest.TestCase):
 
         temp_free, ach_cooling, ach_to_trigger_heating = (
             self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
-                1800.0,
-                17.8,
-                6.6,
-                0.0,
-                0.0,
-                0.0,
-                21.0,
-                24.0,
-                22.0,
-                19.9,
-                20.0,
-                None,
-                0.16,
-                0.13,
-                17.8,
+                delta_t=1800.0,
+                temp_ext_air=17.8,
+                gains_internal=6.6,
+                gains_solar=0.0,
+                gains_heat_cool=0.0,
+                frac_conv_gains_heat_cool=0.0,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                temp_setpnt_cool_vent=22.0,
+                temp_free=19.9,
+                temp_int_air_free=20.0,
+                ach_cooling=None,
+                ach_windows_open=0.16,
+                ach_target=0.13,
+                avg_supply_temp=17.8,
             )
         )
 
@@ -670,21 +750,21 @@ class TestZone(unittest.TestCase):
 
         temp_free, ach_cooling, ach_to_trigger_heating = (
             self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
-                1800.0,
-                17.8,
-                6.6,
-                0.0,
-                0.0,
-                0.0,
-                21.0,
-                24.0,
-                18.0,
-                19.9,
-                20.0,
-                None,
-                0.16,
-                0.13,
-                17.8,
+                delta_t=1800.0,
+                temp_ext_air=17.8,
+                gains_internal=6.6,
+                gains_solar=0.0,
+                gains_heat_cool=0.0,
+                frac_conv_gains_heat_cool=0.0,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                temp_setpnt_cool_vent=18.0,
+                temp_free=19.9,
+                temp_int_air_free=20.0,
+                ach_cooling=None,
+                ach_windows_open=0.16,
+                ach_target=0.13,
+                avg_supply_temp=17.8,
             )
         )
 
@@ -694,21 +774,21 @@ class TestZone(unittest.TestCase):
 
         temp_free, ach_cooling, ach_to_trigger_heating = (
             self.zone._Zone__calc_cooling_potential_from_ventilation(  # type: ignore[AttributeAccessIssue]
-                1800.0,
-                17.8,
-                6.6,
-                0.0,
-                0.0,
-                0.0,
-                21.0,
-                15.0,
-                18.0,
-                19.9,
-                20.0,
-                None,
-                0.16,
-                0.13,
-                17.8,
+                delta_t=1800.0,
+                temp_ext_air=17.8,
+                gains_internal=6.6,
+                gains_solar=0.0,
+                gains_heat_cool=0.0,
+                frac_conv_gains_heat_cool=0.0,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=15.0,
+                temp_setpnt_cool_vent=18.0,
+                temp_free=19.9,
+                temp_int_air_free=20.0,
+                ach_cooling=None,
+                ach_windows_open=0.16,
+                ach_target=0.13,
+                avg_supply_temp=17.8,
             )
         )
 
@@ -719,33 +799,75 @@ class TestZone(unittest.TestCase):
     def test_interp_heat_cool_demand(self):
         """Test that interp_heat_cool_demand returns the correct values"""
         self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR  # type: ignore[AttributeAccessIssue]
-        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 18, 21.2)  # type: ignore[AttributeAccessIssue]
+        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(  # type: ignore[AttributeAccessIssue]
+            delta_t_h=0.5, temp_setpnt=20, heat_cool_load_upper=4000, temp_free=18, temp_upper=21.2
+        )
         self.assertAlmostEqual(heat_cool_demand, 1.2500000000000002)
 
         self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE  # type: ignore[AttributeAccessIssue]
-        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 20, 19)  # type: ignore[AttributeAccessIssue]
+        heat_cool_demand = self.zone._Zone__interp_heat_cool_demand(  # type: ignore[AttributeAccessIssue]
+            delta_t_h=0.5, temp_setpnt=20, heat_cool_load_upper=4000, temp_free=20, temp_upper=19
+        )
         self.assertAlmostEqual(heat_cool_demand, 0)
 
     def test_interp_heat_cool_demand_invalid(self):
         """Test that interp_heat_cool_demand throws on invalid parameters"""
         with self.assertRaises(ValueError):
             self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.OPERATIVE  # type: ignore[AttributeAccessIssue]
-            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 19, 19)  # type: ignore[AttributeAccessIssue]
+            self.zone._Zone__interp_heat_cool_demand(  # type: ignore[AttributeAccessIssue]
+                delta_t_h=0.5,
+                temp_setpnt=20,
+                heat_cool_load_upper=4000,
+                temp_free=19,
+                temp_upper=19,
+            )
 
         with self.assertRaises(ValueError):
             self.zone._Zone__temp_setpnt_basis = ZoneTemperatureControlBasis.AIR  # type: ignore[AttributeAccessIssue]
-            self.zone._Zone__interp_heat_cool_demand(0.5, 20, 4000, 18, 18)  # type: ignore[AttributeAccessIssue]
+            self.zone._Zone__interp_heat_cool_demand(  # type: ignore[AttributeAccessIssue]
+                delta_t_h=0.5,
+                temp_setpnt=20,
+                heat_cool_load_upper=4000,
+                temp_free=18,
+                temp_upper=18,
+            )
 
     def test_space_heat_cool_demand(self):
         """Test that space_heat_cool_demand returns the correct values"""
         with self.assertRaises(ValueError):
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 24.0, 21.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=24.0,
+                temp_setpnt_cool=21.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
 
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
         )
 
@@ -759,7 +881,20 @@ class TestZone(unittest.TestCase):
 
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
         )
 
@@ -771,13 +906,39 @@ class TestZone(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.zone._Zone__control_obj.setpnt.return_value = 20  # type: ignore[AttributeAccessIssue]
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
 
         self.zone._Zone__control_obj.setpnt.return_value = None  # type: ignore[AttributeAccessIssue]
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
         )
 
@@ -789,12 +950,38 @@ class TestZone(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.zone._Zone__control_obj = None  # type: ignore[AttributeAccessIssue]
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 2.6e32, 2.7e32, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=2.6e32,
+                temp_setpnt_cool=2.7e32,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
 
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.2, 0.3, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.2,
+                gains_heat_cool_radiative=0.3,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
         )
 
@@ -805,7 +992,20 @@ class TestZone(unittest.TestCase):
 
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
         )
 
@@ -816,7 +1016,20 @@ class TestZone(unittest.TestCase):
 
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 16.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=16.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
         )
 
@@ -827,7 +1040,20 @@ class TestZone(unittest.TestCase):
 
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 16.0, 16.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=16.0,
+                temp_setpnt_cool=16.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
         )
 
@@ -840,7 +1066,20 @@ class TestZone(unittest.TestCase):
 
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
         )
 
@@ -851,7 +1090,20 @@ class TestZone(unittest.TestCase):
 
         space_heat_demand, space_cool_demand, ach_cooling, ach_to_trigger_heating = (
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 24.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=24.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
         )
 
@@ -867,7 +1119,20 @@ class TestZone(unittest.TestCase):
         ) as mock_interp_heat_cool_demand:
             mock_interp_heat_cool_demand.return_value = -5
             space_heat_demand, space_cool_demand, _, _ = self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
 
             self.assertAlmostEqual(space_heat_demand, 0)
@@ -875,7 +1140,20 @@ class TestZone(unittest.TestCase):
 
             mock_interp_heat_cool_demand.return_value = 0
             space_heat_demand, space_cool_demand, _, _ = self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
 
             self.assertAlmostEqual(space_heat_demand, 0)
@@ -890,12 +1168,38 @@ class TestZone(unittest.TestCase):
         ) as mock_fast_solver:
             self.zone._Zone__use_fast_solver = False  # type: ignore[AttributeAccessIssue]
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
             mock_fast_solver.assert_not_called()
 
             self.zone._Zone__use_fast_solver = True  # type: ignore[AttributeAccessIssue]
             self.zone.space_heat_cool_demand(
-                0.5, 2.8, 13.5, 9.1, 0.4, 0.95, 21.0, 24.0, 2.8, 0.0, 0.0, 0.17, 0.14, None
+                delta_t_h=0.5,
+                temp_ext_air=2.8,
+                gains_internal=13.5,
+                gains_solar=9.1,
+                frac_convective_heat=0.4,
+                frac_convective_cool=0.95,
+                temp_setpnt_heat=21.0,
+                temp_setpnt_cool=24.0,
+                avg_air_supply_temp=2.8,
+                gains_heat_cool_convective=0.0,
+                gains_heat_cool_radiative=0.0,
+                ach_windows_open=0.17,
+                ach_target=0.14,
+                ach_cooling=None,
             )
             mock_fast_solver.assert_called()
