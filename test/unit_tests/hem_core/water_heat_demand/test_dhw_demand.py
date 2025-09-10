@@ -1656,7 +1656,7 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=self.wwhrs,
             energy_supplies=fresh_energy_supplies,
             event_schedules=event_schedules,
-            hot_water_sources={"hw cylinder": MagicMock()},
+            hot_water_sources={"hw cylinder": MagicMock(spec=HotWaterSource)},
         )
 
         # Test timestep 13 and 14
@@ -1689,7 +1689,6 @@ class TestDHWDemand(unittest.TestCase):
             ),
         }
         event_schedules = {}
-        hot_water_sources = {"hw_cylinder": object(), "combi_boiler": object()}
         dhw = DHWDemand(
             showers_dict=showers_dict,
             baths_dict=baths_dict,
@@ -1699,7 +1698,10 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=wwhrs,
             energy_supplies=energy_supplies,
             event_schedules=event_schedules,
-            hot_water_sources=cast(dict[str, HotWaterSource], hot_water_sources),
+            hot_water_sources={
+                "hw_cylinder": MagicMock(spec=HotWaterSource),
+                "combi_boiler": MagicMock(spec=HotWaterSource),
+            },
         )
         assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh2")] == "hw_cylinder"  # type: ignore[AttributeAccessIssue]
         assert dhw._DHWDemand__source_supplying_outlet[(OutletType.OTHER, "oth1")] == "combi_boiler"  # type: ignore[AttributeAccessIssue]
@@ -1720,7 +1722,6 @@ class TestDHWDemand(unittest.TestCase):
             ),
         }
         event_schedules = {}
-        hot_water_sources = {"hw_cylinder": object()}
         dhw = DHWDemand(
             showers_dict=showers_dict,
             baths_dict=baths_dict,
@@ -1730,7 +1731,7 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=wwhrs,
             energy_supplies=energy_supplies,
             event_schedules=event_schedules,
-            hot_water_sources=cast(dict[str, HotWaterSource], hot_water_sources),
+            hot_water_sources={"hw_cylinder": MagicMock(spec=HotWaterSource)},
         )
         assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh3")] == "hw_cylinder"  # type: ignore[AttributeAccessIssue]
 
@@ -1756,7 +1757,6 @@ class TestDHWDemand(unittest.TestCase):
             ),
         }
         event_schedules = {}
-        hot_water_sources = {"hw_cylinder": object(), "combi_boiler": object()}
 
         expected_message = "Invalid HotWaterSource specified for tapping point sh2 of type Shower"
         with pytest.raises(ValueError, match=re.escape(expected_message)):
@@ -1769,7 +1769,10 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs=wwhrs,
                 energy_supplies=energy_supplies,
                 event_schedules=event_schedules,
-                hot_water_sources=cast(dict[str, HotWaterSource], hot_water_sources),
+                hot_water_sources={
+                    "hw_cylinder": MagicMock(spec=HotWaterSource),
+                    "combi_boiler": MagicMock(spec=HotWaterSource),
+                },
             )
 
     def test_missing_hot_water_source_assignment(self):
@@ -1787,10 +1790,6 @@ class TestDHWDemand(unittest.TestCase):
             ),
         }
         event_schedules = {}
-        hot_water_sources = {
-            "hw_cylinder": MagicMock(spec=HotWaterSource),
-            "combi_boiler": MagicMock(spec=HotWaterSource),
-        }
 
         expected_message = "HotWaterSource not specified for tapping point sh2 of type Shower"
         with pytest.raises(ValueError, match=re.escape(expected_message)):
@@ -1803,5 +1802,8 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs=wwhrs,
                 energy_supplies=energy_supplies,
                 event_schedules=event_schedules,
-                hot_water_sources=cast(dict[str, HotWaterSource], hot_water_sources),
+                hot_water_sources={
+                    "hw_cylinder": MagicMock(spec=HotWaterSource),
+                    "combi_boiler": MagicMock(spec=HotWaterSource),
+                },
             )
