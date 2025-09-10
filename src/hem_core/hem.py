@@ -8,6 +8,7 @@ This module provides the entry point to the program and defines the command-line
 import argparse
 import calendar
 import csv
+import importlib.metadata
 import json
 import logging
 import os
@@ -940,7 +941,7 @@ def define_cli_argument_parser():
     )
     parser.add_argument(
         "input_file",
-        nargs="+",
+        nargs="*",
         help=("path(s) to file(s) containing building specifications to run"),
     )
     parser.add_argument(
@@ -1012,12 +1013,24 @@ def define_cli_argument_parser():
         choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
         help="set the logging level for the application",
     )
+    parser.add_argument(
+        "--version",
+        "-v",
+        action="store_true",
+        help="show the version",
+    )
     return parser
 
 
 def main(args: list[str] | None = None) -> int:
     parser = define_cli_argument_parser()
     cli_args = parser.parse_args(args)
+    version = cli_args.version
+    if version is True:
+        print(f"hem-core {importlib.metadata.version('hem-core')}")
+        exit(0)
+    if not cli_args.input_file:
+        logger.error("Error: the following arguments are required: input_file")
     inp_files = [Path(filename) for filename in cli_args.input_file]
     epw_filename = Path(cli_args.epw_file) if cli_args.epw_file else None
     cibse_weather_filename = (
