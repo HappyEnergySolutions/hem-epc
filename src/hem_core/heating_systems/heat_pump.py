@@ -46,7 +46,7 @@ from hem_core.units import (
 )
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
-from .base_classes import HeatSourceBase
+from ._base import HeatSourceBase
 
 logger = logging.getLogger(__name__)
 

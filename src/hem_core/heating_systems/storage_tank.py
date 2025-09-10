@@ -13,13 +13,14 @@ import numpy as np
 import hem_core.units as units
 from hem_core.controls.time_control import CombinationTimeControl, SetpointTimeControl
 from hem_core.external_conditions import ExternalConditions
-from hem_core.heating_systems.base_classes import HeatSourceBase, WaterSupplyBase
 from hem_core.input_output.enums import SolarCollectorLoopLocation, WaterPipeworkLocation
 from hem_core.material_properties import WATER, MaterialProperties
 from hem_core.pipework import Pipework, PipeworkContents
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand import ColdWaterSource
 from hem_core.water_heat_demand.misc import WaterEventResult, summarise_events
+
+from ._base import HeatSourceBase, WaterSupplyBase
 
 type ControlMaxDiverter = CombinationTimeControl | SetpointTimeControl
 
@@ -254,14 +255,12 @@ class StorageTank(WaterSupplyBase):
         for heat_source, heat_source_data in self._heat_source_data:
             heater_layer = int(heat_source_data[0] * self._number_of_volumes)
 
+            # In cases where there is no thermostat or tank is one layer, set the thermostat layer to the heater layer
             thermostat_layer = (
                 int(heat_source_data[1] * self._number_of_volumes)
                 if heat_source_data[1] is not None
-                else None
+                else heater_layer
             )
-
-            # TODO:  Critical - thermostat_layer cannot be None for downstream methods - But raising an error or
-            # setting a fallback value will change the e2e test results
 
             (
                 temp_s8_n,
@@ -276,7 +275,7 @@ class StorageTank(WaterSupplyBase):
                 temp_s3_n=temp_after_prev_heat_source,
                 heat_source=heat_source,
                 heater_layer=heater_layer,
-                thermostat_layer=thermostat_layer,  # type: ignore
+                thermostat_layer=thermostat_layer,
                 Q_ls_prev_heat_source=self._Q_ls_n_prev_heat_source,
             )
 
@@ -290,7 +289,7 @@ class StorageTank(WaterSupplyBase):
                 temp_s8_n=temp_s8_n,
                 heat_source=heat_source,
                 heater_layer=heater_layer,
-                thermostat_layer=thermostat_layer,  # type: ignore
+                thermostat_layer=thermostat_layer,
             )
 
         # print interim steps to output file for investigation
@@ -2154,6 +2153,14 @@ class SolarThermalSystem(HeatSourceBase):
         # (defined under eqn 51 on page 40 of BS EN ISO 15316-4-3:2017)
         self.__Cp = contents.specific_heat_capacity()
 
+    @property
+    def energy_potential(self) -> float:
+        return self.__heat_output_collector_loop
+
+    @property
+    def energy_supplied(self) -> float:
+        return self.__energy_supplied
+
     def setpnt(self) -> tuple[float | None, float | None]:
         """Return setpoint (not necessarily temperature)"""
         return (
@@ -2286,11 +2293,4 @@ class SolarThermalSystem(HeatSourceBase):
                 amount_demanded=self.__energy_supplied
             )
 
-        return self.__energy_supplied
-
-    # methods to facilitate unit testing
-    def energy_potential(self) -> float:
-        return self.__heat_output_collector_loop
-
-    def energy_supplied(self) -> float:
         return self.__energy_supplied

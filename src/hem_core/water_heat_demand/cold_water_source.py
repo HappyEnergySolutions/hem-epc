@@ -2,7 +2,7 @@
 This module provides objects to represent the source(s) of cold water.
 """
 
-from hem_core.heating_systems.base_classes import WaterSupplyBase
+from hem_core.heating_systems import WaterSupplyBase
 from hem_core.simulation_time import SimulationTime
 
 

@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.external_conditions import ExternalConditions
-from hem_core.heating_systems.base_classes import WaterSupplyBase
+from hem_core.heating_systems import WaterSupplyBase
 from hem_core.heating_systems.heat_pump import HeatPump_HWOnly, HWHeatPumpData
 from hem_core.heating_systems.storage_tank import (
     ImmersionHeater,
@@ -2186,10 +2186,10 @@ class TestSolarThermalSystem(unittest.TestCase):
                 )
 
     def test_energy_potential(self):
-        self.assertEqual(self.solthermal.energy_potential(), 0)
+        self.assertEqual(self.solthermal.energy_potential, 0)
 
     def test_energy_supply(self):
-        self.assertEqual(self.solthermal.energy_supplied(), 0)
+        self.assertEqual(self.solthermal.energy_supplied, 0)
 
 
 class TestSmartHotWaterTank(unittest.TestCase):
