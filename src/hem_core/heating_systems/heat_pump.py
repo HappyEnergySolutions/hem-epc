@@ -66,7 +66,7 @@ class HeatPumpEmitterType(Enum):
 class HeatPumpData(TypedDict):
     """Dictionary of heat pump test data."""
 
-    air_flow_rate: float
+    air_flow_rate: NotRequired[float]
     test_letter: str
     capacity: float
     cop: float
@@ -74,7 +74,7 @@ class HeatPumpData(TypedDict):
     temp_outlet: float  # in Celsius
     temp_source: float  # in Celsius
     temp_test: float  # in Celsius
-    ext_air_ratio: float
+    eahp_mixed_ext_air_ratio: NotRequired[float]
 
 
 class HeatPumpCharacteristics(TypedDict):
@@ -226,6 +226,8 @@ def interpolate_exhaust_air_heat_pump_test_data(
     # Split test records into different lists by air flow rate
     test_data_by_air_flow_rate = {}
     for test_data_record in hp_test_data:
+        if "air_flow_rate" not in test_data_record:
+            continue  # pragma: no cover
         if test_data_record["air_flow_rate"] not in test_data_by_air_flow_rate.keys():
             # Initialise list for this air flow rate if it does not already exist
             test_data_by_air_flow_rate[test_data_record["air_flow_rate"]] = []
@@ -310,7 +312,7 @@ def interpolate_exhaust_air_heat_pump_test_data(
                 "temp_outlet": temp_outlet,
                 "temp_source": temp_source,
                 "temp_test": temp_test,
-                "ext_air_ratio": ext_air_ratio,
+                "eahp_mixed_ext_air_ratio": ext_air_ratio,
             }
         )
 
@@ -1856,7 +1858,9 @@ class HeatPump:
             self.__eahp_mixed_max_temp = hp_dict["eahp_mixed_max_temp"]
             self.__eahp_mixed_min_temp = hp_dict["eahp_mixed_min_temp"]
             ext_air_ratio_list = [
-                test_data["ext_air_ratio"] for test_data in hp_dict["test_data_EN14825"]
+                test_data["eahp_mixed_ext_air_ratio"]
+                for test_data in hp_dict["test_data_EN14825"]
+                if "eahp_mixed_ext_air_ratio" in test_data
             ]
             same_ext_air_ratio = len(set(ext_air_ratio_list))
             if same_ext_air_ratio > 1:
