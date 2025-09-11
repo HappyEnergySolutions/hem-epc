@@ -8,7 +8,7 @@ This module contains the hot water demand calculations.
 import math
 from enum import StrEnum
 from functools import partial
-from typing import Any, Protocol, TypedDict, cast
+from typing import Any, Protocol, TypedDict
 
 # Local imports
 import hem_core.units as units
@@ -296,9 +296,9 @@ class DHWDemand:
                     self._get_tapping_point_for_event(event=event)
                 )
 
-                func_temperature_hot_water: misc.CallableGetHotWaterTemperature | None = None
                 if isinstance(tapping_point, InstantElecShower):
                     hot_water_source_name = ELECTRIC_SHOWERS_HWS_NAME
+                    hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(event=event)
                 else:
                     hot_water_source_name = self.__source_supplying_outlet[
                         (tapping_point_type, tapping_point_name)
@@ -312,21 +312,13 @@ class DHWDemand:
                         hot_water_source,
                         hw_demand_volume[hot_water_source_name],
                     )
+                    hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(
+                        event=event, func_temp_hot_water=func_temperature_hot_water
+                    )
 
                 cold_water_temperature = tapping_point.get_cold_water_source()
 
                 temperature_event = event["temperature"]
-
-                if (
-                    isinstance(tapping_point, InstantElecShower)
-                    or func_temperature_hot_water is None
-                ):
-                    tapping_point = cast(InstantElecShower, tapping_point)
-                    hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(event=event)
-                else:
-                    hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(
-                        event=event, func_temp_hot_water=func_temperature_hot_water
-                    )
 
                 if hw_demand_i is not None:
                     hw_demand_volume[hot_water_source_name] += hw_demand_i
