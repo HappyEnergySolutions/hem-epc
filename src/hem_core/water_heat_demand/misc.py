@@ -48,7 +48,7 @@ class WaterEventResult:
 
 def summarise_events(events: list[WaterEventResult]) -> str:
     if events is None:
-        return ""
+        return ""  # pragma: no cover
 
     # Generate the summary in the desired format
     condensed = " | ".join([e.format_event() for e in events])

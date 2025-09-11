@@ -17,6 +17,7 @@ import numpy as np
 from numpy.polynomial.polynomial import polyfit
 from pydantic import Field
 
+# Local imports
 from hem_core.controls.time_control import (
     CombinationTimeControl,
     SetpointTimeControl,
@@ -30,8 +31,6 @@ from hem_core.heating_systems.boiler import (
     BoilerServiceWaterCombi,
     BoilerServiceWaterRegular,
 )
-
-# Local imports
 from hem_core.heating_systems.enums import HeatingServiceType, SourceType
 from hem_core.input_output.enums import HeatPumpBackupControlType, HeatPumpSinkType
 from hem_core.material_properties import WATER, MaterialProperties
@@ -46,6 +45,8 @@ from hem_core.units import (
     seconds_per_minute,
 )
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
+
+from ._base import HeatSourceBase
 
 logger = logging.getLogger(__name__)
 
@@ -3571,7 +3572,7 @@ class HeatPump:
         return results_totals
 
 
-class HeatPump_HWOnly:
+class HeatPump_HWOnly(HeatSourceBase):
     """An object to represent an electric hot-water-only heat pump, tested to EN 16147"""
 
     def __init__(

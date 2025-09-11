@@ -171,7 +171,6 @@ exclude = [
     # Verbose list of existing files.
     # As we fix type-hinting in each file, delete it from this list until we have no more ignores.
   "./src/hem_core/heating_systems/emitters.py",
-  "./src/hem_core/heating_systems/storage_tank.py",
   "./src/hem_core/heating_systems/wwhrs.py",
   "./src/hem_core/space_heat_demand/zone.py",
   "./src/hem_core/water_heat_demand/dhw_demand.py",
@@ -192,7 +191,6 @@ exclude = [
   "./test/unit_tests/hem_core/energy_supply/test_pv.py",
   "./test/unit_tests/hem_core/heating_systems/test_boiler.py",
   "./test/unit_tests/hem_core/heating_systems/test_emitters.py",
-  "./test/unit_tests/hem_core/heating_systems/test_storage_tank.py",
   "./test/unit_tests/hem_core/input_output/test_input.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_building_element.py",
   "./test/unit_tests/hem_core/space_heat_demand/test_internal_gains.py",

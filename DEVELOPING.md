@@ -241,3 +241,30 @@ This pipeline runs continuous integration checks, to be run for each Pull Reques
 
 This pipeline builds and publishes the `hem-core` package to a private Azure Artifacts index. It should be run manually
 targeting a git tag (this is enforced in the pipeline).
+
+
+# A style note on doc strings
+
+To maintain consistent formatting doc string should follow these standard conventions:
+
+  Sinlge line doc strings should be enclosed with """ and end with a period. eg
+    """This is a simple doc string."""
+  
+  Multi line doc strings should begin with """ and end with """ on a new line, eg
+    """This is a long doc string with a lot of detail that requires multiple
+    lines.
+    """
+  
+  Function/method doc strings that document arguments and return values should use semi colons and indentation for consistent formatting:
+    """This is function doc string.
+
+    Args:
+      arg1: A description of arg1.
+      arg2: A description of arg2.
+    
+    Returns:
+      A description of the return value.
+    
+    Raises:
+      A description of the error raised if needed.
+    """
