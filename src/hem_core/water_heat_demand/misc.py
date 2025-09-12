@@ -17,6 +17,9 @@ import hem_core.material_properties as material_properties
 FRAC_DHW_ENERGY_INTERNAL_GAINS = 0.25
 
 
+CallableGetHotWaterTemperature = Callable[[float], float]
+
+
 @dataclass(frozen=True)
 class WaterEventResult:
     """Result of processing a single water use event."""
