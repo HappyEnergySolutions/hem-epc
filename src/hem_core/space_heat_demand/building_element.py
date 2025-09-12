@@ -436,15 +436,15 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
         u_value: float,
         psi_wall_floor_junc: float,
         h_upper: float,
-        z_b: float,
-        h_w: float,
+        z_b: float | None,
+        h_w: float | None,
         u_w: float,
-        u_f_s: float,
+        u_f_s: float | None,
         area_per_perimeter_vent: float,
         r_f_ins: float,
         shield_fact_location: WindShieldLocation | None,
         edge_insulation: list[dict[str, Any]],
-        r_w_b: float,
+        r_w_b: float | None,
     ) -> None:
         super().__init__()
 
@@ -668,6 +668,9 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
         def init_heated_basement() -> tuple[float, float]:
             """Heated basement periodic coefficients"""
 
+            if self.__z_b is None:
+                raise ValueError("HEATED_BASEMENT requires z_b")  # pragma: no cover
+
             # total equivalent thickness
             d_w_b = equiv_thick_base_wall()
 
@@ -703,12 +706,22 @@ class HeatTransferOtherSideGround(HeatTransferOtherSide):
         def equiv_thick_base_wall() -> float:
             """Equivalent thickness for the basement walls"""
 
+            if r_w_b is None:
+                raise ValueError(
+                    "HEATED_BASEMENT and UNHEATED_BASEMENT require r_w_b"
+                )  # pragma: no cover
+
             # r_w_b is the thermal resistance of the walls
             equiv_base_wall = thermal_conductivity * (r_si + r_w_b + self.r_se())
             return equiv_base_wall
 
         def init_unheated_basement() -> tuple[float, float]:
             """Unheated basement"""
+
+            if h_w is None or self.__z_b is None or self.__u_f_s is None:
+                raise ValueError(
+                    "UNHEATED_BASEMENT requires h_w, z_b and __u_f_s"
+                )  # pragma: no cover
 
             thermal_capacity_air = 0.33  # Wh/(m3·K)
             air_vol_base = total_area * (h_w + self.__z_b)
@@ -1319,15 +1332,15 @@ class BuildingElementGround(
         floor_type: FloorType,
         edge_insulation,
         h_upper: float,
-        u_f_s: float,
+        u_f_s: float | None,
         u_w: float,
         area_per_perimeter_vent: float,
         shield_fact_location: WindShieldLocation | None,
         d_we: float,
         r_f_ins: float,
-        z_b: float,
-        r_w_b: float,
-        h_w: float,
+        z_b: float | None,
+        r_w_b: float | None,
+        h_w: float | None,
         perimeter: float,
         psi_wall_floor_junc: float,
         ext_cond: ExternalConditions,
