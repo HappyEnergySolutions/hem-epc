@@ -29,7 +29,7 @@ ELECTRIC_SHOWERS_HWS_NAME = "_electric_showers"
 
 class HotWaterSource(Protocol):
     def get_temp_hot_water(
-        self, volume_required: float, volume_required_already: float = 0.0
+        self, volume_req: float, volume_req_already: float = 0.0
     ) -> list[tuple[float, float]]: ...
     def get_losses_from_primary_pipework_and_storage(self) -> tuple[float, float]: ...
     def internal_gains(self) -> float: ...
@@ -213,7 +213,7 @@ class DHWDemand:
         volume_required: float,
     ) -> float:
         list_temperature_for_required_volume = hot_water_source.get_temp_hot_water(
-            volume_required=volume_required, volume_required_already=volume_required_already
+            volume_req=volume_required, volume_req_already=volume_required_already
         )
 
         # Return average hot water temperature for the required volume

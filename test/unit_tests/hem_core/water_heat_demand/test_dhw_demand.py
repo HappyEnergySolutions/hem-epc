@@ -30,9 +30,9 @@ from hem_core.water_heat_demand.dhw_demand import (
 
 class HotWaterSourceMockWithUniqueHotWaterTemperature:
     def get_temp_hot_water(
-        self, volume_required: float, volume_required_already: float
+        self, volume_req: float, volume_req_already: float
     ) -> list[tuple[float, float]]:
-        volume_req_cumulative = volume_required + volume_required_already
+        volume_req_cumulative = volume_req + volume_req_already
         return [(55.0, volume_req_cumulative)]
 
 
@@ -41,10 +41,10 @@ class HotWaterSourceMock:
         self.cold_feed = cold_feed
 
     def get_temp_hot_water(
-        self, volume_required: float, volume_required_already: float
+        self, volume_req: float, volume_req_already: float
     ) -> list[tuple[float, float]]:
-        volume_req_cumulative = volume_required + volume_required_already
-        frac_volume_req_already = volume_required_already / volume_req_cumulative
+        volume_req_cumulative = volume_req + volume_req_already
+        frac_volume_req_already = volume_req_already / volume_req_cumulative
         frac_layer_1 = max(0.0, 0.6 - frac_volume_req_already)
         frac_layer_2 = 0.4 - max(0.0, frac_volume_req_already - 0.6)
 
