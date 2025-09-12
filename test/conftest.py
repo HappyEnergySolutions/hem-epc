@@ -44,7 +44,7 @@ def _demo_file_label(demo_file: Path) -> Path:
     params=_demo_file_parameters(
         PATH_DEMO_FILES / "core",
         PATH_DEMO_FILES / "sap11",
-        # PATH_DEMO_FILES / "fhs",
+        PATH_DEMO_FILES / "fhs",
     ),
     ids=_demo_file_label,
 )

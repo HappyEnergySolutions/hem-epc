@@ -17,7 +17,7 @@ PATH_ROOT = Path(__file__).parent.parent
 # Need to add the test directory to the path for importing the e2e config
 sys.path.append(str(PATH_ROOT))
 
-from test.e2e.config import DemoFileConfig, E2EConfig, get_e2e_config  # noqa: E402  # Needs sys path altering
+from test.e2e.config import E2EConfig, get_e2e_config  # noqa: E402  # Needs sys path altering
 
 PATH_TEST = PATH_ROOT / "test"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
@@ -77,7 +77,7 @@ def _run_demo(demo: Demo):
     """
 
     if verbose:
-        print(f"Running: {demo.path}")
+        print(f"[blue]Running[/blue]: {demo.path.relative_to(PATH_ROOT)}")
     if demo.results_dir.exists():
         # Delete existing results, in case the names or number of files output have changed.
         shutil.rmtree(demo.results_dir)
@@ -104,7 +104,7 @@ def _run_demo(demo: Demo):
     run_time = end - start
     if verbose and run_time > timedelta(seconds=10):
         print(
-            f"Run time for file: {demo.path}\n"  # fmt: skip
+            f"Run time for file: {demo.path.relative_to(PATH_ROOT)}\n"  # fmt: skip
             f"                         {run_time}"
         )
     return demo
@@ -134,8 +134,10 @@ def _run(demos: list[Demo], processes: int):
         for demo in pool.imap_unordered(func=_run_demo, iterable=demos):
             _copy_results_files(demo)
             progress.advance(task_id)
+            if verbose:
+                print(f"[green]Completed[/green]: {demo.path.relative_to(PATH_ROOT)}")
 
-    print("[green]Done")
+    print("[green]Finished.")
 
 
 def main(

@@ -266995,7 +266995,7 @@
     "PartGcompliance": true,
     "PartO_active_cooling_required": false,
     "SimulationTime": {
-        "end": 8760,
+        "end": 24,
         "start": 0,
         "step": 0.5
     },

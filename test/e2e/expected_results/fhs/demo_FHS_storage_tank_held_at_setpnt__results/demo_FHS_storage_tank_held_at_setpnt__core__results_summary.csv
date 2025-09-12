@@ -1,0 +1,51 @@
+Energy Demand Summary
+,,Total
+Space heat demand,kWh/m2,0.05873972729012476
+Space cool demand,kWh/m2,0
+
+Energy Supply Summary
+,kWh,timestep,month,day,hour of day
+Peak half-hour consumption (electricity),4.096418524167891,15,JAN,1,8.5
+
+,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
+Consumption,kWh,0.7874909280307771,0,39.40430446279646,1.151433851223406
+Generation,kWh,0,0,0,0
+Generation to consumption (immediate excl. diverter),kWh,0,0,0,0
+Generation to storage,kWh,0,0,0,0
+Generation to diverter,kWh,0,0,0,0
+Generation to grid (export),kWh,0,0,0,0
+Storage to consumption,kWh,0,0,0,0
+Grid to storage,kWh,0,0,0,0
+Grid to consumption (import),kWh,0.7874909280307771,0,39.40430446279645,1.151433851223406
+Net import,kWh,0.7874909280307771,0,39.40430446279645,1.151433851223406
+Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0
+
+Delivered Energy Summary
+Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
+total,0.09940131939710753,0,0.09657917760489329,0.00282214179221423
+mechvent1,0.00047645292351174704,0,0.00047645292351174704,0
+topup,0.002737673318031915,0,0.002737673318031915,0
+Microwave,0.0001283671197317859,0,0.0001283671197317859,0
+Kettle,0.00014590991458660166,0,0.00014590991458660166,0
+Fridge,0.0005150416330915928,0,0.0005150416330915928,0
+Clothes_washing,0.001328727699001267,0,0.001328727699001267,0
+Otherdevices,0.005697655056232757,0,0.005697655056232757,0
+Oven,0.004009922612934066,0,0.004009922612934066,0
+lighting,0.003057030163457505,0,0.003057030163457505,0
+immersion,0.021672794697794116,0,0.021672794697794116,0
+main 1,0.05478573961437265,0,0.05478573961437265,0
+main 2,0.002023862852147265,0,0.002023862852147265,0
+cooling system 1,0,0,0,0
+cooling system 2,0,0,0,0
+Hobs,0.00282214179221423,0,0,0.00282214179221423
+
+Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
+hw cylinder,0.8733274420997258,0,80.0
+
+Space heating system,Overall CoP
+main 1,1.0
+main 2,1.0
+
+Space cooling system,Overall CoP
+cooling system 1,DIV/0
+cooling system 2,DIV/0
