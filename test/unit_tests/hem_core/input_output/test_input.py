@@ -4666,6 +4666,24 @@ class TestExternalConditionsInput:
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
 
+    def test_are_all_fields_set(self):
+        valid_example = ExternalConditionsInput(
+            air_temperatures=[],
+            wind_speeds=[],
+            wind_directions=[],
+            diffuse_horizontal_radiation=[],
+            direct_beam_conversion_needed=False,
+            direct_beam_radiation=[],
+            latitude=13.9,
+            longitude=34.2,
+            shading_segments=[],
+            solar_reflectivity_of_ground=[],
+        )
+        assert valid_example.are_all_fields_set()
+
+        invalid_example = ExternalConditionsInput()
+        assert not invalid_example.are_all_fields_set()
+
 
 class TestHeatSourceWetHeatPump:
     @pytest.fixture

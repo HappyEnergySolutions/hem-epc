@@ -98,7 +98,7 @@ def validate_json_input(project_dict: dict[str, Any], file_path: Path) -> Input:
 
 def run_project_from_input_file(
     input_file: Path,
-    external_conditions_dict: dict[str, Any],
+    external_conditions_dict: dict[str, Any] | None,
     output_formats: list[OutputFormat] | None,
     heat_balance: bool,
     detailed_output_heating_cooling: bool,
@@ -171,7 +171,12 @@ def run_project(
     display_progress: bool = False,
 ) -> Output:
     if external_conditions_dict is None:
-        external_conditions_dict = {}
+        if not project_input.external_conditions.are_all_fields_set():
+            logger.error(
+                "No weather data found. Please provide a weather file or complete weather data in the input file."
+            )
+            exit(1)
+
     if external_conditions_dict is not None:
         # Note: Shading segments are an assessor input regardless, so save them
         # before overwriting the ExternalConditions and re-insert after
@@ -1041,6 +1046,7 @@ def main(args: list[str] | None = None) -> int:
         exit(0)
     if not cli_args.input_file:
         logger.error("Error: the following arguments are required: input_file")
+        exit(1)
     inp_files = [Path(filename) for filename in cli_args.input_file]
     epw_filename = Path(cli_args.epw_file) if cli_args.epw_file else None
     cibse_weather_filename = (
@@ -1104,8 +1110,6 @@ def run(
     external_conditions_dict = load_weather_data_from_file(
         epw_filename=epw_filename, cibse_weather_filename=cibse_weather_filename
     )
-    if external_conditions_dict is None:
-        external_conditions_dict = {}
     if parallel_threads == 0:
         logger.info(f"Running {len(input_files)} cases in series")
         for input_file in input_files:
