@@ -2645,9 +2645,9 @@
           "type": "number"
         },
         "charge_discharge_efficiency_round_trip": {
-          "description": "Charge/discharge round trip efficiency of battery system (between 0 & 1)",
+          "description": "Charge/discharge round trip efficiency of battery system (greater than 0, up to 1)",
+          "exclusiveMinimum": 0,
           "maximum": 1,
-          "minimum": 0,
           "title": "Charge Discharge Efficiency Round Trip",
           "type": "number"
         },
