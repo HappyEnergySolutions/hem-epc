@@ -124,7 +124,7 @@ class HeatBatteryPCMServiceWaterRegular(HeatBatteryPCMServiceBase):
             service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_output_required=energy_demand,
             temp_return_feed=temp_return,
-            temp_output=self.__controlmax.setpnt(),
+            temp_output=temp_flow,
             service_on=service_on,
             update_heat_source_state=update_heat_source_state,
         )
