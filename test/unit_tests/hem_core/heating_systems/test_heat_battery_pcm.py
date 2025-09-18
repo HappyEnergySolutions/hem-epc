@@ -205,9 +205,10 @@ class TestHeatBatteryPCMServiceWaterRegular(unittest.TestCase):
     def test_demand_energy(self, mock_is_on):
         """Test demand energy with service on"""
         energy_demand = 10.0
+        temp_flow = 55
         temp_return = 40.0
         # Call the method under test
-        self.heat_battery_service.demand_energy(energy_demand, temp_return)
+        self.heat_battery_service.demand_energy(energy_demand, temp_flow, temp_return)
         # Check if the heat battery's demand_energy method was called correctly
         self.mock_heat_battery._HeatBatteryPCM__demand_energy.assert_called_once_with(
             service_name=self.service_name,
@@ -235,9 +236,10 @@ class TestHeatBatteryPCMServiceWaterRegular(unittest.TestCase):
     def test_demand_energy_service_off(self, mock_is_on):
         """Test demand energy with service off"""
         energy_demand = 10.0
+        temp_flow = 55
         temp_return = 40.0
         # Call the method under test
-        self.heat_battery_service.demand_energy(energy_demand, temp_return)
+        self.heat_battery_service.demand_energy(energy_demand, temp_flow, temp_return)
         # Check if the heat battery's demand_energy method was called with zero energy demand
         self.mock_heat_battery._HeatBatteryPCM__demand_energy.assert_called_once_with(
             service_name=self.service_name,
