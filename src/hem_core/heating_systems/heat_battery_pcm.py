@@ -173,14 +173,14 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
             return [(None, volume_req)]
 
         def temp_hot_water(vol: float):
-            list_temp_vol = self.__cold_feed.get_temp_cold_water(vol)
+            list_temp_vol = self.__cold_feed.get_temp_cold_water(volume_needed=vol)
             inlet_temp = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
                 v for _, v in list_temp_vol
             )
 
             return self._heat_battery._HeatBatteryPCM__get_temp_hot_water(
-                inlet_temp,
-                vol,
+                inlet_temp=inlet_temp,
+                volume=vol,
             )
 
         volume_req_cumulative = volume_req + volume_req_already
@@ -212,7 +212,7 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
                 if hot_temp is None:
                     continue
 
-                list_temp_vol = self.__cold_feed.draw_off_water(event.volume_hot)
+                list_temp_vol = self.__cold_feed.draw_off_water(volume_needed=event.volume_hot)
                 cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 
                 # Calculate energy needed to heat water

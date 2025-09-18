@@ -111,25 +111,38 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(20.0), [(60, 20.0)])
 
         self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args[0][0], 25
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args[1]["inlet_temp"],
+            25,
         )
         self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args[0][1], 20
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args[1]["volume"], 20
         )
 
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(10.0, 5.0), [(60.0, 10.0)])
 
         self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][0][0], 25
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][1][
+                "inlet_temp"
+            ],
+            25,
         )
         self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][0][1], 15
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][1][
+                "volume"
+            ],
+            15,
         )
         self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][0][0], 25
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][1][
+                "inlet_temp"
+            ],
+            25,
         )
         self.assertEqual(
-            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][0][1], 5
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][1][
+                "volume"
+            ],
+            5,
         )
 
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(0.0), [(None, 0.0)])
