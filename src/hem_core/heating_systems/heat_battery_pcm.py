@@ -163,14 +163,16 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
         self.__simulation_time = simulation_time
         self.__service_name = service_name
 
-    def get_cold_water_source(self):
+    def get_cold_water_source(self) -> ColdWaterSource:
         return self.__cold_feed
 
-    def get_temp_hot_water(self, volume_req, volume_req_already=0.0):
+    def get_temp_hot_water(
+        self, volume_req: float, volume_req_already: float = 0.0
+    ) -> list[tuple[float | None, float]]:
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
 
-        def temp_hot_water(vol):
+        def temp_hot_water(vol: float):
             list_temp_vol = self.__cold_feed.get_temp_cold_water(vol)
             inlet_temp = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
                 v for _, v in list_temp_vol
@@ -197,7 +199,7 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
 
         return [(temp_hot_water_req, volume_req)]
 
-    def demand_hot_water(self, usage_events: list[WaterEventResult] | None):
+    def demand_hot_water(self, usage_events: list[WaterEventResult] | None) -> float:
         """Process hot water demand directly from dry core heat battery"""
         energy_demand = 0.0
         total_volume = 0.0
