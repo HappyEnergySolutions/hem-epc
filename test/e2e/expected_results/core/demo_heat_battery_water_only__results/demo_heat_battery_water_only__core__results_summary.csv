@@ -1,6 +1,6 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.1514036444
+Space heat demand,kWh/m2,0.1509574731
 Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),0.220484807,3,JAN,1,4.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains elec1,mains gas
-Consumption,kWh,4.551914401e-14,0.0,1.18891388,0.0,16.69455421
+Consumption,kWh,5.262457137e-14,0.0,1.188671208,0.0,16.65116951
 Generation,kWh,0.0,0.0,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0,0.0,0.0
@@ -16,22 +16,22 @@ Generation to diverter,kWh,0.0,0.0,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0,0.0,0.0
-Grid to consumption (import),kWh,4.551914401e-14,0.0,1.18891388,0.0,16.69455421
-Net import,kWh,4.551914401e-14,0.0,1.18891388,0.0,16.69455421
+Grid to consumption (import),kWh,5.262457137e-14,0.0,1.188671208,0.0,16.65116951
+Net import,kWh,5.262457137e-14,0.0,1.188671208,0.0,16.65116951
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains elec1,mains gas
-total,0.2235433511,0.0,0.0148614235,0.0,0.2086819276
+total,0.2229980089,0.0,0.01485839009,0.0,0.2081396188
 mechvent1,0.003666666667,0,0.003666666667,0,0
-Boiler_auxiliary: boiler,0.003658339431,0,0.003658339431,0,0
-hb1,0.007536417406,0,0.007536417406,0,0
+Boiler_auxiliary: boiler,0.003655321578,0,0.003655321578,0,0
+hb1,0.007536401849,0,0.007536401849,0,0
 hb1_water_heating,0.0,0,0.0,0,0
 IES,0.0,0,0,0.0,0
-boiler_space_heating: main,0.2086819276,0,0,0,0.2086819276
+boiler_space_heating: main,0.2081396188,0,0,0,0.2081396188
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,DIV/0,9.279742963,N/A
+hw cylinder,DIV/0,9.351130379,N/A
 
 Space heating system,Overall CoP
-main,0.8174999416
+main,0.8174863258

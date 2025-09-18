@@ -10,7 +10,10 @@ import math
 # Local imports
 import hem_core.units as units
 from hem_core.material_properties import WATER
-from hem_core.water_heat_demand.misc import volume_hot_water_required
+from hem_core.water_heat_demand.misc import (
+    CallableGetHotWaterTemperature,
+    volume_hot_water_required,
+)
 
 
 class MixerShower:
@@ -34,7 +37,7 @@ class MixerShower:
     def get_cold_water_source(self):
         return self.__cold_water_source
 
-    def hot_water_demand(self, event, func_temp_hot_water):
+    def hot_water_demand(self, event, func_temp_hot_water: CallableGetHotWaterTemperature):
         """Calculate volume of hot water required
 
         (and volume of warm water draining to WWHRS, if applicable)
@@ -126,7 +129,7 @@ class InstantElecShower:
     def get_cold_water_source(self):
         return self.__cold_water_source
 
-    def hot_water_demand(self, event, func_temp_hot_water):
+    def hot_water_demand(self, event, func_temp_hot_water=None):
         """Calculate electrical energy required
 
         (and volume of warm water draining to WWHRS, if applicable)

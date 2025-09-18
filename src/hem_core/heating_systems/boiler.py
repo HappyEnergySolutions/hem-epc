@@ -15,7 +15,7 @@ paper STP09/B02).
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, Literal, overload
 
 from numpy import interp
 
@@ -274,6 +274,28 @@ class BoilerServiceWaterRegular(BoilerService):
         """Return setpoint (not necessarily temperature)"""
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
+    @overload
+    def demand_energy(
+        self,
+        energy_demand: float,
+        temp_flow: float,
+        temp_return: float,
+        hybrid_service: Literal[False],
+        time_elapsed_hp: (float | None) = None,
+        update_heat_source_state: bool = True,
+    ) -> float: ...
+
+    @overload
+    def demand_energy(
+        self,
+        energy_demand: float,
+        temp_flow: float,
+        temp_return: float,
+        hybrid_service: Literal[True],
+        time_elapsed_hp: (float | None) = None,
+        update_heat_source_state: bool = True,
+    ) -> tuple[float, float]: ...
+
     def demand_energy(
         self,
         energy_demand: float,
@@ -325,7 +347,7 @@ class BoilerServiceSpace(BoilerService):
         self,
         boiler: Boiler,
         service_name: str,
-        control: (SetpointTimeControl | CombinationTimeControl),
+        control: SetpointTimeControl | CombinationTimeControl | None,
     ) -> None:
         """Construct a BoilerServiceSpace object
 
@@ -339,18 +361,44 @@ class BoilerServiceSpace(BoilerService):
         self.__control = control
 
     def temp_setpnt(self) -> float | None:
-        return self.__control.setpnt()
+        if self.__control is not None:
+            return self.__control.setpnt()
 
     def in_required_period(self) -> bool | None:
-        return self.__control.in_required_period()
+        if self.__control is not None:
+            return self.__control.in_required_period()
+
+    @overload
+    def demand_energy(
+        self,
+        energy_demand: float,
+        temp_flow: float,
+        temp_return: float,
+        hybrid_service: Literal[False],
+        time_start: float = 0.0,
+        time_elapsed_hp: (float | None) = None,
+        update_heat_source_state: (bool | None) = True,
+    ) -> float: ...
+
+    @overload
+    def demand_energy(
+        self,
+        energy_demand: float,
+        temp_flow: float,
+        temp_return: float,
+        hybrid_service: Literal[True] = True,
+        time_start: float = 0.0,
+        time_elapsed_hp: (float | None) = None,
+        update_heat_source_state: (bool | None) = True,
+    ) -> tuple[float, float]: ...
 
     def demand_energy(
         self,
         energy_demand: float,
         temp_flow: float,
         temp_return: float,
-        time_start: float = 0.0,
         hybrid_service: (bool | None) = False,
+        time_start: float = 0.0,
         time_elapsed_hp: (float | None) = None,
         update_heat_source_state: (bool | None) = True,
     ) -> float | tuple[float, float]:
@@ -526,7 +574,7 @@ class Boiler:
     def create_service_space_heating(
         self,
         service_name: str,
-        control: (SetpointTimeControl | CombinationTimeControl),
+        control: SetpointTimeControl | CombinationTimeControl | None,
     ) -> BoilerServiceSpace:
         """Return a BoilerServiceSpace object and create an EnergySupplyConnection for it
 
@@ -584,7 +632,7 @@ class Boiler:
 
     def calc_boiler_eff(
         self,
-        service_type: HeatingServiceType,
+        service_type: HeatingServiceType | None,
         temp_return_feed: float,
         energy_output_required: float,
         time_start: float = 0.0,
@@ -600,7 +648,7 @@ class Boiler:
 
     def __calc_boiler_eff(
         self,
-        service_type: HeatingServiceType,
+        service_type: HeatingServiceType | None,
         temp_return_feed: float,
         energy_output_required: float,
         time_available: float,
@@ -727,8 +775,8 @@ class Boiler:
         service_type: HeatingServiceType,
         energy_output_required: float,
         temp_return_feed: float,
+        hybrid_service: bool | None = False,
         time_start: float = 0.0,
-        hybrid_service: (bool | None) = False,
         time_elapsed_hp: (float | None) = None,
         update_heat_source_state: (bool | None) = True,
     ) -> float | tuple[float, float]:

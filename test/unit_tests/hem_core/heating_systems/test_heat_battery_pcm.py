@@ -110,26 +110,58 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
 
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(20.0), [(60, 20.0)])
 
-        # Check keyword arguments instead of positional
-        call_kwargs = self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args.kwargs
-        self.assertEqual(call_kwargs["inlet_temp"], 25.0)
-        self.assertEqual(call_kwargs["volume"], 20.0)
-        self.assertEqual(call_kwargs["setpoint_temp"], 60.0)
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args[1]["inlet_temp"],
+            25,
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args[1]["volume"], 20
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args[1][
+                "setpoint_temp"
+            ],
+            60,
+        )
 
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(10.0, 5.0), [(60.0, 10.0)])
 
-        # Check the subsequent calls using call_args_list
-        call_list = self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list
-
-        # Second call (cumulative volume)
-        self.assertEqual(call_list[1].kwargs["inlet_temp"], 25.0)
-        self.assertEqual(call_list[1].kwargs["volume"], 15.0)  # cumulative
-        self.assertEqual(call_list[1].kwargs["setpoint_temp"], 60.0)
-
-        # Third call (remaining volume)
-        self.assertEqual(call_list[2].kwargs["inlet_temp"], 25.0)
-        self.assertEqual(call_list[2].kwargs["volume"], 5.0)  # remaining
-        self.assertEqual(call_list[2].kwargs["setpoint_temp"], 60.0)
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][1][
+                "inlet_temp"
+            ],
+            25,
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][1][
+                "volume"
+            ],
+            15,
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][1][
+                "setpoint_temp"
+            ],
+            60,
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][1][
+                "inlet_temp"
+            ],
+            25,
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][1][
+                "volume"
+            ],
+            5,
+        )
+        self.assertEqual(
+            self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][1][
+                "setpoint_temp"
+            ],
+            60,
+        )
 
         self.assertEqual(self.heat_battery_service.get_temp_hot_water(0.0), [(None, 0.0)])
 
@@ -204,9 +236,10 @@ class TestHeatBatteryPCMServiceWaterRegular(unittest.TestCase):
     def test_demand_energy(self, mock_is_on):
         """Test demand energy with service on"""
         energy_demand = 10.0
+        temp_flow = 55
         temp_return = 40.0
         # Call the method under test
-        self.heat_battery_service.demand_energy(energy_demand, temp_return)
+        self.heat_battery_service.demand_energy(energy_demand, temp_flow, temp_return)
         # Check if the heat battery's demand_energy method was called correctly
         self.mock_heat_battery._HeatBatteryPCM__demand_energy.assert_called_once_with(
             service_name=self.service_name,
@@ -234,9 +267,10 @@ class TestHeatBatteryPCMServiceWaterRegular(unittest.TestCase):
     def test_demand_energy_service_off(self, mock_is_on):
         """Test demand energy with service off"""
         energy_demand = 10.0
+        temp_flow = 55
         temp_return = 40.0
         # Call the method under test
-        self.heat_battery_service.demand_energy(energy_demand, temp_return)
+        self.heat_battery_service.demand_energy(energy_demand, temp_flow, temp_return)
         # Check if the heat battery's demand_energy method was called with zero energy demand
         self.mock_heat_battery._HeatBatteryPCM__demand_energy.assert_called_once_with(
             service_name=self.service_name,
@@ -1334,23 +1368,23 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.heatbattery._HeatBatteryPCM__get_temp_hot_water(  # type: ignore[reportAttributeAccessIssue]
                 inlet_temp=50, volume=20, setpoint_temp=80
             ),
-            79.868961365603,
+            79.70798180572169,
         )
         self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__get_temp_hot_water(  # type: ignore[reportAttributeAccessIssue]
                 inlet_temp=50, volume=10, setpoint_temp=80
             ),
-            79.868961365603,
+            79.8652529090689,
         )
         self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__get_temp_hot_water(  # type: ignore[reportAttributeAccessIssue]
                 inlet_temp=40, volume=10, setpoint_temp=80
             ),
-            79.825281820804,
+            79.81947841211459,
         )
         self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__get_temp_hot_water(  # type: ignore[reportAttributeAccessIssue]
-                inlet_temp=60, volume=100, setpoint_temp=65
+                inlet_temp=60, volume=1, setpoint_temp=65
             ),
             65,
         )

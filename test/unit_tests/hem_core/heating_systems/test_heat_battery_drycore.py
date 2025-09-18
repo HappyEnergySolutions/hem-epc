@@ -274,7 +274,10 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertEqual(service.energy_output_max(temp_flow=55, temp_return=34), 4.829918824420231)
         self.assertEqual(
             service.demand_energy(
-                energy_demand=4.829918824420231, temp_return=34, update_heat_source_state=False
+                energy_demand=4.829918824420231,
+                temp_flow=55,
+                temp_return=34,
+                update_heat_source_state=False,
             ),
             4.787470041454905,
         )
@@ -289,7 +292,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertEqual(service1.energy_output_max(temp_flow=55, temp_return=34), 0.0)
         self.assertEqual(
             service1.demand_energy(
-                energy_demand=100, temp_return=34, update_heat_source_state=False
+                energy_demand=100, temp_flow=55, temp_return=34, update_heat_source_state=False
             ),
             0.0,
         )

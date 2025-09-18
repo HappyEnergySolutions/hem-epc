@@ -4,12 +4,12 @@
 This module provides objects to model time controls.
 """
 
-# Standard library imports
+from abc import ABC, abstractmethod
 from collections import deque
 from collections.abc import Mapping
 from heapq import nsmallest
 from math import ceil, floor
-from typing import Any, Protocol, Sequence
+from typing import Any, Generic, Sequence, TypeVar
 
 # Local imports
 from hem_core import units
@@ -25,24 +25,65 @@ type TimeControl = (
 )
 
 
-class ControlSimple(Protocol):
+class ControlSimple(ABC):
+    @abstractmethod
     def is_on(self) -> bool: ...
 
 
-class ControlSetPoint(Protocol):
-    def is_on(self) -> bool: ...
+class ControlCharge(ABC):
+    @abstractmethod
+    def target_charge(self, temp_air: float | None = None) -> float: ...
 
+
+class ControlSetPoint(ControlSimple, ABC):
+    @abstractmethod
     def setpnt(self) -> float | None: ...
 
+    @abstractmethod
     def in_required_period(self) -> bool: ...
 
 
-class OnOffTimeControl:
+T_ControlSchedule = TypeVar("T_ControlSchedule", bool, float, float | None)
+
+
+class BaseTimeControl(Generic[T_ControlSchedule], ControlSimple, ABC):
+    def __init__(
+        self,
+        schedule: Sequence[T_ControlSchedule],
+        simulation_time: SimulationTime,
+        start_day: int,
+        time_series_step: float,
+    ):
+        self._schedule = schedule
+        self._simulation_time = simulation_time
+        self._start_day = start_day
+        self._time_series_step = time_series_step
+
+
+class BoolTimeControl(BaseTimeControl[bool], ABC):
+    def is_on(self) -> bool:
+        """Return true if control will allow system to run"""
+        return self._schedule[
+            self._simulation_time.time_series_idx(
+                start_day=self._start_day, time_series_step=self._time_series_step
+            )
+        ]
+
+
+class FloatTimeControl(BaseTimeControl[float], ABC):
+    pass
+
+
+class FloatOrNoneTimeControl(BaseTimeControl[float | None], ABC):
+    pass
+
+
+class OnOffTimeControl(BoolTimeControl):
     """An object to model a time-only control with on/off (not modulating) operation"""
 
     def __init__(
         self,
-        schedule: list[bool],
+        schedule: Sequence[bool],
         simulation_time: SimulationTime,
         start_day: int,
         time_series_step: float,
@@ -55,28 +96,22 @@ class OnOffTimeControl:
         start_day        -- first day of the time series, day of the year, 0 to 365 (single value)
         time_series_step -- timestep of the time series data, in hours
         """
-        self.__schedule = schedule
-        self.__simulation_time = simulation_time
-        self.__start_day = start_day
-        self.__time_series_step = time_series_step
-
-    def is_on(self):
-        """Return true if control will allow system to run"""
-        return self.__schedule[
-            self.__simulation_time.time_series_idx(
-                start_day=self.__start_day, time_series_step=self.__time_series_step
-            )
-        ]
+        super().__init__(
+            schedule=schedule,
+            simulation_time=simulation_time,
+            start_day=start_day,
+            time_series_step=time_series_step,
+        )
 
 
-class ChargeControl:
+class ChargeControl(BoolTimeControl, ControlCharge):
     """An object to model a control that governs electrical charging of a heat storage device
     that can respond to signals from the grid, for example when carbon intensity is low"""
 
     def __init__(
         self,
         logic_type: ControlLogicType,
-        schedule: list[bool],
+        schedule: Sequence[bool],
         simulation_time: SimulationTime,
         start_day: int,
         time_series_step: float,
@@ -108,11 +143,13 @@ class ChargeControl:
         charge_calc_time -- Indicates from which hour of the day the system starts to target the charge level
                             for the next day rather than the current day
         """
+        super().__init__(
+            schedule=schedule,
+            simulation_time=simulation_time,
+            start_day=start_day,
+            time_series_step=time_series_step,
+        )
         self.__logic_type = logic_type
-        self.__schedule = schedule
-        self.__simulation_time = simulation_time
-        self.__start_day = start_day
-        self.__time_series_step = time_series_step
         self.__charge_level = charge_level
         self.__temp_charge_cut = temp_charge_cut
         self.__temp_charge_cut_delta = temp_charge_cut_delta
@@ -142,7 +179,7 @@ class ChargeControl:
             if self.__external_conditions is None:
                 raise ValueError("hhrsh ChargeControl definition is missing external conditions.")
             # Initialize HHRSH-specific attributes
-            self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
+            self.__steps_day = int(units.hours_per_day / self._simulation_time.timestep())
             self.__demand: deque[float] = deque(maxlen=self.__steps_day)
             self.__past_ext_temp: deque[float | None] = deque(
                 [None] * self.__steps_day, maxlen=self.__steps_day
@@ -162,7 +199,7 @@ class ChargeControl:
                     "heat_battery ChargeControl definition is missing external conditions."
                 )
             # Initialize heat battery-specific attributes
-            self.__steps_day = int(units.hours_per_day / self.__simulation_time.timestep())
+            self.__steps_day = int(units.hours_per_day / self._simulation_time.timestep())
             self.__demand: deque[float] = deque(maxlen=self.__steps_day)
             self.__past_ext_temp: deque[float | None] = deque(
                 [None] * self.__steps_day, maxlen=self.__steps_day
@@ -181,22 +218,14 @@ class ChargeControl:
         """Return the logic type for this control"""
         return self.__logic_type
 
-    def is_on(self) -> bool:
-        """Return true if control will allow system to run"""
-        return self.__schedule[
-            self.__simulation_time.time_series_idx(
-                start_day=self.__start_day, time_series_step=self.__time_series_step
-            )
-        ]
-
     def target_charge(self, temp_air: float | None = None) -> float:
         """Return the charge level value from the list given in inputs; one value per day"""
 
         # Calculate target charge nominal when unit is on
         if self.is_on():
             target_charge_nominal = self.__charge_level[
-                self.__simulation_time.time_series_idx_days(
-                    start_day=self.__start_day, charge_calc_time=self.__charge_calc_time
+                self._simulation_time.time_series_idx_days(
+                    start_day=self._start_day, charge_calc_time=self.__charge_calc_time
                 )
             ]
         else:
@@ -300,8 +329,8 @@ class ChargeControl:
 
         if self.__temp_charge_cut_delta is not None:
             temp_charge_cut_delta = self.__temp_charge_cut_delta[
-                self.__simulation_time.time_series_idx(
-                    start_day=self.__start_day, time_series_step=self.__time_series_step
+                self._simulation_time.time_series_idx(
+                    start_day=self._start_day, time_series_step=self._time_series_step
                 )
             ]
         else:
@@ -355,10 +384,10 @@ class ChargeControl:
         )
 
 
-class OnOffCostMinimisingTimeControl:
+class OnOffCostMinimisingTimeControl(FloatTimeControl):
     def __init__(
         self,
-        schedule: list[float],
+        schedule: Sequence[float],
         simulation_time: SimulationTime,
         start_day: int,
         time_series_step: float,
@@ -373,9 +402,12 @@ class OnOffCostMinimisingTimeControl:
         time_series_step -- timestep of the time series data, in hours
         time_on_daily    -- number of "on" hours to be set per day
         """
-        self.__simulation_time = simulation_time
-        self.__start_day = start_day
-        self.__time_series_step = time_series_step
+        super().__init__(
+            schedule=schedule,
+            simulation_time=simulation_time,
+            start_day=start_day,
+            time_series_step=time_series_step,
+        )
         self.__time_on_daily = time_on_daily
 
         timesteps_per_day = int(units.hours_per_day / time_series_step)
@@ -383,7 +415,7 @@ class OnOffCostMinimisingTimeControl:
         time_series_len_days = ceil(len(schedule) * time_series_step / units.hours_per_day)
 
         # For each day of schedule, find the specified number of hours with the lowest cost
-        self.__schedule = []
+        self._on_off_schedule: list[bool] = []
         for day in range(0, time_series_len_days):
             # Get part of the schedule for current day
             schedule_day_start = day * timesteps_per_day
@@ -410,18 +442,18 @@ class OnOffCostMinimisingTimeControl:
                         timesteps_to_be_allocated -= 1
 
             # Add day of schedule to overall
-            self.__schedule.extend(schedule_onoff_day)
+            self._on_off_schedule.extend(schedule_onoff_day)
 
     def is_on(self) -> bool:
         """Return true if control will allow system to run"""
-        return self.__schedule[
-            self.__simulation_time.time_series_idx(
-                start_day=self.__start_day, time_series_step=self.__time_series_step
+        return self._on_off_schedule[
+            self._simulation_time.time_series_idx(
+                start_day=self._start_day, time_series_step=self._time_series_step
             )
         ]
 
 
-class SetpointTimeControl:
+class SetpointTimeControl(FloatOrNoneTimeControl, ControlSetPoint):
     """An object to model a control with a setpoint which varies per timestep"""
 
     def __init__(
@@ -449,15 +481,17 @@ class SetpointTimeControl:
         duration_advanced_start -- how long before heating period the system
                                    should switch on, in hours
         """
-        self.__schedule = schedule
-        self.__simulation_time = simulation_time
-        self.__start_day = start_day
-        self.__time_series_step = time_series_step
+        super().__init__(
+            schedule=schedule,
+            simulation_time=simulation_time,
+            start_day=start_day,
+            time_series_step=time_series_step,
+        )
         self.__setpoint_min = setpoint_min
         self.__setpoint_max = setpoint_max
         self.__default_to_max = default_to_max
         self.__timesteps_advstart = round(
-            duration_advanced_start / self.__simulation_time.timestep()
+            duration_advanced_start / self._simulation_time.timestep()
         )
 
     def in_required_period(self) -> bool:
@@ -466,29 +500,29 @@ class SetpointTimeControl:
         (not including timesteps where system is only on due to min or max
         setpoint or advanced start)
         """
-        schedule_idx = self.__simulation_time.time_series_idx(
-            start_day=self.__start_day,
-            time_series_step=self.__time_series_step,
+        schedule_idx = self._simulation_time.time_series_idx(
+            start_day=self._start_day,
+            time_series_step=self._time_series_step,
         )
-        setpnt = self.__schedule[schedule_idx]
+        setpnt = self._schedule[schedule_idx]
         return setpnt is not None
 
     def is_on(self) -> bool:
         """Return true if control will allow system to run"""
-        schedule_idx = self.__simulation_time.time_series_idx(
-            start_day=self.__start_day,
-            time_series_step=self.__time_series_step,
+        schedule_idx = self._simulation_time.time_series_idx(
+            start_day=self._start_day,
+            time_series_step=self._time_series_step,
         )
-        setpnt = self.__schedule[schedule_idx]
+        setpnt = self._schedule[schedule_idx]
 
         if setpnt is None:
             # Look ahead for duration of warmup period: system is on if setpoint
             # is not None heating period if found
             for timesteps_ahead in range(1, 1 + self.__timesteps_advstart):
-                if len(self.__schedule) <= schedule_idx + timesteps_ahead:
+                if len(self._schedule) <= schedule_idx + timesteps_ahead:
                     # Stop looking ahead if we have reached the end of the schedule
                     break
-                if self.__schedule[schedule_idx + timesteps_ahead] is not None:
+                if self._schedule[schedule_idx + timesteps_ahead] is not None:
                     # If heating period starts within duration of warmup period
                     # from now, system is on
                     return True
@@ -501,23 +535,23 @@ class SetpointTimeControl:
 
     def setpnt(self) -> float | None:
         """Return setpoint for the current timestep"""
-        schedule_idx = self.__simulation_time.time_series_idx(
-            self.__start_day,
-            self.__time_series_step,
+        schedule_idx = self._simulation_time.time_series_idx(
+            self._start_day,
+            self._time_series_step,
         )
-        setpnt = self.__schedule[schedule_idx]
+        setpnt = self._schedule[schedule_idx]
 
         if setpnt is None:
             # Look ahead for duration of warmup period and use setpoint from
             # start of heating period if found
             for timesteps_ahead in range(1, 1 + self.__timesteps_advstart):
-                if len(self.__schedule) <= schedule_idx + timesteps_ahead:
+                if len(self._schedule) <= schedule_idx + timesteps_ahead:
                     # Stop looking ahead if we have reached the end of the schedule
                     break
-                if self.__schedule[schedule_idx + timesteps_ahead] is not None:
+                if self._schedule[schedule_idx + timesteps_ahead] is not None:
                     # If heating period starts within duration of warmup period
                     # from now, use setpoint from start of heating period
-                    setpnt = self.__schedule[schedule_idx + timesteps_ahead]
+                    setpnt = self._schedule[schedule_idx + timesteps_ahead]
                     break
 
         if setpnt is None:
@@ -600,7 +634,7 @@ class SmartApplianceControl:
         # timeseries objects
         self.__ts_power = power_timeseries
         self.__ts_step = timeseries_step
-        self.__simulation_time = simulation_time
+        self._simulation_time = simulation_time
         # timeseries may have time resolution different to that of the HEM calculation
         self.__ts_step_ratio = simulation_time.timestep() / timeseries_step
 
@@ -617,7 +651,7 @@ class SmartApplianceControl:
         return (
             self.__ts_power[energysupply][self.ts_step(t_idx)]
             / units.W_per_kW
-            * self.__simulation_time.timestep()
+            * self._simulation_time.timestep()
         )
 
     def get_demand(self, t_idx: int, energysupply: str) -> float:
@@ -694,7 +728,7 @@ class SmartApplianceControl:
                 self.__batteries[name]["battery_state_of_charge"][idx_24hr] = charge * chargeeff
 
 
-class CombinationTimeControl:
+class CombinationTimeControl(ControlCharge, ControlSetPoint):
     """An object to model a control with nested combinations of other control types"""
 
     def __init__(
@@ -712,7 +746,7 @@ class CombinationTimeControl:
         """
         self.__combination = combination
         self.__controls = controls
-        self.__simulation_time = simulation_time
+        self._simulation_time = simulation_time
 
     def __evaluate_boolean_operation_is_on(
         self, operation: ControlCombinationOperation, control_results: list[bool]
@@ -987,5 +1021,5 @@ class CombinationTimeControl:
         """Return the setpoint for the current timestep"""
         return self.__evaluate_combination_setpnt(combination_name="main")
 
-    def target_charge(self, temp_air=None) -> float:
+    def target_charge(self, temp_air: float | None = None) -> float:
         return self.__evaluate_combination_target_charge(combination_name="main", temp_air=temp_air)

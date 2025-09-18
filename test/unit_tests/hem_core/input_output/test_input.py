@@ -941,7 +941,7 @@ class TestElectricBattery:
             ),
             (
                 {"charge_discharge_efficiency_round_trip": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"charge_discharge_efficiency_round_trip": 2},

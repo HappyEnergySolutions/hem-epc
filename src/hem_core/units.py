@@ -31,9 +31,7 @@ def average_monthly_to_annual(list_monthly_averages: list[float]) -> float:
     ) / sum(days_in_month)
 
 
-def Celcius2Kelvin(temp_C: float | None, allow_none: bool = False):
-    if temp_C is None:
-        return None
+def Celcius2Kelvin(temp_C: float) -> float:
     if temp_C < -273.15:
         raise ValueError(
             "temp_C should be greater than or equal to -273.15 (absolute zero on the Celsius scale)"
@@ -41,9 +39,7 @@ def Celcius2Kelvin(temp_C: float | None, allow_none: bool = False):
     return temp_C + 273.15
 
 
-def Kelvin2Celcius(temp_K: float | None, allow_none: bool = False) -> float | None:
-    if temp_K is None:
-        return None
+def Kelvin2Celcius(temp_K: float) -> float:
     if temp_K < 0:
         raise ValueError(
             "temp_K should be greater than or equal to 0 (absolute zero on the Kelvin scale)"

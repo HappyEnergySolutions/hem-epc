@@ -7,6 +7,7 @@ This module contains unit tests for the shower module
 # Standard library imports
 import re
 import unittest
+from typing import cast
 from unittest.mock import MagicMock, call
 
 import pytest
@@ -18,7 +19,21 @@ from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
 from hem_core.input_output.enums import FuelType
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
-from hem_core.water_heat_demand.dhw_demand import DHWDemand, OutletType, WaterEventResult
+from hem_core.water_heat_demand.dhw_demand import (
+    DHWDemand,
+    HotWaterSource,
+    OutletType,
+    PreHeatWaterSource,
+    WaterEventResult,
+)
+
+
+class HotWaterSourceMockWithUniqueHotWaterTemperature:
+    def get_temp_hot_water(
+        self, volume_req: float, volume_req_already: float
+    ) -> list[tuple[float, float]]:
+        volume_req_cumulative = volume_req + volume_req_already
+        return [(55.0, volume_req_cumulative)]
 
 
 class HotWaterSourceMock:
@@ -186,15 +201,22 @@ class TestDHWDemand(unittest.TestCase):
         }
 
         self.dhw_demand = DHWDemand(
-            self.shower_dict,
-            self.baths_dict,
-            self.other_hw_users_dict,
-            self.hw_pipework_list,
-            self.cold_water_sources,
-            self.wwhrs,
-            self.energy_supplies,
-            self.event_schedules,
-            {"hw cylinder": HotWaterSourceMock(cold_feed=self.cold_water_sources["mains water"])},
+            showers_dict=self.shower_dict,
+            baths_dict=self.baths_dict,
+            other_hw_users_dict=self.other_hw_users_dict,
+            hw_pipework_inputs=self.hw_pipework_list,
+            cold_water_sources=self.cold_water_sources,
+            wwhrs=self.wwhrs,
+            energy_supplies=self.energy_supplies,
+            event_schedules=self.event_schedules,
+            hot_water_sources=cast(
+                dict[str, HotWaterSource],
+                {
+                    "hw cylinder": HotWaterSourceMock(
+                        cold_feed=self.cold_water_sources["mains water"]
+                    )
+                },
+            ),
         )
 
     def test_unmet_demand_connection_failure(self):
@@ -213,9 +235,14 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs=self.wwhrs,
                 energy_supplies=energy_supplies,
                 event_schedules=self.event_schedules,
-                hot_water_sources={
-                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
-                },
+                hot_water_sources=cast(
+                    dict[str, HotWaterSource],
+                    {
+                        "hw cylinder": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        )
+                    },
+                ),
             )
 
     def test_hot_water_demand(self):
@@ -490,13 +517,6 @@ class TestDHWDemand(unittest.TestCase):
             "mains elec": MagicMock(),
         }
 
-        class HotWaterSourceMock:
-            def get_temp_hot_water(
-                self, volume_req: float, volume_req_already: float
-            ) -> list[tuple[float, float]]:
-                volume_req_cumulative = volume_req + volume_req_already
-                return [(55.0, volume_req_cumulative)]
-
         dhw_demand = DHWDemand(
             showers_dict=self.shower_dict,
             baths_dict=self.baths_dict,
@@ -504,9 +524,12 @@ class TestDHWDemand(unittest.TestCase):
             hw_pipework_inputs=self.hw_pipework_list,
             cold_water_sources=self.cold_water_sources,
             wwhrs=self.wwhrs,
-            energy_supplies=energy_supplies,
+            energy_supplies=cast(dict[str, EnergySupply], energy_supplies),
             event_schedules=self.event_schedules,
-            hot_water_sources={"hw cylinder": HotWaterSourceMock()},
+            hot_water_sources=cast(
+                dict[str, HotWaterSource],
+                {"hw cylinder": HotWaterSourceMockWithUniqueHotWaterTemperature()},
+            ),
         )
 
         for t_idx, _, _ in self.simtime:
@@ -520,15 +543,6 @@ class TestDHWDemand(unittest.TestCase):
                     self.assertEqual(result, expected_results[t_idx])
 
     def test_hot_water_demand_unmet(self):
-        energy_supply_unmet_demand_conn = MagicMock()
-
-        class HotWaterSourceMock:
-            def get_temp_hot_water(
-                self, volume_req: float, volume_req_already: float
-            ) -> list[tuple[float, float]]:
-                volume_req_cumulative = volume_req + volume_req_already
-                return [(55.0, volume_req_cumulative)]
-
         self.event_schedules[0] = [
             {"start": 0, "volume": 100.0, "temperature": 90.0, "type": "Bath", "name": "medium"},
             {"start": 0, "duration": 6, "temperature": 70.0, "type": "Shower", "name": "mixer"},
@@ -549,9 +563,12 @@ class TestDHWDemand(unittest.TestCase):
             hw_pipework_inputs=self.hw_pipework_list,
             cold_water_sources=self.cold_water_sources,
             wwhrs=self.wwhrs,
-            energy_supplies=energy_supplies,
+            energy_supplies=cast(dict[str, EnergySupply], energy_supplies),
             event_schedules=self.event_schedules,
-            hot_water_sources={"hw cylinder": HotWaterSourceMock()},
+            hot_water_sources=cast(
+                dict[str, HotWaterSource],
+                {"hw cylinder": HotWaterSourceMockWithUniqueHotWaterTemperature()},
+            ),
         )
 
         self.assertEqual(
@@ -566,9 +583,9 @@ class TestDHWDemand(unittest.TestCase):
         )
         energy_supply_unmet_demand_conn.demand_energy.assert_has_calls(
             [
-                call(10.227555555555554),
-                call(3.793493333333333),
-                call(0.7252266666666667),
+                call(amount_demanded=10.227555555555554),
+                call(amount_demanded=3.793493333333333),
+                call(amount_demanded=0.7252266666666667),
             ]
         )
 
@@ -596,8 +613,10 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=self.wwhrs,
             energy_supplies=energy_supplies,
             event_schedules=self.event_schedules,
-            hot_water_sources={"hw cylinder": hotwatersource},
-            pre_heated_water_sources={"pre-heat tank": preheatwatersource},
+            hot_water_sources=cast(dict[str, HotWaterSource], {"hw cylinder": hotwatersource}),
+            pre_heated_water_sources=cast(
+                dict[str, PreHeatWaterSource], {"pre-heat tank": preheatwatersource}
+            ),
         )
 
         temp_int_air = 20.0
@@ -674,8 +693,8 @@ class TestDHWDemand(unittest.TestCase):
             ) = dhw_demand.calc_water_heating(
                 t_idx=t_idx,
                 timestep=timestep,
-                temp_int_air=temp_int_air,
-                temp_ext_air=temp_ext_air,
+                internal_air_temperature=temp_int_air,
+                external_air_temperature=temp_ext_air,
             )
 
             for hws_name in ["hw cylinder", "_electric_showers"]:
@@ -764,7 +783,7 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=self.wwhrs,
             energy_supplies=energy_supplies,
             event_schedules=self.event_schedules,
-            hot_water_sources={"hw cylinder": hotwatersource},
+            hot_water_sources=cast(dict[str, HotWaterSource], {"hw cylinder": hotwatersource}),
             pre_heated_water_sources=None,
         )
 
@@ -844,8 +863,8 @@ class TestDHWDemand(unittest.TestCase):
             ) = dhw_demand.calc_water_heating(
                 t_idx=t_idx,
                 timestep=timestep,
-                temp_int_air=temp_int_air,
-                temp_ext_air=temp_ext_air,
+                internal_air_temperature=temp_int_air,
+                external_air_temperature=temp_ext_air,
             )
 
             for hws_name in ["hw cylinder", "_electric_showers"]:
@@ -906,8 +925,8 @@ class TestDHWDemand(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     self.dhw_demand.calc_pipework_losses(
-                        hotwatersource_name="hw cylinder",
-                        no_of_hw_events=[
+                        hot_water_source_name="hw cylinder",
+                        no_of_hot_water_events=[
                             0,
                             0,
                             0,
@@ -1010,17 +1029,22 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=self.wwhrs,
             energy_supplies=self.energy_supplies,
             event_schedules=self.event_schedules,
-            hot_water_sources={
-                "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
-            },
+            hot_water_sources=cast(
+                dict[str, HotWaterSource],
+                {
+                    "hw cylinder": HotWaterSourceMock(
+                        cold_feed=self.cold_water_sources["mains water"]
+                    )
+                },
+            ),
         )
 
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     dhw_demand.calc_pipework_losses(
-                        hotwatersource_name="hw cylinder",
-                        no_of_hw_events=0,
+                        hot_water_source_name="hw cylinder",
+                        no_of_hot_water_events=0,
                         demand_water_temperature=55.0,
                         internal_air_temperature=20.0,
                         external_air_temperature=5.0,
@@ -1037,8 +1061,8 @@ class TestDHWDemand(unittest.TestCase):
         expected_message = "Unexpected location value: UNKNOWN_LOCATION"
         with pytest.raises(ValueError, match=expected_message):
             self.dhw_demand.calc_pipework_losses(
-                hotwatersource_name="hw cylinder",
-                no_of_hw_events=0,
+                hot_water_source_name="hw cylinder",
+                no_of_hot_water_events=0,
                 demand_water_temperature=55.0,
                 internal_air_temperature=20.0,
                 external_air_temperature=5.0,
@@ -1064,15 +1088,18 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=self.wwhrs,
             energy_supplies=self.energy_supplies,
             event_schedules=self.event_schedules,
-            hot_water_sources={
-                "pou": PointOfUse(
-                    efficiency=1.0,
-                    energy_supply_conn=MagicMock(),
-                    simulation_time=MagicMock(),
-                    cold_feed=MagicMock(),
-                    temp_hot_water=MagicMock(),
-                )
-            },
+            hot_water_sources=cast(
+                dict[str, HotWaterSource],
+                {
+                    "pou": PointOfUse(
+                        efficiency=1.0,
+                        energy_supply_conn=MagicMock(),
+                        simulation_time=MagicMock(),
+                        cold_feed=MagicMock(),
+                        temp_hot_water=MagicMock(),
+                    )
+                },
+            ),
         )
         assert dhw_demand._DHWDemand__hw_distribution_pipework["pou"] == []  # type: ignore[AttributeAccessIssue]
 
@@ -1098,9 +1125,14 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs=self.wwhrs,
                 energy_supplies=self.energy_supplies,
                 event_schedules=self.event_schedules,
-                hot_water_sources={
-                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
-                },
+                hot_water_sources=cast(
+                    dict[str, HotWaterSource],
+                    {
+                        "hw cylinder": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        )
+                    },
+                ),
             )
 
     def test_init_distribution_part_missing_list(self):
@@ -1125,12 +1157,17 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs=self.wwhrs,
                 energy_supplies=self.energy_supplies,
                 event_schedules=self.event_schedules,
-                hot_water_sources={
-                    "hw cylinder": HotWaterSourceMock(
-                        cold_feed=self.cold_water_sources["mains water"]
-                    ),
-                    "combi": HotWaterSourceMock(cold_feed=self.cold_water_sources["mains water"]),
-                },
+                hot_water_sources=cast(
+                    dict[str, HotWaterSource],
+                    {
+                        "hw cylinder": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        ),
+                        "combi": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        ),
+                    },
+                ),
             )
 
     def test_init_distribution_extra(self):
@@ -1157,11 +1194,14 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs=self.wwhrs,
                 energy_supplies=self.energy_supplies,
                 event_schedules=self.event_schedules,
-                hot_water_sources={
-                    "hw cylinder": HotWaterSourceMock(
-                        cold_feed=self.cold_water_sources["mains water"]
-                    )
-                },
+                hot_water_sources=cast(
+                    dict[str, HotWaterSource],
+                    {
+                        "hw cylinder": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        )
+                    },
+                ),
             )
 
     def test_init_invalid_shower_type(self):
@@ -1179,9 +1219,14 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs={},
                 energy_supplies={},
                 event_schedules={},
-                hot_water_sources={
-                    "hw cylinder": HotWaterSourceMock(self.cold_water_sources["mains water"])
-                },
+                hot_water_sources=cast(
+                    dict[str, HotWaterSource],
+                    {
+                        "hw cylinder": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        )
+                    },
+                ),
             )
 
     def test_init_invalid_wwhrs_name_shower(self):
@@ -1203,11 +1248,14 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs={},
                 energy_supplies={},
                 event_schedules={},
-                hot_water_sources={
-                    "hw cylinder": HotWaterSourceMock(
-                        cold_feed=self.cold_water_sources["mains water"]
-                    )
-                },
+                hot_water_sources=cast(
+                    dict[str, HotWaterSource],
+                    {
+                        "hw cylinder": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        )
+                    },
+                ),
             )
 
     def test_init_invalid_energysupply_name_shower(self):
@@ -1229,11 +1277,14 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs={},
                 energy_supplies={},
                 event_schedules={},
-                hot_water_sources={
-                    "hw cylinder": HotWaterSourceMock(
-                        cold_feed=self.cold_water_sources["mains water"]
-                    )
-                },
+                hot_water_sources=cast(
+                    dict[str, HotWaterSource],
+                    {
+                        "hw cylinder": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        )
+                    },
+                ),
             )
 
     def test_init_missing_cold_water_source_shower(self):
@@ -1249,11 +1300,14 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs={},
                 energy_supplies={},
                 event_schedules={},
-                hot_water_sources={
-                    "hw cylinder": HotWaterSourceMock(
-                        cold_feed=self.cold_water_sources["mains water"]
-                    )
-                },
+                hot_water_sources=cast(
+                    dict[str, HotWaterSource],
+                    {
+                        "hw cylinder": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        )
+                    },
+                ),
             )
 
     def test_init_missing_cold_water_source_bath(self):
@@ -1269,11 +1323,14 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs={},
                 energy_supplies={},
                 event_schedules={},
-                hot_water_sources={
-                    "hw cylinder": HotWaterSourceMock(
-                        cold_feed=self.cold_water_sources["mains water"]
-                    )
-                },
+                hot_water_sources=cast(
+                    dict[str, HotWaterSource],
+                    {
+                        "hw cylinder": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        )
+                    },
+                ),
             )
 
     def test_init_missing_cold_water_source_other_water_use(self):
@@ -1289,11 +1346,14 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs={},
                 energy_supplies={},
                 event_schedules={},
-                hot_water_sources={
-                    "hw cylinder": HotWaterSourceMock(
-                        cold_feed=self.cold_water_sources["mains water"]
-                    )
-                },
+                hot_water_sources=cast(
+                    dict[str, HotWaterSource],
+                    {
+                        "hw cylinder": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        )
+                    },
+                ),
             )
 
     def test_create_water_distribution_pipework_no_tapping_points(self):
@@ -1306,15 +1366,18 @@ class TestDHWDemand(unittest.TestCase):
                 baths_dict={},
                 other_hw_users_dict={},
                 hw_pipework_inputs=self.hw_pipework_list,
-                cold_water_sources={"cold1": {"temperature": 10.0}},
+                cold_water_sources={"cold1": self.coldwatersource},
                 wwhrs={},
                 energy_supplies={},
                 event_schedules={},
-                hot_water_sources={
-                    "hw cylinder": HotWaterSourceMock(
-                        cold_feed=self.cold_water_sources["mains water"]
-                    )
-                },
+                hot_water_sources=cast(
+                    dict[str, HotWaterSource],
+                    {
+                        "hw cylinder": HotWaterSourceMock(
+                            cold_feed=self.cold_water_sources["mains water"]
+                        )
+                    },
+                ),
             )
 
     def test_hot_water_demand_with_other_event_new_temp(self):
@@ -1359,13 +1422,6 @@ class TestDHWDemand(unittest.TestCase):
             ),
         }
 
-        class HotWaterSourceMock:
-            def get_temp_hot_water(
-                self, volume_req: float, volume_req_already: float
-            ) -> list[tuple[float, float]]:
-                volume_req_cumulative = volume_req + volume_req_already
-                return [(55.0, volume_req_cumulative)]
-
         # Create a new DHWDemand instance with the custom event schedule
         dhw_demand_other = DHWDemand(
             showers_dict=self.shower_dict,
@@ -1376,7 +1432,10 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=self.wwhrs,
             energy_supplies=fresh_energy_supplies,
             event_schedules=event_schedules_with_other,
-            hot_water_sources={"hw cylinder": HotWaterSourceMock()},
+            hot_water_sources=cast(
+                dict[str, HotWaterSource],
+                {"hw cylinder": HotWaterSourceMockWithUniqueHotWaterTemperature()},
+            ),
         )
 
         # Test timestep 13 with Other event
@@ -1428,13 +1487,6 @@ class TestDHWDemand(unittest.TestCase):
             ),
         }
 
-        class HotWaterSourceMock:
-            def get_temp_hot_water(
-                self, volume_req: float, volume_req_already: float
-            ) -> list[tuple[float, float]]:
-                volume_req_cumulative = volume_req + volume_req_already
-                return [(55.0, volume_req_cumulative)]
-
         # Create a new DHWDemand instance with the custom event schedule
         dhw_demand_mixer = DHWDemand(
             showers_dict=self.shower_dict,
@@ -1445,7 +1497,10 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=self.wwhrs,
             energy_supplies=fresh_energy_supplies,
             event_schedules=event_schedules_mixer_new,
-            hot_water_sources={"hw cylinder": HotWaterSourceMock()},
+            hot_water_sources=cast(
+                dict[str, HotWaterSource],
+                {"hw cylinder": HotWaterSourceMockWithUniqueHotWaterTemperature()},
+            ),
         )
 
         # Test timestep 14 with mixer shower at new temperature
@@ -1510,13 +1565,6 @@ class TestDHWDemand(unittest.TestCase):
             ),
         }
 
-        class HotWaterSourceMock:
-            def get_temp_hot_water(
-                self, volume_req: float, volume_req_already: float
-            ) -> list[tuple[float, float]]:
-                volume_req_cumulative = volume_req + volume_req_already
-                return [(55.0, volume_req_cumulative)]
-
         # Create a new DHWDemand instance with the custom event schedule
         dhw_demand_multi = DHWDemand(
             showers_dict=self.shower_dict,
@@ -1527,7 +1575,10 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=self.wwhrs,
             energy_supplies=fresh_energy_supplies,
             event_schedules=event_schedules_multi_mixer,
-            hot_water_sources={"hw cylinder": HotWaterSourceMock()},
+            hot_water_sources=cast(
+                dict[str, HotWaterSource],
+                {"hw cylinder": HotWaterSourceMockWithUniqueHotWaterTemperature()},
+            ),
         )
 
         # Test timestep 13 with multiple mixer showers at same temperature
@@ -1605,7 +1656,7 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=self.wwhrs,
             energy_supplies=fresh_energy_supplies,
             event_schedules=event_schedules,
-            hot_water_sources={"hw cylinder": MagicMock()},
+            hot_water_sources={"hw cylinder": MagicMock(spec=HotWaterSource)},
         )
 
         # Test timestep 13 and 14
@@ -1638,7 +1689,6 @@ class TestDHWDemand(unittest.TestCase):
             ),
         }
         event_schedules = {}
-        hot_water_sources = {"hw_cylinder": object(), "combi_boiler": object()}
         dhw = DHWDemand(
             showers_dict=showers_dict,
             baths_dict=baths_dict,
@@ -1648,7 +1698,10 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=wwhrs,
             energy_supplies=energy_supplies,
             event_schedules=event_schedules,
-            hot_water_sources=hot_water_sources,
+            hot_water_sources={
+                "hw_cylinder": MagicMock(spec=HotWaterSource),
+                "combi_boiler": MagicMock(spec=HotWaterSource),
+            },
         )
         assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh2")] == "hw_cylinder"  # type: ignore[AttributeAccessIssue]
         assert dhw._DHWDemand__source_supplying_outlet[(OutletType.OTHER, "oth1")] == "combi_boiler"  # type: ignore[AttributeAccessIssue]
@@ -1669,7 +1722,6 @@ class TestDHWDemand(unittest.TestCase):
             ),
         }
         event_schedules = {}
-        hot_water_sources = {"hw_cylinder": object()}
         dhw = DHWDemand(
             showers_dict=showers_dict,
             baths_dict=baths_dict,
@@ -1679,7 +1731,7 @@ class TestDHWDemand(unittest.TestCase):
             wwhrs=wwhrs,
             energy_supplies=energy_supplies,
             event_schedules=event_schedules,
-            hot_water_sources=hot_water_sources,
+            hot_water_sources={"hw_cylinder": MagicMock(spec=HotWaterSource)},
         )
         assert dhw._DHWDemand__source_supplying_outlet[(OutletType.SHOWER, "sh3")] == "hw_cylinder"  # type: ignore[AttributeAccessIssue]
 
@@ -1705,7 +1757,6 @@ class TestDHWDemand(unittest.TestCase):
             ),
         }
         event_schedules = {}
-        hot_water_sources = {"hw_cylinder": object(), "combi_boiler": object()}
 
         expected_message = "Invalid HotWaterSource specified for tapping point sh2 of type Shower"
         with pytest.raises(ValueError, match=re.escape(expected_message)):
@@ -1718,7 +1769,10 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs=wwhrs,
                 energy_supplies=energy_supplies,
                 event_schedules=event_schedules,
-                hot_water_sources=hot_water_sources,
+                hot_water_sources={
+                    "hw_cylinder": MagicMock(spec=HotWaterSource),
+                    "combi_boiler": MagicMock(spec=HotWaterSource),
+                },
             )
 
     def test_missing_hot_water_source_assignment(self):
@@ -1736,7 +1790,6 @@ class TestDHWDemand(unittest.TestCase):
             ),
         }
         event_schedules = {}
-        hot_water_sources = {"hw_cylinder": object(), "combi_boiler": object()}
 
         expected_message = "HotWaterSource not specified for tapping point sh2 of type Shower"
         with pytest.raises(ValueError, match=re.escape(expected_message)):
@@ -1749,5 +1802,8 @@ class TestDHWDemand(unittest.TestCase):
                 wwhrs=wwhrs,
                 energy_supplies=energy_supplies,
                 event_schedules=event_schedules,
-                hot_water_sources=hot_water_sources,
+                hot_water_sources={
+                    "hw_cylinder": MagicMock(spec=HotWaterSource),
+                    "combi_boiler": MagicMock(spec=HotWaterSource),
+                },
             )

@@ -67,6 +67,8 @@ from hem_core.units import calculate_thermal_resistance_of_virtual_layer
 # Custom types
 FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
 
+FloatGreaterThan0UpTo1 = Annotated[float, annotated_types.Interval(gt=0, le=1)]
+
 RValue = Annotated[float, annotated_types.Gt(0)]
 
 UValue = Annotated[float, annotated_types.Gt(0)]
@@ -342,9 +344,9 @@ class ElectricBattery(StrictBaseModel):
         float, Field(description="The maximum capacity of the battery (unit: kWh)", ge=0)
     ]
     charge_discharge_efficiency_round_trip: Annotated[
-        FloatBetween0and1,
+        FloatGreaterThan0UpTo1,
         Field(
-            description="Charge/discharge round trip efficiency of battery system (between 0 & 1)",
+            description="Charge/discharge round trip efficiency of battery system (greater than 0, up to 1)",
         ),
     ]
     grid_charging_possible: Annotated[

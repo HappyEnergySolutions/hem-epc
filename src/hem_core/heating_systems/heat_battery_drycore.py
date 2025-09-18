@@ -839,7 +839,11 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
         return self._controlmin.setpnt(), self._controlmax.setpnt()
 
     def demand_energy(
-        self, energy_demand: float, temp_return: float, update_heat_source_state: bool = True
+        self,
+        energy_demand: float,
+        temp_flow: float,
+        temp_return: float,
+        update_heat_source_state: bool = True,
     ) -> float:
         """Demand energy (in kWh) from the heat_battery"""
         service_on = self.is_on()
@@ -851,7 +855,7 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
             service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_output_required=energy_demand,
             temp_return_feed=temp_return,
-            temp_output=self._controlmax.setpnt(),
+            temp_output=temp_flow,
             service_on=service_on,
             update_heat_source_state=update_heat_source_state,
         )
