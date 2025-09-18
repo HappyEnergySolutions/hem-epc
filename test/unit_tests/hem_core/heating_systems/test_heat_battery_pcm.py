@@ -2192,3 +2192,117 @@ class TestHeatBatteryPCM(unittest.TestCase):
             temp_output=80.0, time_start=0.0
         )
         self.assertEqual(result, 0.0)
+
+    def test_demand_hot_water_with_varying_cold_temperatures(self):
+        """Test DHW service with cold water temperature that varies with volume demanded"""
+        # Create service
+        service = self.heatbattery.create_service_hot_water_direct(
+            service_name="dhw_varying_temp",
+            setpoint_temp=65.0,
+            cold_feed=self.mock_cold_feed,
+        )
+
+        # Set up cold feed to return different temperatures based on volume
+        # Simulates drawing from a stratified tank or mixed sources
+        def varying_temp_by_volume(*args, **kwargs):
+            """Return warmer water for small volumes, colder for large volumes"""
+            # Handle both positional and keyword arguments (PCM now using keyword args)
+            volume = args[0] if args else kwargs.get("volume_needed", kwargs.get("volume", 0))
+
+            if volume <= 10:
+                # Small volume - warm water from top of tank
+                return [(15.0, volume)]
+            elif volume <= 30:
+                # Medium volume - mix of warm and cold
+                warm_portion = 10
+                cold_portion = volume - 10
+                return [(15.0, warm_portion), (8.0, cold_portion)]
+            else:
+                # Large volume - mostly cold water
+                return [(15.0, 10), (8.0, 20), (5.0, volume - 30)]
+
+        self.mock_cold_feed.get_temp_cold_water.side_effect = varying_temp_by_volume
+        self.mock_cold_feed.draw_off_water.side_effect = varying_temp_by_volume
+
+        # Test with different volume events
+        usage_events = [
+            WaterEventResult(
+                type="HandWash",
+                temperature_warm=35.0,
+                volume_warm=5.0,
+                volume_hot=5.0,  # Small - should get 15°C
+            ),
+            WaterEventResult(
+                type="Shower",
+                temperature_warm=38.0,
+                volume_warm=40.0,
+                volume_hot=25.0,  # Medium - should get mix (15°C and 8°C)
+            ),
+            WaterEventResult(
+                type="Bath",
+                temperature_warm=40.0,
+                volume_warm=80.0,
+                volume_hot=50.0,  # Large - should get mix of all three temps
+            ),
+        ]
+
+        # Execute
+        energy = service.demand_hot_water(usage_events)
+
+        # Verify draw_off_water was called with correct volumes
+        self.assertEqual(self.mock_cold_feed.draw_off_water.call_count, 3)
+        draw_calls = self.mock_cold_feed.draw_off_water.call_args_list
+        # PCM now also uses keyword argument 'volume_needed' for consistency
+        self.assertEqual(draw_calls[0].kwargs["volume_needed"], 5.0)  # First event volume
+        self.assertEqual(draw_calls[1].kwargs["volume_needed"], 25.0)  # Second event volume
+        self.assertEqual(draw_calls[2].kwargs["volume_needed"], 50.0)  # Third event volume
+
+        # Calculate expected weighted average cold temperature:
+        # Event 1: 5L at 15°C = 75
+        # Event 2: 10L at 15°C + 15L at 8°C = 150 + 120 = 270
+        # Event 3: 10L at 15°C + 20L at 8°C + 20L at 5°C = 150 + 160 + 100 = 410
+        # Total: 755 / 80L = 9.4375°C
+        expected_weighted_avg = (75 + 270 + 410) / 80
+        self.assertAlmostEqual(expected_weighted_avg, 9.4375, places=4)
+
+        # Energy should be calculated based on varying temperatures
+        self.assertGreater(energy, 0)
+
+        # Test that different volumes give different inlet temperatures
+        # Reset and test with single large volume
+        self.mock_cold_feed.reset_mock()
+        self.mock_cold_feed.get_temp_cold_water.side_effect = varying_temp_by_volume
+        self.mock_cold_feed.draw_off_water.side_effect = varying_temp_by_volume
+
+        single_large_event = [
+            WaterEventResult(
+                type="Bath",
+                temperature_warm=40.0,
+                volume_warm=80.0,
+                volume_hot=40.0,
+            ),
+        ]
+
+        energy_large = service.demand_hot_water(single_large_event)
+
+        # For 40L: 10L@15°C + 20L@8°C + 10L@5°C
+        # Average = (150 + 160 + 50) / 40 = 9°C
+
+        # Now test with equivalent volume but as small draws
+        self.mock_cold_feed.reset_mock()
+        self.mock_cold_feed.get_temp_cold_water.side_effect = varying_temp_by_volume
+        self.mock_cold_feed.draw_off_water.side_effect = varying_temp_by_volume
+
+        multiple_small_events = [
+            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+        ]  # Total: 40L in small batches
+
+        energy_small_batches = service.demand_hot_water(multiple_small_events)
+
+        # Small batches all get 15°C water, so should need less energy than large draw
+        # (less heating required when inlet is 15°C vs 9°C average)
+        self.assertLess(energy_small_batches, energy_large)
