@@ -124,7 +124,14 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
             60,
         )
 
-        self.assertEqual(self.heat_battery_service.get_temp_hot_water(10.0, 5.0), [(60.0, 10.0)])
+        # Use side_effect to handle multiple calls with different volumes
+        def mock_get_temp_cold_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(25, volume_needed)]
+
+        self.mock_cold_feed.get_temp_cold_water.side_effect = mock_get_temp_cold_water
+
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(10.0, 15.0), [(60.0, 10.0)])
 
         self.assertEqual(
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][1][
@@ -136,7 +143,7 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][1][
                 "volume"
             ],
-            15,
+            25,
         )
         self.assertEqual(
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][1][
@@ -144,6 +151,7 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
             ],
             60,
         )
+
         self.assertEqual(
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][1][
                 "inlet_temp"
@@ -154,7 +162,7 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][1][
                 "volume"
             ],
-            5,
+            15,
         )
         self.assertEqual(
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][1][
@@ -194,8 +202,17 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
             ),
         ]
 
-        self.mock_cold_feed.get_temp_cold_water.return_value = [(10, 1.0)]
-        self.mock_cold_feed.draw_off_water.return_value = [(10, 30.0)]
+        # Use side_effect to handle different volume requests correctly
+        def mock_get_temp_cold_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(10, volume_needed)]
+
+        def mock_draw_off_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(10, volume_needed)]
+
+        self.mock_cold_feed.get_temp_cold_water.side_effect = mock_get_temp_cold_water
+        self.mock_cold_feed.draw_off_water.side_effect = mock_draw_off_water
         self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.return_value = 60.0
         self.mock_heat_battery._HeatBatteryPCM__demand_energy.return_value = 100
 
@@ -1005,8 +1022,18 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 volume_hot=0.0,
             ),
         ]
-        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 10.0)]
-        self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
+
+        # Use side_effect to handle different volume requests correctly
+        def mock_get_temp_cold_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(10.0, volume_needed)]
+
+        def mock_draw_off_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(10.0, volume_needed)]
+
+        self.mock_cold_feed.get_temp_cold_water.side_effect = mock_get_temp_cold_water
+        self.mock_cold_feed.draw_off_water.side_effect = mock_draw_off_water
 
         energy = service.demand_hot_water(usage_events)
         self.assertEqual(energy, 0.5113777776161836)

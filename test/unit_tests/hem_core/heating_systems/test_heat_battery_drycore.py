@@ -416,8 +416,18 @@ class TestHeatBatteryDryCore(unittest.TestCase):
                 volume_hot=0.0,
             ),
         ]
-        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 10.0)]
-        self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
+
+        # Use side_effect to handle different volume requests correctly
+        def mock_get_temp_cold_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(10.0, volume_needed)]
+
+        def mock_draw_off_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(10.0, volume_needed)]
+
+        self.mock_cold_feed.get_temp_cold_water.side_effect = mock_get_temp_cold_water
+        self.mock_cold_feed.draw_off_water.side_effect = mock_draw_off_water
 
         # Set high SOC to ensure temperature can be met
         self.heat_battery._set_state_of_charge(soc=0.9)
@@ -485,12 +495,19 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             setpoint_temp=65.0,  # High setpoint
             cold_feed=self.mock_cold_feed,
         )
-        self.mock_cold_feed.get_temp_cold_water.return_value = [(20.0, 10.0)]
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(20.0, 20.0)]
 
         hot_water_temp = service.get_temp_hot_water(volume_req=20.0)[0][0]
         self.assertGreater(hot_water_temp, self.mock_cold_feed.temperature())
         self.assertLessEqual(hot_water_temp, self.heat_battery_dict["setpoint_temp_water"])
 
+        # Second call: get_temp_hot_water(volume_req=20.0, volume_req_already=10.0)
+        # This will call temp_hot_water(30.0) then temp_hot_water(10.0)
+        # Need to set up side_effect to return correct volumes for each call
+        def side_effect_for_temp(volume_needed):
+            return [(20.0, volume_needed)]  # Always return the exact volume requested
+
+        self.mock_cold_feed.get_temp_cold_water.side_effect = side_effect_for_temp
         hot_water_temp = service.get_temp_hot_water(volume_req=20.0, volume_req_already=10.0)[0][0]
         self.assertGreater(hot_water_temp, self.mock_cold_feed.temperature())
         self.assertLessEqual(hot_water_temp, self.heat_battery_dict["setpoint_temp_water"])
@@ -604,8 +621,8 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             setpoint_temp=65.0,  # High setpoint
             cold_feed=self.mock_cold_feed,
         )
-        self.mock_cold_feed.draw_off_water.return_value = [(10, 10)]
-        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 10.0)]
+        self.mock_cold_feed.draw_off_water.return_value = [(10, 20)]
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 20.0)]
 
         space_service = self.heat_battery.create_service_space_heating(
             service_name="space_service", control=self.mock_control_space
@@ -859,13 +876,20 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             setpoint_temp=65.0,  # High setpoint
             cold_feed=self.mock_cold_feed,
         )
-        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 1.0)]
+
         # Test edge cases
         # Test with zero volume request
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 0.0)]
         temp_vol_list = service.get_temp_hot_water(volume_req=0.0)
         self.assertEqual(temp_vol_list, [(None, 0.0)])
 
-        # Test with normal volume request
+        # Test with very small volume (close to zero but not exactly zero)
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 0.0000001)]
+        temperature_volume = service.get_temp_hot_water(volume_req=0.0000001)
+        self.assertEqual(len(temperature_volume), 1)
+
+        # Test with normal volume request - reset mock to return correct volume
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 10.0)]
         temp_vol_list = service.get_temp_hot_water(volume_req=10.0)
         self.assertEqual(len(temp_vol_list), 1)
         temperature, volume = temp_vol_list[0]
@@ -1165,7 +1189,11 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         ]
 
         # Also set up get_temp_cold_water for the initial call
-        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 1.0)]
+        def mock_get_temp_cold_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(10.0, volume_needed)]
+
+        self.mock_cold_feed.get_temp_cold_water.side_effect = mock_get_temp_cold_water
 
         # Instead of checking if energy > 0, let's just verify the method runs without error
         # The actual energy might be 0 if the heat battery logic determines it can't meet demand
@@ -1242,7 +1270,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Mock cold feed methods
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 1.0)]
-        self.mock_cold_feed.draw_off_water.return_value = [(10.0, 30.0), (10.0, 60.0)]
+        self.mock_cold_feed.draw_off_water.return_value = [(10.0, 60.0)]
 
         # Call the method under test
         result = service.demand_hot_water(usage_events)
