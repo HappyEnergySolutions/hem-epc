@@ -173,7 +173,6 @@ exclude = [
   "./src/hem_core/heating_systems/emitters.py",
   "./src/hem_core/heating_systems/wwhrs.py",
   "./src/hem_core/space_heat_demand/zone.py",
-  "./src/hem_core/water_heat_demand/other_hot_water_uses.py",
   "./src/hem_core/water_heat_demand/shower.py",
   "./src/hem_core/project.py",
   "./src/hem_core/schema_utils.py",

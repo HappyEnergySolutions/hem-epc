@@ -8,7 +8,7 @@ This module contains the hot water demand calculations.
 import math
 from enum import StrEnum
 from functools import partial
-from typing import Any, Protocol, TypedDict
+from typing import Any, Protocol
 
 # Local imports
 import hem_core.units as units
@@ -23,6 +23,7 @@ from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.misc import FRAC_DHW_ENERGY_INTERNAL_GAINS, WaterEventResult
 from hem_core.water_heat_demand.other_hot_water_uses import OtherHotWater
 from hem_core.water_heat_demand.shower import InstantElecShower, MixerShower
+from hem_core.water_heat_demand.types import Event
 
 ELECTRIC_SHOWERS_HWS_NAME = "_electric_showers"
 
@@ -45,14 +46,6 @@ class OutletType(StrEnum):
     SHOWER = "Shower"
     BATH = "Bath"
     OTHER = "Other"
-
-
-class Event(TypedDict):
-    start: float
-    duration: float
-    temperature: float
-    type: str
-    name: str
 
 
 class DHWDemand:
