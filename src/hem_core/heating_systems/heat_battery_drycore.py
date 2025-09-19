@@ -904,7 +904,7 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
 
-        def temp_hot_water(volume: float):
+        def temp_hot_water(volume: float) -> float:
             list_temp_vol = self.__cold_feed.get_temp_cold_water(volume_needed=volume)
             inlet_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
 

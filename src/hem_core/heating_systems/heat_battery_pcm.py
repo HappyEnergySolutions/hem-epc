@@ -172,7 +172,7 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
 
-        def temp_hot_water(vol: float):
+        def temp_hot_water(vol: float) -> float:
             list_temp_vol = self.__cold_feed.get_temp_cold_water(volume_needed=vol)
             inlet_temp = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
                 v for _, v in list_temp_vol

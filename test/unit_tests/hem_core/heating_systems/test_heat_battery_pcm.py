@@ -2257,16 +2257,8 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.assertEqual(draw_calls[1].kwargs["volume_needed"], 25.0)  # Second event volume
         self.assertEqual(draw_calls[2].kwargs["volume_needed"], 50.0)  # Third event volume
 
-        # Calculate expected weighted average cold temperature:
-        # Event 1: 5L at 15°C = 75
-        # Event 2: 10L at 15°C + 15L at 8°C = 150 + 120 = 270
-        # Event 3: 10L at 15°C + 20L at 8°C + 20L at 5°C = 150 + 160 + 100 = 410
-        # Total: 755 / 80L = 9.4375°C
-        expected_weighted_avg = (75 + 270 + 410) / 80
-        self.assertAlmostEqual(expected_weighted_avg, 9.4375, places=4)
-
         # Energy should be calculated based on varying temperatures
-        self.assertGreater(energy, 0)
+        self.assertEqual(energy, 6.358507627525953)
 
         # Test that different volumes give different inlet temperatures
         # Reset and test with single large volume
@@ -2306,3 +2298,5 @@ class TestHeatBatteryPCM(unittest.TestCase):
         # Small batches all get 15°C water, so should need less energy than large draw
         # (less heating required when inlet is 15°C vs 9°C average)
         self.assertLess(energy_small_batches, energy_large)
+        self.assertEqual(energy_small_batches, 1.9119183304947163)
+        self.assertEqual(energy_large, 2.2607840325059683)
