@@ -3035,6 +3035,14 @@ class ExternalConditionsInput(StrictBaseModel):
         ),
     ] = None
 
+    def are_all_fields_set(self) -> bool:
+        """Assert that all required fields are set, allowing the model to run without a weather file."""
+        for field_name, _ in self.__class__.model_fields.items():
+            value = getattr(self, field_name)
+            if value is None:
+                return False
+        return True
+
 
 class HeatPumpBoiler(BoilerBase):
     """Boiler used as backup for heat pump systems"""
