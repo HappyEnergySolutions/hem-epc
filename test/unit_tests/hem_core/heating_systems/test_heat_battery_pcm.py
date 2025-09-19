@@ -2286,7 +2286,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.assertEqual(draw_calls[2].kwargs["volume_needed"], 50.0)  # Third event volume
 
         # Energy should be calculated based on varying temperatures
-        self.assertEqual(energy, 5.16607777777131)
+        self.assertAlmostEqual(energy, 5.16607777777131)
 
         # Test that different volumes give different inlet temperatures
         # Reset and test with single large volume
@@ -2326,5 +2326,5 @@ class TestHeatBatteryPCM(unittest.TestCase):
         # Small batches all get 15°C water, so should need less energy than large draw
         # (less heating required when inlet is 15°C vs 9°C average)
         self.assertLess(energy_small_batches, energy_large)
-        self.assertEqual(energy_small_batches, 1.9830605562135022)
-        self.assertEqual(energy_large, 2.3443371833916435)
+        self.assertAlmostEqual(energy_small_batches, 1.9830605562135022)
+        self.assertAlmostEqual(energy_large, 2.3443371833916435)

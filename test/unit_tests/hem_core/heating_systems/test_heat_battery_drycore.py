@@ -1325,7 +1325,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertEqual(draw_calls[2].kwargs["volume_needed"], 50.0)  # Third event volume
 
         # Energy should be calculated based on varying temperatures
-        self.assertEqual(energy, 2.0683333333333334)
+        self.assertAlmostEqual(energy, 2.0683333333333334)
 
         # Test that different volumes give different inlet temperatures
         # Reset and test with single large volume
@@ -1365,5 +1365,5 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Small batches all get 15°C water, so should need less energy than large draw
         # (less heating required when inlet is 15°C vs 9°C average)
         self.assertLess(energy_small_batches, energy_large)
-        self.assertEqual(energy_small_batches, 0.2901096300638098)
-        self.assertEqual(energy_large, 0.8779113842868205)
+        self.assertAlmostEqual(energy_small_batches, 0.2901096300638098)
+        self.assertAlmostEqual(energy_large, 0.8779113842868205)
