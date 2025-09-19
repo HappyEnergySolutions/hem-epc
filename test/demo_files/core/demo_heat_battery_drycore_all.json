@@ -682,8 +682,7 @@
                     7.89644407771495
                 ]
             ],
-            "fan_pwr": 11.0,
-            "setpoint_temp_water": 65
+            "fan_pwr": 11.0
         }
     },
     "SpaceHeatSystem": {

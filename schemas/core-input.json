@@ -3800,11 +3800,6 @@
           "description": "Fan power (W)",
           "title": "Fan Pwr",
           "type": "number"
-        },
-        "setpoint_temp_water": {
-          "description": "Water setpoint temperature (\u00b0C)",
-          "title": "Setpoint Temp Water",
-          "type": "number"
         }
       },
       "required": [
@@ -3821,8 +3816,7 @@
         "number_of_units",
         "dry_core_min_output",
         "dry_core_max_output",
-        "fan_pwr",
-        "setpoint_temp_water"
+        "fan_pwr"
       ],
       "title": "HeatSourceWetHeatBatteryDryCore",
       "type": "object"

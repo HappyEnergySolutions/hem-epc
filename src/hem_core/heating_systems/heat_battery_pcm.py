@@ -185,8 +185,9 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
             )
 
             return self._heat_battery._HeatBatteryPCM__get_temp_hot_water(
-                inlet_temp,
-                vol,
+                inlet_temp=inlet_temp,
+                volume=vol,
+                setpoint_temp=self.__setpoint_temp,
             )
 
         volume_req_cumulative = volume_req + volume_req_already
@@ -1179,7 +1180,7 @@ class HeatBatteryPCM:
 
         return math.fsum(energy_loss) / units.kJ_per_kWh, zone_temp_C_dist
 
-    def __get_temp_hot_water(self, inlet_temp: float, volume: float) -> float:
+    def __get_temp_hot_water(self, inlet_temp: float, volume: float, setpoint_temp: float) -> float:
         total_time_s = volume / self.__flow_rate_l_per_min * units.seconds_per_minute
 
         time_step_s = self.__hb_time_step
@@ -1235,7 +1236,7 @@ class HeatBatteryPCM:
 
             inlet_temp_C = outlet_temp_C
 
-        return outlet_temp_C
+        return min(outlet_temp_C, setpoint_temp)
 
     def __energy_output_max(self, temp_output: float, time_start: float = 0.0) -> float:
         # Return the energy the battery can provide assuming the HB temperature inlet

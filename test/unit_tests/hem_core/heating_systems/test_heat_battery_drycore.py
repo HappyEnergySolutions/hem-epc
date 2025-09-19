@@ -423,7 +423,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.heat_battery._set_state_of_charge(soc=0.9)
 
         energy = service.demand_hot_water(usage_events=usage_events)
-        self.assertAlmostEqual(energy, 0.5578666666666666)
+        self.assertAlmostEqual(energy, 0.511377777777777)
 
     def test_space_service_demand_energy(self):
         """Test space heating service demand_energy method"""
@@ -692,7 +692,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             output_detailed_results=False,
         )
 
-        heat_battery._HeatBatteryDryCore__calculate_max_deliverable_temp(inlet_temp=5, volume=0.0)  # type: ignore[AttributeAccessIssue]
+        heat_battery._HeatBatteryDryCore__calculate_max_deliverable_temp(  # type: ignore[AttributeAccessIssue]
+            inlet_temp=5, volume=0.0, setpoint_temp=65.0
+        )
 
         service = heat_battery.create_service_space_heating(
             service_name="space_service", control=self.mock_control_space
