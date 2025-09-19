@@ -944,6 +944,9 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
             for event in usage_events:
                 hot_temp = self.get_temp_hot_water(event.volume_hot)[0][0]
 
+                if hot_temp is None:
+                    continue  # Skip this event if no temperature available
+
                 if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
                     continue
 
@@ -954,9 +957,6 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
                     temp_sum += t * v
                     vol_sum += v
                 cold_temp = temp_sum / vol_sum if vol_sum > 0 else 0.0
-
-                if hot_temp is None:
-                    continue  # Skip this event if no temperature available
 
                 # Calculate energy needed to heat water
                 energy_demand += misc.water_demand_to_kWh(

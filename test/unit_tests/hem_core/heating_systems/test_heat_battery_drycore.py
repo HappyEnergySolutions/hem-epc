@@ -1255,7 +1255,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertEqual(service.get_temp_hot_water.call_count, 2)
 
         # Verify cold feed was only called once (for the second event, since first was skipped)
-        self.assertEqual(self.mock_cold_feed.draw_off_water.call_count, 2)
+        self.assertEqual(self.mock_cold_feed.draw_off_water.call_count, 1)
 
     def test_demand_hot_water_with_varying_cold_temperatures(self):
         """Test DHW service with cold water temperature that varies with volume demanded"""
@@ -1367,3 +1367,44 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertLess(energy_small_batches, energy_large)
         self.assertAlmostEqual(energy_small_batches, 0.2901096300638098)
         self.assertAlmostEqual(energy_large, 0.8779113842868205)
+
+    def test_demand_hot_water_zero_volume_continue(self):
+        """Test that zero volume events are skipped via math.isclose continue clause"""
+        # Create service
+        service = self.heat_battery.create_service_hot_water_direct(
+            service_name="dhw_zero_vol",
+            setpoint_temp=65.0,
+            cold_feed=self.mock_cold_feed,
+        )
+
+        # Set up usage events with zero volume
+        usage_events = [
+            WaterEventResult(
+                type="ZeroVolume",
+                temperature_warm=45.0,
+                volume_warm=10.0,
+                volume_hot=0.0,  # Zero volume - should hit math.isclose continue
+            ),
+        ]
+
+        # Mock get_temp_hot_water to return valid temperature even for zero volume
+        # This forces the code to reach the math.isclose check instead of the hot_temp is None check
+        service.get_temp_hot_water = Mock(return_value=[(55.0, 0.0)])
+
+        # Mock cold feed fallback (since no events will be processed)
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 1.0)]
+
+        # Execute - should return 0 energy since zero-volume event is skipped
+        energy = service.demand_hot_water(usage_events)
+
+        # Verify zero energy returned (event was skipped)
+        self.assertEqual(energy, 0.0)
+
+        # Verify get_temp_hot_water was called (to get temperature before math.isclose check)
+        service.get_temp_hot_water.assert_called_once_with(0.0)
+
+        # Verify draw_off_water was NOT called (because event was skipped)
+        self.assertEqual(self.mock_cold_feed.draw_off_water.call_count, 0)
+
+        # Verify fallback temperature method was called (since total_volume == 0)
+        self.mock_cold_feed.get_temp_cold_water.assert_called_once_with(1.0)

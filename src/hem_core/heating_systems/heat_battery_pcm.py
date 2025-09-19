@@ -219,16 +219,24 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
                 hot_temp = self.get_temp_hot_water(event.volume_hot)[0][0]
 
                 if hot_temp is None:
+                    continue  # Skip this event if no temperature available
+
+                if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
                     continue
 
                 list_temp_vol = self.__cold_feed.draw_off_water(volume_needed=event.volume_hot)
-                cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+                temp_sum = 0.0
+                vol_sum = 0.0
+                for t, v in list_temp_vol:
+                    temp_sum += t * v
+                    vol_sum += v
+                cold_temp = temp_sum / vol_sum if vol_sum > 0 else 0.0
 
                 # Calculate energy needed to heat water
                 energy_demand += misc.water_demand_to_kWh(
-                    event.volume_hot,
-                    hot_temp,
-                    cold_temp,
+                    litres_demand=event.volume_hot,
+                    demand_temperature=hot_temp,
+                    cold_temperature=cold_temp,
                 )
 
                 # Accumulate for weighted average cold water temperature
@@ -241,9 +249,12 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
         else:
             # Fallback to sampling method if no events processed
             cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(1.0)
-            cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(
-                v for _, v in cold_water_temp_vol
-            )
+            temp_sum = 0.0
+            vol_sum = 0.0
+            for t, v in cold_water_temp_vol:
+                temp_sum += t * v
+                vol_sum += v
+            cold_water_temp = temp_sum / vol_sum if vol_sum > 0 else 0.0
 
         # Demand energy from heat battery
         return self._heat_battery._HeatBatteryPCM__demand_energy(
