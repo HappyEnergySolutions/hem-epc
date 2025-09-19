@@ -46,7 +46,13 @@ class TestOtherHotWater(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 result = self.otherhotwater.hot_water_demand(
-                    event={"temperature": 40.0, "duration": 4.0},
+                    event={
+                        "temperature": 40.0,
+                        "duration": 4.0,
+                        "start": 0,
+                        "type": "Other",
+                        "name": "other",
+                    },
                     func_temp_hot_water=func_temp_hot_water_fixed,
                 )[0]
                 if result is None:

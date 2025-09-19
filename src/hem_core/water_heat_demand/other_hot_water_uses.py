@@ -4,8 +4,6 @@
 This module provides objects to model other hot water uses (any draw from the tap)
 """
 
-from typing import TypedDict
-
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 
 # Local imports
@@ -13,11 +11,7 @@ from hem_core.water_heat_demand.misc import (
     CallableGetHotWaterTemperature,
     volume_hot_water_required,
 )
-
-
-class Event(TypedDict):
-    temperature: float
-    duration: float
+from hem_core.water_heat_demand.types import Event
 
 
 class OtherHotWater:
