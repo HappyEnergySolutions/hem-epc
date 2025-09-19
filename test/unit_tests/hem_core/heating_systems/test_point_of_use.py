@@ -73,4 +73,4 @@ class TestPointOfUse(unittest.TestCase):
 
     def test_get_temp_hot_water(self):
         """Test that the hot water temperature is returned by get_temp_hot_water"""
-        self.assertEqual(self.point_of_use.get_temp_hot_water(volume_required=20.0), [(55.0, 20.0)])
+        self.assertEqual(self.point_of_use.get_temp_hot_water(volume_req=20.0), [(55.0, 20.0)])

@@ -4,6 +4,8 @@
 This module provides object(s) to model the behaviour of heat batteries.
 """
 
+import logging
+
 # Third-party imports
 import math
 from enum import StrEnum
@@ -27,6 +29,8 @@ from hem_core.material_properties import WATER
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.misc import WaterEventResult
+
+logger = logging.getLogger(__name__)
 
 
 class HeatBatteryPCMOperationMode(StrEnum):
@@ -108,7 +112,11 @@ class HeatBatteryPCMServiceWaterRegular(HeatBatteryPCMServiceBase):
         return self.__controlmin.setpnt(), self.__controlmax.setpnt()
 
     def demand_energy(
-        self, energy_demand: float, temp_return: float, update_heat_source_state: bool = True
+        self,
+        energy_demand: float,
+        temp_flow: float,
+        temp_return: float,
+        update_heat_source_state: bool = True,
     ) -> float:
         """Demand energy (in kWh) from the heat_battery"""
         service_on = self.is_on()
@@ -120,7 +128,7 @@ class HeatBatteryPCMServiceWaterRegular(HeatBatteryPCMServiceBase):
             service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_output_required=energy_demand,
             temp_return_feed=temp_return,
-            temp_output=self.__controlmax.setpnt(),
+            temp_output=temp_flow,
             service_on=service_on,
             update_heat_source_state=update_heat_source_state,
         )
@@ -181,6 +189,7 @@ class HeatBatteryPCMServiceWaterDirect(HeatBatteryPCMServiceBase):
             return self._heat_battery._HeatBatteryPCM__get_temp_hot_water(
                 inlet_temp=inlet_temp,
                 volume=vol,
+                setpoint_temp=self.__setpoint_temp,
             )
 
         volume_req_cumulative = volume_req + volume_req_already
@@ -832,8 +841,8 @@ class HeatBatteryPCM:
                         energy_transf < Q_required
                     ):  # inlet temperature would take zone temperature over target temperature!
                         if self.__flag_1_warning[0]:
-                            print(
-                                f"\nWarning: Inlet temperature pushing over battery max temp! {energy_transf}"
+                            logger.warning(
+                                f"Warning: Inlet temperature pushing over battery max temp! {energy_transf}"
                             )
                             self.__flag_1_warning[0] = False
                     else:  # There is plenty of charging after taking zone temperature to target
@@ -853,8 +862,8 @@ class HeatBatteryPCM:
                     Q_max_kJ = 0
             else:
                 if self.__flag_1_warning[1]:
-                    print(
-                        f"\nWarning: Inlet temperature pushing over battery max temp! {energy_transf}"
+                    logger.warning(
+                        f"Warning: Inlet temperature pushing over battery max temp! {energy_transf}"
                     )
                     self.__flag_1_warning[1] = False
 
@@ -1182,10 +1191,10 @@ class HeatBatteryPCM:
 
         return math.fsum(energy_loss) / units.kJ_per_kWh, zone_temp_C_dist
 
-    def __get_temp_hot_water(self, inlet_temp: float, volume: float) -> float:
+    def __get_temp_hot_water(self, inlet_temp: float, volume: float, setpoint_temp: float) -> float:
         total_time_s = volume / self.__flow_rate_l_per_min * units.seconds_per_minute
 
-        time_step_s = min(self.__hb_time_step * 5, 100)
+        time_step_s = self.__hb_time_step
 
         pwr_in = self.__electric_charge()
 
@@ -1238,7 +1247,7 @@ class HeatBatteryPCM:
 
             inlet_temp_C = outlet_temp_C
 
-        return outlet_temp_C
+        return min(outlet_temp_C, setpoint_temp)
 
     def __energy_output_max(self, temp_output: float, time_start: float = 0.0) -> float:
         # Return the energy the battery can provide assuming the HB temperature inlet

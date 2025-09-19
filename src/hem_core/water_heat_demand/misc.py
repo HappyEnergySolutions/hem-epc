@@ -17,6 +17,9 @@ import hem_core.material_properties as material_properties
 FRAC_DHW_ENERGY_INTERNAL_GAINS = 0.25
 
 
+CallableGetHotWaterTemperature = Callable[[float], float]
+
+
 @dataclass(frozen=True)
 class WaterEventResult:
     """Result of processing a single water use event."""
@@ -48,7 +51,7 @@ class WaterEventResult:
 
 def summarise_events(events: list[WaterEventResult]) -> str:
     if events is None:
-        return ""
+        return ""  # pragma: no cover
 
     # Generate the summary in the desired format
     condensed = " | ".join([e.format_event() for e in events])

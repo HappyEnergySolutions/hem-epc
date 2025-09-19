@@ -1041,7 +1041,7 @@ class Zone:
         gains_heat_cool_radiative: cython.double = 0.0,
         ach_windows_open: cython.double = None,
         ach_target: cython.double = None,
-        ach_cooling: cython.double = None,
+        ach_cooling: "cython.double | None" = None,
     ) -> tuple:
         """Calculate heating and cooling demand in the zone for the current timestep
 
@@ -1209,7 +1209,7 @@ class Zone:
         frac_convective: cython.double,
         ach: cython.double,
         avg_supply_temp,
-    ) -> object:
+    ) -> dict:
         """Update node and internal air temperatures for calculation of next timestep
 
         Arguments:

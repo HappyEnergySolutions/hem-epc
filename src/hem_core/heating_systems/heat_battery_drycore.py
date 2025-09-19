@@ -839,7 +839,11 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
         return self._controlmin.setpnt(), self._controlmax.setpnt()
 
     def demand_energy(
-        self, energy_demand: float, temp_return: float, update_heat_source_state: bool = True
+        self,
+        energy_demand: float,
+        temp_flow: float,
+        temp_return: float,
+        update_heat_source_state: bool = True,
     ) -> float:
         """Demand energy (in kWh) from the heat_battery"""
         service_on = self.is_on()
@@ -851,7 +855,7 @@ class HeatBatteryDryCoreServiceWaterRegular(HeatBatteryDryCoreService):
             service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_output_required=energy_demand,
             temp_return_feed=temp_return,
-            temp_output=self._controlmax.setpnt(),
+            temp_output=temp_flow,
             service_on=service_on,
             update_heat_source_state=update_heat_source_state,
         )
@@ -911,6 +915,7 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
             return self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(  # type: ignore[AttributeAccessIssue]
                 inlet_temp=inlet_temp,
                 volume=volume,
+                setpoint_temp=self.__setpoint_temp,
             )
 
         volume_req_cumulative = volume_req + volume_req_already
@@ -1113,9 +1118,6 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         # Heat transfer parameters
         self.__power_circ_pump = heat_battery_dict.get("electricity_circ_pump", 0.06)
         self.__power_standby = heat_battery_dict.get("electricity_standby", 0.024)
-
-        # Temperature setpoint for water services
-        self.__setpoint_temp_water = heat_battery_dict.get("setpoint_temp_water", 65)
 
         # Service tracking
         self.__service_results = []
@@ -1390,19 +1392,17 @@ class HeatBatteryDryCore(HeatStorageDryCore):
 
         return (energy_delivered_HB + self.__energy_instant) * self._get_n_units()
 
-    def __calculate_max_deliverable_temp(self, inlet_temp: float, volume: float = 20) -> float:
+    def __calculate_max_deliverable_temp(
+        self, inlet_temp: float, volume: float, setpoint_temp: float
+    ) -> float:
         """Calculate maximum temperature that can be delivered based on SOC and inlet conditions.
 
         This method calculates the maximum outlet temperature achievable based on:
-        - Current state of charge (SOC)
-        - Inlet water temperature
-        - dhw volume through the system - Nominal value set to 20l as per pcm when get_temp_hot_water is called,
-          Actual volume required is used within the demand_energy function
-        - Maximum power output at current SOC
 
         Args:
-            inlet_temp: Inlet water temperature (°C)
-
+            inlet_temp      -- Inlet water temperature (°C)
+            volume          -- Volume of DHW required (l)
+            setpoint_temp   -- temperature of hot water to be provided (°C)
         Returns:
             Maximum outlet temperature achievable (°C)
         """
@@ -1428,7 +1428,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
 
         # Cap at maximum design temperature to prevent unrealistic values
         # and ensure system safety limits are respected
-        return min(max_outlet_temp, self.__setpoint_temp_water)
+        return min(max_outlet_temp, setpoint_temp)
 
     def __energy_output_with_losses(
         self,
@@ -1491,9 +1491,11 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         # Can only provide energy if we can achieve the required output temperature
         return (q_released_max + self.__energy_instant) * self._get_n_units()
 
-    def __get_temp_hot_water(self, inlet_temp: float, volume: float) -> float:
+    def __get_temp_hot_water(self, inlet_temp: float, volume: float, setpoint_temp: float) -> float:
         """Calculate hot water temperature achievable."""
-        return self.__calculate_max_deliverable_temp(inlet_temp=inlet_temp, volume=volume)
+        return self.__calculate_max_deliverable_temp(
+            inlet_temp=inlet_temp, volume=volume, setpoint_temp=setpoint_temp
+        )
 
     def timestep_end(self):
         """Calculations to be done at the end of each timestep."""

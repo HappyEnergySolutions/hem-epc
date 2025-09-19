@@ -43,10 +43,10 @@ class PointOfUse:
         return self.__cold_feed
 
     def get_temp_hot_water(
-        self, volume_required: float, volume_required_already: float = 0.0
+        self, volume_req: float, volume_req_already: float = 0.0
     ) -> list[tuple[float, float]]:
         # Always supplies the whole volume at the same temperature, so list has a single element
-        return [(self.__temp_hot_water, volume_required)]
+        return [(self.__temp_hot_water, volume_req)]
 
     def demand_hot_water(self, usage_events: list[WaterEventResult]) -> float:
         water_energy_demand = 0.0

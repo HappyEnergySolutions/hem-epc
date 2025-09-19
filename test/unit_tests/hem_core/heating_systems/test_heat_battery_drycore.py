@@ -274,7 +274,10 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertEqual(service.energy_output_max(temp_flow=55, temp_return=34), 4.829918824420231)
         self.assertEqual(
             service.demand_energy(
-                energy_demand=4.829918824420231, temp_return=34, update_heat_source_state=False
+                energy_demand=4.829918824420231,
+                temp_flow=55,
+                temp_return=34,
+                update_heat_source_state=False,
             ),
             4.787470041454905,
         )
@@ -289,7 +292,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertEqual(service1.energy_output_max(temp_flow=55, temp_return=34), 0.0)
         self.assertEqual(
             service1.demand_energy(
-                energy_demand=100, temp_return=34, update_heat_source_state=False
+                energy_demand=100, temp_flow=55, temp_return=34, update_heat_source_state=False
             ),
             0.0,
         )
@@ -420,7 +423,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.heat_battery._set_state_of_charge(soc=0.9)
 
         energy = service.demand_hot_water(usage_events=usage_events)
-        self.assertAlmostEqual(energy, 0.5578666666666666)
+        self.assertAlmostEqual(energy, 0.511377777777777)
 
     def test_dhw_service_demand_hot_water_fallback_path(self):
         """Test DHW service demand_hot_water fallback cold water temperature calculation"""
@@ -712,7 +715,9 @@ class TestHeatBatteryDryCore(unittest.TestCase):
             output_detailed_results=False,
         )
 
-        heat_battery._HeatBatteryDryCore__calculate_max_deliverable_temp(inlet_temp=5, volume=0.0)  # type: ignore[AttributeAccessIssue]
+        heat_battery._HeatBatteryDryCore__calculate_max_deliverable_temp(  # type: ignore[AttributeAccessIssue]
+            inlet_temp=5, volume=0.0, setpoint_temp=65.0
+        )
 
         service = heat_battery.create_service_space_heating(
             service_name="space_service", control=self.mock_control_space
@@ -1320,7 +1325,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.assertEqual(draw_calls[2].kwargs["volume_needed"], 50.0)  # Third event volume
 
         # Energy should be calculated based on varying temperatures
-        self.assertEqual(energy, 2.0973888888888887)
+        self.assertEqual(energy, 2.0683333333333334)
 
         # Test that different volumes give different inlet temperatures
         # Reset and test with single large volume
@@ -1360,5 +1365,5 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Small batches all get 15°C water, so should need less energy than large draw
         # (less heating required when inlet is 15°C vs 9°C average)
         self.assertLess(energy_small_batches, energy_large)
-        self.assertEqual(energy_small_batches, 0.24252816459192608)
-        self.assertEqual(energy_large, 0.8777729011426171)
+        self.assertEqual(energy_small_batches, 0.2901096300638098)
+        self.assertEqual(energy_large, 0.8779113842868205)

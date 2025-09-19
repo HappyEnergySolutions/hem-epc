@@ -8,6 +8,7 @@ This module provides the entry point to the program and defines the command-line
 import argparse
 import calendar
 import csv
+import importlib.metadata
 import json
 import logging
 import os
@@ -15,6 +16,7 @@ import re
 import shutil
 import sys
 import warnings
+from enum import StrEnum
 from pathlib import Path
 from traceback import print_exc
 from typing import Any, List
@@ -45,6 +47,11 @@ logger = logging.getLogger(__name__)
 
 # Ensure numpy errors get raised properly
 # np.seterr('raise')
+
+
+class OutputFormat(StrEnum):
+    JSON = "json"
+    CSV = "csv"
 
 
 class CsvWriter:
@@ -92,7 +99,7 @@ def validate_json_input(project_dict: dict[str, Any], file_path: Path) -> Input:
 def run_project_from_input_file(
     input_file: Path,
     external_conditions_dict: dict[str, Any],
-    output_json: bool,
+    output_formats: list[OutputFormat] | None,
     heat_balance: bool,
     detailed_output_heating_cooling: bool,
     use_fast_solver: bool,
@@ -121,20 +128,22 @@ def run_project_from_input_file(
         display_progress=display_progress,
     )
 
-    output_path = input_file.parent / f"{project_name}__results"
-    output_path.mkdir(exist_ok=True)
+    if output_formats is not None:
+        output_path = input_file.parent / f"{project_name}__results"
+        output_path.mkdir(exist_ok=True)
 
-    write_project_outputs(
-        output=output,
-        project_name=project_name,
-        project_input=project_input,
-        output_path=output_path,
-        output_json=output_json,
-        heat_balance=heat_balance,
-        detailed_output_heating_cooling=detailed_output_heating_cooling,
-    )
-    # Copy the input file to the output path
-    shutil.copy2(input_file, output_path)
+        write_project_outputs(
+            output=output,
+            project_name=project_name,
+            project_input=project_input,
+            output_path=output_path,
+            output_formats=output_formats,
+            heat_balance=heat_balance,
+            detailed_output_heating_cooling=detailed_output_heating_cooling,
+        )
+        if OutputFormat.JSON in output_formats:
+            # Copy the input file to the output path
+            shutil.copy2(input_file, output_path)
 
 
 def read_input_file(
@@ -193,7 +202,7 @@ def write_project_outputs(
     project_name: str,
     project_input: Input,
     output_path: Path,
-    output_json: bool,
+    output_formats: list[OutputFormat] | None,
     heat_balance: bool,
     detailed_output_heating_cooling: bool,
     output_file_run_name: str = "core",
@@ -202,89 +211,90 @@ def write_project_outputs(
         output_file_run_name=output_file_run_name, project_name=project_name
     )
 
-    if output_json:
+    if output_formats is not None and OutputFormat.JSON in output_formats:
         write_output_json_file(
             path=output_path / f"{output_filename_prefix}output.json",
             output=output,
         )
 
-    write_static_output_file(
-        path=output_path / f"{output_filename_prefix}results_static.csv",
-        output=output.static,
-    )
-
-    write_core_output_file(
-        path=output_path / f"{output_filename_prefix}results.csv",
-        output=output,
-    )
-
-    write_core_output_file_summary(
-        path=output_path / f"{output_filename_prefix}results_summary.csv",
-        output=output,
-        project_input=project_input,
-    )
-
-    if heat_balance:
-        for hb_name, hb_dict in output.core.heat_balance_all.items():
-            write_heat_balance_output_file(
-                heat_balance_output_file=output_path
-                / f"{output_filename_prefix}results_heat_balance_{hb_name}.csv",
-                timestep_array=output.core.timestep_array,
-                hour_per_step=project_input.simulation_time.step,
-                heat_balance_dict=hb_dict,
-            )
-
-    if detailed_output_heating_cooling:
-        for (
-            heat_source_wet_name,
-            heat_source_wet_results,
-        ) in output.core.heat_source_wet_results.items():
-            write_heat_source_wet_output_file(
-                output_file=output_path
-                / f"{output_filename_prefix}results_heat_source_wet__{heat_source_wet_name}.csv",
-                timestep_array=output.core.timestep_array,
-                heat_source_wet_results=heat_source_wet_results,
-            )
-        for (
-            heat_source_wet_name,
-            heat_source_wet_results_annual,
-        ) in output.core.heat_source_wet_results_annual.items():
-            write_heat_source_wet_summary_output_file(
-                output_file=output_path
-                / f"{output_filename_prefix}results_heat_source_wet_summary__{heat_source_wet_name}.csv",
-                heat_source_wet_results_annual=heat_source_wet_results_annual,
-            )
-        # Function call to write detailed ventilation results
-        vent_output_file = output_path / f"{output_filename_prefix}ventilation_results.csv"
-        write_ventilation_detailed_output(
-            vent_output_file=vent_output_file, vent_output_list=output.core.ventilation
-        )
-        for (
-            hot_water_source_name,
-            hot_water_source_results,
-        ) in output.core.hot_water_source_results_summary.items():
-            escaped_name = re.sub(r" ", r"_", hot_water_source_name)
-            write_hot_water_source_summary_output_file(
-                output_file=output_path
-                / f"{output_filename_prefix}results_hot_water_source_summary__{escaped_name}.csv",
-                hot_water_source_results=hot_water_source_results,
-            )
-
-    # Create a file for emitters detailed output and write
-    if detailed_output_heating_cooling:
-        write_emitters_detailed_output_file(
-            output_path=output_path,
-            filename_prefix=output_filename_prefix + "results_emitters_",
-            emitters_output_dict=output.core.emitters,
+    if output_formats is not None and OutputFormat.CSV in output_formats:
+        write_static_output_file(
+            path=output_path / f"{output_filename_prefix}results_static.csv",
+            output=output.static,
         )
 
-    # Create a file for esh detailed output and write
-    if detailed_output_heating_cooling:
-        write_esh_detailed_output_file(
-            output_path=output_path,
-            filename_prefix=f"{output_filename_prefix}results_esh_",
-            esh_output_dict=output.core.electric_storage_heaters,
+        write_core_output_file(
+            path=output_path / f"{output_filename_prefix}results.csv",
+            output=output,
         )
+
+        write_core_output_file_summary(
+            path=output_path / f"{output_filename_prefix}results_summary.csv",
+            output=output,
+            project_input=project_input,
+        )
+
+        if heat_balance:
+            for hb_name, hb_dict in output.core.heat_balance_all.items():
+                write_heat_balance_output_file(
+                    heat_balance_output_file=output_path
+                    / f"{output_filename_prefix}results_heat_balance_{hb_name}.csv",
+                    timestep_array=output.core.timestep_array,
+                    hour_per_step=project_input.simulation_time.step,
+                    heat_balance_dict=hb_dict,
+                )
+
+        if detailed_output_heating_cooling:
+            for (
+                heat_source_wet_name,
+                heat_source_wet_results,
+            ) in output.core.heat_source_wet_results.items():
+                write_heat_source_wet_output_file(
+                    output_file=output_path
+                    / f"{output_filename_prefix}results_heat_source_wet__{heat_source_wet_name}.csv",
+                    timestep_array=output.core.timestep_array,
+                    heat_source_wet_results=heat_source_wet_results,
+                )
+            for (
+                heat_source_wet_name,
+                heat_source_wet_results_annual,
+            ) in output.core.heat_source_wet_results_annual.items():
+                write_heat_source_wet_summary_output_file(
+                    output_file=output_path
+                    / f"{output_filename_prefix}results_heat_source_wet_summary__{heat_source_wet_name}.csv",
+                    heat_source_wet_results_annual=heat_source_wet_results_annual,
+                )
+            # Function call to write detailed ventilation results
+            vent_output_file = output_path / f"{output_filename_prefix}ventilation_results.csv"
+            write_ventilation_detailed_output(
+                vent_output_file=vent_output_file, vent_output_list=output.core.ventilation
+            )
+            for (
+                hot_water_source_name,
+                hot_water_source_results,
+            ) in output.core.hot_water_source_results_summary.items():
+                escaped_name = re.sub(r" ", r"_", hot_water_source_name)
+                write_hot_water_source_summary_output_file(
+                    output_file=output_path
+                    / f"{output_filename_prefix}results_hot_water_source_summary__{escaped_name}.csv",
+                    hot_water_source_results=hot_water_source_results,
+                )
+
+        # Create a file for emitters detailed output and write
+        if detailed_output_heating_cooling:
+            write_emitters_detailed_output_file(
+                output_path=output_path,
+                filename_prefix=output_filename_prefix + "results_emitters_",
+                emitters_output_dict=output.core.emitters,
+            )
+
+        # Create a file for esh detailed output and write
+        if detailed_output_heating_cooling:
+            write_esh_detailed_output_file(
+                output_path=output_path,
+                filename_prefix=f"{output_filename_prefix}results_esh_",
+                esh_output_dict=output.core.electric_storage_heaters,
+            )
 
 
 def _output_filename_prefix(output_file_run_name: str, project_name: str) -> str:
@@ -940,7 +950,7 @@ def define_cli_argument_parser():
     )
     parser.add_argument(
         "input_file",
-        nargs="+",
+        nargs="*",
         help=("path(s) to file(s) containing building specifications to run"),
     )
     parser.add_argument(
@@ -955,10 +965,11 @@ def define_cli_argument_parser():
         ),
     )
     parser.add_argument(
-        "--output-json",
-        action="store_true",
-        default=False,
-        help=("output a single JSON file instead of the multiple CSVs"),
+        "--output",
+        nargs="+",
+        choices=OutputFormat,
+        default=[OutputFormat.CSV],
+        help="output format(s): csv, json, or both; default to csv",
     )
     parser.add_argument(
         "--heat-balance",
@@ -1012,12 +1023,24 @@ def define_cli_argument_parser():
         choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
         help="set the logging level for the application",
     )
+    parser.add_argument(
+        "--version",
+        "-v",
+        action="store_true",
+        help="show the version",
+    )
     return parser
 
 
 def main(args: list[str] | None = None) -> int:
     parser = define_cli_argument_parser()
     cli_args = parser.parse_args(args)
+    version = cli_args.version
+    if version is True:
+        print(f"hem-core {importlib.metadata.version('hem-core')}")
+        exit(0)
+    if not cli_args.input_file:
+        logger.error("Error: the following arguments are required: input_file")
     inp_files = [Path(filename) for filename in cli_args.input_file]
     epw_filename = Path(cli_args.epw_file) if cli_args.epw_file else None
     cibse_weather_filename = (
@@ -1025,7 +1048,7 @@ def main(args: list[str] | None = None) -> int:
     )
     tariff_data_filename = Path(cli_args.tariff_file) if cli_args.tariff_file else None
     parallel_threads = cli_args.parallel
-    output_json = cli_args.output_json
+    output = cli_args.output
     heat_balance = cli_args.heat_balance
     detailed_output_heating_cooling = cli_args.detailed_output_heating_cooling
     use_fast_solver = not cli_args.no_fast_solver
@@ -1041,7 +1064,7 @@ def main(args: list[str] | None = None) -> int:
         epw_filename=epw_filename,
         cibse_weather_filename=cibse_weather_filename,
         parallel_threads=parallel_threads,
-        output_json=output_json,
+        output_formats=output,
         heat_balance=heat_balance,
         detailed_output_heating_cooling=detailed_output_heating_cooling,
         use_fast_solver=use_fast_solver,
@@ -1068,7 +1091,7 @@ def run(
     epw_filename: Path | None,
     cibse_weather_filename: Path | None,
     parallel_threads: int,
-    output_json: bool,
+    output_formats: list[OutputFormat] | None,
     heat_balance: bool,
     detailed_output_heating_cooling: bool,
     use_fast_solver: bool,
@@ -1090,7 +1113,7 @@ def run(
                 run_project_from_input_file(
                     input_file=input_file,
                     external_conditions_dict=external_conditions_dict,
-                    output_json=output_json,
+                    output_formats=output_formats,
                     heat_balance=heat_balance,
                     detailed_output_heating_cooling=detailed_output_heating_cooling,
                     use_fast_solver=use_fast_solver,
@@ -1114,7 +1137,7 @@ def run(
             (
                 input_file,
                 external_conditions_dict,
-                output_json,
+                output_formats,
                 heat_balance,
                 detailed_output_heating_cooling,
                 use_fast_solver,
