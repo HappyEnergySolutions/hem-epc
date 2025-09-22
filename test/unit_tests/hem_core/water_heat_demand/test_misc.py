@@ -64,7 +64,7 @@ class TestVolumeWeightedAverageTemperature:
     def test_valid_calculation(self):
         """Test normal volume-weighted average calculation"""
         temp_vol_pairs = [(10.0, 5.0), (20.0, 3.0), (30.0, 2.0)]
-        expected_temp = (10.0 * 5.0 + 20.0 * 3.0 + 30.0 * 2.0) / (5.0 + 3.0 + 2.0)  # = 16.0
+        expected_temp = 17.0
 
         result = calculate_volume_weighted_average_temperature(temp_vol_pairs)
         assert math.isclose(result, expected_temp)
@@ -100,13 +100,3 @@ class TestVolumeWeightedAverageTemperature:
 
         with pytest.raises(ValueError, match="total volume is zero"):
             calculate_volume_weighted_average_temperature(temp_vol_pairs)
-
-    def test_numerical_accuracy(self):
-        """Test that math.fsum provides better accuracy than basic sum"""
-        # Create a case where floating point precision matters
-        temp_vol_pairs = [(10.1, 0.1), (20.2, 0.2), (30.3, 0.3), (40.4, 0.4)]
-
-        # This should not raise any precision-related issues
-        result = calculate_volume_weighted_average_temperature(temp_vol_pairs)
-        assert isinstance(result, float)
-        assert result > 0

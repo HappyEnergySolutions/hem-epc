@@ -159,7 +159,6 @@ def calculate_volume_weighted_average_temperature(
     if not temp_volume_pairs:
         raise ValueError("Cannot calculate weighted average: temp_volume_pairs is empty")
 
-    # Use math.fsum for better numerical accuracy over a for loop (single pass)
     temp_volume_products = []
     volumes = []
 
@@ -167,6 +166,7 @@ def calculate_volume_weighted_average_temperature(
         temp_volume_products.append(temp * volume)
         volumes.append(volume)
 
+    # Use math.fsum instead of sum() for better numerical accuracy with floating point arithmetic
     weighted_temp_sum = math.fsum(temp_volume_products)
     total_volume = math.fsum(volumes)
 
