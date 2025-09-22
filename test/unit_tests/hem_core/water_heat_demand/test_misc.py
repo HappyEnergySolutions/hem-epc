@@ -5,12 +5,19 @@ This module contains unit tests for the misc module
 """
 
 # Standard library imports
+import math
 import unittest
+
+import pytest
 
 from hem_core.simulation_time import SimulationTime
 
 # Local imports
-from hem_core.water_heat_demand.misc import calc_fraction_hot_water, water_demand_to_kWh
+from hem_core.water_heat_demand.misc import (
+    calc_fraction_hot_water,
+    calculate_volume_weighted_average_temperature,
+    water_demand_to_kWh,
+)
 
 
 class TestMisc(unittest.TestCase):
@@ -49,3 +56,47 @@ class TestMisc(unittest.TestCase):
                     5,
                     msg="incorrect water demand to kWh returned",
                 )
+
+
+class TestVolumeWeightedAverageTemperature:
+    """Test cases for the new helper function"""
+
+    def test_valid_calculation(self):
+        """Test normal volume-weighted average calculation"""
+        temp_vol_pairs = [(10.0, 5.0), (20.0, 3.0), (30.0, 2.0)]
+        expected_temp = 17.0
+
+        result = calculate_volume_weighted_average_temperature(temp_vol_pairs)
+        assert math.isclose(result, expected_temp)
+
+    def test_volume_validation_success(self):
+        """Test that volume validation passes when volumes match"""
+        temp_vol_pairs = [(15.0, 3.0), (25.0, 7.0)]
+        expected_volume = 10.0
+
+        result = calculate_volume_weighted_average_temperature(
+            temp_vol_pairs, expected_volume=expected_volume
+        )
+        assert math.isclose(result, 22.0)
+
+    def test_volume_validation_failure(self):
+        """Test that volume validation fails when volumes don't match"""
+        temp_vol_pairs = [(15.0, 3.0), (25.0, 7.0)]  # Total = 10.0
+        expected_volume = 5.0  # Different from actual total
+
+        with pytest.raises(ValueError, match="Volume mismatch: expected 5.0, got 10.0"):
+            calculate_volume_weighted_average_temperature(
+                temp_vol_pairs, expected_volume=expected_volume
+            )
+
+    def test_empty_list_error(self):
+        """Test that empty list raises appropriate error"""
+        with pytest.raises(ValueError, match="temp_volume_pairs is empty"):
+            calculate_volume_weighted_average_temperature([])
+
+    def test_zero_volume_error(self):
+        """Test that zero total volume raises appropriate error"""
+        temp_vol_pairs = [(15.0, 0.0), (25.0, 0.0)]
+
+        with pytest.raises(ValueError, match="total volume is zero"):
+            calculate_volume_weighted_average_temperature(temp_vol_pairs)

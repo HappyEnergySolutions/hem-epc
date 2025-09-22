@@ -908,9 +908,12 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
         if math.isclose(volume_req, 0.0, abs_tol=1e-10):
             return [(None, volume_req)]
 
-        def temp_hot_water(volume: float):
+        def temp_hot_water(volume: float) -> float:
             list_temp_vol = self.__cold_feed.get_temp_cold_water(volume_needed=volume)
-            inlet_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+            inlet_temp = misc.calculate_volume_weighted_average_temperature(
+                temp_volume_pairs=list_temp_vol,
+                expected_volume=volume,  # This validates the volume matches
+            )
 
             return self._heat_battery._HeatBatteryDryCore__get_temp_hot_water(  # type: ignore[AttributeAccessIssue]
                 inlet_temp=inlet_temp,
@@ -934,29 +937,27 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
 
         return [(temp_hot_water_req, volume_req)]
 
-    def demand_hot_water(self, usage_events: list[WaterEventResult]) -> float:
+    def demand_hot_water(self, usage_events: list[WaterEventResult] | None) -> float:
         """Process hot water demand directly from dry core heat battery"""
         energy_demand = 0.0
-
-        # Get cold water temperature for return temperature
-        # Use a small volume to get the temperature without actually drawing water
-        cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(1.0)
-        cold_water_temp = sum(t * v for t, v in cold_water_temp_vol) / sum(
-            v for _, v in cold_water_temp_vol
-        )
+        total_volume = 0.0
+        weighted_cold_temp_sum = 0.0
 
         if usage_events is not None:
             for event in usage_events:
                 hot_temp = self.get_temp_hot_water(event.volume_hot)[0][0]
 
+                if hot_temp is None:
+                    continue  # Skip this event if no temperature available
+
                 if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
                     continue
 
                 list_temp_vol = self.__cold_feed.draw_off_water(volume_needed=event.volume_hot)
-                cold_temp = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
-
-                if hot_temp is None:
-                    continue  # Skip this event if no temperature available
+                cold_temp = misc.calculate_volume_weighted_average_temperature(
+                    temp_volume_pairs=list_temp_vol,
+                    expected_volume=event.volume_hot,  # This validates the volume
+                )
 
                 # Calculate energy needed to heat water
                 energy_demand += misc.water_demand_to_kWh(
@@ -964,6 +965,21 @@ class HeatBatteryDryCoreServiceWaterDirect(HeatBatteryDryCoreService):
                     demand_temperature=hot_temp,
                     cold_temperature=cold_temp,
                 )
+
+                # Accumulate for weighted average cold water temperature
+                total_volume += event.volume_hot
+                weighted_cold_temp_sum += cold_temp * event.volume_hot
+
+        # Calculate weighted average cold water temperature
+        if total_volume > 0:
+            cold_water_temp = weighted_cold_temp_sum / total_volume
+        else:
+            # Fallback to sampling method if no events processed
+            cold_water_temp_vol = self.__cold_feed.get_temp_cold_water(1.0)
+            cold_water_temp = misc.calculate_volume_weighted_average_temperature(
+                temp_volume_pairs=cold_water_temp_vol,
+                expected_volume=1.0,  # This validates the sampled volume
+            )
 
         # Demand energy from heat battery
         return self._heat_battery._HeatBatteryDryCore__demand_energy(  # type: ignore[AttributeAccessIssue]

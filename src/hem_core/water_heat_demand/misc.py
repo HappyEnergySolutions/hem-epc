@@ -135,3 +135,50 @@ def volume_hot_water_required(
             volume_hot_water * temperature_hot_water + volume_cold_water * temperature_cold_water
         ) / volume_warm_water
     return volume_hot_water
+
+
+def calculate_volume_weighted_average_temperature(
+    temp_volume_pairs: list[tuple[float, float]],
+    expected_volume: float | None = None,
+    tolerance: float = 1e-10,
+) -> float:
+    """Calculate volume-weighted average temperature from list of (temperature, volume) pairs.
+
+    Args:
+        temp_volume_pairs: List of (temperature, volume) tuples
+        expected_volume: Expected total volume. If provided, validates that actual total matches.
+        tolerance: Tolerance for volume validation (absolute tolerance)
+
+    Returns:
+        Volume-weighted average temperature
+
+    Raises:
+        ValueError: If temp_volume_pairs is empty, total volume is zero, or
+                   actual volume doesn't match expected volume
+    """
+    if not temp_volume_pairs:
+        raise ValueError("Cannot calculate weighted average: temp_volume_pairs is empty")
+
+    temp_volume_products = []
+    volumes = []
+
+    for temp, volume in temp_volume_pairs:
+        temp_volume_products.append(temp * volume)
+        volumes.append(volume)
+
+    # Use math.fsum instead of sum() for better numerical accuracy with floating point arithmetic
+    weighted_temp_sum = math.fsum(temp_volume_products)
+    total_volume = math.fsum(volumes)
+
+    if total_volume == 0.0:
+        raise ValueError("Cannot calculate weighted average: total volume is zero")
+
+    # Validate expected volume if provided
+    if expected_volume is not None:
+        if not math.isclose(total_volume, expected_volume, abs_tol=tolerance):
+            raise ValueError(
+                f"Volume mismatch: expected {expected_volume}, got {total_volume}. "
+                f"This indicates an error in the cold water source implementation."
+            )
+
+    return weighted_temp_sum / total_volume

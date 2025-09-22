@@ -124,7 +124,14 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
             60,
         )
 
-        self.assertEqual(self.heat_battery_service.get_temp_hot_water(10.0, 5.0), [(60.0, 10.0)])
+        # Use side_effect to handle multiple calls with different volumes
+        def mock_get_temp_cold_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(25, volume_needed)]
+
+        self.mock_cold_feed.get_temp_cold_water.side_effect = mock_get_temp_cold_water
+
+        self.assertEqual(self.heat_battery_service.get_temp_hot_water(10.0, 15.0), [(60.0, 10.0)])
 
         self.assertEqual(
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][1][
@@ -136,7 +143,7 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][1][
                 "volume"
             ],
-            15,
+            25,
         )
         self.assertEqual(
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[1][1][
@@ -144,6 +151,7 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
             ],
             60,
         )
+
         self.assertEqual(
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][1][
                 "inlet_temp"
@@ -154,7 +162,7 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][1][
                 "volume"
             ],
-            5,
+            15,
         )
         self.assertEqual(
             self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.call_args_list[2][1][
@@ -194,8 +202,17 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
             ),
         ]
 
-        self.mock_cold_feed.get_temp_cold_water.return_value = [(10, 1.0)]
-        self.mock_cold_feed.draw_off_water.return_value = [(10, 30.0)]
+        # Use side_effect to handle different volume requests correctly
+        def mock_get_temp_cold_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(10, volume_needed)]
+
+        def mock_draw_off_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(10, volume_needed)]
+
+        self.mock_cold_feed.get_temp_cold_water.side_effect = mock_get_temp_cold_water
+        self.mock_cold_feed.draw_off_water.side_effect = mock_draw_off_water
         self.mock_heat_battery._HeatBatteryPCM__get_temp_hot_water.return_value = 60.0
         self.mock_heat_battery._HeatBatteryPCM__demand_energy.return_value = 100
 
@@ -208,6 +225,26 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
         )
 
         self.assertEqual(result, 100)
+
+    def test_demand_hot_water_fallback_path(self):
+        """Test demand_hot_water fallback cold water temperature calculation"""
+        # Setup mock for fallback sampling
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(15.0, 1.0)]
+        self.mock_heat_battery._HeatBatteryPCM__demand_energy.return_value = 0
+
+        # Test with None usage_events (triggers fallback path)
+        result = self.heat_battery_service.demand_hot_water(usage_events=None)
+
+        # Verify fallback method was called
+        self.mock_cold_feed.get_temp_cold_water.assert_called_with(1.0)
+
+        # Verify __demand_energy was called with fallback cold water temp
+        self.mock_heat_battery._HeatBatteryPCM__demand_energy.assert_called_once()
+        call_kwargs = self.mock_heat_battery._HeatBatteryPCM__demand_energy.call_args.kwargs
+        self.assertEqual(call_kwargs["temp_return_feed"], 15.0)
+        self.assertEqual(call_kwargs["energy_output_required"], 0.0)
+
+        self.assertEqual(result, 0)
 
 
 class TestHeatBatteryPCMServiceWaterRegular(unittest.TestCase):
@@ -985,8 +1022,18 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 volume_hot=0.0,
             ),
         ]
-        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 10.0)]
-        self.mock_cold_feed.draw_off_water.return_value = [(10.0, 10.0)]
+
+        # Use side_effect to handle different volume requests correctly
+        def mock_get_temp_cold_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(10.0, volume_needed)]
+
+        def mock_draw_off_water(volume_needed):
+            """Mock that returns the exact volume requested"""
+            return [(10.0, volume_needed)]
+
+        self.mock_cold_feed.get_temp_cold_water.side_effect = mock_get_temp_cold_water
+        self.mock_cold_feed.draw_off_water.side_effect = mock_draw_off_water
 
         energy = service.demand_hot_water(usage_events)
         self.assertEqual(energy, 0.5113777776161836)
@@ -2200,3 +2247,152 @@ class TestHeatBatteryPCM(unittest.TestCase):
             temp_output=80.0, time_start=0.0
         )
         self.assertEqual(result, 0.0)
+
+    def test_demand_hot_water_with_varying_cold_temperatures(self):
+        """Test DHW service with cold water temperature that varies with volume demanded"""
+        # Create service
+        service = self.heatbattery.create_service_hot_water_direct(
+            service_name="dhw_varying_temp",
+            setpoint_temp=65.0,
+            cold_feed=self.mock_cold_feed,
+        )
+
+        # Set up cold feed to return different temperatures based on volume
+        # Simulates drawing from a stratified tank or mixed sources
+        def varying_temp_by_volume(*args, **kwargs):
+            """Return warmer water for small volumes, colder for large volumes"""
+            # Handle both positional and keyword arguments (PCM now using keyword args)
+            volume = args[0] if args else kwargs.get("volume_needed", kwargs.get("volume", 0))
+
+            if volume <= 10:
+                # Small volume - warm water from top of tank
+                return [(15.0, volume)]
+            elif volume <= 30:
+                # Medium volume - mix of warm and cold
+                warm_portion = 10
+                cold_portion = volume - 10
+                return [(15.0, warm_portion), (8.0, cold_portion)]
+            else:
+                # Large volume - mostly cold water
+                return [(15.0, 10), (8.0, 20), (5.0, volume - 30)]
+
+        self.mock_cold_feed.get_temp_cold_water.side_effect = varying_temp_by_volume
+        self.mock_cold_feed.draw_off_water.side_effect = varying_temp_by_volume
+
+        # Test with different volume events
+        usage_events = [
+            WaterEventResult(
+                type="HandWash",
+                temperature_warm=35.0,
+                volume_warm=5.0,
+                volume_hot=5.0,  # Small - should get 15°C
+            ),
+            WaterEventResult(
+                type="Shower",
+                temperature_warm=38.0,
+                volume_warm=40.0,
+                volume_hot=25.0,  # Medium - should get mix (15°C and 8°C)
+            ),
+            WaterEventResult(
+                type="Bath",
+                temperature_warm=40.0,
+                volume_warm=80.0,
+                volume_hot=50.0,  # Large - should get mix of all three temps
+            ),
+        ]
+
+        # Execute
+        energy = service.demand_hot_water(usage_events)
+
+        # Verify draw_off_water was called with correct volumes
+        self.assertEqual(self.mock_cold_feed.draw_off_water.call_count, 3)
+        draw_calls = self.mock_cold_feed.draw_off_water.call_args_list
+        # PCM now also uses keyword argument 'volume_needed' for consistency
+        self.assertEqual(draw_calls[0].kwargs["volume_needed"], 5.0)  # First event volume
+        self.assertEqual(draw_calls[1].kwargs["volume_needed"], 25.0)  # Second event volume
+        self.assertEqual(draw_calls[2].kwargs["volume_needed"], 50.0)  # Third event volume
+
+        # Energy should be calculated based on varying temperatures
+        self.assertAlmostEqual(energy, 5.16607777777131)
+
+        # Test that different volumes give different inlet temperatures
+        # Reset and test with single large volume
+        self.mock_cold_feed.reset_mock()
+        self.mock_cold_feed.get_temp_cold_water.side_effect = varying_temp_by_volume
+        self.mock_cold_feed.draw_off_water.side_effect = varying_temp_by_volume
+
+        single_large_event = [
+            WaterEventResult(
+                type="Bath",
+                temperature_warm=40.0,
+                volume_warm=80.0,
+                volume_hot=40.0,
+            ),
+        ]
+
+        energy_large = service.demand_hot_water(single_large_event)
+
+        # For 40L: 10L@15°C + 20L@8°C + 10L@5°C
+        # Average = (150 + 160 + 50) / 40 = 9°C
+
+        # Now test with equivalent volume but as small draws
+        self.mock_cold_feed.reset_mock()
+        self.mock_cold_feed.get_temp_cold_water.side_effect = varying_temp_by_volume
+        self.mock_cold_feed.draw_off_water.side_effect = varying_temp_by_volume
+
+        multiple_small_events = [
+            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+        ]  # Total: 40L in small batches
+
+        energy_small_batches = service.demand_hot_water(multiple_small_events)
+
+        # Small batches all get 15°C water, so should need less energy than large draw
+        # (less heating required when inlet is 15°C vs 9°C average)
+        self.assertLess(energy_small_batches, energy_large)
+        self.assertAlmostEqual(energy_small_batches, 1.9830605562135022)
+        self.assertAlmostEqual(energy_large, 2.3443371833916435)
+
+    def test_demand_hot_water_zero_volume_continue(self):
+        """Test that zero volume events are skipped via math.isclose continue clause"""
+        # Create service
+        service = self.heatbattery.create_service_hot_water_direct(
+            service_name="dhw_zero_vol",
+            setpoint_temp=65.0,
+            cold_feed=self.mock_cold_feed,
+        )
+
+        # Set up usage events with zero volume
+        usage_events = [
+            WaterEventResult(
+                type="ZeroVolume",
+                temperature_warm=45.0,
+                volume_warm=10.0,
+                volume_hot=0.0,  # Zero volume - should hit math.isclose continue
+            ),
+        ]
+
+        # Mock get_temp_hot_water to return valid temperature even for zero volume
+        # This forces the code to reach the math.isclose check instead of the hot_temp is None check
+        service.get_temp_hot_water = Mock(return_value=[(55.0, 0.0)])
+
+        # Mock cold feed fallback (since no events will be processed)
+        self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 1.0)]
+
+        # Execute - should return 0 energy since zero-volume event is skipped
+        energy = service.demand_hot_water(usage_events)
+
+        # Verify zero energy returned (event was skipped)
+        self.assertEqual(energy, 0.0)
+
+        # Verify get_temp_hot_water was called (to get temperature before math.isclose check)
+        service.get_temp_hot_water.assert_called_once_with(0.0)
+
+        # Verify draw_off_water was NOT called (because event was skipped)
+        self.assertEqual(self.mock_cold_feed.draw_off_water.call_count, 0)
+
+        # Verify fallback temperature method was called (since total_volume == 0)
+        self.mock_cold_feed.get_temp_cold_water.assert_called_once_with(1.0)
