@@ -11,6 +11,7 @@ import csv
 import importlib.metadata
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -61,8 +62,11 @@ class CsvWriter:
     def writerow(self, row: list):
         def format_value(v):
             if type(v) in (float, np.float64):
-                # Round any floating point numbers to 10 significant figures
-                v = float(f"{v:.10g}")
+                if math.isclose(v, 0, abs_tol=1e-10):
+                    v = 0.0
+                else:
+                    # Round any floating point numbers to 10 significant figures
+                    v = float(f"{v:.10g}")
             return v
 
         self.writer.writerow(map(format_value, row))
