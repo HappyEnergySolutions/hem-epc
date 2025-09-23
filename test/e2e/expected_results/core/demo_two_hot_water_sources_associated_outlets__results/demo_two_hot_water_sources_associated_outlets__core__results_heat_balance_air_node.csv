@@ -5,5 +5,5 @@
 Timestep,main: solar gains,main: internal gains,main: heating or cooling system gains,main: energy to change internal temperature,main: thermal_bridges,main: infiltration_ventilation,main: fabric
 index,[W],[W],[W],[W],[W],[W],[W]
 
-0,0.0,530.7737394,0.0,-2.696250229,-0.0,-220.8620348,-307.2154544
-1,0.0,319.6961271,158.6063518,29.85100783,-0.0,-257.5307918,-250.6226949
+0,0.0,530.7737394,0.0,-2.696250229,0.0,-220.8620348,-307.2154544
+1,0.0,319.6961271,158.6063518,29.85100783,0.0,-257.5307918,-250.6226949
