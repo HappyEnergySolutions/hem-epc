@@ -11,7 +11,7 @@ from hem_core.energy_supply.energy_supply import EnergySupply
 
 # Local imports
 from hem_core.heating_systems.wwhrs import WWHRS_Instantaneous
-from hem_core.input_output.enums import FuelType
+from hem_core.input_output.enums import FuelType, WWHRSConfiguration
 from hem_core.simulation_time import SimulationTime
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.shower import InstantElecShower, MixerShower
@@ -42,7 +42,13 @@ class TestMixerShower(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 result = self.mixershower.hot_water_demand(
-                    event={"temperature": 40.0, "duration": 5.0},
+                    event={
+                        "temperature": 40.0,
+                        "duration": 5.0,
+                        "start": 0,
+                        "type": "Shower",
+                        "name": "mixer",
+                    },
                     func_temp_hot_water=func_temp_hot_water_fixed,
                 )[0]
                 if result is None:
@@ -62,7 +68,13 @@ class TestMixerShower(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.mixershower.hot_water_demand(
-                        event={"temperature": 40.0, "duration": 5.0},
+                        event={
+                            "temperature": 40.0,
+                            "duration": 5.0,
+                            "start": 0,
+                            "type": "Shower",
+                            "name": "mixer",
+                        },
                         func_temp_hot_water=func_temp_hot_water_fixed,
                     )[1],
                     [32.5, 32.5, 32.5][t_idx],
@@ -84,7 +96,7 @@ class TestMixerShower(unittest.TestCase):
             flowrate=6.5,
             cold_water_source=self.coldwatersource,
             wwhrs=wwhrs,
-            wwhrs_configuration="B",
+            wwhrs_configuration=WWHRSConfiguration.SHOWER,
         )
 
         # With Techncial Recommendations calculations for System B
@@ -116,7 +128,13 @@ class TestMixerShower(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.mixershower.hot_water_demand(
-                        event={"temperature": 40.0, "duration": 5.0},
+                        event={
+                            "temperature": 40.0,
+                            "duration": 5.0,
+                            "start": 0,
+                            "type": "Shower",
+                            "name": "mixer",
+                        },
                         func_temp_hot_water=func_temp_hot_water_fixed,
                     )[0],
                     expected_hot_water[t_idx],
@@ -139,14 +157,20 @@ class TestMixerShower(unittest.TestCase):
             flowrate=6.5,
             cold_water_source=self.coldwatersource,
             wwhrs=wwhrs,
-            wwhrs_configuration="C",
+            wwhrs_configuration=WWHRSConfiguration.WATER_HEATING_SYSTEM,
         )
 
         # System C doesn't affect hot water demand at the shower (only at the water heater)
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 result = self.mixershower.hot_water_demand(
-                    event={"temperature": 40.0, "duration": 5.0},
+                    event={
+                        "temperature": 40.0,
+                        "duration": 5.0,
+                        "start": 0,
+                        "type": "Shower",
+                        "name": "mixer",
+                    },
                     func_temp_hot_water=func_temp_hot_water_fixed,
                 )[0]
                 if result is None:
@@ -197,7 +221,13 @@ class TestMixerShower(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
                     self.mixershower.hot_water_demand(
-                        event={"temperature": 40.0, "duration": 5.0},
+                        event={
+                            "temperature": 40.0,
+                            "duration": 5.0,
+                            "start": 0,
+                            "type": "Shower",
+                            "name": "mixer",
+                        },
                         func_temp_hot_water=func_temp_hot_water_fixed,
                     )[0],
                     expected_hot_water[t_idx],
@@ -234,7 +264,13 @@ class TestInstantElecShower(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.instantelecshower.hot_water_demand(
-                    event={"temperature": 40.0, "duration": (t_idx + 1) * 6},
+                    event={
+                        "temperature": 40.0,
+                        "duration": (t_idx + 1) * 6,
+                        "start": 0,
+                        "type": "Shower",
+                        "name": "instantelec",
+                    },
                     func_temp_hot_water=func_temp_hot_water_fixed,
                 )
                 self.assertEqual(
@@ -244,7 +280,13 @@ class TestInstantElecShower(unittest.TestCase):
                 )
                 self.assertEqual(
                     self.instantelecshower.hot_water_demand(
-                        event={"temperature": 40.0, "duration": (t_idx + 1) * 6},
+                        event={
+                            "temperature": 40.0,
+                            "duration": (t_idx + 1) * 6,
+                            "start": 0,
+                            "type": "Shower",
+                            "name": "instantelec",
+                        },
                         func_temp_hot_water=func_temp_hot_water_fixed,
                     )[0],
                     [0.0, 0.0, 0.0][t_idx],
