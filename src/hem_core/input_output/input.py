@@ -1,3 +1,5 @@
+import importlib.metadata
+import logging
 from typing import Annotated, Literal, Self, Union, get_args, get_origin
 
 import annotated_types
@@ -64,6 +66,8 @@ from hem_core.input_output.enums import (
     ZoneTemperatureControlBasis,
 )
 from hem_core.units import calculate_thermal_resistance_of_virtual_layer
+
+logger = logging.getLogger(__name__)
 
 # Custom types
 FloatBetween0and1 = Annotated[float, annotated_types.Interval(ge=0, le=1)]
@@ -223,6 +227,25 @@ class TimeSeriesBase(StrictBaseModel):
         Field(description="First day of the time series, day of the year, 0 to 365", ge=0, le=365),
     ]
     time_series_step: HoursDuration24
+
+
+class Metadata(StrictBaseModel):
+    model_config = ConfigDict(extra="allow")
+    hem_core_version: str | None = None
+
+    @field_validator("hem_core_version", mode="after")
+    @classmethod
+    def validate_hem_core_version(cls, value: str | None):
+        """Validate metadata version against engine version"""
+        if not value:
+            return value
+        engine_version = importlib.metadata.version("hem-core")
+        if value != engine_version:
+            logger.warning(
+                f"Core engine version ({engine_version}) does not match target version ({value}) suggested by metadata section of input file."
+            )
+
+        return value
 
 
 class AirTerminalDevice(StrictBaseModel):
@@ -3371,6 +3394,7 @@ class InternalGains(RootModel[dict[str, InternalGainsDetails]]):
 
 
 class Input(StrictBaseModel):
+    metadata: Annotated[Metadata | None, Field(description="Metadata for the input file")] = None
     appliance_gains: Annotated[dict[str, ApplianceGains] | None, Field(alias="ApplianceGains")] = (
         None
     )

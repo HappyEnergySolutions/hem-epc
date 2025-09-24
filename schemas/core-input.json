@@ -18,6 +18,18 @@
   ],
   "additionalProperties": false,
   "properties": {
+    "metadata": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Metadata"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Metadata for the input file"
+    },
     "ApplianceGains": {
       "anyOf": [
         {
@@ -5463,6 +5475,25 @@
         "mid_height_air_flow_path"
       ],
       "title": "MechanicalVentilationPosition",
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": true,
+      "properties": {
+        "hem_core_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hem Core Version"
+        }
+      },
+      "title": "Metadata",
       "type": "object"
     },
     "OtherWaterUse": {

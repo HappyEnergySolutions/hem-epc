@@ -1,4 +1,7 @@
 {
+    "metadata": {
+        "hem_core_version": "0.40.0"
+    },
     "temp_internal_air_static_calcs": 20.0,
     "SimulationTime": {
         "start": 0,

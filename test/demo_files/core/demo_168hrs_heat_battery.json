@@ -1,4 +1,7 @@
 {
+    "metadata": {
+        "hem_core_version": "0.40.0"
+    },
     "ApplianceGains": {
         "Clothes_drying": {
             "EnergySupply": "mains elec",

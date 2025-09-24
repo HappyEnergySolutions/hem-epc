@@ -1,4 +1,6 @@
+import importlib.metadata
 import json
+import logging
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -79,6 +81,7 @@ from hem_core.input_output.input import (
     InternalGainsDetails,
     MechanicalVentilation,
     MechanicalVentilationDuctwork,
+    Metadata,
     OtherWaterUse,
     PhotovoltaicPanel,
     PhotovoltaicSystem,
@@ -125,6 +128,8 @@ from hem_core.schema_utils import write_schema_files
 
 PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
 PATH_SCHEMAS = PATH_ROOT / "schemas"
+
+logger = logging.getLogger(__name__)
 
 
 class TestInput:
@@ -798,6 +803,24 @@ class TestTimeSeriesBase:
             TimeSeriesBase(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
+
+
+class TestMetadata:
+    def test_validate_hem_core_version(self, caplog):
+        # Test Metadata without hem_core_version
+        metadata = Metadata()
+        assert metadata.hem_core_version is None
+        metadata = Metadata(hem_core_version=None)
+        assert metadata.hem_core_version is None
+
+        # Test Metadata with a hem_core_version different from the core engine version
+        caplog.set_level(logging.WARNING)
+        engine_version = importlib.metadata.version("hem-core")
+        Metadata(hem_core_version="0.0")
+        assert (
+            f"Core engine version ({engine_version}) does not match target version (0.0) suggested by metadata section of input file."
+            in caplog.text
+        )
 
 
 class TestApplianceGainsEvent:
