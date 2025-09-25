@@ -3060,11 +3060,25 @@ class ExternalConditionsInput(StrictBaseModel):
     ] = None
 
     def are_all_fields_set(self) -> bool:
-        """Assert that all required fields are set, allowing the model to run without a weather file."""
+        """Assert that all required fields are set and valid, allowing the model to run without a weather file."""
         for field_name, _ in self.__class__.model_fields.items():
             value = getattr(self, field_name)
             if value is None:
                 return False
+            if (
+                field_name
+                in [
+                    "air_temperatures",
+                    "diffuse_horizontal_radiation",
+                    "direct_beam_radiation",
+                    "solar_reflectivity_of_ground",
+                    "wind_speeds",
+                    "wind_directions",
+                ]
+                and len(value) < 8760
+            ):
+                # Data series must always have 8760 entries as some parts of the calculation rely on annual averages
+                raise ValueError(f"ExternalConditions {field_name} should contain 8760 values.")
         return True
 
 
