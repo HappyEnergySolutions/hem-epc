@@ -3134,8 +3134,8 @@ class TestShadingObject:
         "inputs, expected_message",
         [
             (
-                {"distance": -1},
-                "Input should be greater than or equal to 0",
+                {"distance": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"height": 0},
