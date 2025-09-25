@@ -1,14 +1,14 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.1654684817
+Space heat demand,kWh/m2,0.2274190239
 Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),2.273006476,4,JAN,1,5.0
+Peak half-hour consumption (electricity),2.150777816,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec
-Consumption,kWh,0.0,13.71824215,8.179325645
+Consumption,kWh,0.0,11.8817009,7.524603105
 Generation,kWh,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0
@@ -16,21 +16,21 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid (export),kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,0.0,13.71824215,8.179325645
-Net import,kWh,0.0,13.71824215,8.179325645
+Grid to consumption (import),kWh,0.0,11.8817009,7.524603105
+Net import,kWh,0.0,11.8817009,7.524603105
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec
-total,0.2737195974,0.1714780268,0.1022415706
-hp_water_heating: hw cylinder,0.0454437211,0.03203361431,0.01341010679
-hp_space_heating: main,0.1898631214,0.1394444125,0.05041870891
-mechvent1,0.003666666667,0,0.003666666667
-HeatPump_auxiliary: hp,0.0009960882014,0,0.0009960882014
-IES,0.03375,0,0.03375
+total,0.4042980002,0.2475354355,0.1567625647
+hp_water_heating: hw cylinder,0.07575735789,0.05340189658,0.02235546132
+hp_space_heating: main,0.264243505,0.1941335389,0.07010996611
+mechvent1,0.006111111111,0,0.006111111111
+HeatPump_auxiliary: hp,0.001936026144,0,0.001936026144
+IES,0.05625,0,0.05625
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,2.799696767,3.00353861,80.0
+hw cylinder,2.799035106,3.00353861,80.0
 
 Space heating system,Overall CoP
-main,3.623995721
+main,3.612261036

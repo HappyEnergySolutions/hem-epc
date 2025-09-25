@@ -1,15 +1,15 @@
-,zone 1: total solar gains,zone 1: total internal gains,zone 1: total heating or cooling system gains,zone 1: total energy to change internal temperature,zone 1: total thermal_bridges,zone 1: total infiltration_ventilation,zone 1: total fabric,zone 2: total solar gains,zone 2: total internal gains,zone 2: total heating or cooling system gains,zone 2: total energy to change internal temperature,zone 2: total thermal_bridges,zone 2: total infiltration_ventilation,zone 2: total fabric
+,zone1_livingroom: total solar gains,zone1_livingroom: total internal gains,zone1_livingroom: total heating or cooling system gains,zone1_livingroom: total energy to change internal temperature,zone1_livingroom: total thermal_bridges,zone1_livingroom: total infiltration_ventilation,zone1_livingroom: total fabric,zone2_restofdwelling: total solar gains,zone2_restofdwelling: total internal gains,zone2_restofdwelling: total heating or cooling system gains,zone2_restofdwelling: total energy to change internal temperature,zone2_restofdwelling: total thermal_bridges,zone2_restofdwelling: total infiltration_ventilation,zone2_restofdwelling: total fabric
 ,[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh]
-,0.0,0.2284037675,6.717860522,0.07952569793,-0.626439584,-1.774226304,-4.625124099,0.0,0.2284037675,5.297165484,0.07170960599,-0.5002204202,-1.40984159,-3.687216847
+,0.0,0.1592582911,1.553566048,0.01395301711,-0.5085539223,-1.237102218,0.01887878378,0.0,0.2910876718,2.25849441,-0.1308780922,-0.5112182376,-2.259472183,0.351986431
 ""
-Timestep,zone 1: solar gains,zone 1: internal gains,zone 1: heating or cooling system gains,zone 1: energy to change internal temperature,zone 1: thermal_bridges,zone 1: infiltration_ventilation,zone 1: fabric,zone 2: solar gains,zone 2: internal gains,zone 2: heating or cooling system gains,zone 2: energy to change internal temperature,zone 2: thermal_bridges,zone 2: infiltration_ventilation,zone 2: fabric
+Timestep,zone1_livingroom: solar gains,zone1_livingroom: internal gains,zone1_livingroom: heating or cooling system gains,zone1_livingroom: energy to change internal temperature,zone1_livingroom: thermal_bridges,zone1_livingroom: infiltration_ventilation,zone1_livingroom: fabric,zone2_restofdwelling: solar gains,zone2_restofdwelling: internal gains,zone2_restofdwelling: heating or cooling system gains,zone2_restofdwelling: energy to change internal temperature,zone2_restofdwelling: thermal_bridges,zone2_restofdwelling: infiltration_ventilation,zone2_restofdwelling: fabric
 index,[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W]
 
-0,0.0,2.547791667,1000.276218,35.16354198,-93.21714659,-245.2792698,-699.4911348,0.0,2.547791667,113.8633948,797.3408282,-75.38219809,-198.3507453,-640.0190712
-1,0.0,2.827791667,381.8804988,527.7085853,-77.74876569,-211.9682589,-622.6998513,0.0,2.827791667,268.2849743,450.3508575,-61.72398803,-168.2795367,-491.4600987
-2,0.0,3.367791667,165.0806328,578.2511328,-62.13768919,-169.9405342,-514.6213338,0.0,3.367791667,154.077006,421.5285819,-49.78021921,-136.1440561,-393.0491041
-3,0.0,2.947791667,1317.801751,-595.1938899,-72.94522621,-218.8055451,-433.8048817,0.0,2.947791667,120.3802432,333.9836298,-38.84500227,-116.51896,-301.9477024
-4,0.0,61.7352534,1285.203044,-452.5065903,-82.49388042,-247.2938449,-564.6439816,0.0,61.7352534,348.479429,-7.101403413,-37.97117511,-113.8270844,-251.3150195
-5,0.0,3.027791667,963.1633866,-23.71164664,-82.52873295,-247.0982753,-612.8525233,0.0,3.027791667,2505.930999,-1847.31646,-80.67838028,-241.5581569,-339.4057937
-6,0.0,26.81718673,871.4675386,4.259067122,-79.30907078,-226.6568254,-596.5778963,0.0,26.81718673,1025.618156,-87.14137709,-79.59748851,-227.4810924,-658.2153843
-7,0.0,125.1323691,732.9874525,5.555497567,-76.05907214,-207.1837506,-580.4324964,0.0,125.1323691,760.5312815,10.06494931,-76.24196869,-207.6819581,-611.8046731
+0,0.0,1.801978836,257.8483961,9.701528491,-71.26364965,-161.3919122,-36.69634152,0.0,3.293604498,596.8623247,-143.51846,-72.23944024,-297.3718814,-87.02614754
+1,0.0,2.00001468,122.5547395,39.92156912,-66.17108052,-155.1961783,56.8909355,0.0,3.655568653,251.9675763,61.31168611,-67.52485008,-287.8645901,38.45460907
+2,0.0,2.381940951,50.65147554,40.05651144,-61.92430306,-145.3802594,114.2146345,0.0,4.353642382,90.98651057,92.19016493,-62.59294385,-267.1046883,142.1673142
+3,0.0,2.084887185,377.4213765,-83.11591884,-64.62773592,-166.1193548,-65.64325415,0.0,3.810696148,511.386901,-124.8350069,-64.36735691,-300.7314107,-25.26382266
+4,0.0,36.40612302,217.5897038,3.468414931,-63.55362538,-163.1431858,-30.76743059,0.0,66.54205262,220.7742228,6.725877641,-63.27379937,-295.2326219,64.46426823
+5,0.0,2.141468855,236.6138202,3.041924634,-62.93370946,-161.5722531,-17.29125113,0.0,3.914114479,265.2691628,4.394196185,-62.69107135,-292.55058,81.66417792
+6,0.0,19.86015488,190.421105,0.6759082214,-60.32785601,-148.6303864,-1.998925673,0.0,36.29981338,204.0294946,1.945556405,-60.04596199,-268.8966204,86.66771808
+7,0.0,92.58172272,100.4654318,0.2030791109,-57.75196235,-135.6686881,0.1704168203,0.0,169.2181796,117.2182169,-29.09210654,-58.48281381,-249.7197899,50.8583137

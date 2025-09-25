@@ -1,15 +1,15 @@
-,zone 1: total fabric_int_air_convective,zone 1: total fabric_int_sol,zone 1: total fabric_int_int_gains,zone 1: total fabric_int_heat_cool,zone 2: total fabric_int_air_convective,zone 2: total fabric_int_sol,zone 2: total fabric_int_int_gains,zone 2: total fabric_int_heat_cool
+,zone1_livingroom: total fabric_int_air_convective,zone1_livingroom: total fabric_int_sol,zone1_livingroom: total fabric_int_int_gains,zone1_livingroom: total fabric_int_heat_cool,zone2_restofdwelling: total fabric_int_air_convective,zone2_restofdwelling: total fabric_int_sol,zone2_restofdwelling: total fabric_int_int_gains,zone2_restofdwelling: total fabric_int_heat_cool
 ,[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh]
-,9.32655826,0.0,2.939874884,1.116560777,9.32655826,0.0,2.939874884,1.116560777
+,0.5819852625,0.0,2.096323786,0.09177878588,0.2023188228,0.0,3.831599635,0.09861127232
 ""
-Timestep,zone 1: fabric_int_air_convective,zone 1: fabric_int_sol,zone 1: fabric_int_int_gains,zone 1: fabric_int_heat_cool,zone 2: fabric_int_air_convective,zone 2: fabric_int_sol,zone 2: fabric_int_int_gains,zone 2: fabric_int_heat_cool
+Timestep,zone1_livingroom: fabric_int_air_convective,zone1_livingroom: fabric_int_sol,zone1_livingroom: fabric_int_int_gains,zone1_livingroom: fabric_int_heat_cool,zone2_restofdwelling: fabric_int_air_convective,zone2_restofdwelling: fabric_int_sol,zone2_restofdwelling: fabric_int_int_gains,zone2_restofdwelling: fabric_int_heat_cool
 index,[W],[W],[W],[W],[W],[W],[W],[W]
 
-0,1355.824673,0.0,169.4643333,200.3581645,1355.824673,0.0,169.4643333,200.3581645
-1,756.0014725,0.0,236.3558602,0.0,756.0014725,0.0,236.3558602,0.0
-2,507.117871,0.0,365.6533851,0.0,507.117871,0.0,365.6533851,0.0
-3,1556.996337,0.0,264.5567915,370.7414914,1556.996337,0.0,264.5567915,370.7414914
-4,1493.076398,0.0,501.8279967,149.3597893,1493.076398,0.0,501.8279967,149.3597893
-5,1395.543763,0.0,287.4886722,170.2157153,1395.543763,0.0,287.4886722,170.2157153
-6,1180.0395,0.0,547.8727707,118.3025226,1180.0395,0.0,547.8727707,118.3025226
-7,1081.958245,0.0,566.6550738,107.5830935,1081.958245,0.0,566.6550738,107.5830935
+0,130.7785734,0.0,119.8571869,30.07588709,268.3779073,0.0,219.0714797,74.41835222
+1,-9.170146431,0.0,167.1676155,0.0,-19.62108641,0.0,305.5441048,0.0
+2,-26.16363528,0.0,258.6159888,0.0,-47.85171933,0.0,472.6907814,0.0
+3,207.8865704,0.0,187.1133128,41.42274822,26.71597548,0.0,342.0002702,24.1929201
+4,71.2871308,0.0,362.8017156,2.61377417,1.281920679,0.0,663.1184221,0.0
+5,84.5611803,0.0,203.4681416,17.6663764,-70.1361742,0.0,371.8931505,0.0
+6,57.62321574,0.0,390.7658044,0.0,0.009037151271,0.0,714.2303701,0.0
+7,65.18237362,0.0,406.53402,0.0,43.54296216,0.0,743.0510558,0.0

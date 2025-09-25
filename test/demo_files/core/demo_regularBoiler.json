@@ -307,7 +307,7 @@
         }
     },
     "SpaceHeatSystem": {
-        "zone 1 radiators": {
+        "space_heat_system_livingroom": {
             "type": "WetDistribution",
             "thermal_mass": 0.14,
             "emitters": [
@@ -335,9 +335,9 @@
                 "min_flow_temp": 30
             },
             "design_flow_temp": 55,
-            "Zone": "zone 1"
+            "Zone": "zone1_livingroom"
         },
-        "zone 2 radiators": {
+        "space_heat_system_restofdwelling": {
             "type": "WetDistribution",
             "thermal_mass": 0.14,
             "emitters": [
@@ -371,7 +371,7 @@
                 "min_flow_temp": 30
             },
             "design_flow_temp": 55,
-            "Zone": "zone 2"
+            "Zone": "zone2_restofdwelling"
         }
     },
     "InfiltrationVentilation": {
@@ -410,305 +410,533 @@
         }
     },
     "Zone": {
-        "zone 1": {
-            "SpaceHeatSystem": "zone 1 radiators",
-            "area": 80.0,
-            "volume": 250.0,
-            "temp_setpnt_init": 21.0,
+        "zone1_livingroom": {
+            "area": 24.27,
+            "volume": 67.956,
+            "SpaceHeatSystem": "space_heat_system_livingroom",
+            "temp_setpnt_init": 21,
             "BuildingElement": {
-                "wall 0": {
+                "Z1_exw_N_GF_2": {
                     "type": "BuildingElementOpaque",
-                    "solar_absorption_coeff": 0.6,
-                    "thermal_resistance_construction": 0.7,
-                    "areal_heat_capacity": 19000,
-                    "mass_distribution_class": "IE",
-                    "pitch": 90,
-                    "orientation360": 90,
+                    "width": 3.26,
+                    "height": 2.8,
+                    "area": 4.844,
                     "base_height": 0,
-                    "height": 2.5,
-                    "width": 10,
-                    "area": 20.0
-                },
-                "wall 1": {
-                    "type": "BuildingElementOpaque",
-                    "solar_absorption_coeff": 0.61,
-                    "thermal_resistance_construction": 0.71,
-                    "areal_heat_capacity": 19100,
-                    "mass_distribution_class": "M",
-                    "pitch": 90,
-                    "orientation360": 270,
-                    "base_height": 0,
-                    "height": 2.5,
-                    "width": 10,
-                    "area": 25.0
-                },
-                "wall 2": {
-                    "type": "BuildingElementOpaque",
-                    "solar_absorption_coeff": 0.62,
-                    "thermal_resistance_construction": 0.72,
-                    "areal_heat_capacity": 19200,
-                    "mass_distribution_class": "E",
-                    "pitch": 90,
                     "orientation360": 0,
-                    "base_height": 0,
-                    "height": 2.5,
-                    "width": 8,
-                    "area": 20.0
+                    "pitch": 90,
+                    "u_value": 0.18,
+                    "areal_heat_capacity": 110000,
+                    "solar_absorption_coeff": 0.6,
+                    "mass_distribution_class": "IE"
                 },
-                "wall 3": {
+                "Z1_exw_W_GF_3": {
                     "type": "BuildingElementOpaque",
-                    "solar_absorption_coeff": 0.63,
-                    "thermal_resistance_construction": 0.73,
-                    "areal_heat_capacity": 19300,
-                    "mass_distribution_class": "I",
-                    "pitch": 90,
-                    "orientation360": 180,
+                    "width": 3.39,
+                    "height": 2.8,
+                    "area": 9.492,
                     "base_height": 0,
-                    "height": 2.5,
-                    "width": 6,
-                    "area": 15.0
-                },
-                "window 0": {
-                    "type": "BuildingElementTransparent",
-                    "thermal_resistance_construction": 0.4,
+                    "orientation360": 270,
                     "pitch": 90,
-                    "orientation360": 90,
-                    "g_value": 0.75,
-                    "frame_area_fraction": 0.25,
-                    "base_height": 1,
-                    "height": 1.25,
-                    "width": 4,
-                    "free_area_height": 1.6,
-                    "mid_height": 1.5,
-                    "max_window_open_area": 3,
+                    "u_value": 0.18,
+                    "areal_heat_capacity": 110000,
+                    "solar_absorption_coeff": 0.6,
+                    "mass_distribution_class": "IE"
+                },
+                "Z1_exw_W_GF_4": {
+                    "type": "BuildingElementOpaque",
+                    "width": 4.59,
+                    "height": 2.8,
+                    "area": 6.867,
+                    "base_height": 0,
+                    "orientation360": 270,
+                    "pitch": 90,
+                    "u_value": 0.18,
+                    "areal_heat_capacity": 110000,
+                    "solar_absorption_coeff": 0.6,
+                    "mass_distribution_class": "IE"
+                },
+                "Z1_exr_0_GF_1": {
+                    "type": "BuildingElementOpaque",
+                    "width": 0.001,
+                    "height": 0.001,
+                    "area": 24.27,
+                    "base_height": 2.8,
+                    "orientation360": 0,
+                    "pitch": 180,
+                    "is_unheated_pitched_roof": true,
+                    "u_value": 0.11,
+                    "areal_heat_capacity": 50000,
+                    "solar_absorption_coeff": 0.9,
+                    "mass_distribution_class": "I"
+                },
+                "Z1_win_N_GF_1": {
+                    "type": "BuildingElementTransparent",
+                    "width": 2.04,
+                    "height": 2.1,
+                    "area": 4.284,
+                    "base_height": 0,
+                    "orientation360": 0,
+                    "pitch": 90,
+                    "g_value": 0.7,
+                    "frame_area_fraction": 0.15,
+                    "u_value": 1.2,
+                    "free_area_height": 1.05,
+                    "mid_height": 1.05,
+                    "max_window_open_area": 0.2142,
                     "window_part_list": [
                         {
-                            "mid_height_air_flow_path": 1.5
+                            "mid_height_air_flow_path": 1.05
                         }
                     ],
                     "shading": [
                         {
                             "type": "overhang",
-                            "depth": 0.5,
-                            "distance": 0.5
+                            "depth": 0.1,
+                            "distance": 0.08
                         },
                         {
                             "type": "sidefinleft",
-                            "depth": 0.25,
-                            "distance": 0.1
+                            "depth": 0.1,
+                            "distance": 0.08
                         },
                         {
                             "type": "sidefinright",
-                            "depth": 0.25,
-                            "distance": 0.1
+                            "depth": 0.1,
+                            "distance": 0.08
                         }
                     ]
                 },
-                "ground": {
-                    "type": "BuildingElementGround",
-                    "total_area": 30.0,
-                    "area": 15.0,
-                    "pitch": 180.0,
-                    "u_value": 1.4,
-                    "thermal_resistance_floor_construction": 0.2,
-                    "areal_heat_capacity": 19300,
-                    "mass_distribution_class": "D",
-                    "floor_type": "Slab_edge_insulation",
-                    "thickness_walls": 0.2,
-                    "perimeter": 16.0,
-                    "psi_wall_floor_junc": 0.5,
-                    "edge_insulation": [
+                "Z1_win_W_GF_2": {
+                    "type": "BuildingElementTransparent",
+                    "width": 2.04,
+                    "height": 2.1,
+                    "area": 4.284,
+                    "base_height": 0,
+                    "orientation360": 270,
+                    "pitch": 90,
+                    "g_value": 0.7,
+                    "frame_area_fraction": 0.15,
+                    "u_value": 1.2,
+                    "free_area_height": 1.05,
+                    "mid_height": 1.05,
+                    "max_window_open_area": 0.2142,
+                    "window_part_list": [
                         {
-                            "type": "horizontal",
-                            "width": 2.0,
-                            "edge_thermal_resistance": 2.0
+                            "mid_height_air_flow_path": 1.05
+                        }
+                    ],
+                    "shading": [
+                        {
+                            "type": "overhang",
+                            "depth": 0.1,
+                            "distance": 0.08
                         },
                         {
-                            "type": "horizontal",
-                            "width": 3.0,
-                            "edge_thermal_resistance": 2.0
+                            "type": "sidefinleft",
+                            "depth": 0.1,
+                            "distance": 0.08
                         },
                         {
-                            "type": "vertical",
-                            "depth": 1.0,
-                            "edge_thermal_resistance": 2.0
+                            "type": "sidefinright",
+                            "depth": 0.1,
+                            "distance": 0.08
                         }
                     ]
                 },
-                "wall 4": {
+                "Z1_win_W_GF_3": {
+                    "type": "BuildingElementTransparent",
+                    "width": 0.81,
+                    "height": 2.1,
+                    "area": 1.701,
+                    "base_height": 0,
+                    "orientation360": 270,
+                    "pitch": 90,
+                    "g_value": 0.7,
+                    "frame_area_fraction": 0.26,
+                    "u_value": 1.2,
+                    "free_area_height": 1.05,
+                    "mid_height": 1.05,
+                    "max_window_open_area": 0.08505,
+                    "window_part_list": [
+                        {
+                            "mid_height_air_flow_path": 1.05
+                        }
+                    ],
+                    "shading": [
+                        {
+                            "type": "overhang",
+                            "depth": 0.1,
+                            "distance": 0.08
+                        },
+                        {
+                            "type": "sidefinleft",
+                            "depth": 0.1,
+                            "distance": 0.08
+                        },
+                        {
+                            "type": "sidefinright",
+                            "depth": 0.1,
+                            "distance": 0.08
+                        }
+                    ]
+                },
+                "Z1_inw_0_GF_1": {
                     "type": "BuildingElementAdjacentConditionedSpace",
-                    "area": 20.0,
-                    "pitch": 0.0,
-                    "thermal_resistance_construction": 0.74,
-                    "areal_heat_capacity": 19400,
-                    "mass_distribution_class": "I"
+                    "area": 6.552,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 25000,
+                    "mass_distribution_class": "IE"
+                },
+                "Z1_inw_0_GF_2": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 0.224,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 25000,
+                    "mass_distribution_class": "IE"
+                },
+                "Z1_inw_x_GF_3": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 10.62,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 25000,
+                    "mass_distribution_class": "IE"
+                },
+                "Z1_inw_0_GF_4": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 2.156,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 25000,
+                    "mass_distribution_class": "IE"
+                },
+                "Z1_par_S_GF_1": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 8.344,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 25000,
+                    "mass_distribution_class": "IE"
                 }
             },
             "ThermalBridging": {
-                "TB1": {
+                "Z1_tbr_E2": {
                     "type": "ThermalBridgeLinear",
-                    "linear_thermal_transmittance": 1.0,
-                    "length": 3.0
+                    "linear_thermal_transmittance": 0.05,
+                    "length": 2.04
                 },
-                "TB2": {
+                "Z1_tbr_E3": {
                     "type": "ThermalBridgeLinear",
-                    "linear_thermal_transmittance": 0.1,
-                    "length": 2.0
+                    "linear_thermal_transmittance": 0.05,
+                    "length": 2.04
                 },
-                "TB3": {
-                    "type": "ThermalBridgePoint",
-                    "heat_transfer_coeff": 2.0
+                "Z1_tbr_E4": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0.05,
+                    "length": 4.2
+                },
+                "Z1_tbr_E7": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0.07,
+                    "length": 7.85
+                },
+                "Z1_tbr_E15": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0.12,
+                    "length": 11.24
+                },
+                "Z1_tbr_E16": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0.046,
+                    "length": 2.8
+                },
+                "Z1_tbr_E23": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0.06,
+                    "length": 3.39
+                },
+                "Z1_tbr_P3": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0,
+                    "length": 2.98
+                },
+                "Z1_tbr_P4": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0.105,
+                    "length": 2.98
                 }
             }
         },
-        "zone 2": {
-            "SpaceHeatSystem": "zone 2 radiators",
-            "area": 80.0,
-            "volume": 250.0,
-            "temp_setpnt_init": 21.0,
+        "zone2_restofdwelling": {
+            "area": 44.36,
+            "volume": 124.208,
+            "SpaceHeatSystem": "space_heat_system_restofdwelling",
+            "temp_setpnt_init": 20,
             "BuildingElement": {
-                "wall 0": {
+                "Z2_exw_N_GF_1": {
                     "type": "BuildingElementOpaque",
-                    "solar_absorption_coeff": 0.6,
-                    "thermal_resistance_construction": 0.7,
-                    "areal_heat_capacity": 19000,
-                    "mass_distribution_class": "IE",
-                    "pitch": 90,
-                    "orientation360": 90,
+                    "width": 6.12,
+                    "height": 2.8,
+                    "area": 13.398,
                     "base_height": 0,
-                    "height": 2.5,
-                    "width": 10,
-                    "area": 20.0
-                },
-                "wall 1": {
-                    "type": "BuildingElementOpaque",
-                    "solar_absorption_coeff": 0.61,
-                    "thermal_resistance_construction": 0.71,
-                    "areal_heat_capacity": 19100,
-                    "mass_distribution_class": "M",
-                    "pitch": 90,
-                    "orientation360": 270,
-                    "base_height": 0,
-                    "height": 2.5,
-                    "width": 10,
-                    "area": 25.0
-                },
-                "wall 2": {
-                    "type": "BuildingElementOpaque",
-                    "solar_absorption_coeff": 0.62,
-                    "thermal_resistance_construction": 0.72,
-                    "areal_heat_capacity": 19200,
-                    "mass_distribution_class": "E",
-                    "pitch": 90,
                     "orientation360": 0,
-                    "base_height": 0,
-                    "height": 2.5,
-                    "width": 8,
-                    "area": 20.0
+                    "pitch": 90,
+                    "u_value": 0.18,
+                    "areal_heat_capacity": 110000,
+                    "solar_absorption_coeff": 0.6,
+                    "mass_distribution_class": "IE"
                 },
-                "wall 3": {
+                "Z2_exr_0_GF_2": {
                     "type": "BuildingElementOpaque",
-                    "solar_absorption_coeff": 0.63,
-                    "thermal_resistance_construction": 0.73,
-                    "areal_heat_capacity": 19300,
-                    "mass_distribution_class": "I",
-                    "pitch": 90,
-                    "orientation360": 180,
-                    "base_height": 0,
-                    "height": 2.5,
-                    "width": 6,
-                    "area": 15.0
+                    "width": 0.001,
+                    "height": 0.001,
+                    "area": 44.34,
+                    "base_height": 2.8,
+                    "orientation360": 0,
+                    "pitch": 180,
+                    "is_unheated_pitched_roof": true,
+                    "u_value": 0.11,
+                    "areal_heat_capacity": 50000,
+                    "solar_absorption_coeff": 0.9,
+                    "mass_distribution_class": "I"
                 },
-                "window 0": {
+                "Z2_win_N_GF_4": {
                     "type": "BuildingElementTransparent",
-                    "thermal_resistance_construction": 0.4,
+                    "width": 0.81,
+                    "height": 2.1,
+                    "area": 1.701,
+                    "base_height": 0,
+                    "orientation360": 0,
                     "pitch": 90,
-                    "orientation360": 90,
-                    "g_value": 0.75,
-                    "frame_area_fraction": 0.25,
-                    "base_height": 1,
-                    "height": 1.25,
-                    "width": 4,
-                    "free_area_height": 1.6,
-                    "mid_height": 1.5,
-                    "max_window_open_area": 3,
+                    "g_value": 0.7,
+                    "frame_area_fraction": 0.26,
+                    "u_value": 1.2,
+                    "free_area_height": 1.05,
+                    "mid_height": 1.05,
+                    "max_window_open_area": 0.08505,
                     "window_part_list": [
                         {
-                            "mid_height_air_flow_path": 1.5
+                            "mid_height_air_flow_path": 1.05
                         }
                     ],
                     "shading": [
                         {
                             "type": "overhang",
-                            "depth": 0.5,
-                            "distance": 0.5
+                            "depth": 0.1,
+                            "distance": 0.08
                         },
                         {
                             "type": "sidefinleft",
-                            "depth": 0.25,
-                            "distance": 0.1
+                            "depth": 0.1,
+                            "distance": 0.08
                         },
                         {
                             "type": "sidefinright",
-                            "depth": 0.25,
-                            "distance": 0.1
+                            "depth": 0.1,
+                            "distance": 0.08
                         }
                     ]
                 },
-                "ground": {
-                    "type": "BuildingElementGround",
-                    "total_area": 30.0,
-                    "area": 15.0,
-                    "pitch": 180.0,
-                    "u_value": 1.4,
-                    "thermal_resistance_floor_construction": 0.2,
-                    "areal_heat_capacity": 19300,
-                    "mass_distribution_class": "D",
-                    "floor_type": "Slab_edge_insulation",
-                    "thickness_walls": 0.2,
-                    "perimeter": 16.0,
-                    "psi_wall_floor_junc": 0.5,
-                    "edge_insulation": [
+                "Z2_win_N_GF_5": {
+                    "type": "BuildingElementTransparent",
+                    "width": 0.97,
+                    "height": 2.1,
+                    "area": 2.037,
+                    "base_height": 0,
+                    "orientation360": 0,
+                    "pitch": 90,
+                    "g_value": 0.7,
+                    "frame_area_fraction": 0.23,
+                    "u_value": 1.2,
+                    "free_area_height": 1.05,
+                    "mid_height": 1.05,
+                    "max_window_open_area": 0.10185,
+                    "window_part_list": [
                         {
-                            "type": "horizontal",
-                            "width": 2.0,
-                            "edge_thermal_resistance": 2.0
+                            "mid_height_air_flow_path": 1.05
+                        }
+                    ],
+                    "shading": [
+                        {
+                            "type": "overhang",
+                            "depth": 0.1,
+                            "distance": 0.08
                         },
                         {
-                            "type": "horizontal",
-                            "width": 3.0,
-                            "edge_thermal_resistance": 2.0
+                            "type": "sidefinleft",
+                            "depth": 0.1,
+                            "distance": 0.08
                         },
                         {
-                            "type": "vertical",
-                            "depth": 1.0,
-                            "edge_thermal_resistance": 2.0
+                            "type": "sidefinright",
+                            "depth": 0.1,
+                            "distance": 0.08
                         }
                     ]
                 },
-                "wall 4": {
+                "Z2_inw_x_GF_5": {
                     "type": "BuildingElementAdjacentConditionedSpace",
-                    "area": 20.0,
-                    "pitch": 0.0,
-                    "thermal_resistance_construction": 0.74,
-                    "areal_heat_capacity": 19400,
-                    "mass_distribution_class": "I"
+                    "area": 0.244,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z2_inw_0_GF_6": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 4.452,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z2_inw_0_GF_7": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 6.552,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z2_inw_0_GF_8": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 4.564,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z2_inw_0_GF_9": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 12.068,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z2_inw_0_GF_10": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 5.432,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z2_inw_0_GF_11": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 0.448,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z2_inw_0_GF_12": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 4.368,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z1_inw_0_GF_1": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 6.552,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z1_inw_0_GF_2": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 0.224,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z1_inw_x_GF_3": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 10.62,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z2_par_S_GF_2": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 5.572,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z2_par_W_GF_3": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 2.1,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z2_par_S_GF_4": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 11.816,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
+                },
+                "Z2_par_E_GF_5": {
+                    "type": "BuildingElementAdjacentConditionedSpace",
+                    "area": 19.712,
+                    "pitch": 90,
+                    "u_value": 0.3,
+                    "areal_heat_capacity": 12500,
+                    "mass_distribution_class": "IE"
                 }
             },
             "ThermalBridging": {
-                "TB1": {
+                "Z2_tbr_E2": {
                     "type": "ThermalBridgeLinear",
-                    "linear_thermal_transmittance": 1.0,
-                    "length": 3.0
+                    "linear_thermal_transmittance": 0.05,
+                    "length": 4.63
                 },
-                "TB2": {
+                "Z2_tbr_E3": {
                     "type": "ThermalBridgeLinear",
-                    "linear_thermal_transmittance": 0.1,
-                    "length": 2.0
+                    "linear_thermal_transmittance": 0.05,
+                    "length": 4.63
                 },
-                "TB3": {
-                    "type": "ThermalBridgePoint",
-                    "heat_transfer_coeff": 2.0
+                "Z2_tbr_E4": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0.05,
+                    "length": 16.8
+                },
+                "Z2_tbr_E7": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0.07,
+                    "length": 6.12
+                },
+                "Z2_tbr_E15": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0.12,
+                    "length": 6.12
+                },
+                "Z2_tbr_E18": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0.038,
+                    "length": 5.6
+                },
+                "Z2_tbr_P3": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0,
+                    "length": 14
+                },
+                "Z2_tbr_P4": {
+                    "type": "ThermalBridgeLinear",
+                    "linear_thermal_transmittance": 0.105,
+                    "length": 14
                 }
             }
         }
