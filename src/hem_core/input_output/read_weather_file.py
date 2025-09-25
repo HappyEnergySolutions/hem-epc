@@ -7,7 +7,9 @@ This module reads in an energy + weather file.
 import csv
 import datetime
 import io
+import typing
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -70,6 +72,7 @@ def epw_weather_data_to_dict(weather_file: Path) -> dict:
         "direct_beam_conversion_needed": False,
     }
 
+    validate_weather_data(weather_data=external_conditions)
     return external_conditions
 
 
@@ -128,6 +131,8 @@ def cibse_weather_data_to_dict(weather_file: Path) -> dict:
         # Conversion is needed as direct irradiation will be horizontal not normal from this file
         "direct_beam_conversion_needed": True,
     }
+
+    validate_weather_data(weather_data=external_conditions)
     return external_conditions
 
 
@@ -235,3 +240,20 @@ def _get_cibse_file_misc_data(weather_filename: Path) -> dict:
             line_count = line_count + 1
 
     return misc_data
+
+
+def validate_weather_data(weather_data: dict[str, Any]):
+    for key in [
+        "air_temperatures",
+        "diffuse_horizontal_radiation",
+        "direct_beam_radiation",
+        "solar_reflectivity_of_ground",
+        "wind_speeds",
+        "wind_directions",
+    ]:
+        values = weather_data.get(key)
+        if typing.TYPE_CHECKING:
+            assert isinstance(values, list)
+        # Data series must always have 8760 entries as some parts of the calculation rely on annual averages
+        if len(values) != 8760:
+            raise ValueError(f"ExternalConditions {key} should contain 8760 values.")
