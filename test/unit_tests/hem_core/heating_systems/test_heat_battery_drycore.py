@@ -207,7 +207,10 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Create default control max for tests that need it
         self.default_control_max = SetpointTimeControl(
-            schedule=[65, 66], simulation_time=self.simulation_time, start_day=0, time_series_step=1
+            schedule=[65, 66] + [66] * 3,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
         )
 
     def test_abstract_method_definitions(self):
@@ -251,10 +254,16 @@ class TestHeatBatteryDryCore(unittest.TestCase):
     def test_create_service_hot_water_regular(self):
         """Test creating DHW service"""
         control_min = SetpointTimeControl(
-            schedule=[45, 46], simulation_time=self.simulation_time, start_day=0, time_series_step=1
+            schedule=[45, 46] + [46] * 3,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
         )
         control_max = SetpointTimeControl(
-            schedule=[65, 66], simulation_time=self.simulation_time, start_day=0, time_series_step=1
+            schedule=[65, 66] + [66] * 3,
+            simulation_time=self.simulation_time,
+            start_day=0,
+            time_series_step=1,
         )
         service = self.heat_battery.create_service_hot_water_regular(
             service_name="dhw_service",

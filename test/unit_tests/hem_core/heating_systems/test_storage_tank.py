@@ -1223,7 +1223,10 @@ class Test_StorageTank(unittest.TestCase):
         heat_source = self.imheater
         energy_input = 5.0
         setpnt_diverter = SetpointTimeControl(
-            schedule=[60, 60, 60, 60], simulation_time=self.simtime, start_day=0, time_series_step=1
+            schedule=[60] * 8,
+            simulation_time=self.simtime,
+            start_day=0,
+            time_series_step=1,
         )
 
         self.storagetank._Q_ls_n_prev_heat_source = [0.0, 0.1, 0.2, 0.3]

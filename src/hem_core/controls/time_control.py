@@ -18,6 +18,7 @@ from hem_core.input_output.enums import (
     ControlCombinationOperation,
     ControlLogicType,
 )
+from hem_core.schedule import validate_schedule_length
 from hem_core.simulation_time import SimulationTime
 
 type TimeControl = (
@@ -54,6 +55,12 @@ class BaseTimeControl(Generic[T_ControlSchedule], ControlSimple, ABC):
         start_day: int,
         time_series_step: float,
     ):
+        validate_schedule_length(
+            schedule=list(schedule),
+            expected_length=simulation_time.total_steps_based_on_step(
+                start_day=start_day, step=time_series_step
+            ),
+        )
         self._schedule = schedule
         self._simulation_time = simulation_time
         self._start_day = start_day
@@ -149,6 +156,13 @@ class ChargeControl(BoolTimeControl, ControlCharge):
             start_day=start_day,
             time_series_step=time_series_step,
         )
+        if temp_charge_cut_delta is not None:
+            validate_schedule_length(
+                schedule=temp_charge_cut_delta,
+                expected_length=simulation_time.total_steps_based_on_step(
+                    start_day=start_day, step=time_series_step
+                ),
+            )
         self.__logic_type = logic_type
         self.__charge_level = charge_level
         self.__temp_charge_cut = temp_charge_cut
@@ -430,8 +444,6 @@ class OnOffCostMinimisingTimeControl(FloatTimeControl):
 
             # Set lowest cost times to True, then next lowest etc. until required
             # number of timesteps have been set to True
-            if len(schedule_onoff_day) != len(schedule_day):
-                raise ValueError("ERROR: Different lengths for schedule_onoff_day and schedule_day")
             timesteps_to_be_allocated = timesteps_on_daily
             for cost in schedule_day_cost_lowest:
                 for idx, entry in enumerate(schedule_day):

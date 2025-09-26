@@ -50,7 +50,7 @@ class TestHeatBatteryPCMService(unittest.TestCase):
         """Test a HeatBatteryPCMService object control"""
         # Test when control is provided and returns True
         self.ctrl_true = SetpointTimeControl(
-            schedule=[21.0],
+            schedule=[21.0, 21.0],
             simulation_time=self.simtime,
             start_day=0,  # start_day
             time_series_step=1.0,  # time_series_step
@@ -64,7 +64,7 @@ class TestHeatBatteryPCMService(unittest.TestCase):
 
         # Test when control is provided and returns False
         self.ctrl_false = SetpointTimeControl(
-            schedule=[None],
+            schedule=[None, None],
             simulation_time=self.simtime,
             start_day=0,  # start_day
             time_series_step=1.0,  # time_series_step
@@ -490,7 +490,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.simtime = SimulationTime(start_time=0, end_time=2, step=1)
         self.sched = cast(
             list[bool],
-            expand_schedule(bool, {"main": [{"repeat": 1, "value": False}]}, "main", False),
+            expand_schedule(bool, {"main": [{"repeat": 2, "value": False}]}, "main", False),
         )
 
         self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
@@ -631,7 +631,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         self.sched = cast(
             list[bool],
-            expand_schedule(bool, {"main": [{"repeat": 1, "value": True}]}, "main", False),
+            expand_schedule(bool, {"main": [{"repeat": 2, "value": True}]}, "main", False),
         )
         self.ctrl = ChargeControl(
             logic_type=ControlLogicType.MANUAL,
