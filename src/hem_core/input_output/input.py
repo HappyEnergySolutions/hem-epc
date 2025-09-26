@@ -1,5 +1,6 @@
 import importlib.metadata
 import logging
+import math
 from typing import Annotated, Literal, Self, Union, get_args, get_origin
 
 import annotated_types
@@ -3642,5 +3643,19 @@ class Input(StrictBaseModel):
                 "Exhaust air heat pumps do not work with Intermittent MEV or "
                 "Decentralised continuous MEV."
             )
+
+        return self
+
+    @model_validator(mode="after")
+    def validate_time_series(self) -> Self:
+        for cold_water_source in self.cold_water_source.values():
+            total_steps = math.ceil(
+                (self.simulation_time.end - self.simulation_time.start)
+                / cold_water_source.time_series_step
+            )
+            if len(cold_water_source.temperatures) < total_steps:
+                raise ValueError(
+                    "ColdWaterSource.temperatures does not contain enough values to cover the simulation."
+                )
 
         return self
