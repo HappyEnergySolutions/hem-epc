@@ -6013,7 +6013,7 @@
       "properties": {
         "distance": {
           "description": "Distance of the shading object from the building. (Unit: m)",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "Distance",
           "type": "number"
         },

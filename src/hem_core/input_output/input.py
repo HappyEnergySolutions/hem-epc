@@ -2508,7 +2508,7 @@ class ScheduleForDegreesCelsius(RootModel[dict[str, list[ScheduleEntryForDegrees
 class ShadingObject(StrictBaseModel):
     distance: Annotated[
         float,
-        Field(description="Distance of the shading object from the building. (Unit: m)", ge=0),
+        Field(description="Distance of the shading object from the building. (Unit: m)", gt=0),
     ]
     height: Annotated[float, Field(description="Height of the shading object. (Unit: m)", gt=0)]
     type: Annotated[ShadingObjectType, Field(description="The type of shading object.")]
