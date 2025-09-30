@@ -2826,6 +2826,19 @@
           ],
           "default": null,
           "title": "Threshold Prices"
+        },
+        "maximum_export_power": {
+          "anyOf": [
+            {
+              "description": "Maximum power limit for exporting to the grid (unit: kWh)",
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum Export Power"
         }
       },
       "required": [

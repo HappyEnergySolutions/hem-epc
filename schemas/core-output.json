@@ -156,6 +156,20 @@
           "title": "Energy Export",
           "type": "object"
         },
+        "generation_to_grid": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Energy export from generation (unit: kWh)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Generation To Grid",
+          "type": "object"
+        },
         "energy_generated_consumed": {
           "additionalProperties": {
             "items": {
@@ -435,6 +449,7 @@
         "results_end_user",
         "energy_import",
         "energy_export",
+        "generation_to_grid",
         "energy_generated_consumed",
         "energy_to_storage",
         "energy_from_storage",
@@ -902,6 +917,16 @@
           "description": "Net import grid to consumption minus generation to grid (unit: kWh)",
           "title": "Net Import",
           "type": "number"
+        },
+        "total_gross_import": {
+          "description": "Gross import from grid (unit: kWh",
+          "title": "Total Gross Import",
+          "type": "number"
+        },
+        "total_gross_export": {
+          "description": "Gross export to grid (unit: kWh)",
+          "title": "Total Gross Export",
+          "type": "number"
         }
       },
       "required": [
@@ -915,7 +940,9 @@
         "generation_to_storage",
         "storage_to_consumption",
         "storage_efficiency",
-        "net_import"
+        "net_import",
+        "total_gross_import",
+        "total_gross_export"
       ],
       "title": "OutputSummaryEnergySupply",
       "type": "object"

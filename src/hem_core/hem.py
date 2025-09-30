@@ -718,6 +718,8 @@ def write_core_output_file(
             units_row.append("[kWh]")
             headings.append(f"{totals_key}: export")
             units_row.append("[kWh]")
+            headings.append(f"{totals_key}: generation to grid")
+            units_row.append("[kWh]")
             headings.append(f"{totals_key}: generated and consumed")
             units_row.append("[kWh]")
             headings.append(f"{totals_key}: beta factor")
@@ -752,6 +754,7 @@ def write_core_output_file(
                     )
                 energy_use_row.append(output.core.energy_import[totals_key][t_idx])
                 energy_use_row.append(output.core.energy_export[totals_key][t_idx])
+                energy_use_row.append(output.core.generation_to_grid[totals_key][t_idx])
                 energy_use_row.append(output.core.energy_generated_consumed[totals_key][t_idx])
                 energy_use_row.append(output.core.beta_factor[totals_key][t_idx])
                 energy_use_row.append(output.core.energy_to_storage[totals_key][t_idx])
@@ -874,10 +877,12 @@ def write_core_output_file_summary(
             ),
             ("Generation to storage", "kWh", "generation_to_storage"),
             ("Generation to diverter", "kWh", "generation_to_diverter"),
-            ("Generation to grid (export)", "kWh", "generation_to_grid"),
+            ("Generation to grid", "kWh", "generation_to_grid"),
             ("Storage to consumption", "kWh", "storage_to_consumption"),
             ("Grid to storage", "kWh", "grid_to_storage"),
-            ("Grid to consumption (import)", "kWh", "grid_to_consumption"),
+            ("Grid to consumption", "kWh", "grid_to_consumption"),
+            ("Total gross import", "kWh", "total_gross_import"),
+            ("Total gross export", "kWh", "total_gross_export"),
             ("Net import", "kWh", "net_import"),
             ("Storage round-trip efficiency", "ratio", "storage_efficiency"),
         ]

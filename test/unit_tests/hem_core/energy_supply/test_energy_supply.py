@@ -369,6 +369,16 @@ class TestEnergySupply(unittest.TestCase):
             -2410.0,
             -3380.0,
         ]
+        generation_to_grid = [
+            0.0,
+            -8.21111368576954,
+            -170.3184061684273,
+            -482.57355547066624,
+            -950.0,
+            -1600.0,
+            -2410.0,
+            -3380.0,
+        ]
         demandnotmet = [
             50.0,
             48.21111368576953,
@@ -397,6 +407,11 @@ class TestEnergySupply(unittest.TestCase):
                     self.energysupply.get_energy_export()[t_idx],
                     surplus[t_idx],
                     "incorrect energy export returned",
+                )
+                self.assertEqual(
+                    self.energysupply.get_energy_export_from_generation()[t_idx],
+                    generation_to_grid[t_idx],
+                    "incorrect energy export from generation returned",
                 )
                 self.assertEqual(
                     self.energysupply.get_energy_import()[t_idx],
@@ -787,7 +802,7 @@ class TestEnergySupply(unittest.TestCase):
             [-0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__energy_out_of_battery,  # type: ignore[AttributeAccessIssue]
+            self.energysupply._EnergySupply__energy_battery_to_consumption,  # type: ignore[AttributeAccessIssue]
             [-0.0, -0.0, -0.0, -0.0, 0, -0.0, -0.0, -0.0],
         )
         self.assertEqual(
@@ -879,7 +894,7 @@ class TestEnergySupply(unittest.TestCase):
             [-0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0],
         )
         self.assertEqual(
-            self.energysupply._EnergySupply__energy_out_of_battery,  # type: ignore[AttributeAccessIssue]
+            self.energysupply._EnergySupply__energy_battery_to_consumption,  # type: ignore[AttributeAccessIssue]
             [-0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0],
         )
         self.assertEqual(

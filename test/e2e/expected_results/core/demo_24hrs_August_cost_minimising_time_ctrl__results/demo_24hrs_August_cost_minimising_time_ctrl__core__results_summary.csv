@@ -13,11 +13,13 @@ Generation,kWh,0.0,0.0,2.793255888
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,2.734600904
 Generation to storage,kWh,0.0,0.0,0.0
 Generation to diverter,kWh,0.0,0.0,0.0
-Generation to grid (export),kWh,0.0,0.0,0.05865498377
+Generation to grid,kWh,0.0,0.0,0.05865498377
 Storage to consumption,kWh,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0
-Grid to consumption (import),kWh,0.0,0.0,21.6664608
-Net import,kWh,0.0,0.0,21.60780582
+Grid to consumption,kWh,0.0,0.0,21.6664608
+Total gross import,kWh,0.0,0.0,21.6664608
+Total gross export,kWh,0.0,0.0,-0.05865498377
+Net import,kWh,0.0,0.0,21.72511578
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
