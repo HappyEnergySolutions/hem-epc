@@ -887,7 +887,7 @@
           "type": "number"
         },
         "generation_to_grid": {
-          "description": "Total energy exported to the grid (unit: kWh)",
+          "description": "Total energy exported to grid immediately from generation (unit: kWh)",
           "title": "Generation To Grid",
           "type": "number"
         },

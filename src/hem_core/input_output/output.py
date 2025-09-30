@@ -407,7 +407,7 @@ class OutputSummaryEnergySupply(StrictBaseModel):
     ]
     generation_to_grid: Annotated[
         float,
-        Field(description="Total energy exported to the grid (unit: kWh)"),
+        Field(description="Total energy exported to grid immediately from generation (unit: kWh)"),
     ]
     generation_to_diverter: Annotated[
         float,
