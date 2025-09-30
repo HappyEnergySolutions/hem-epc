@@ -3202,6 +3202,7 @@ class Project:
         results_end_user = {}
         energy_import = {}
         energy_export = {}
+        grid_to_consumption = {}
         generation_to_grid = {}
         energy_generated_consumed = {}
         energy_to_storage = {}
@@ -3215,6 +3216,7 @@ class Project:
             results_end_user[name] = supply.results_by_end_user()
             energy_import[name] = supply.get_energy_import()
             energy_export[name] = supply.get_energy_export()
+            grid_to_consumption[name] = supply.get_grid_to_consumption()
             generation_to_grid[name] = supply.get_energy_export_from_generation()
             energy_generated_consumed[name] = supply.get_energy_generated_consumed()
             (
@@ -3248,6 +3250,7 @@ class Project:
             results_end_user=results_end_user,
             energy_import=energy_import,
             energy_export=energy_export,
+            grid_to_consumption=grid_to_consumption,
             generation_to_grid=generation_to_grid,
             energy_generated_consumed=energy_generated_consumed,
             energy_to_storage=energy_to_storage,
@@ -3365,7 +3368,7 @@ class Project:
                     elec_generated += abs(sum_arr)
                 else:
                     elec_consumed += sum_arr
-            grid_to_consumption = sum(output_core.energy_import[key])
+            grid_to_consumption = sum(output_core.grid_to_consumption[key])
             generation_to_grid = abs(sum(output_core.generation_to_grid[key]))
             gen_to_storage = sum(output_core.energy_to_storage[key])
             storage_to_consumption = abs(sum(output_core.energy_from_storage[key]))

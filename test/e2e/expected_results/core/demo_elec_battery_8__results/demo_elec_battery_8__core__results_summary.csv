@@ -16,7 +16,7 @@ Generation to diverter,kWh,0.0,0.0,0.0
 Generation to grid,kWh,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,1.259353485
 Grid to storage,kWh,0.0,0.0,3.148383712
-Grid to consumption,kWh,0.0,0.0,19.94073229
+Grid to consumption,kWh,0.0,0.0,16.79234857
 Total gross import,kWh,0.0,0.0,19.94073229
 Total gross export,kWh,0.0,0.0,0.0
 Net import,kWh,0.0,0.0,19.94073229

@@ -252,6 +252,10 @@ class OutputCore(StrictBaseModel):
     energy_export: Annotated[
         dict[EnergySupplyKey, list[float]], Field(description="Energy export (unit: kWh)")
     ]
+    grid_to_consumption: Annotated[
+        dict[EnergySupplyKey, list[float]],
+        Field(description="Energy energy from grid to consumption (unit: kWh)"),
+    ]
     generation_to_grid: Annotated[
         dict[EnergySupplyKey, list[float]],
         Field(description="Energy export from generation (unit: kWh)"),

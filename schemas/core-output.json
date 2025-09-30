@@ -156,6 +156,20 @@
           "title": "Energy Export",
           "type": "object"
         },
+        "grid_to_consumption": {
+          "additionalProperties": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "description": "Energy energy from grid to consumption (unit: kWh)",
+          "propertyNames": {
+            "description": "Energy supply key"
+          },
+          "title": "Grid To Consumption",
+          "type": "object"
+        },
         "generation_to_grid": {
           "additionalProperties": {
             "items": {
@@ -449,6 +463,7 @@
         "results_end_user",
         "energy_import",
         "energy_export",
+        "grid_to_consumption",
         "generation_to_grid",
         "energy_generated_consumed",
         "energy_to_storage",

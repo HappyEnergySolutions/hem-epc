@@ -114,6 +114,7 @@ class EnergySupply:
         )  # this would be multiple columns if multiple beta factors
         self.__supply_surplus = self.__init_demand_list()
         self.__demand_not_met = self.__init_demand_list()
+        self.__grid_to_consumption = self.__init_demand_list()
         self.__energy_into_battery_from_generation = self.__init_demand_list()
         self.__energy_battery_to_consumption = self.__init_demand_list()
         self.__energy_into_battery_from_grid = self.__init_demand_list()
@@ -254,6 +255,9 @@ class EnergySupply:
     def get_energy_generated_consumed(self) -> list[float]:
         """Return the amount of generated energy consumed in the building for all timesteps"""
         return self.__energy_generated_consumed
+
+    def get_grid_to_consumption(self) -> list[float]:
+        return self.__grid_to_consumption
 
     def get_energy_to_from_battery(
         self,
@@ -452,6 +456,7 @@ class EnergySupply:
         if self.__is_export_capable:
             self.__supply_surplus[t_idx] += supply_surplus
         self.__demand_not_met[t_idx] += demand_not_met
+        self.__grid_to_consumption[t_idx] += demand_not_met
         # Report energy generated and consumed as positive number, so subtract negative number
         self.__energy_generated_consumed[t_idx] -= supply_consumed
 

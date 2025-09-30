@@ -713,6 +713,19 @@ class TestEnergySupply(unittest.TestCase):
             ],
         )
         self.assertEqual(
+            self.energysupply.get_grid_to_consumption(),
+            [
+                15.138528000000004,
+                34.37872423953049,
+                52.991809292243516,
+                63.07009986960006,
+                -2.842170943040401e-14,
+                99.5880926222444,
+                124.3891811736907,
+                140.57522007095577,
+            ],
+        )
+        self.assertEqual(
             self.energysupply.get_energy_to_from_battery(),
             (
                 expected_generated_energy_into_battery,
