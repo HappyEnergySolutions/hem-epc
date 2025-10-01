@@ -163,7 +163,7 @@
             },
             "type": "array"
           },
-          "description": "Energy energy from grid to consumption (unit: kWh)",
+          "description": "Energy from grid to consumption (unit: kWh)",
           "propertyNames": {
             "description": "Energy supply key"
           },
