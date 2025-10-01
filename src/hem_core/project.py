@@ -3389,7 +3389,7 @@ class Project:
                 generation_to_consumption=sum(output_core.energy_generated_consumed[key]),
                 generation_to_grid=generation_to_grid,
                 grid_to_consumption=grid_to_consumption,
-                net_import=total_gross_import - total_gross_export,
+                net_import=total_gross_import + total_gross_export,
                 generation_to_storage=gen_to_storage,
                 storage_to_consumption=storage_to_consumption,
                 grid_to_storage=abs(sum(output_core.storage_from_grid[key])),
