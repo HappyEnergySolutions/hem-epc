@@ -344,7 +344,7 @@ class HeatBatteryPCM:
     """
 
     # Default configuration constants
-    DEFAULT_N_ZONES = 8  # Number of zones in heat battery
+    DEFAULT_N_LAYERS = 8  # Number of calculation layers in heat battery
     DEFAULT_TIME_STEP_SECONDS = 20  # Time step for iterative calculations (seconds)
     DEFAULT_INLET_TEMP_CELSIUS = (
         10  # Initial inlet temperature for Reynolds number calculation (°C)
@@ -361,7 +361,7 @@ class HeatBatteryPCM:
         energy_supply_conn: EnergySupplyConnection,
         simulation_time: SimulationTime,
         ext_cond: ExternalConditions,
-        n_zones: int = DEFAULT_N_ZONES,
+        n_layers: int = DEFAULT_N_LAYERS,
         hb_time_step: int = DEFAULT_TIME_STEP_SECONDS,
         initial_inlet_temp: float = DEFAULT_INLET_TEMP_CELSIUS,
         estimated_outlet_temp: float = DEFAULT_OUTLET_TEMP_CELSIUS,
@@ -380,9 +380,9 @@ class HeatBatteryPCM:
             simultaneous_charging_and_discharging   -- Whether the heat battery can charge and discharge simultaneously
             max_temperature          -- Maximum operating temperature (unit: ˚C)
             temp_init                -- initial temperatures for Heat Battery zones (unit: ˚C)
-            heat_storage_zone_material_kJ_per_K_above_Phase_transition    -- Heat capacity of storage material above phase transition (unit: kJ/K)
-            heat_storage_zone_material_kJ_per_K_below_Phase_transition    -- Heat capacity of storage material below phase transition (unit: kJ/K)
-            heat_storage_zone_material_kJ_per_K_during_Phase_transition   -- Heat capacity of storage material during phase transition (unit: kJ/K)
+            heat_storage_kJ_per_K_above_Phase_transition    -- Heat capacity of storage above phase transition (unit: kJ/K)
+            heat_storage_kJ_per_K_below_Phase_transition    -- Heat capacity of storage below phase transition (unit: kJ/K)
+            heat_storage_kJ_per_K_during_Phase_transition   -- Heat capacity of storage during phase transition (unit: kJ/K)
             phase_transition_temperature_upper                            -- Upper temperature limit for phase transition (unit: ˚C)
             phase_transition_temperature_lower                            -- Lower temperature limit for phase transition (unit: ˚C)
             velocity_in_HEX_tube_at_1_l_per_min_m_per_s                   -- Velocity in heat exchanger tube at 1 litre/minute flow rate (unit: m/s)
@@ -404,7 +404,7 @@ class HeatBatteryPCM:
         """
         self.__hb_time_step = hb_time_step  # 20secs is the current preferred timestep to run the heat battery iterative calculations
         # Number of zones in heat battery
-        self.__n_zones = n_zones
+        self.__n_layers = n_layers
         self.__initial_inlet_temp = initial_inlet_temp  # initial inlet temperature to calculate first Reynolds in HeatBatteryPCM module
         self.__estimated_outlet_temp = estimated_outlet_temp  # estimated outlet temperature to calculate first Reynolds in HeatBatteryPCM module
 
@@ -438,19 +438,19 @@ class HeatBatteryPCM:
         # Max temperature allowed, [temp of charge]
         self.__max_temp_of_charge = heat_battery_dict["max_temperature"]
         # Zone temperatures
-        self.__zone_temp_C_dist_initial = self.__n_zones * [heat_battery_dict["temp_init"]]
+        self.__zone_temp_C_dist_initial = self.__n_layers * [heat_battery_dict["temp_init"]]
         # heat capacity zone material in kJ per K above Phase transition
-        self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition = heat_battery_dict[
-            "heat_storage_zone_material_kJ_per_K_above_Phase_transition"
-        ]
-        # heat capacity zone material in kJ per K below Phase transition
-        self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition = heat_battery_dict[
-            "heat_storage_zone_material_kJ_per_K_below_Phase_transition"
-        ]
+        self.__heat_storage_layer_kJ_per_K_above_Phase_transition = (
+            heat_battery_dict["heat_storage_kJ_per_K_above_Phase_transition"] / self.__n_layers
+        )
+        # heat capacity material in kJ per K below Phase transition
+        self.__heat_storage_layer_kJ_per_K_below_Phase_transition = (
+            heat_battery_dict["heat_storage_kJ_per_K_below_Phase_transition"] / self.__n_layers
+        )
         # heat capacity zone material in kJ per K during Phase transition
-        self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition = heat_battery_dict[
-            "heat_storage_zone_material_kJ_per_K_during_Phase_transition"
-        ]
+        self.__heat_storage_layer_kJ_per_K_during_Phase_transition = (
+            heat_battery_dict["heat_storage_kJ_per_K_during_Phase_transition"] / self.__n_layers
+        )
         # phase transition temperature upper
         self.__phase_transition_temperature_upper = heat_battery_dict[
             "phase_transition_temperature_upper"
@@ -757,41 +757,41 @@ class HeatBatteryPCM:
     ) -> float:
         Q_required = 0
         if zone_temp_C_start >= self.__phase_transition_temperature_upper:
-            Q_required = self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition * (
+            Q_required = self.__heat_storage_layer_kJ_per_K_above_Phase_transition * (
                 zone_temp_C_start - target_temp
             )
         elif zone_temp_C_start >= self.__phase_transition_temperature_lower:
             if target_temp > self.__phase_transition_temperature_upper:
-                Q_required = self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition * (
+                Q_required = self.__heat_storage_layer_kJ_per_K_above_Phase_transition * (
                     self.__phase_transition_temperature_upper - target_temp
-                ) + self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition * (
+                ) + self.__heat_storage_layer_kJ_per_K_during_Phase_transition * (
                     zone_temp_C_start - self.__phase_transition_temperature_upper
                 )
             else:
-                Q_required = self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition * (
+                Q_required = self.__heat_storage_layer_kJ_per_K_during_Phase_transition * (
                     zone_temp_C_start - target_temp
                 )
         else:
             if target_temp > self.__phase_transition_temperature_upper:
                 Q_required = (
-                    self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
+                    self.__heat_storage_layer_kJ_per_K_above_Phase_transition
                     * (self.__phase_transition_temperature_upper - target_temp)
-                    + self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                    + self.__heat_storage_layer_kJ_per_K_during_Phase_transition
                     * (
                         self.__phase_transition_temperature_lower
                         - self.__phase_transition_temperature_upper
                     )
-                    + self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
+                    + self.__heat_storage_layer_kJ_per_K_below_Phase_transition
                     * (zone_temp_C_start - self.__phase_transition_temperature_lower)
                 )
             elif target_temp > self.__phase_transition_temperature_lower:
-                Q_required = self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition * (
+                Q_required = self.__heat_storage_layer_kJ_per_K_during_Phase_transition * (
                     self.__phase_transition_temperature_lower - target_temp
-                ) + self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition * (
+                ) + self.__heat_storage_layer_kJ_per_K_below_Phase_transition * (
                     zone_temp_C_start - self.__phase_transition_temperature_lower
                 )
             else:
-                Q_required = self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition * (
+                Q_required = self.__heat_storage_layer_kJ_per_K_below_Phase_transition * (
                     zone_temp_C_start - target_temp
                 )
 
@@ -894,16 +894,15 @@ class HeatBatteryPCM:
             if zone_temp_C_start >= self.__phase_transition_temperature_upper:
                 heat_range_1 = (
                     zone_temp_C_start - self.__phase_transition_temperature_upper
-                ) * self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
+                ) * self.__heat_storage_layer_kJ_per_K_above_Phase_transition
                 heat_range_2 = (
                     self.__phase_transition_temperature_upper
                     - self.__phase_transition_temperature_lower
-                ) * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                ) * self.__heat_storage_layer_kJ_per_K_during_Phase_transition
 
                 if energy_transf <= heat_range_1:
                     delta_temp_1 = (
-                        energy_transf
-                        / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
+                        energy_transf / self.__heat_storage_layer_kJ_per_K_above_Phase_transition
                     )
                 else:
                     delta_temp_1 = zone_temp_C_start - self.__phase_transition_temperature_upper
@@ -912,7 +911,7 @@ class HeatBatteryPCM:
                     if energy_transf <= heat_range_2:
                         delta_temp_2 = (
                             energy_transf
-                            / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                            / self.__heat_storage_layer_kJ_per_K_during_Phase_transition
                         )
                     else:
                         delta_temp_2 = (
@@ -922,7 +921,7 @@ class HeatBatteryPCM:
                         energy_transf -= heat_range_2
                         delta_temp_3 = (
                             energy_transf
-                            / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
+                            / self.__heat_storage_layer_kJ_per_K_below_Phase_transition
                         )
 
             elif (
@@ -932,41 +931,37 @@ class HeatBatteryPCM:
             ):
                 heat_range_2 = (
                     zone_temp_C_start - self.__phase_transition_temperature_lower
-                ) * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                ) * self.__heat_storage_layer_kJ_per_K_during_Phase_transition
 
                 if energy_transf <= heat_range_2:
                     delta_temp_2 = (
-                        energy_transf
-                        / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                        energy_transf / self.__heat_storage_layer_kJ_per_K_during_Phase_transition
                     )
                 else:
                     delta_temp_2 = zone_temp_C_start - self.__phase_transition_temperature_lower
                     energy_transf -= heat_range_2
                     delta_temp_3 = (
-                        energy_transf
-                        / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
+                        energy_transf / self.__heat_storage_layer_kJ_per_K_below_Phase_transition
                     )
 
             else:
                 delta_temp_3 = (
-                    energy_transf
-                    / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
+                    energy_transf / self.__heat_storage_layer_kJ_per_K_below_Phase_transition
                 )
 
         elif energy_transf < 0:  # zone retriving energy from water
             if zone_temp_C_start <= self.__phase_transition_temperature_lower:
                 heat_range_3 = (
                     zone_temp_C_start - self.__phase_transition_temperature_lower
-                ) * self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
+                ) * self.__heat_storage_layer_kJ_per_K_below_Phase_transition
                 heat_range_2 = (
                     self.__phase_transition_temperature_lower
                     - self.__phase_transition_temperature_upper
-                ) * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                ) * self.__heat_storage_layer_kJ_per_K_during_Phase_transition
 
                 if energy_transf >= heat_range_3:
                     delta_temp_3 = (
-                        energy_transf
-                        / self.__heat_storage_zone_material_kJ_per_K_below_Phase_transition
+                        energy_transf / self.__heat_storage_layer_kJ_per_K_below_Phase_transition
                     )
                 else:
                     delta_temp_3 = zone_temp_C_start - self.__phase_transition_temperature_lower
@@ -975,7 +970,7 @@ class HeatBatteryPCM:
                     if energy_transf >= heat_range_2:
                         delta_temp_2 = (
                             energy_transf
-                            / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                            / self.__heat_storage_layer_kJ_per_K_during_Phase_transition
                         )
                     else:
                         delta_temp_2 = (
@@ -986,7 +981,7 @@ class HeatBatteryPCM:
                         energy_transf -= heat_range_2
                         delta_temp_1 = (
                             energy_transf
-                            / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
+                            / self.__heat_storage_layer_kJ_per_K_above_Phase_transition
                         )
 
             elif (
@@ -996,25 +991,22 @@ class HeatBatteryPCM:
             ):
                 heat_range_2 = (
                     zone_temp_C_start - self.__phase_transition_temperature_upper
-                ) * self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                ) * self.__heat_storage_layer_kJ_per_K_during_Phase_transition
 
                 if energy_transf >= heat_range_2:
                     delta_temp_2 = (
-                        energy_transf
-                        / self.__heat_storage_zone_material_kJ_per_K_during_Phase_transition
+                        energy_transf / self.__heat_storage_layer_kJ_per_K_during_Phase_transition
                     )
                 else:
                     delta_temp_2 = zone_temp_C_start - self.__phase_transition_temperature_upper
                     energy_transf -= heat_range_2
                     delta_temp_1 = (
-                        energy_transf
-                        / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
+                        energy_transf / self.__heat_storage_layer_kJ_per_K_above_Phase_transition
                     )
 
             else:
                 delta_temp_1 = (
-                    energy_transf
-                    / self.__heat_storage_zone_material_kJ_per_K_above_Phase_transition
+                    energy_transf / self.__heat_storage_layer_kJ_per_K_above_Phase_transition
                 )
 
         return zone_temp_C_start - (delta_temp_1 + delta_temp_2 + delta_temp_3)
@@ -1030,7 +1022,7 @@ class HeatBatteryPCM:
         mode: HeatBatteryPCMOperationMode = HeatBatteryPCMOperationMode.NORMAL,
     ) -> tuple[float, list[float], list[float], float]:
         target_temp = self.__max_temp_of_charge * self.__charge_control.target_charge()
-        energy_transf_delivered = self.__n_zones * [0.0]
+        energy_transf_delivered = self.__n_layers * [0.0]
         energy_charged = 0
 
         Q_max_kJ = -pwr_in * time_step_s / units.seconds_per_hour * units.kJ_per_kWh
@@ -1106,7 +1098,7 @@ class HeatBatteryPCM:
 
         zone_temp_C_dist = self.__zone_temp_C_dist_initial.copy()
 
-        energy_transf_charged = self.__n_zones * [0]
+        energy_transf_charged = self.__n_layers * [0]
 
         # iterating through time steps.
         total_charge = 0

@@ -472,9 +472,9 @@ class TestHeatBatteryPCM(unittest.TestCase):
             "number_of_units": 1,
             "simultaneous_charging_and_discharging": False,
             "ControlCharge": "hb_charge_control",
-            "heat_storage_zone_material_kJ_per_K_above_Phase_transition": 47.6875,
-            "heat_storage_zone_material_kJ_per_K_below_Phase_transition": 38.15,
-            "heat_storage_zone_material_kJ_per_K_during_Phase_transition": 1539.625,
+            "heat_storage_kJ_per_K_above_Phase_transition": 381.5,
+            "heat_storage_kJ_per_K_below_Phase_transition": 305.2,
+            "heat_storage_kJ_per_K_during_Phase_transition": 12317,
             "phase_transition_temperature_upper": 59,
             "phase_transition_temperature_lower": 57,
             "max_temperature": 80,
@@ -559,7 +559,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
         )
 
@@ -646,7 +646,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
         )
         # __charge_control is on
@@ -680,7 +680,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
         )
 
@@ -720,7 +720,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
         )
 
@@ -815,7 +815,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
         )
         self.heatbattery._HeatBatteryPCM__create_service_connection(service_name="new_service")  # type: ignore[reportAttributeAccessIssue]
@@ -845,7 +845,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
         )
         self.heatbattery._HeatBatteryPCM__create_service_connection(service_name="new_service")  # type: ignore[reportAttributeAccessIssue]
@@ -875,7 +875,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
         )
         self.heatbattery._HeatBatteryPCM__create_service_connection(service_name="new_service")  # type: ignore[reportAttributeAccessIssue]
@@ -938,7 +938,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 energy_supply_conn=self.energysupplyconn,
                 simulation_time=self.simtime,
                 ext_cond=self.extcond,
-                n_zones=8,
+                n_layers=8,
                 hb_time_step=20,
             )
             self.heatbattery._HeatBatteryPCM__create_service_connection("new_service")  # type: ignore[reportAttributeAccessIssue]
@@ -1086,7 +1086,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
         )
 
@@ -1156,7 +1156,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
         )
         for t_idx, _, _ in self.simtime:
@@ -1177,7 +1177,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
         )
 
@@ -1460,7 +1460,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
             output_detailed_results=True,
         )
@@ -1694,7 +1694,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
             output_detailed_results=True,
         )
@@ -1891,7 +1891,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
             output_detailed_results=False,
         )
@@ -1912,7 +1912,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=5,  # Small time step
         )
 
@@ -1949,7 +1949,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
             output_detailed_results=True,  # Enable detailed results
         )
@@ -2074,7 +2074,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             energy_supply_conn=self.energysupplyconn,
             simulation_time=self.simtime,
             ext_cond=self.extcond,
-            n_zones=8,
+            n_layers=8,
             hb_time_step=20,
             output_detailed_results=True,
         )
