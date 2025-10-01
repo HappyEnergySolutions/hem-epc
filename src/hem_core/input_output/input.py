@@ -1819,15 +1819,6 @@ class EnergySupply(StrictBaseModel):
         ]
         | None
     ) = None
-    maximum_export_power: (
-        Annotated[
-            float,
-            Field(
-                description="Maximum power limit for exporting to the grid (unit: kWh)",
-            ),
-        ]
-        | None
-    ) = None
 
 
 class ExternalSensor(StrictBaseModel):
