@@ -19,7 +19,7 @@ Grid to storage,kWh,0.0,0.0,0.0
 Grid to consumption,kWh,0.0,0.0,17.07072918
 Total gross import,kWh,0.0,0.0,17.07072918
 Total gross export,kWh,0.0,0.0,-0.2371447173
-Net import,kWh,0.0,0.0,17.30787389
+Net import,kWh,0.0,0.0,16.83358446
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
