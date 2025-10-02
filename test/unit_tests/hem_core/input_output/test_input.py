@@ -1084,11 +1084,11 @@ class TestBoilerBase:
             ),
             (
                 {"efficiency_part_load": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"efficiency_part_load": 2},
-                "Input should be less than or equal to 1",
+                "Input should be less than or equal to 1.12",
             ),
             (
                 {"modulation_load": -1},
