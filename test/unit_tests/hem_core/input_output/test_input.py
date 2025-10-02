@@ -1146,9 +1146,9 @@ class TestHeatSourceWetHeatBattery:
             electricity_circ_pump=0.0600,
             electricity_standby=0.0244,
             flow_rate_l_per_min=10,
-            heat_storage_zone_material_kJ_per_K_above_Phase_transition=47.6875,
-            heat_storage_zone_material_kJ_per_K_below_Phase_transition=38.15,
-            heat_storage_zone_material_kJ_per_K_during_Phase_transition=1539.625,
+            heat_storage_kJ_per_K_above_Phase_transition=381.5,
+            heat_storage_kJ_per_K_below_Phase_transition=305.2,
+            heat_storage_kJ_per_K_during_Phase_transition=12317,
             heat_exchanger_surface_area_m2=8.83,
             max_temperature=25,
             temp_init=25,
@@ -1177,15 +1177,15 @@ class TestHeatSourceWetHeatBattery:
                 "Input should be greater than 0",
             ),
             (
-                {"heat_storage_zone_material_kJ_per_K_above_Phase_transition": 0},
+                {"heat_storage_kJ_per_K_above_Phase_transition": 0},
                 "Input should be greater than 0",
             ),
             (
-                {"heat_storage_zone_material_kJ_per_K_below_Phase_transition": 0},
+                {"heat_storage_kJ_per_K_below_Phase_transition": 0},
                 "Input should be greater than 0",
             ),
             (
-                {"heat_storage_zone_material_kJ_per_K_during_Phase_transition": 0},
+                {"heat_storage_kJ_per_K_during_Phase_transition": 0},
                 "Input should be greater than 0",
             ),
             (

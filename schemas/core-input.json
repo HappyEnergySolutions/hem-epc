@@ -3902,22 +3902,22 @@
           "title": "Heat Exchanger Surface Area M2",
           "type": "number"
         },
-        "heat_storage_zone_material_kJ_per_K_above_Phase_transition": {
-          "description": "Heat capacity of storage material above phase transition (unit: kJ/K)",
+        "heat_storage_kJ_per_K_above_Phase_transition": {
+          "description": "Heat capacity of storage above phase transition (unit: kJ/K)",
           "exclusiveMinimum": 0,
-          "title": "Heat Storage Zone Material Kj Per K Above Phase Transition",
+          "title": "Heat Storage Kj Per K Above Phase Transition",
           "type": "number"
         },
-        "heat_storage_zone_material_kJ_per_K_below_Phase_transition": {
-          "description": "Heat capacity of storage material below phase transition (unit: kJ/K)",
+        "heat_storage_kJ_per_K_below_Phase_transition": {
+          "description": "Heat capacity of storage below phase transition (unit: kJ/K)",
           "exclusiveMinimum": 0,
-          "title": "Heat Storage Zone Material Kj Per K Below Phase Transition",
+          "title": "Heat Storage Kj Per K Below Phase Transition",
           "type": "number"
         },
-        "heat_storage_zone_material_kJ_per_K_during_Phase_transition": {
-          "description": "Heat capacity of storage material during phase transition (unit: kJ/K)",
+        "heat_storage_kJ_per_K_during_Phase_transition": {
+          "description": "Heat capacity of storage during phase transition (unit: kJ/K)",
           "exclusiveMinimum": 0,
-          "title": "Heat Storage Zone Material Kj Per K During Phase Transition",
+          "title": "Heat Storage Kj Per K During Phase Transition",
           "type": "number"
         },
         "max_rated_losses": {
@@ -3986,9 +3986,9 @@
         "electricity_standby",
         "flow_rate_l_per_min",
         "heat_exchanger_surface_area_m2",
-        "heat_storage_zone_material_kJ_per_K_above_Phase_transition",
-        "heat_storage_zone_material_kJ_per_K_below_Phase_transition",
-        "heat_storage_zone_material_kJ_per_K_during_Phase_transition",
+        "heat_storage_kJ_per_K_above_Phase_transition",
+        "heat_storage_kJ_per_K_below_Phase_transition",
+        "heat_storage_kJ_per_K_during_Phase_transition",
         "max_rated_losses",
         "max_temperature",
         "number_of_units",

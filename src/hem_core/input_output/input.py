@@ -595,27 +595,27 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
     heat_exchanger_surface_area_m2: Annotated[
         float, Field(description="Surface area of heat exchanger (unit: m²)", gt=0)
     ]
-    heat_storage_zone_material_k_j_per_k_above_phase_transition: Annotated[
+    heat_storage_k_j_per_k_above_phase_transition: Annotated[
         float,
         Field(
-            alias="heat_storage_zone_material_kJ_per_K_above_Phase_transition",
-            description="Heat capacity of storage material above phase transition (unit: kJ/K)",
+            alias="heat_storage_kJ_per_K_above_Phase_transition",
+            description="Heat capacity of storage above phase transition (unit: kJ/K)",
             gt=0,
         ),
     ]
-    heat_storage_zone_material_k_j_per_k_below_phase_transition: Annotated[
+    heat_storage_k_j_per_k_below_phase_transition: Annotated[
         float,
         Field(
-            alias="heat_storage_zone_material_kJ_per_K_below_Phase_transition",
-            description="Heat capacity of storage material below phase transition (unit: kJ/K)",
+            alias="heat_storage_kJ_per_K_below_Phase_transition",
+            description="Heat capacity of storage below phase transition (unit: kJ/K)",
             gt=0,
         ),
     ]
-    heat_storage_zone_material_k_j_per_k_during_phase_transition: Annotated[
+    heat_storage_k_j_per_k_during_phase_transition: Annotated[
         float,
         Field(
-            alias="heat_storage_zone_material_kJ_per_K_during_Phase_transition",
-            description="Heat capacity of storage material during phase transition (unit: kJ/K)",
+            alias="heat_storage_kJ_per_K_during_Phase_transition",
+            description="Heat capacity of storage during phase transition (unit: kJ/K)",
             gt=0,
         ),
     ]
