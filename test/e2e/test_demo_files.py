@@ -19,18 +19,19 @@ import pandas.testing
 import pytest
 
 from hem_core import hem
+from hem_core.hem import safe_path
 
 from .config import DemoFileConfig, Tolerance
 
-PATH_ROOT = Path(__file__).parent.parent.parent
-PATH_TEST = PATH_ROOT / "test"
-PATH_E2E_TEST = PATH_TEST / "e2e"
-PATH_DEMO_FILES = PATH_TEST / "demo_files"
-PATH_DEMO_FILES_CORE = PATH_DEMO_FILES / "core"
-PATH_EXPECTED_RESULTS = PATH_E2E_TEST / "expected_results"
-PATH_EXPECTED_RESULTS_CORE = PATH_EXPECTED_RESULTS / "core"
-PATH_SRC = PATH_ROOT / "src"
-PATH_BUILD = PATH_ROOT / "build_directory"
+PATH_ROOT = safe_path(Path(__file__).parent.parent.parent)
+PATH_TEST = safe_path(PATH_ROOT / "test")
+PATH_E2E_TEST = safe_path(PATH_TEST / "e2e")
+PATH_DEMO_FILES = safe_path(PATH_TEST / "demo_files")
+PATH_DEMO_FILES_CORE = safe_path(PATH_DEMO_FILES / "core")
+PATH_EXPECTED_RESULTS = safe_path(PATH_E2E_TEST / "expected_results")
+PATH_EXPECTED_RESULTS_CORE = safe_path(PATH_EXPECTED_RESULTS / "core")
+PATH_SRC = safe_path(PATH_ROOT / "src")
+PATH_BUILD = safe_path(PATH_ROOT / "build_directory")
 
 
 def test_demo_file(
@@ -82,7 +83,7 @@ def test_demo_files_in_parallel(
         demo_name = demo_file.stem
         _compare_results(
             demo_name=demo_name,
-            actual_results_directory=isolated_results_directory,
+            actual_results_directory=safe_path(isolated_results_directory),
             expected_results_directory=_expected_results_directory(demo_name),
             tolerance=Tolerance(),
         )
@@ -116,7 +117,7 @@ def test_demo_file_with_epw_weather_file(
     )
     _compare_results(
         demo_name=demo_name,
-        actual_results_directory=isolated_results_directory,
+        actual_results_directory=safe_path(isolated_results_directory),
         expected_results_directory=expected_results_directory,
         tolerance=tolerance,
     )
