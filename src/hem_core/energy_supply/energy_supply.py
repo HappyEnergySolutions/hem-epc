@@ -114,8 +114,9 @@ class EnergySupply:
         )  # this would be multiple columns if multiple beta factors
         self.__supply_surplus = self.__init_demand_list()
         self.__demand_not_met = self.__init_demand_list()
+        self.__grid_to_consumption = self.__init_demand_list()
         self.__energy_into_battery_from_generation = self.__init_demand_list()
-        self.__energy_out_of_battery = self.__init_demand_list()
+        self.__energy_battery_to_consumption = self.__init_demand_list()
         self.__energy_into_battery_from_grid = self.__init_demand_list()
         self.__battery_state_of_charge = self.__init_demand_list()
         self.__energy_diverted = self.__init_demand_list()
@@ -248,9 +249,15 @@ class EnergySupply:
     def get_energy_export(self) -> list[float]:
         return self.__supply_surplus
 
+    def get_energy_export_from_generation(self) -> list[float]:
+        return self.__supply_surplus
+
     def get_energy_generated_consumed(self) -> list[float]:
         """Return the amount of generated energy consumed in the building for all timesteps"""
         return self.__energy_generated_consumed
+
+    def get_grid_to_consumption(self) -> list[float]:
+        return self.__grid_to_consumption
 
     def get_energy_to_from_battery(
         self,
@@ -258,7 +265,7 @@ class EnergySupply:
         """Return the amount of generated energy sent to battery and drawn from battery"""
         return (
             self.__energy_into_battery_from_generation,
-            self.__energy_out_of_battery,
+            self.__energy_battery_to_consumption,
             self.__energy_into_battery_from_grid,
             self.__battery_state_of_charge,
         )
@@ -410,7 +417,7 @@ class EnergySupply:
                         energy_flow=demand_not_met
                     )
                     demand_not_met -= energy_out_of_battery
-                    self.__energy_out_of_battery[t_idx] = -energy_out_of_battery
+                    self.__energy_battery_to_consumption[t_idx] = -energy_out_of_battery
 
         if self.__priority is None and self.__diverter is not None:
             # Divert as much surplus energy as possible, and calculate remaining surplus
@@ -439,7 +446,7 @@ class EnergySupply:
                         energy_flow=demand_not_met, charging_from_grid=can_charge_if_not_full
                     )
                     demand_not_met -= energy_out_of_battery
-                    self.__energy_out_of_battery[t_idx] = -energy_out_of_battery
+                    self.__energy_battery_to_consumption[t_idx] = -energy_out_of_battery
                 if item == "diverter" and self.__diverter is not None:
                     self.__energy_diverted[t_idx] = self.__diverter.divert_surplus(
                         supply_surplus=supply_surplus
@@ -449,6 +456,7 @@ class EnergySupply:
         if self.__is_export_capable:
             self.__supply_surplus[t_idx] += supply_surplus
         self.__demand_not_met[t_idx] += demand_not_met
+        self.__grid_to_consumption[t_idx] += demand_not_met
         # Report energy generated and consumed as positive number, so subtract negative number
         self.__energy_generated_consumed[t_idx] -= supply_consumed
 

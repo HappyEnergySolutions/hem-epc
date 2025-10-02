@@ -252,6 +252,14 @@ class OutputCore(StrictBaseModel):
     energy_export: Annotated[
         dict[EnergySupplyKey, list[float]], Field(description="Energy export (unit: kWh)")
     ]
+    grid_to_consumption: Annotated[
+        dict[EnergySupplyKey, list[float]],
+        Field(description="Energy from grid to consumption (unit: kWh)"),
+    ]
+    generation_to_grid: Annotated[
+        dict[EnergySupplyKey, list[float]],
+        Field(description="Energy export from generation (unit: kWh)"),
+    ]
     energy_generated_consumed: Annotated[
         dict[EnergySupplyKey, list[float]],
         Field(description="Energy generated and consumed (unit: kWh)"),
@@ -399,7 +407,7 @@ class OutputSummaryEnergySupply(StrictBaseModel):
     ]
     generation_to_grid: Annotated[
         float,
-        Field(description="Total energy exported to the grid (unit: kWh)"),
+        Field(description="Total energy exported to grid immediately from generation (unit: kWh)"),
     ]
     generation_to_diverter: Annotated[
         float,
@@ -434,6 +442,14 @@ class OutputSummaryEnergySupply(StrictBaseModel):
     net_import: Annotated[
         float,
         Field(description="Net import grid to consumption minus generation to grid (unit: kWh)"),
+    ]
+    total_gross_import: Annotated[
+        float,
+        Field(description="Gross import from grid (unit: kWh"),
+    ]
+    total_gross_export: Annotated[
+        float,
+        Field(description="Gross export to grid (unit: kWh)"),
     ]
 
 
