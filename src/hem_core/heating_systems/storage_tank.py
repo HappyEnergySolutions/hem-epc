@@ -2087,7 +2087,7 @@ class SolarThermalSystem(HeatSourceBase):
         power_pump_control: float,
         energy_supply_conn: EnergySupplyConnectionProtocol,
         tilt: float,
-        orientation: float,
+        orientation: units.Orientation360,
         solar_loop_piping_hlc: float,
         ext_cond: ExternalConditions,
         simulation_time: SimulationTime,
@@ -2117,9 +2117,7 @@ class SolarThermalSystem(HeatSourceBase):
                 0=horizontal surface, 90=vertical surface.
                 Needed to calculate solar irradiation at the panel surface.
             orientation: The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the
-                horizontal projection of the inclined surface normal, -180 to 180, in degrees;
-                Assumed N 180 or -180, E 90, S 0, W -90
-                TODO - PV standard refers to angle as between 0 to 360?
+                horizontal projection of the inclined surface normal, 0 to 360, in degrees;
                 Needed to calculate solar irradiation at the panel surface.
             solar_loop_piping_hlc: Heat loss coefficient of the collector loop piping
             ext_cond: Reference to ExternalConditions object

@@ -31,6 +31,7 @@ from hem_core.input_output.enums import (
 )
 from hem_core.schedule import expand_schedule
 from hem_core.simulation_time import SimulationTime
+from hem_core.units import Orientation360
 from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
@@ -495,7 +496,10 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         self.energysupplyconn = self.energysupply.connection(end_user_name="WaterHeating")
         self.windspeed = [3.7, 3.8]
-        self.wind_direction = [200.0, 220.0]
+        self.wind_direction = [
+            Orientation360(200.0),
+            Orientation360(220.0),
+        ]
         self.airtemp = [0.0, 2.5]
         self.diffuse_horizontal_radiation = [333.0, 610.0]
         self.direct_beam_radiation = [420.0, 750.0]

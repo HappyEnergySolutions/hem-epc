@@ -38,6 +38,7 @@ from hem_core.space_heat_demand.building_element import BuildingElement, HeatFlo
 # Local imports
 from hem_core.units import (
     Celcius2Kelvin,
+    Orientation360,
     W_per_kW,
     litres_per_cubic_metre,
     mm_per_m,
@@ -349,18 +350,8 @@ def wind_speed_at_zone_level(
 #     return u_10_site
 
 
-def orientation_difference(orientation1: float, orientation2: float) -> float:
-    """Determine difference between two bearings, taking shortest route around circle"""
-    if not 0 <= orientation1 <= 360 or not 0 <= orientation2 <= 360:
-        raise ValueError("Orientations must be in the range 0-360")
-    op_rel_orientation = abs(orientation1 - orientation2)
-    if op_rel_orientation > 180:
-        op_rel_orientation = 360 - op_rel_orientation
-    return op_rel_orientation
-
-
 def get_facade_direction(
-    f_cross: bool, orientation: float, pitch: float, wind_direction: float
+    f_cross: bool, orientation: Orientation360, pitch: float, wind_direction: Orientation360
 ) -> str:
     """Gets direction of the facade from pitch and orientation
 
@@ -392,7 +383,7 @@ def get_facade_direction(
         elif pitch < 60:
             facade_direction = "Roof30"
         else:
-            orientation_diff = orientation_difference(orientation, wind_direction)
+            orientation_diff = Orientation360.orientation_difference(orientation, wind_direction)
             if orientation_diff <= 22.5:
                 facade_direction = "wind_seg1"
             elif orientation_diff <= 67.5:
@@ -407,7 +398,7 @@ def get_facade_direction(
         if pitch < 60:
             facade_direction = "Roof"
         else:
-            orientation_diff = orientation_difference(
+            orientation_diff = Orientation360.orientation_difference(
                 orientation1=orientation, orientation2=wind_direction
             )
             if orientation_diff <= 22.5:
@@ -517,8 +508,8 @@ def get_pressure_coefficient(
     f_cross: bool,
     shield_class: VentilationShieldClass,
     z: float,
-    wind_direction: float,
-    orientation: float | None = None,
+    wind_direction: Orientation360,
+    orientation: Orientation360 | None = None,
     pitch: float | None = None,
     facade_direction: str | None = None,
 ) -> float:
@@ -566,7 +557,7 @@ class Window:
         midheight: float,
         max_opening_area: float,
         window_part_list: list[dict[str, float]],
-        orientation: float,
+        orientation: Orientation360,
         pitch: float,
         altitude: float,
         on_off_ctrl_obj: OnOffTimeControl | None,
@@ -643,7 +634,7 @@ class Window:
 
     def calculate_flow_from_internal_p(
         self,
-        wind_direction: float,
+        wind_direction: Orientation360,
         u_site: float,
         T_e: float,
         T_z: float,
@@ -792,7 +783,7 @@ class Vent:
         midheight: float,
         area: float,
         delta_p_vent_ref: float,
-        orientation: float,
+        orientation: Orientation360,
         pitch: float,
         altitude: float,
         ventilation_zone_base_height: float,
@@ -880,7 +871,7 @@ class Vent:
 
     def calculate_flow_from_internal_p(
         self,
-        wind_direction: float,
+        wind_direction: Orientation360,
         u_site: float,
         T_e: float,
         T_z: float,
@@ -1041,7 +1032,7 @@ class Leaks:
 
     def calculate_flow_from_internal_p(
         self,
-        wind_direction: float,
+        wind_direction: Orientation360,
         u_site: float,
         T_e: float,
         T_z: float,
@@ -1239,14 +1230,14 @@ class MechanicalVentilation:
         energy_supply_conn: EnergySupplyConnection,
         total_volume: float,
         altitude: float,
-        orientation_exhaust: float,  # For MVHR exhaust / MEV extract
+        orientation_exhaust: Orientation360,  # For MVHR exhaust / MEV extract
         pitch_exhaust: float,
         midheight_exhaust: float,
         ventilation_zone_base_height: float,
         ctrl_intermittent_MEV: SetpointTimeControl | None = None,
         mvhr_eff: float = 0.0,
         theta_ctrl_sys: float | None = None,  # Only required if sup_air_temp_ctrl = LOAD_COM
-        orientation_intake: float | None = None,  # For MVHR intake
+        orientation_intake: Orientation360 | None = None,  # For MVHR intake
         pitch_intake: float | None = None,
         h_path_intake: float | None = None,
         sfp_in_use_factor: float = 1.0,
@@ -1400,7 +1391,7 @@ class MechanicalVentilation:
     def calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
         self,
         u_site: float,
-        wind_direction: float,
+        wind_direction: Orientation360,
         f_cross: bool,
         shield_class: VentilationShieldClass,
         T_z: float,
@@ -1795,7 +1786,7 @@ class InfiltrationVentilation:
         self,
         initial_p_z_ref_guess: float,
         wind_speed: float,
-        wind_direction: float,
+        wind_direction: Orientation360,
         temp_interior_air: float,
         temp_exterior_air: float,
         R_v_arg: float,
@@ -1846,7 +1837,7 @@ class InfiltrationVentilation:
         self,
         p_z_ref: float,
         wind_speed: float,
-        wind_direction: float,
+        wind_direction: Orientation360,
         temp_interior_air: float,
         temp_exterior_air: float,
         R_v_arg: float,
@@ -1870,7 +1861,7 @@ class InfiltrationVentilation:
         self,
         p_z_ref: float,
         wind_speed: float,
-        wind_direction: float,
+        wind_direction: Orientation360,
         temp_interior_air: float,
         temp_exterior_air: float,
         R_v_arg: float,
@@ -1903,7 +1894,7 @@ class InfiltrationVentilation:
         self,
         p_z_ref: float,
         wind_speed: float,
-        wind_direction: float,
+        wind_direction: Orientation360,
         temp_interior_air: float,
         temp_exterior_air: float,
         R_v_arg: float,
@@ -2102,7 +2093,7 @@ class InfiltrationVentilation:
     def calc_air_changes_per_hour(
         self,
         wind_speed: float,
-        wind_direction: float,
+        wind_direction: Orientation360,
         temp_interior_air: float,
         temp_exterior_air: float,
         R_v_arg: float,
@@ -2138,7 +2129,7 @@ class InfiltrationVentilation:
         self,
         R_v_arg: float,
         wind_speed: float,
-        wind_direction: float,
+        wind_direction: Orientation360,
         temp_interior_air: float,
         temp_exterior_air: float,
         ach_target: float,
@@ -2189,7 +2180,7 @@ class InfiltrationVentilation:
         ach_max: float | None,
         initial_R_v_arg: float,
         wind_speed: float,
-        wind_direction: float,
+        wind_direction: Orientation360,
         temp_interior_air: float,
         temp_exterior_air: float,
         R_w_arg: float,
@@ -2332,7 +2323,7 @@ def create_infiltration_ventilation(
                     midheight=building_element["mid_height"],
                     max_opening_area=building_element["max_window_open_area"],
                     window_part_list=building_element["window_part_list"],
-                    orientation=building_element["orientation360"],
+                    orientation=Orientation360(building_element["orientation360"]),
                     pitch=building_element["pitch"],
                     altitude=infiltration_ventilation_dict["altitude"],
                     on_off_ctrl_obj=on_off_ctrl_obj,
@@ -2396,7 +2387,7 @@ def create_infiltration_ventilation(
             midheight=vent_data["mid_height_air_flow_path"],
             area=vent_data["area_cm2"],
             delta_p_vent_ref=vent_data["pressure_difference_ref"],
-            orientation=vent_data["orientation360"],
+            orientation=Orientation360(vent_data["orientation360"]),
             pitch=vent_data["pitch"],
             altitude=infiltration_ventilation_dict["altitude"],
             ventilation_zone_base_height=ventilation_zone_base_height,
@@ -2472,7 +2463,9 @@ def create_infiltration_ventilation(
                     energy_supply_conn=energy_supply_conn,
                     total_volume=total_volume,
                     altitude=infiltration_ventilation_dict["altitude"],
-                    orientation_exhaust=mech_vents_data["position_exhaust"]["orientation360"],
+                    orientation_exhaust=Orientation360(
+                        mech_vents_data["position_exhaust"]["orientation360"]
+                    ),
                     pitch_exhaust=mech_vents_data["position_exhaust"]["pitch"],
                     midheight_exhaust=mech_vents_data["position_exhaust"][
                         "mid_height_air_flow_path"
@@ -2480,7 +2473,9 @@ def create_infiltration_ventilation(
                     ventilation_zone_base_height=ventilation_zone_base_height,
                     ctrl_intermittent_MEV=ctrl_intermittent_MEV,
                     mvhr_eff=mech_vents_data["mvhr_eff"],
-                    orientation_intake=mech_vents_data["position_intake"]["orientation360"],
+                    orientation_intake=Orientation360(
+                        mech_vents_data["position_intake"]["orientation360"]
+                    ),
                     pitch_intake=mech_vents_data["position_intake"]["pitch"],
                     h_path_intake=mech_vents_data["position_intake"]["mid_height_air_flow_path"],
                     sfp_in_use_factor=SFP_in_use_factor,
@@ -2506,7 +2501,7 @@ def create_infiltration_ventilation(
                     energy_supply_conn=energy_supply_conn,
                     total_volume=total_volume,
                     altitude=infiltration_ventilation_dict["altitude"],
-                    orientation_exhaust=mech_vents_data["orientation360"],
+                    orientation_exhaust=Orientation360(mech_vents_data["orientation360"]),
                     pitch_exhaust=mech_vents_data["pitch"],
                     midheight_exhaust=mech_vents_data["mid_height_air_flow_path"],
                     ventilation_zone_base_height=ventilation_zone_base_height,

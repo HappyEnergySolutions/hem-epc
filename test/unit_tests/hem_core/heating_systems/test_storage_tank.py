@@ -23,6 +23,7 @@ from hem_core.input_output.enums import (
 )
 from hem_core.pipework import Pipework
 from hem_core.simulation_time import SimulationTime
+from hem_core.units import Orientation360
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
@@ -221,7 +222,7 @@ class Test_StorageTank(unittest.TestCase):
         )
         self.heat_source_dict = {self.imheater: (0.1, 0.33)}
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
-        self.wind_direction = [0.0] * 8
+        self.wind_direction = [Orientation360.create_from_180(0.0)] * 8
         self.energy_supply_conn_name_auxiliary = "Boiler_auxiliary"
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
         self.diffuse_horizontal_radiation = [333.0, 610.0, 572.0, 420.0, 0.0, 10.0, 90.0, 275.0]
@@ -626,7 +627,7 @@ class Test_StorageTank(unittest.TestCase):
             power_pump_control=10,
             energy_supply_conn=self.energysupplyconnst_solthermal,
             tilt=30,
-            orientation=0,
+            orientation=Orientation360.create_from_180(0),
             solar_loop_piping_hlc=0.5,
             ext_cond=self.__external_conditions_solthermal,
             simulation_time=self.simtime_solthermal,
@@ -1569,7 +1570,7 @@ class TestPVDiverter(unittest.TestCase):
         )
         self.heat_source_dict = {self.immersionheater: (0.1, 0.33)}
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
-        self.wind_direction = [0.0] * 8
+        self.wind_direction = [Orientation360.create_from_180(0.0)] * 8
         self.energy_supply_conn_name_auxiliary = "Boiler_auxiliary"
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
         self.diffuse_horizontal_radiation = [333.0, 610.0, 572.0, 420.0, 0.0, 10.0, 90.0, 275.0]
@@ -1946,7 +1947,7 @@ class TestSolarThermalSystem(unittest.TestCase):
             power_pump_control=10,
             energy_supply_conn=self.energysupplyconnst,
             tilt=30,
-            orientation=0,
+            orientation=Orientation360.create_from_180(0),
             solar_loop_piping_hlc=0.5,
             ext_cond=self.__external_conditions,
             simulation_time=self.simtime,
@@ -2044,7 +2045,7 @@ class TestSolarThermalSystem(unittest.TestCase):
             power_pump_control=10,
             energy_supply_conn=self.energysupplyconnst,
             tilt=30,
-            orientation=0,
+            orientation=Orientation360.create_from_180(0),
             solar_loop_piping_hlc=0.5,
             ext_cond=self.__external_conditions,
             simulation_time=self.simtime,
@@ -2102,7 +2103,7 @@ class TestSolarThermalSystem(unittest.TestCase):
             power_pump_control=10,
             energy_supply_conn=self.energysupplyconnst,
             tilt=30,
-            orientation=0,
+            orientation=Orientation360.create_from_180(0),
             solar_loop_piping_hlc=0.5,
             ext_cond=self.__external_conditions,
             simulation_time=self.simtime,
@@ -2224,7 +2225,7 @@ class TestSmartHotWaterTank(unittest.TestCase):
             time_series_step=1,
         )
         self.windspeed = [3.7, 3.8, 3.9, 4.0, 4.1, 4.2, 4.3, 4.4]
-        self.wind_direction = [0.0] * 8
+        self.wind_direction = [Orientation360.create_from_180(0.0)] * 8
         self.energy_supply_conn_name_auxiliary = "Boiler_auxiliary"
         self.airtemp = [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0]
         self.diffuse_horizontal_radiation = [333.0, 610.0, 572.0, 420.0, 0.0, 10.0, 90.0, 275.0]

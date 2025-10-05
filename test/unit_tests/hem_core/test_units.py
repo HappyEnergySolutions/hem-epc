@@ -9,6 +9,7 @@ import pytest
 from hem_core.units import (
     Celcius2Kelvin,
     Kelvin2Celcius,
+    Orientation360,
     average_monthly_to_annual,
     convert_profile_to_daily,
 )
@@ -54,3 +55,65 @@ class TestUnits:
         expected = [48.0, 564.0]
         result = convert_profile_to_daily(original_profile=list_timestep_totals, timestep=0.5)
         assert result == expected
+
+
+class TestOrientation360:
+    """Unit tests for Orientation360 class"""
+
+    def test_orientation360_angle(self):
+        """Test that orientation360.angle returns the correct value"""
+        orientation360 = Orientation360(180)
+        assert orientation360.angle == 180
+
+    def test_orientation360_invalid_angle(self):
+        """Test that orientation360.angle raises an exception with an invalid value"""
+
+        with pytest.raises(ValueError, match="angle must be between 0 and 360"):
+            Orientation360(-10)
+        with pytest.raises(ValueError, match="angle must be between 0 and 360"):
+            Orientation360(380)
+
+    def test_orientation360_str(self):
+        """Test that orientation360.__str__ returns the correct value"""
+        orientation360 = Orientation360(180)
+        assert str(orientation360) == "180"
+
+    @pytest.mark.parametrize(
+        "value, expected_result",
+        [
+            (0, 180),
+            (90, 90),
+            (180, 0),
+            (270, -90),
+            (360, -180),
+        ],
+    )
+    def test_orientation360_transform_to_180(self, value: int, expected_result: str):
+        """Test that orientation360.transform_to_180 returns the correct values"""
+
+        assert Orientation360(value).transform_to_180() == expected_result
+
+    @pytest.mark.parametrize(
+        "value, expected_result",
+        [
+            (-90, 270),
+            (90, 90),
+            (-180, 360),
+            (0, 180),
+            (180, 0),
+        ],
+    )
+    def test_orientation360_create_from_180(self, value: int, expected_result: str):
+        """Test that orientation360.transform_to_180 returns the correct values"""
+
+        orientation360 = Orientation360.create_from_180(value)
+        assert isinstance(orientation360, Orientation360)
+        assert orientation360.angle == expected_result
+
+    def test_orientation360_create_from_180_invalid_angle(self):
+        """Test that orientation360.transform_to_180 raises an exception with an invalid angle"""
+
+        with pytest.raises(ValueError, match="angle180 must be between -180 and 180"):
+            Orientation360.create_from_180(190)
+        with pytest.raises(ValueError, match="angle180 must be between -180 and 180"):
+            Orientation360.create_from_180(-190)

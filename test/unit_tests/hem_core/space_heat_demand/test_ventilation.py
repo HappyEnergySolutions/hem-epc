@@ -45,11 +45,10 @@ from hem_core.space_heat_demand.ventilation import (
     get_fuel_flow_factor,
     get_pressure_coefficient,
     get_pressure_coefficient_dict,
-    orientation_difference,
     terrain_class_to_roughness_coeff,
     wind_speed_at_zone_level,
 )
-from hem_core.units import Celcius2Kelvin
+from hem_core.units import Celcius2Kelvin, Orientation360
 
 # Define constants
 p_a_ref = AIR.density_kg_per_m3()
@@ -259,89 +258,202 @@ class TestFunctions(unittest.TestCase):
 
     def test_orientation_difference(self):
         # Test simple cases
-        self.assertEqual(orientation_difference(orientation1=0, orientation2=90), 90)
-        self.assertEqual(orientation_difference(orientation1=100, orientation2=90), 10)
-        # Test handling of out of range input
-        self.assertRaises(ValueError, orientation_difference, 0, 450)
-        self.assertRaises(ValueError, orientation_difference, 540, 180)
-        self.assertRaises(ValueError, orientation_difference, 90, -290)
-        self.assertRaises(ValueError, orientation_difference, -90, 90)
+        self.assertEqual(
+            Orientation360.orientation_difference(
+                orientation1=Orientation360(0), orientation2=Orientation360(90)
+            ),
+            90,
+        )
+        self.assertEqual(
+            Orientation360.orientation_difference(
+                orientation1=Orientation360(100), orientation2=Orientation360(90)
+            ),
+            10,
+        )
         # Test cases where shortest angle crosses North
-        self.assertEqual(orientation_difference(orientation1=0, orientation2=310), 50)
-        self.assertEqual(orientation_difference(orientation1=300, orientation2=10), 70)
+        self.assertEqual(
+            Orientation360.orientation_difference(
+                orientation1=Orientation360(0), orientation2=Orientation360(310)
+            ),
+            50,
+        )
+        self.assertEqual(
+            Orientation360.orientation_difference(
+                orientation1=Orientation360(300), orientation2=Orientation360(10)
+            ),
+            70,
+        )
 
     def test_get_facade_direction(self):
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=0, pitch=5, wind_direction=0), "Roof10"
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(0),
+                pitch=5,
+                wind_direction=Orientation360(0),
+            ),
+            "Roof10",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=0, pitch=20, wind_direction=0),
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(0),
+                pitch=20,
+                wind_direction=Orientation360(0),
+            ),
             "Roof10_30",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=0, pitch=45, wind_direction=0), "Roof30"
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(0),
+                pitch=45,
+                wind_direction=Orientation360(0),
+            ),
+            "Roof30",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=0, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(0),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg1",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=60, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(60),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg2",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=90, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(90),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg3",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=140, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(140),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg4",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=160, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(160),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg5",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=0, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(0),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg1",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=60, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(60),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg2",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=90, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(90),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg3",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=140, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(140),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg4",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=True, orientation=160, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=True,
+                orientation=Orientation360(160),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg5",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=False, orientation=0, pitch=45, wind_direction=0), "Roof"
+            get_facade_direction(
+                f_cross=False,
+                orientation=Orientation360(0),
+                pitch=45,
+                wind_direction=Orientation360(0),
+            ),
+            "Roof",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=False, orientation=0, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=False,
+                orientation=Orientation360(0),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg1",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=False, orientation=60, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=False,
+                orientation=Orientation360(60),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg2",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=False, orientation=90, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=False,
+                orientation=Orientation360(90),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg3",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=False, orientation=140, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=False,
+                orientation=Orientation360(140),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg4",
         )
         self.assertEqual(
-            get_facade_direction(f_cross=False, orientation=160, pitch=70, wind_direction=0),
+            get_facade_direction(
+                f_cross=False,
+                orientation=Orientation360(160),
+                pitch=70,
+                wind_direction=Orientation360(0),
+            ),
             "wind_seg5",
         )
 
@@ -352,8 +464,8 @@ class TestFunctions(unittest.TestCase):
                 f_cross=True,
                 shield_class=VentilationShieldClass.OPEN,
                 z=10,
-                wind_direction=0,
-                orientation=0,
+                wind_direction=Orientation360(0),
+                orientation=Orientation360(0),
                 pitch=70,
             ),
             0.70,
@@ -363,8 +475,8 @@ class TestFunctions(unittest.TestCase):
                 f_cross=True,
                 shield_class=VentilationShieldClass.NORMAL,
                 z=10,
-                wind_direction=0,
-                orientation=45,
+                wind_direction=Orientation360(0),
+                orientation=Orientation360(45),
                 pitch=70,
             ),
             0.1,
@@ -374,8 +486,8 @@ class TestFunctions(unittest.TestCase):
                 f_cross=True,
                 shield_class=VentilationShieldClass.SHIELDED,
                 z=10,
-                wind_direction=0,
-                orientation=90,
+                wind_direction=Orientation360(0),
+                orientation=Orientation360(90),
                 pitch=70,
             ),
             -0.25,
@@ -385,8 +497,8 @@ class TestFunctions(unittest.TestCase):
                 f_cross=True,
                 shield_class=VentilationShieldClass.OPEN,
                 z=30,
-                wind_direction=0,
-                orientation=135,
+                wind_direction=Orientation360(0),
+                orientation=Orientation360(135),
                 pitch=70,
             ),
             -0.47,
@@ -396,8 +508,8 @@ class TestFunctions(unittest.TestCase):
                 f_cross=True,
                 shield_class=VentilationShieldClass.NORMAL,
                 z=30,
-                wind_direction=0,
-                orientation=180,
+                wind_direction=Orientation360(0),
+                orientation=Orientation360(180),
                 pitch=70,
             ),
             -0.34,
@@ -407,8 +519,8 @@ class TestFunctions(unittest.TestCase):
                 f_cross=True,
                 shield_class=VentilationShieldClass.SHIELDED,
                 z=30,
-                wind_direction=0,
-                orientation=0,
+                wind_direction=Orientation360(0),
+                orientation=Orientation360(0),
                 pitch=70,
             ),
             0.49,
@@ -418,8 +530,8 @@ class TestFunctions(unittest.TestCase):
                 f_cross=True,
                 shield_class=VentilationShieldClass.OPEN,
                 z=60,
-                wind_direction=0,
-                orientation=0,
+                wind_direction=Orientation360(0),
+                orientation=Orientation360(0),
                 pitch=70,
             ),
             0.49,
@@ -429,8 +541,8 @@ class TestFunctions(unittest.TestCase):
                 f_cross=True,
                 shield_class=VentilationShieldClass.NORMAL,
                 z=30,
-                wind_direction=90,
-                orientation=0,
+                wind_direction=Orientation360(90),
+                orientation=Orientation360(0),
                 pitch=70,
             ),
             -0.61,
@@ -440,8 +552,8 @@ class TestFunctions(unittest.TestCase):
                 f_cross=False,
                 shield_class=VentilationShieldClass.NORMAL,
                 z=10,
-                wind_direction=0,
-                orientation=0,
+                wind_direction=Orientation360(0),
+                orientation=Orientation360(0),
                 pitch=70,
             ),
             0.05,
@@ -451,8 +563,8 @@ class TestFunctions(unittest.TestCase):
                 f_cross=False,
                 shield_class=VentilationShieldClass.NORMAL,
                 z=10,
-                wind_direction=0,
-                orientation=0,
+                wind_direction=Orientation360(0),
+                orientation=Orientation360(0),
                 pitch=45,
             ),
             0.00,
@@ -462,8 +574,8 @@ class TestFunctions(unittest.TestCase):
                 f_cross=False,
                 shield_class=VentilationShieldClass.NORMAL,
                 z=15,
-                wind_direction=270,
-                orientation=10,
+                wind_direction=Orientation360(270),
+                orientation=Orientation360(10),
                 pitch=90,
             ),
             -0.05,
@@ -471,12 +583,18 @@ class TestFunctions(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             get_pressure_coefficient(
-                f_cross=True, shield_class=VentilationShieldClass.NORMAL, z=10, wind_direction=0
+                f_cross=True,
+                shield_class=VentilationShieldClass.NORMAL,
+                z=10,
+                wind_direction=Orientation360(0),
             )
 
         with self.assertRaises(ValueError):
             get_pressure_coefficient(
-                f_cross=True, shield_class=VentilationShieldClass.NORMAL, z=51, wind_direction=0
+                f_cross=True,
+                shield_class=VentilationShieldClass.NORMAL,
+                z=51,
+                wind_direction=Orientation360(0),
             )
 
     def test_get_pressure_coefficient_dict(self):
@@ -949,7 +1067,7 @@ class TestWindow(unittest.TestCase):
             midheight=1.5,
             max_opening_area=3,
             window_part_list=window_part_list,
-            orientation=0,
+            orientation=Orientation360(0),
             pitch=90,
             altitude=0,
             on_off_ctrl_obj=None,
@@ -1011,7 +1129,7 @@ class TestWindow(unittest.TestCase):
         self.__window._Window__on_off_ctrl_obj = mock_ctrl  # type: ignore[AttributeAccessIssue]
 
         qm_in, qm_out = self.__window.calculate_flow_from_internal_p(
-            wind_direction=self.wind_direction[0],
+            wind_direction=Orientation360(self.wind_direction[0]),
             u_site=u_site,
             T_e=cast(float, Celcius2Kelvin(self.airtemp[0])),
             T_z=T_z,
@@ -1029,7 +1147,7 @@ class TestWindow(unittest.TestCase):
         """Test that calculate_flow_from_internal_p returns 0 with no control"""
         self.__window._Window__on_off_ctrl_obj = None  # type: ignore[AttributeAccessIssue]
         qm_in, qm_out = self.__window.calculate_flow_from_internal_p(
-            wind_direction=10,
+            wind_direction=Orientation360(10),
             u_site=10,
             T_e=290,
             T_z=300,
@@ -1047,7 +1165,7 @@ class TestWindow(unittest.TestCase):
         mock_ctrl.is_on.return_value = False
         self.__window._Window__on_off_ctrl_obj = mock_ctrl  # type: ignore[AttributeAccessIssue]
         qm_in, qm_out = self.__window.calculate_flow_from_internal_p(
-            wind_direction=10,
+            wind_direction=Orientation360(10),
             u_site=10,
             T_e=290,
             T_z=300,
@@ -1137,7 +1255,7 @@ class TestVent(unittest.TestCase):
             midheight=1,
             area=100.0,
             delta_p_vent_ref=20.0,
-            orientation=0,
+            orientation=Orientation360(0),
             pitch=90.0,
             altitude=0,
             ventilation_zone_base_height=0,
@@ -1191,7 +1309,7 @@ class TestVent(unittest.TestCase):
         R_v_arg = 1
 
         qm_in_through_vent, qm_out_through_vent = self.__vent.calculate_flow_from_internal_p(
-            wind_direction=self.wind_direction[0],
+            wind_direction=Orientation360(self.wind_direction[0]),
             u_site=u_site,
             T_e=cast(float, Celcius2Kelvin(self.airtemp[0])),
             T_z=T_z,
@@ -1279,7 +1397,7 @@ class TestLeaks(unittest.TestCase):
         shield_class = VentilationShieldClass.OPEN
 
         qm_in_through_leaks, qm_out_through_leaks = self.__leaks.calculate_flow_from_internal_p(
-            wind_direction=self.wind_direction[0],
+            wind_direction=Orientation360(self.wind_direction[0]),
             u_site=u_site,
             T_e=cast(float, Celcius2Kelvin(self.airtemp[0])),
             T_z=T_z,
@@ -1373,21 +1491,21 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn=self.energy_supply_conn,
             total_volume=250.0,
             altitude=0,
-            orientation_exhaust=0,
+            orientation_exhaust=Orientation360(0),
             pitch_exhaust=90,
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
             mvhr_eff=0.0,
             theta_ctrl_sys=1.1,
-            orientation_intake=180,
+            orientation_intake=Orientation360(180),
             pitch_intake=90,
             h_path_intake=3,
         )
 
     def test_mvhr_positions(self):
         """Test that MVHR correctly stores intake and exhaust positions"""
-        self.assertEqual(self.__mechvent._MechanicalVentilation__orientation_intake, 180)  # type: ignore[AttributeAccessIssue]
+        self.assertEqual(self.__mechvent._MechanicalVentilation__orientation_intake.angle, 180)  # type: ignore[AttributeAccessIssue]
         self.assertEqual(self.__mechvent._MechanicalVentilation__pitch_intake, 90)  # type: ignore[AttributeAccessIssue]
         self.assertEqual(self.__mechvent._MechanicalVentilation__h_path_intake, 3)  # type: ignore[AttributeAccessIssue]
         self.assertEqual(
@@ -1395,7 +1513,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             6,
         )  # 3 + 3
 
-        self.assertEqual(self.__mechvent._MechanicalVentilation__orientation_exhaust, 0)  # type: ignore[AttributeAccessIssue]
+        self.assertEqual(self.__mechvent._MechanicalVentilation__orientation_exhaust.angle, 0)  # type: ignore[AttributeAccessIssue]
         self.assertEqual(self.__mechvent._MechanicalVentilation__pitch_exhaust, 90)  # type: ignore[AttributeAccessIssue]
         self.assertEqual(self.__mechvent._MechanicalVentilation__h_path_exhaust, 2)  # type: ignore[AttributeAccessIssue]
         self.assertEqual(
@@ -1417,14 +1535,14 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn=self.energy_supply_conn,
             total_volume=250.0,
             altitude=0,
-            orientation_exhaust=90,
+            orientation_exhaust=Orientation360(90),
             pitch_exhaust=90,
             midheight_exhaust=2.5,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
         )
 
-        self.assertEqual(mechvent_mev._MechanicalVentilation__orientation_exhaust, 90)  # type: ignore[AttributeAccessIssue]
+        self.assertEqual(mechvent_mev._MechanicalVentilation__orientation_exhaust.angle, 90)  # type: ignore[AttributeAccessIssue]
         self.assertEqual(mechvent_mev._MechanicalVentilation__pitch_exhaust, 90)  # type: ignore[AttributeAccessIssue]
         self.assertEqual(mechvent_mev._MechanicalVentilation__h_path_exhaust, 2.5)  # type: ignore[AttributeAccessIssue]
 
@@ -1448,7 +1566,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                 energy_supply_conn=self.energy_supply_conn,
                 total_volume=250.0,
                 altitude=0,
-                orientation_exhaust=0,
+                orientation_exhaust=Orientation360(0),
                 pitch_exhaust=90,
                 midheight_exhaust=2,
                 ventilation_zone_base_height=3,
@@ -1492,7 +1610,7 @@ class TestMechanicalVentilation(unittest.TestCase):
         qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving = (
             self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                 u_site=4.135012577787589,
-                wind_direction=140,
+                wind_direction=Orientation360(140),
                 f_cross=True,
                 shield_class=VentilationShieldClass.NORMAL,
                 T_z=293.15,
@@ -1510,7 +1628,7 @@ class TestMechanicalVentilation(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                 u_site=4.135012577787589,
-                wind_direction=140,
+                wind_direction=Orientation360(140),
                 f_cross=True,
                 shield_class=VentilationShieldClass.NORMAL,
                 T_z=290,
@@ -1550,14 +1668,14 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn=self.energy_supply_conn,
             total_volume=250.0,
             altitude=0,
-            orientation_exhaust=180,
+            orientation_exhaust=Orientation360(180),
             pitch_exhaust=90,
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
             mvhr_eff=0.0,
             theta_ctrl_sys=1.1,
-            orientation_intake=180,
+            orientation_intake=Orientation360(180),
             pitch_intake=90,
             h_path_intake=2,
         )
@@ -1601,7 +1719,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn=self.energy_supply_conn,
             total_volume=250.0,
             altitude=0,
-            orientation_exhaust=180,
+            orientation_exhaust=Orientation360(180),
             pitch_exhaust=90,
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
@@ -1613,7 +1731,7 @@ class TestMechanicalVentilation(unittest.TestCase):
         qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving = (
             self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                 u_site=4.135012577787589,
-                wind_direction=140,
+                wind_direction=Orientation360(140),
                 f_cross=True,
                 shield_class=VentilationShieldClass.NORMAL,
                 T_z=293.15,
@@ -1647,7 +1765,7 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn=self.energy_supply_conn,
             total_volume=250.0,
             altitude=0,
-            orientation_exhaust=180,
+            orientation_exhaust=Orientation360(180),
             pitch_exhaust=90,
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
@@ -1658,7 +1776,7 @@ class TestMechanicalVentilation(unittest.TestCase):
         qm_SUP_dis_req, qm_ETA_dis_req, qm_in_effective_heat_recovery_saving = (
             self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                 u_site=4.135012577787589,
-                wind_direction=140,
+                wind_direction=Orientation360(140),
                 f_cross=True,
                 shield_class=VentilationShieldClass.NORMAL,
                 T_z=293.15,
@@ -1690,13 +1808,13 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn=self.energy_supply_conn,
             total_volume=250.0,
             altitude=0,
-            orientation_exhaust=180,
+            orientation_exhaust=Orientation360(180),
             pitch_exhaust=90,
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
-            orientation_intake=180,
+            orientation_intake=Orientation360(180),
             pitch_intake=90,
             h_path_intake=2,
         )
@@ -1714,7 +1832,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                 with self.assertRaises(KeyError) as context:
                     self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                         u_site=4.135012577787589,
-                        wind_direction=140,
+                        wind_direction=Orientation360(140),
                         f_cross=True,
                         shield_class=VentilationShieldClass.NORMAL,
                         T_z=293.15,
@@ -1739,7 +1857,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                 with self.assertRaises(KeyError) as context:
                     self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                         u_site=4.135012577787589,
-                        wind_direction=140,
+                        wind_direction=Orientation360(140),
                         f_cross=True,
                         shield_class=VentilationShieldClass.NORMAL,
                         T_z=293.15,
@@ -1764,13 +1882,13 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn=self.energy_supply_conn,
             total_volume=250.0,
             altitude=0,
-            orientation_exhaust=180,
+            orientation_exhaust=Orientation360(180),
             pitch_exhaust=90,
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
-            orientation_intake=180,
+            orientation_intake=Orientation360(180),
             pitch_intake=90,
             h_path_intake=2,
         )
@@ -1802,13 +1920,13 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn=self.energy_supply_conn,
             total_volume=250.0,
             altitude=0,
-            orientation_exhaust=180,
+            orientation_exhaust=Orientation360(180),
             pitch_exhaust=90,
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
-            orientation_intake=180,
+            orientation_intake=Orientation360(180),
             pitch_intake=90,
             h_path_intake=3,
         )
@@ -1837,13 +1955,13 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn=self.energy_supply_conn,
             total_volume=250.0,
             altitude=0,
-            orientation_exhaust=180,
+            orientation_exhaust=Orientation360(180),
             pitch_exhaust=90,
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
-            orientation_intake=180,
+            orientation_intake=Orientation360(180),
             pitch_intake=90,
             h_path_intake=3,
         )
@@ -1854,7 +1972,7 @@ class TestMechanicalVentilation(unittest.TestCase):
         with self.assertRaises(ValueError) as context:
             self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                 u_site=4.135012577787589,
-                wind_direction=140,
+                wind_direction=Orientation360(140),
                 f_cross=True,
                 shield_class=VentilationShieldClass.NORMAL,
                 T_z=293.15,
@@ -1879,13 +1997,13 @@ class TestMechanicalVentilation(unittest.TestCase):
             energy_supply_conn=self.energy_supply_conn,
             total_volume=250.0,
             altitude=0,
-            orientation_exhaust=180,
+            orientation_exhaust=Orientation360(180),
             pitch_exhaust=90,
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
-            orientation_intake=180,
+            orientation_intake=Orientation360(180),
             pitch_intake=90,
             h_path_intake=2,
         )
@@ -1915,7 +2033,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                 with self.assertRaises(KeyError) as context:
                     self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                         u_site=4.135012577787589,
-                        wind_direction=140,
+                        wind_direction=Orientation360(140),
                         f_cross=True,
                         shield_class=VentilationShieldClass.NORMAL,
                         T_z=293.15,
@@ -1936,7 +2054,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                 with self.assertRaises(ValueError) as context:
                     self.__mechvent.calc_mech_vent_air_flw_rates_req_to_supply_vent_zone(
                         u_site=4.135012577787589,
-                        wind_direction=140,
+                        wind_direction=Orientation360(140),
                         f_cross=True,
                         shield_class=VentilationShieldClass.NORMAL,
                         T_z=293.15,
@@ -1962,7 +2080,7 @@ class TestMechanicalVentilation(unittest.TestCase):
                 energy_supply_conn=self.energy_supply_conn,
                 total_volume=250.0,
                 altitude=0,
-                orientation_exhaust=180,
+                orientation_exhaust=Orientation360(180),
                 pitch_exhaust=90,
                 midheight_exhaust=2,
                 ventilation_zone_base_height=3,
@@ -2017,7 +2135,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             midheight=1,
             max_opening_area=3,
             window_part_list=window_part_list,
-            orientation=0,
+            orientation=Orientation360(0),
             pitch=90,
             altitude=30,
             on_off_ctrl_obj=ctrl,
@@ -2030,7 +2148,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             midheight=1.5,
             area=100.0,
             delta_p_vent_ref=20.0,
-            orientation=0.0,
+            orientation=Orientation360(0.0),
             pitch=90.0,
             altitude=30.0,
             ventilation_zone_base_height=2.5,
@@ -2063,13 +2181,13 @@ class TestInfiltrationVentilation(unittest.TestCase):
             ),
             total_volume=250.0,
             altitude=0,
-            orientation_exhaust=180,
+            orientation_exhaust=Orientation360(180),
             pitch_exhaust=90,
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
             mvhr_eff=0.0,
-            orientation_intake=180,
+            orientation_intake=Orientation360(180),
             pitch_intake=90,
             h_path_intake=2,
         )
@@ -2238,7 +2356,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             self.infil_vent.calculate_internal_reference_pressure(
                 initial_p_z_ref_guess=initial_p_z_ref_guess,
                 wind_speed=self.windspeed[0],
-                wind_direction=self.wind_direction[0],
+                wind_direction=Orientation360(self.wind_direction[0]),
                 temp_interior_air=temp_int_air,
                 temp_exterior_air=self.airtemp[0],
                 R_v_arg=R_v_arg,
@@ -2256,7 +2374,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 self.infil_vent.calculate_internal_reference_pressure(
                     initial_p_z_ref_guess=0,
                     wind_speed=10,
-                    wind_direction=20,
+                    wind_direction=Orientation360(20),
                     temp_interior_air=20,
                     temp_exterior_air=20,
                     R_v_arg=1,
@@ -2273,7 +2391,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 self.infil_vent.calculate_internal_reference_pressure(
                     initial_p_z_ref_guess=0,
                     wind_speed=10,
-                    wind_direction=20,
+                    wind_direction=Orientation360(20),
                     temp_interior_air=20,
                     temp_exterior_air=20,
                     R_v_arg=1,
@@ -2286,7 +2404,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 self.infil_vent.calculate_internal_reference_pressure(
                     initial_p_z_ref_guess=0,
                     wind_speed=10,
-                    wind_direction=20,
+                    wind_direction=Orientation360(20),
                     temp_interior_air=20,
                     temp_exterior_air=20,
                     R_v_arg=1,
@@ -2321,7 +2439,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             self.infil_vent._InfiltrationVentilation__implicit_mass_balance_for_internal_reference_pressure_components(  # type: ignore[AttributeAccessIssue]
                 p_z_ref=5,
                 wind_speed=10,
-                wind_direction=10,
+                wind_direction=Orientation360(10),
                 temp_interior_air=10,
                 temp_exterior_air=20,
                 R_v_arg=0.1,
@@ -2338,7 +2456,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             self.infil_vent._InfiltrationVentilation__implicit_mass_balance_for_internal_reference_pressure_components(  # type: ignore[AttributeAccessIssue]
                 p_z_ref=5,
                 wind_speed=10,
-                wind_direction=10,
+                wind_direction=Orientation360(10),
                 temp_interior_air=10,
                 temp_exterior_air=30,
                 R_v_arg=0.1,
@@ -2425,7 +2543,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 self.infil_vent.implicit_mass_balance_for_internal_reference_pressure(
                     p_z_ref=p_z_ref,
                     wind_speed=self.windspeed[0],
-                    wind_direction=self.wind_direction[0],
+                    wind_direction=Orientation360(self.wind_direction[0]),
                     temp_interior_air=temp_int_air,
                     temp_exterior_air=self.airtemp[0],
                     R_v_arg=R_v_arg,
@@ -2446,7 +2564,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             self.infil_vent.incoming_air_flow(
                 p_z_ref=p_z_ref,
                 wind_speed=self.windspeed[0],
-                wind_direction=self.wind_direction[0],
+                wind_direction=Orientation360(self.wind_direction[0]),
                 temp_interior_air=temp_int_air,
                 temp_exterior_air=self.airtemp[0],
                 R_v_arg=R_v_arg,
@@ -2470,7 +2588,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 ach_max=ach_max,
                 initial_R_v_arg=initial_R_v_arg,
                 wind_speed=20,
-                wind_direction=self.wind_direction[0],
+                wind_direction=Orientation360(self.wind_direction[0]),
                 temp_interior_air=temp_int_air,
                 temp_exterior_air=self.airtemp[0],
                 R_w_arg=0,
@@ -2492,7 +2610,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 ach_max=ach_max,
                 initial_R_v_arg=initial_R_v_arg,
                 wind_speed=20,
-                wind_direction=self.wind_direction[0],
+                wind_direction=Orientation360(self.wind_direction[0]),
                 temp_interior_air=temp_int_air,
                 temp_exterior_air=self.airtemp[0],
                 R_w_arg=0,
@@ -2512,7 +2630,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 ach_max=ach_max,
                 initial_R_v_arg=0.4,
                 wind_speed=20,
-                wind_direction=self.wind_direction[0],
+                wind_direction=Orientation360(self.wind_direction[0]),
                 temp_interior_air=20,
                 temp_exterior_air=self.airtemp[0],
                 R_w_arg=0,
@@ -2530,7 +2648,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 ach_max=ach_max,
                 initial_R_v_arg=0.6,
                 wind_speed=20,
-                wind_direction=self.wind_direction[0],
+                wind_direction=Orientation360(self.wind_direction[0]),
                 temp_interior_air=20,
                 temp_exterior_air=self.airtemp[0],
                 R_w_arg=0,
@@ -2550,7 +2668,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 ach_max=ach_max,
                 initial_R_v_arg=0.6,
                 wind_speed=20,
-                wind_direction=self.wind_direction[0],
+                wind_direction=Orientation360(self.wind_direction[0]),
                 temp_interior_air=20,
                 temp_exterior_air=self.airtemp[0],
                 R_w_arg=0,
@@ -2570,7 +2688,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 ach_max=ach_max,
                 initial_R_v_arg=0.4,
                 wind_speed=20,
-                wind_direction=self.wind_direction[0],
+                wind_direction=Orientation360(self.wind_direction[0]),
                 temp_interior_air=20,
                 temp_exterior_air=self.airtemp[0],
                 R_w_arg=0,
@@ -2589,7 +2707,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
                     ach_max=1.6,
                     initial_R_v_arg=1.4,
                     wind_speed=20,
-                    wind_direction=self.wind_direction[0],
+                    wind_direction=Orientation360(self.wind_direction[0]),
                     temp_interior_air=20,
                     temp_exterior_air=self.airtemp[0],
                     R_w_arg=0,
@@ -2607,7 +2725,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             ach_max=2.5,
             initial_R_v_arg=0.5,
             wind_speed=5.0,
-            wind_direction=90.0,
+            wind_direction=Orientation360(90.0),
             temp_interior_air=20.0,
             temp_exterior_air=10.0,
             R_w_arg=1.0,
@@ -2626,7 +2744,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             ach_max=None,
             initial_R_v_arg=0.5,
             wind_speed=5.0,
-            wind_direction=90.0,
+            wind_direction=Orientation360(90.0),
             temp_interior_air=20.0,
             temp_exterior_air=10.0,
             R_w_arg=1.0,
