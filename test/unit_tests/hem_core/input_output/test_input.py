@@ -4691,21 +4691,56 @@ class TestExternalConditionsInput:
 
     def test_are_all_fields_set(self):
         valid_example = ExternalConditionsInput(
-            air_temperatures=[],
-            wind_speeds=[],
-            wind_directions=[],
-            diffuse_horizontal_radiation=[],
+            air_temperatures=[0.0] * 8760,
+            wind_speeds=[0.0] * 8760,
+            wind_directions=[0.0] * 8760,
+            diffuse_horizontal_radiation=[0.0] * 8760,
             direct_beam_conversion_needed=False,
-            direct_beam_radiation=[],
+            direct_beam_radiation=[0.0] * 8760,
             latitude=13.9,
             longitude=34.2,
             shading_segments=[],
-            solar_reflectivity_of_ground=[],
+            solar_reflectivity_of_ground=[0.0] * 8760,
         )
         assert valid_example.are_all_fields_set()
 
         invalid_example = ExternalConditionsInput()
         assert not invalid_example.are_all_fields_set()
+
+    @pytest.mark.parametrize(
+        "invalid_field",
+        [
+            "air_temperatures",
+            "wind_speeds",
+            "wind_directions",
+            "diffuse_horizontal_radiation",
+            "direct_beam_radiation",
+            "solar_reflectivity_of_ground",
+        ],
+    )
+    def test_are_all_fields_set_invalid_lengths(
+        self,
+        invalid_field: str,
+    ):
+        valid_data = {
+            "air_temperatures": [0.0] * 8760,
+            "wind_speeds": [0.0] * 8760,
+            "wind_directions": [0.0] * 8760,
+            "diffuse_horizontal_radiation": [0.0] * 8760,
+            "direct_beam_conversion_needed": False,
+            "direct_beam_radiation": [0.0] * 8760,
+            "latitude": 13.9,
+            "longitude": 34.2,
+            "shading_segments": [],
+            "solar_reflectivity_of_ground": [0.0] * 8760,
+            invalid_field: [0.0],
+        }
+
+        ext_cond = ExternalConditionsInput(**valid_data)
+        with pytest.raises(
+            ValueError, match=f"ExternalConditions {invalid_field} should contain 8760 values."
+        ):
+            ext_cond.are_all_fields_set()
 
 
 class TestHeatSourceWetHeatPump:
