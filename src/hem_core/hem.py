@@ -13,6 +13,7 @@ import json
 import logging
 import math
 import os
+import platform
 import re
 import shutil
 import sys
@@ -310,13 +311,25 @@ def _output_filename_prefix(output_file_run_name: str, project_name: str) -> str
     return f"{project_name}__{output_file_run_name}__"
 
 
+def safe_path(path: Path) -> Path:
+    r"""Adds \\?\ to the beginning of absolute paths in Windows to allow access to paths over 260 characters"""
+    path = path.resolve()
+
+    if platform.system() == "Windows":
+        path_str = str(path)
+        if not path_str.startswith("\\\\?\\"):
+            return Path("\\\\?\\" + path_str)
+        return path
+    return path
+
+
 def write_static_output_file(
     path: Path,
     output: OutputStatic,
 ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
-    with open(path, "w", newline="") as f:
+    with open(safe_path(path), "w", newline="") as f:
         writer = CsvWriter(f)
         writer.writerow(["Heat transfer coefficient", "W / K", output.heat_transfer_coefficient])
         writer.writerow(["Heat loss parameter", "W / m2.K", output.heat_loss_param])
@@ -335,7 +348,7 @@ def write_heat_balance_output_file(
 ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
-    with open(heat_balance_output_file, "w", newline="") as f:
+    with open(safe_path(heat_balance_output_file), "w", newline="") as f:
         writer = CsvWriter(f)
         headings = ["Timestep"]
         units_row = ["index"]
@@ -400,7 +413,7 @@ def write_heat_source_wet_output_file(
 
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
-    with open(output_file, "w", newline="") as f:
+    with open(safe_path(output_file), "w", newline="") as f:
         writer = CsvWriter(f)
 
         # Write column headings and units
@@ -420,7 +433,7 @@ def write_heat_source_wet_summary_output_file(
 ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
-    with open(output_file, "w", newline="") as f:
+    with open(safe_path(output_file), "w", newline="") as f:
         writer = CsvWriter(f)
 
         for service_name, service_results in heat_source_wet_results_annual.items():
@@ -440,7 +453,9 @@ def write_emitters_detailed_output_file(
     Specific file is created for every heat_system"""
     for emitter, emitter_output in emitters_output_dict.items():
         # Create CSV file with specified emitter name
-        with open(output_path / f"{filename_prefix}_{emitter}.csv", "w", newline="") as file:
+        with open(
+            safe_path(output_path / f"{filename_prefix}_{emitter}.csv"), "w", newline=""
+        ) as file:
             writer = CsvWriter(file)
             headings = [
                 "timestep",
@@ -485,7 +500,7 @@ def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_
         # Create CSV file with specified emitter name
         specific_file_name = f"{filename_prefix}_{esh}.csv"
 
-        with open(output_path / specific_file_name, "w", newline="") as f:
+        with open(safe_path(output_path / specific_file_name), "w", newline="") as f:
             writer = CsvWriter(f)
             headings = [
                 "timestep",
@@ -520,7 +535,7 @@ def write_esh_detailed_output_file(output_path: Path, filename_prefix: str, esh_
 def write_ventilation_detailed_output(vent_output_file: Path, vent_output_list: list[list[Any]]):
     """The function writes detailed ventilation output in csv format"""
 
-    with open(vent_output_file, "w", newline="") as f:
+    with open(safe_path(vent_output_file), "w", newline="") as f:
         writer = CsvWriter(f)
         headings = [
             "Timestep",
@@ -583,7 +598,7 @@ def write_hot_water_source_summary_output_file(
 ):
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
-    with open(output_file, "w", newline="") as f:
+    with open(safe_path(output_file), "w", newline="") as f:
         writer = CsvWriter(f)
 
         for row in hot_water_source_results:
@@ -597,7 +612,7 @@ def write_core_output_file(
     """Writes the core output file."""
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
-    with open(path, "w", newline="") as f:
+    with open(safe_path(path), "w", newline="") as f:
         writer = CsvWriter(f)
         headings = ["Timestep"]
         units_row = ["[count]"]
@@ -834,7 +849,7 @@ def write_core_output_file_summary(
 
     # Note: need to specify newline='' below, otherwise an extra carriage return
     # character is written when running on Windows
-    with open(path, "w", newline="") as file:
+    with open(safe_path(path), "w", newline="") as file:
         writer = CsvWriter(file)
         writer.writerow(["Energy Demand Summary"])
         writer.writerow(["", "", "Total"])
@@ -935,7 +950,7 @@ def write_output_json_file(path: Path, output: Output):
             return bool(value)
         return value
 
-    with open(path, "w", newline="") as file:
+    with open(safe_path(path), "w", newline="") as file:
         file.write(
             output.model_dump_json(indent=2, by_alias=True, fallback=fallback_json_serialisation)
         )
