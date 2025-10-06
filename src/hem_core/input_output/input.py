@@ -251,7 +251,9 @@ class Metadata(StrictBaseModel):
 class AirTerminalDevice(StrictBaseModel):
     area_cm2: Annotated[
         float,
-        Field(description="Equivalent area of the air terminal device (unit: cm2)", gt=0),
+        Field(
+            description="Equivalent area of the air terminal device (unit: cm2)", gt=0, title="Area"
+        ),
     ]
     pressure_difference_ref: Annotated[
         float,
@@ -266,6 +268,7 @@ class ApplianceGainsEvent(StrictBaseModel):
         float,
         Field(
             alias="demand_W",
+            title="Demand",
             description="Electrical power consumption during the appliance event (unit: W)",
             ge=0,
         ),
@@ -431,6 +434,7 @@ class FancoilTestData(StrictBaseModel):
         list[NonNegativeFloat],
         Field(
             alias="fan_power_W",
+            title="Fan Power",
             description="A list of fan powers for which heat output data is provided (unit: W)",
         ),
     ]
@@ -480,7 +484,7 @@ class HeatPumpBufferTank(StrictBaseModel):
 class HeatPumpHotWaterOnlyTestDatum(StrictBaseModel):
     cop_dhw: Annotated[
         float,
-        Field(description="CoP measured during EN 16147 test", ge=0),
+        Field(description="CoP measured during EN 16147 test", ge=0, title="CoP DHW"),
     ]
     energy_input_measured: Annotated[
         float,
@@ -494,6 +498,7 @@ class HeatPumpHotWaterOnlyTestDatum(StrictBaseModel):
         Field(
             description="Daily energy requirement for tapping profile used for test (unit: kWh/day)",
             ge=0,
+            title="Hot Water Tapping Profile Daily Total",
         ),
     ]
     hw_vessel_loss_daily: Annotated[
@@ -505,6 +510,7 @@ class HeatPumpHotWaterOnlyTestDatum(StrictBaseModel):
             "EN 12897 or any equivalent standard. Vessel must be same "
             "as that used during EN 16147 test (unit: kWh/day)",
             ge=0,
+            title="Hot Water Vessel Loss Daily",
         ),
     ]
     power_standby: Annotated[
@@ -580,7 +586,10 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
     control_charge: Annotated[ControlReference, Field(alias="ControlCharge")]
     energy_supply: EnergySupplyReference
     capillary_diameter_m: Annotated[
-        float, Field(description="Diameter of capillary tubes (unit: m)", gt=0)
+        float,
+        Field(
+            description="Diameter of capillary tubes (unit: m)", gt=0, title="Capillary Diameter"
+        ),
     ]
     electricity_circ_pump: Annotated[
         float,
@@ -590,15 +599,26 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
         float, Field(description="Electrical power consumption in standby mode (unit: kW)", ge=0)
     ]
     flow_rate_l_per_min: Annotated[
-        float, Field(description="Flow rate through the heat battery (unit: litre/minute)", gt=0)
+        float,
+        Field(
+            description="Flow rate through the heat battery (unit: litre/minute)",
+            gt=0,
+            title="Flow Rate",
+        ),
     ]
     heat_exchanger_surface_area_m2: Annotated[
-        float, Field(description="Surface area of heat exchanger (unit: m²)", gt=0)
+        float,
+        Field(
+            description="Surface area of heat exchanger (unit: m²)",
+            gt=0,
+            title="Heat Exchanger Surface Area",
+        ),
     ]
     heat_storage_k_j_per_k_above_phase_transition: Annotated[
         float,
         Field(
             alias="heat_storage_kJ_per_K_above_Phase_transition",
+            title="Heat Storage kJ Per K Above Phase Transition",
             description="Heat capacity of storage above phase transition (unit: kJ/K)",
             gt=0,
         ),
@@ -607,6 +627,7 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
         float,
         Field(
             alias="heat_storage_kJ_per_K_below_Phase_transition",
+            title="Heat Storage kJ Per K Below Phase Transition",
             description="Heat capacity of storage below phase transition (unit: kJ/K)",
             gt=0,
         ),
@@ -615,6 +636,7 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
         float,
         Field(
             alias="heat_storage_kJ_per_K_during_Phase_transition",
+            title="Heat Storage kJ Per K During Phase Transition",
             description="Heat capacity of storage during phase transition (unit: kJ/K)",
             gt=0,
         ),
@@ -642,6 +664,7 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
         float,
         Field(
             alias="velocity_in_HEX_tube_at_1_l_per_min_m_per_s",
+            title="Velocity In Hex Tube At 1 Litre/Minute",
             description="Velocity in heat exchanger tube at 1 litre/minute flow rate (unit: m/s)",
             gt=0,
         ),
@@ -702,6 +725,7 @@ class HeatSourceWetHIU(StrictBaseModel):
         float,
         Field(
             alias="HIU_daily_loss",
+            title="HIU Daily Loss",
             description="Daily heat losses from the HIU (unit: kWh/day)",
             ge=0,
         ),
@@ -731,6 +755,7 @@ class HotWaterSourceCombiBoiler(StrictBaseModel):
         float,
         Field(
             alias="daily_HW_usage",
+            title="Daily Hot Water Usage",
             description="Daily hot water usage for the combi boiler system (unit: litre/day)",
             ge=0,
         ),
@@ -815,16 +840,24 @@ class MechanicalVentilationDuctwork(StrictBaseModel):
     duct_perimeter_mm: Annotated[
         float | None,
         Field(
-            gt=0, description="Cross-sectional perimeter length of rectangular ductwork (unit: mm)"
+            gt=0,
+            description="Cross-sectional perimeter length of rectangular ductwork (unit: mm)",
+            title="Duct Perimeter",
         ),
     ] = None
     duct_type: DuctType
-    external_diameter_mm: Annotated[float | None, Field(gt=0, description="(unit: mm)")] = None
+    external_diameter_mm: Annotated[
+        float | None, Field(gt=0, description="(unit: mm)", title="External Diameter")
+    ] = None
     insulation_thermal_conductivity: Annotated[
         UValue, Field(description="Thermal conductivity of the insulation (unit: W / m K)")
     ]
-    insulation_thickness_mm: Annotated[float, Field(ge=0, description="(unit: mm)")]
-    internal_diameter_mm: Annotated[float | None, Field(gt=0, description="(unit: mm)")] = None
+    insulation_thickness_mm: Annotated[
+        float, Field(ge=0, description="(unit: mm)", title="Insulation Thickness")
+    ]
+    internal_diameter_mm: Annotated[
+        float | None, Field(gt=0, description="(unit: mm)", title="Internal Diameter")
+    ] = None
     length: Annotated[float, Field(gt=0, description="(unit: m)")]
     reflective: bool
 
@@ -910,6 +943,7 @@ class ShowerMixer(StrictBaseModel):
         str | None,
         Field(
             alias="WWHRS",
+            title="WWHRS",
             description="Reference to a key in Input.WWHRS",
         ),
     ] = None
@@ -917,6 +951,7 @@ class ShowerMixer(StrictBaseModel):
         WWHRSConfiguration | None,
         Field(
             alias="WWHRS_configuration",
+            title="WWHRS configuration",
             description="WWHRS system configuration for this shower connection",
         ),
     ] = None
@@ -1070,7 +1105,9 @@ ThermalBridging = Annotated[
 
 
 class Vent(StrictBaseModel):
-    area_cm2: Annotated[float, Field(description="Equivalent area of a vent (unit: cm2)", gt=0)]
+    area_cm2: Annotated[
+        float, Field(description="Equivalent area of a vent (unit: cm2)", gt=0, title="Area")
+    ]
     mid_height_air_flow_path: Annotated[
         float,
         Field(
@@ -1146,12 +1183,18 @@ class WaterHeatingEvents(StrictBaseModel):
 
 
 class WaterPipework(StrictBaseModel):
-    external_diameter_mm: Annotated[float, Field(gt=0, description="(unit: mm)")]
+    external_diameter_mm: Annotated[
+        float, Field(gt=0, description="(unit: mm)", title="External Diameter")
+    ]
     insulation_thermal_conductivity: Annotated[
         float, Field(description="Thermal conductivity of the insulation (unit: W / m K)", gt=0)
     ]
-    insulation_thickness_mm: Annotated[float, Field(ge=0, description="(unit: mm)")]
-    internal_diameter_mm: Annotated[float, Field(gt=0, description="(unit: mm)")]
+    insulation_thickness_mm: Annotated[
+        float, Field(ge=0, description="(unit: mm)", title="Insulation Thickness")
+    ]
+    internal_diameter_mm: Annotated[
+        float, Field(gt=0, description="(unit: mm)", title="Internal Diameter")
+    ]
     length: Annotated[float, Field(ge=0, description="(unit: m)")]
     location: Annotated[
         WaterPipeworkLocation, Field(description="Location of the pipework (internal or external)")
@@ -1164,7 +1207,9 @@ class WaterPipework(StrictBaseModel):
 
 class WaterPipeworkSimple(StrictBaseModel):
     # Only the three core fields for the simple pipework class
-    internal_diameter_mm: Annotated[float, Field(gt=0, description="(unit: mm)")]
+    internal_diameter_mm: Annotated[
+        float, Field(gt=0, description="(unit: mm)", title="Internal Diameter")
+    ]
     length: Annotated[float, Field(gt=0, description="(unit: m)")]
     location: WaterPipeworkLocation
 
@@ -1175,6 +1220,7 @@ class WetEmitterRadiator(StrictBaseModel):
         float | None,
         Field(
             alias="c",
+            title="c",
             description="Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
             gt=0,
         ),
@@ -1183,6 +1229,7 @@ class WetEmitterRadiator(StrictBaseModel):
         float | None,
         Field(
             alias="c_per_m",
+            title="c per m",
             description="Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests) per the length of the emitter",
             gt=0,
         ),
@@ -1201,6 +1248,7 @@ class WetEmitterRadiator(StrictBaseModel):
         float,
         Field(
             alias="n",
+            title="n",
             description="Exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
             gt=0,
         ),
@@ -1315,7 +1363,8 @@ class BuildingElementWithThermalPropertiesBase(BuildingElementGeometricBase):
         Field(description="Thermal resistance (m².K/W), must be positive if provided"),
     ] = None
     u_value: Annotated[
-        UValue | None, Field(description="U-value (W/m²·K), must be positive if provided")
+        UValue | None,
+        Field(description="U-value (W/m²·K), must be positive if provided", title="U-Value"),
     ] = None
 
     @model_validator(mode="after")
@@ -1369,7 +1418,8 @@ class WindowTreatment(StrictBaseModel):
     delta_r: Annotated[
         float,
         Field(
-            description="Additional thermal resistance provided by a window treatment (unit: m²K/W)"
+            description="Additional thermal resistance provided by a window treatment (unit: m²K/W)",
+            title="Delta r",
         ),
     ]
     is_open: Annotated[
@@ -1421,6 +1471,7 @@ class BuildingElementTransparent(BuildingElementWithSpatialPropertiesBase):
         Field(
             description="Total solar energy transmittance of the transparent part of the window",
             ge=0,
+            title="G-Value",
         ),
     ]
     max_window_open_area: Annotated[
@@ -1551,7 +1602,8 @@ class BuildingElementGroundBase(StrictBaseModel):
     u_value: Annotated[
         UValue,
         Field(
-            description="Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)"
+            description="Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
+            title="U-Value",
         ),
     ]
 
@@ -1839,7 +1891,9 @@ class HeatPumpTestDatum(StrictBaseModel):
     cop: Annotated[
         float,
         Field(
-            ge=0, description="Coefficient of performance at this test condition (dimensionless)"
+            ge=0,
+            description="Coefficient of performance at this test condition (dimensionless)",
+            title="CoP",
         ),
     ]
     design_flow_temp: Annotated[
@@ -1849,7 +1903,8 @@ class HeatPumpTestDatum(StrictBaseModel):
     eahp_mixed_ext_air_ratio: Annotated[
         FloatBetween0and1 | None,
         Field(
-            description="Ratio of external air to recirculated air for exhaust air heat pumps (dimensionless)"
+            description="Ratio of external air to recirculated air for exhaust air heat pumps (dimensionless)",
+            title="EAHP Mixed External Air Ratio",
         ),
     ] = None
     temp_outlet: Annotated[
@@ -1915,7 +1970,9 @@ class SolarThermalSystem(StrictBaseModel):
     collector_mass_flow_rate: Annotated[
         float, Field(description="Mass flow rate solar loop (unit: kg/s)", ge=0)
     ]
-    first_order_hlc: Annotated[float, Field(description="First order heat loss coefficient", ge=0)]
+    first_order_hlc: Annotated[
+        float, Field(description="First order heat loss coefficient", ge=0, title="First Order HLC")
+    ]
     heater_position: Annotated[
         FloatBetween0and1,
         Field(
@@ -1933,7 +1990,8 @@ class SolarThermalSystem(StrictBaseModel):
         float, Field(description="Power of collector pump controller (unit: W)", ge=0)
     ]
     second_order_hlc: Annotated[
-        float, Field(description="Second order heat loss coefficient", ge=0)
+        float,
+        Field(description="Second order heat loss coefficient", ge=0, title="Second Order HLC"),
     ]
     sol_loc: Annotated[
         SolarCollectorLoopLocation,
@@ -1941,7 +1999,11 @@ class SolarThermalSystem(StrictBaseModel):
     ]
     solar_loop_piping_hlc: Annotated[
         float,
-        Field(description="Heat loss coefficient of the collector loop piping (unit: W/K)", ge=0),
+        Field(
+            description="Heat loss coefficient of the collector loop piping (unit: W/K)",
+            ge=0,
+            title="Solar Loop Piping HLC",
+        ),
     ]
     thermostat_position: Annotated[
         FloatBetween0and1 | None,
@@ -2052,7 +2114,11 @@ class HeatPumpHotWaterOnly(StrictBaseModel):
     ] = None
     vol_hw_daily_average: Annotated[
         float,
-        Field(description="Annual average hot water use for the dwelling (unit: litres/day)", gt=0),
+        Field(
+            description="Annual average hot water use for the dwelling (unit: litres/day)",
+            gt=0,
+            title="Volume Hot Water Daily Average",
+        ),
     ]
 
 
@@ -2101,12 +2167,14 @@ class HotWaterSourceSmartHotWaterTank(StrictBaseModel):
         Field(
             description="Maximum flow rate of the pump (unit: litre/minute)",
             ge=0,
+            title="Maximum Flow Rate Pump",
         ),
     ]
     power_pump_k_w: Annotated[
         float,
         Field(
             alias="power_pump_kW",
+            title="Power Pump",
             description="Electrical power consumption of the pump (unit: kW)",
             ge=0,
         ),
@@ -2153,6 +2221,7 @@ class MechanicalVentilation(StrictBaseModel):
         float,
         Field(
             alias="SFP",
+            title="SFP",
             description="Specific fan power, assumed inclusive of any in use factors unless SFP_in_use_factor also provided (unit: W/l/s)",
             ge=0,
         ),
@@ -2161,6 +2230,7 @@ class MechanicalVentilation(StrictBaseModel):
         float | None,
         Field(
             alias="SFP_in_use_factor",
+            title="SFP In Use Factor",
             description="Adjustment factor to be applied to SFP to account for e.g. type of ducting. Typical range 1 - 2.5",
             ge=1,
         ),
@@ -2170,7 +2240,9 @@ class MechanicalVentilation(StrictBaseModel):
         list[MechanicalVentilationDuctwork] | None,
         Field(description="List of ductworks installed in this ventilation system"),
     ] = None
-    mvhr_eff: Annotated[float | None, Field(description="MVHR efficiency", ge=0)] = None
+    mvhr_eff: Annotated[
+        float | None, Field(description="MVHR efficiency", ge=0, title="MVHR Efficiency")
+    ] = None
     mvhr_location: Annotated[
         MVHRLocation | None,
         Field(description="Location of the MVHR unit (inside or outside the thermal envelope)"),
@@ -2324,6 +2396,7 @@ class PhotovoltaicSystem(StrictBaseModel):
         Field(
             description="Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
             ge=0,
+            title="Inverter Peak Power AC",
         ),
     ]
     inverter_peak_power_dc: Annotated[
@@ -2331,6 +2404,7 @@ class PhotovoltaicSystem(StrictBaseModel):
         Field(
             description="Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
             ge=0,
+            title="Inverter Peak Power DC",
         ),
     ]
     inverter_type: InverterType
@@ -2357,6 +2431,7 @@ class PhotovoltaicSystemWithPanels(StrictBaseModel):
         Field(
             description="Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
             ge=0,
+            title="Inverter Peak Power AC",
         ),
     ]
     inverter_peak_power_dc: Annotated[
@@ -2364,6 +2439,7 @@ class PhotovoltaicSystemWithPanels(StrictBaseModel):
         Field(
             description="Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
             ge=0,
+            title="Inverter Peak Power DC",
         ),
     ]
     inverter_type: InverterType
@@ -3124,13 +3200,15 @@ class HeatSourceWetHeatPump(StrictBaseModel):
     eahp_mixed_max_temp: Annotated[
         DegreesCelsius | None,
         Field(
-            description="Maximum temperature for exhaust air heat pump mixed operation (unit: ˚C)"
+            description="Maximum temperature for exhaust air heat pump mixed operation (unit: ˚C)",
+            title="EAHP Mixed Max Temperature",
         ),
     ] = None
     eahp_mixed_min_temp: Annotated[
         DegreesCelsius | None,
         Field(
-            description="Minimum temperature for exhaust air heat pump mixed operation (unit: ˚C)"
+            description="Minimum temperature for exhaust air heat pump mixed operation (unit: ˚C)",
+            title="EAHP Mixed Min Temperature",
         ),
     ] = None
     min_modulation_rate_20: Annotated[
@@ -3148,7 +3226,8 @@ class HeatSourceWetHeatPump(StrictBaseModel):
     min_temp_diff_flow_return_for_hp_to_operate: Annotated[
         float,
         Field(
-            description="Minimum temperature difference between flow and return for heat pump operation (unit: K)"
+            description="Minimum temperature difference between flow and return for heat pump operation (unit: K)",
+            title="Minimum Temperature Difference Flow Return For Heat Pump To Operate",
         ),
     ]
     modulating_control: Annotated[
@@ -3240,10 +3319,20 @@ class InfiltrationVentilation(StrictBaseModel):
         ),
     ]
     ach_max_static_calcs: Annotated[
-        float | None, Field(description="Maximum ACH (Air Changes per Hour) limit", ge=0)
+        float | None,
+        Field(
+            description="Maximum ACH (Air Changes per Hour) limit",
+            ge=0,
+            title="ACH Maximum Static Calcs",
+        ),
     ] = None
     ach_min_static_calcs: Annotated[
-        float | None, Field(description="Minimum ACH (Air Changes per Hour) limit", ge=0)
+        float | None,
+        Field(
+            description="Minimum ACH (Air Changes per Hour) limit",
+            ge=0,
+            title="ACH Minimum Static Calcs",
+        ),
     ] = None
     altitude: Annotated[float, Field(description="Altitude of dwelling above sea level (unit: m)")]
     cross_vent_possible: bool
@@ -3449,7 +3538,7 @@ class Input(StrictBaseModel):
         dict[str, SpaceHeatSystem] | None, Field(alias="SpaceHeatSystem")
     ] = None
     waste_water_heat_recovery_systems: Annotated[
-        dict[str, WasteWaterHeatRecoverySystem] | None, Field(alias="WWHRS")
+        dict[str, WasteWaterHeatRecoverySystem] | None, Field(alias="WWHRS", title="WWHRS")
     ] = None
     zone: Annotated[dict[str, Zone], Field(alias="Zone")]
     temp_internal_air_static_calcs: float
