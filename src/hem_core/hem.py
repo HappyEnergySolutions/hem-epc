@@ -312,7 +312,7 @@ def _output_filename_prefix(output_file_run_name: str, project_name: str) -> str
 
 
 def safe_path(path: Path) -> Path:
-    """Adds \\?\ to the beginning of absolute paths in Windows to allow access to paths over 260 characters"""
+    r"""Adds \\?\ to the beginning of absolute paths in Windows to allow access to paths over 260 characters"""
     path = path.resolve()
 
     if platform.system() == "Windows":
