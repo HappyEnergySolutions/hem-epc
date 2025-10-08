@@ -763,6 +763,19 @@ class TestInput:
         "temp_test": -7,
     }
 
+    def test_validate_time_series(
+        self,
+        baseline_demo_file_dict: Path,
+    ):
+        modified_input = baseline_demo_file_dict
+        modified_input["ColdWaterSource"]["mains water"]["temperatures"] = [0.0]
+
+        with pytest.raises(
+            ValidationError,
+            match="ColdWaterSource.temperatures does not contain enough values to cover the simulation.",
+        ):
+            Input.model_validate(modified_input)
+
 
 class TestTimeSeriesBase:
     @pytest.fixture
