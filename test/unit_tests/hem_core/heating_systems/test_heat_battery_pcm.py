@@ -1047,17 +1047,85 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.assertEqual(energy_no_usage, 0.0)
 
     def test_calc_auxiliary_energy(self):
-        """Check heat battery auxilary energy consumption"""
+        """Check heat battery auxiliary energy consumption with regular hot water service"""
+
+        # Create a regular hot water service so auxiliary energy is calculated
+        self.heatbattery.create_service_hot_water_regular(
+            service_name="test_service",
+            cold_feed=MagicMock(),
+            controlmin=MagicMock(),
+            controlmax=MagicMock(),
+        )
 
         self.heatbattery._HeatBatteryPCM__energy_supply_conn = MagicMock()  # type: ignore[reportAttributeAccessIssue]
         self.heatbattery._HeatBatteryPCM__calc_auxiliary_energy(1.0, 0.5)  # type: ignore[reportAttributeAccessIssue]
 
         time_remaining_current_timestep = 0.5
         expected_energy_aux = (
-            self.heatbattery._HeatBatteryPCM__total_time_running_current_timestep  # type: ignore[reportAttributeAccessIssue]
+            self.heatbattery._HeatBatteryPCM__pump_running_time_current_timestep  # type: ignore[reportAttributeAccessIssue]
             * self.heatbattery._HeatBatteryPCM__power_circ_pump  # type: ignore[reportAttributeAccessIssue]
         ) + (self.heatbattery._HeatBatteryPCM__power_standby * time_remaining_current_timestep)  # type: ignore[reportAttributeAccessIssue]
 
+        self.heatbattery._HeatBatteryPCM__energy_supply_conn.demand_energy.assert_called_once_with(  # type: ignore[reportAttributeAccessIssue]
+            amount_demanded=expected_energy_aux
+        )
+
+    def test_calc_auxiliary_energy_space_heating(self):
+        """Check heat battery auxiliary energy consumption with space heating service"""
+
+        # Create a space heating service
+        self.heatbattery.create_service_space_heating(
+            service_name="space_heating",
+            control=MagicMock(),
+        )
+
+        self.heatbattery._HeatBatteryPCM__energy_supply_conn = MagicMock()  # type: ignore[reportAttributeAccessIssue]
+        self.heatbattery._HeatBatteryPCM__calc_auxiliary_energy(1.0, 0.5)  # type: ignore[reportAttributeAccessIssue]
+
+        time_remaining_current_timestep = 0.5
+        expected_energy_aux = (
+            self.heatbattery._HeatBatteryPCM__pump_running_time_current_timestep  # type: ignore[reportAttributeAccessIssue]
+            * self.heatbattery._HeatBatteryPCM__power_circ_pump  # type: ignore[reportAttributeAccessIssue]
+        ) + (self.heatbattery._HeatBatteryPCM__power_standby * time_remaining_current_timestep)  # type: ignore[reportAttributeAccessIssue]
+
+        self.heatbattery._HeatBatteryPCM__energy_supply_conn.demand_energy.assert_called_once_with(  # type: ignore[reportAttributeAccessIssue]
+            amount_demanded=expected_energy_aux
+        )
+
+    def test_calc_auxiliary_energy_no_services(self):
+        """Check heat battery auxiliary energy includes standby power when no services are called"""
+
+        # Don't create any services
+        self.heatbattery._HeatBatteryPCM__energy_supply_conn = MagicMock()  # type: ignore[reportAttributeAccessIssue]
+        result = self.heatbattery._HeatBatteryPCM__calc_auxiliary_energy(1.0, 0.5)  # type: ignore[reportAttributeAccessIssue]
+
+        # Should only have standby power (no pump power since no services were called)
+        expected_energy_aux = self.heatbattery._HeatBatteryPCM__power_standby * 0.5  # type: ignore[reportAttributeAccessIssue]
+        self.assertAlmostEqual(result, expected_energy_aux)
+        self.heatbattery._HeatBatteryPCM__energy_supply_conn.demand_energy.assert_called_once_with(  # type: ignore[reportAttributeAccessIssue]
+            amount_demanded=expected_energy_aux
+        )
+
+    def test_calc_auxiliary_energy_direct_dhw_no_pump_contribution(self):
+        """Check that direct DHW service doesn't contribute to pump running time"""
+
+        # Create only a direct hot water service
+        self.heatbattery.create_service_hot_water_direct(
+            service_name="dhw_direct",
+            setpoint_temp=60.0,
+            cold_feed=MagicMock(),
+        )
+
+        # Simulate demand that sets total_time_running but should not affect pump time
+        self.heatbattery._HeatBatteryPCM__total_time_running_current_timestep = 0.5  # type: ignore[reportAttributeAccessIssue]
+        self.heatbattery._HeatBatteryPCM__pump_running_time_current_timestep = 0.0  # type: ignore[reportAttributeAccessIssue]
+
+        self.heatbattery._HeatBatteryPCM__energy_supply_conn = MagicMock()  # type: ignore[reportAttributeAccessIssue]
+        result = self.heatbattery._HeatBatteryPCM__calc_auxiliary_energy(1.0, 0.5)  # type: ignore[reportAttributeAccessIssue]
+
+        # Only standby power, no pump power since pump time is 0
+        expected_energy_aux = self.heatbattery._HeatBatteryPCM__power_standby * 0.5  # type: ignore[reportAttributeAccessIssue]
+        self.assertAlmostEqual(result, expected_energy_aux)
         self.heatbattery._HeatBatteryPCM__energy_supply_conn.demand_energy.assert_called_once_with(  # type: ignore[reportAttributeAccessIssue]
             amount_demanded=expected_energy_aux
         )
