@@ -586,10 +586,10 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
     b: Annotated[float, Field(alias="B", description="Heat battery parameter B (dimensionless)")]
     control_charge: Annotated[ControlReference, Field(alias="ControlCharge")]
     energy_supply: EnergySupplyReference
-    capillary_diameter_m: Annotated[
+    inlet_diameter_mm: Annotated[
         float,
         Field(
-            description="Diameter of capillary tubes (unit: m)", gt=0, title="Capillary Diameter"
+            description="Inlet diameter of capillary tubes (unit: mm)", gt=0, title="Inlet Diameter"
         ),
     ]
     electricity_circ_pump: Annotated[

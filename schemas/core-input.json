@@ -3872,10 +3872,10 @@
           "title": "Energysupply",
           "type": "string"
         },
-        "capillary_diameter_m": {
-          "description": "Diameter of capillary tubes (unit: m)",
+        "inlet_diameter_mm": {
+          "description": "Inlet diameter of capillary tubes (unit: mm)",
           "exclusiveMinimum": 0,
-          "title": "Capillary Diameter",
+          "title": "Inlet Diameter",
           "type": "number"
         },
         "electricity_circ_pump": {
@@ -3975,7 +3975,7 @@
         "B",
         "ControlCharge",
         "EnergySupply",
-        "capillary_diameter_m",
+        "inlet_diameter_mm",
         "electricity_circ_pump",
         "electricity_standby",
         "flow_rate_l_per_min",

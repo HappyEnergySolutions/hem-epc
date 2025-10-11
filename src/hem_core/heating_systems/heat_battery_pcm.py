@@ -386,7 +386,7 @@ class HeatBatteryPCM:
             phase_transition_temperature_upper                            -- Upper temperature limit for phase transition (unit: ˚C)
             phase_transition_temperature_lower                            -- Lower temperature limit for phase transition (unit: ˚C)
             velocity_in_HEX_tube_at_1_l_per_min_m_per_s                   -- Velocity in heat exchanger tube at 1 litre/minute flow rate (unit: m/s)
-            capillary_diameter_m             -- Diameter of capillary tubes (unit: m)
+            inlet_diameter_mm                -- Inlet Diameter of capillary tubes (unit: mm)
             A                                -- parameter A (dimensionless)
             B                                -- parameter B (dimensionless)
             flow_rate_l_per_min              -- Flow rate through the heat battery (unit: litre/minute)
@@ -462,7 +462,7 @@ class HeatBatteryPCM:
         self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s = heat_battery_dict[
             "velocity_in_HEX_tube_at_1_l_per_min_m_per_s"
         ]
-        self.__capillary_diameter_m = heat_battery_dict["capillary_diameter_m"]
+        self.__capillary_diameter_m = heat_battery_dict["inlet_diameter_mm"] / units.mm_per_m
         # Heat Battery heat exchanger performance characterisation equation parameters A and B from test data:
         # UA = A * Ln(Re) + B
         # Where UA = Overall heat transfer coefficient of the heat exchanger in Heat Battery, [W/K]

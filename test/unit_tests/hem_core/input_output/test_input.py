@@ -1155,7 +1155,7 @@ class TestHeatSourceWetHeatBattery:
             B=4.415,
             ControlCharge="control",
             EnergySupply="mains elec",
-            capillary_diameter_m=0.0065,
+            inlet_diameter_mm=6.5,
             electricity_circ_pump=0.0600,
             electricity_standby=0.0244,
             flow_rate_l_per_min=10,
@@ -1177,7 +1177,7 @@ class TestHeatSourceWetHeatBattery:
         "inputs, expected_message",
         [
             (
-                {"capillary_diameter_m": 0},
+                {"inlet_diameter_mm": 0},
                 "Input should be greater than 0",
             ),
             (
