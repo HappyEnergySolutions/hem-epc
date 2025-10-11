@@ -1151,8 +1151,8 @@ class TestHeatSourceWetHeatBattery:
         return HeatSourceWetHeatBatteryPCM(
             type="HeatBattery",
             battery_type="pcm",  # Add the discriminator field
-            A=0.4,
-            B=0.5,
+            A=3.532,
+            B=4.415,
             ControlCharge="control",
             EnergySupply="mains elec",
             capillary_diameter_m=0.0065,
@@ -1162,7 +1162,6 @@ class TestHeatSourceWetHeatBattery:
             heat_storage_kJ_per_K_above_Phase_transition=381.5,
             heat_storage_kJ_per_K_below_Phase_transition=305.2,
             heat_storage_kJ_per_K_during_Phase_transition=12317,
-            heat_exchanger_surface_area_m2=8.83,
             max_temperature=25,
             temp_init=25,
             max_rated_losses=0.22,
@@ -1183,10 +1182,6 @@ class TestHeatSourceWetHeatBattery:
             ),
             (
                 {"flow_rate_l_per_min": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"heat_exchanger_surface_area_m2": 0},
                 "Input should be greater than 0",
             ),
             (

@@ -482,9 +482,8 @@ class TestHeatBatteryPCM(unittest.TestCase):
             "temp_init": 80,
             "velocity_in_HEX_tube_at_1_l_per_min_m_per_s": 0.035,
             "capillary_diameter_m": 0.0065,
-            "A": 19.744,
-            "B": -105.5,
-            "heat_exchanger_surface_area_m2": 8.83,
+            "A": 174.33952,
+            "B": -931.565,
             "flow_rate_l_per_min": 10,
         }
         self.simtime = SimulationTime(start_time=0, end_time=2, step=1)
@@ -948,7 +947,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.heatbattery._HeatBatteryPCM__create_service_connection("new_service")  # type: ignore[reportAttributeAccessIssue]
 
         createHeatBatteryPCM()
-        self.assertEqual(
+        self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__demand_energy(  # type: ignore[reportAttributeAccessIssue]
                 service_name="new_service",
                 service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
@@ -962,7 +961,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         createHeatBatteryPCM()
         self.heatbattery._HeatBatteryPCM__hb_time_step = 119  # type: ignore[reportAttributeAccessIssue]
-        self.assertEqual(
+        self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__demand_energy(  # type: ignore[reportAttributeAccessIssue]
                 service_name="new_service",
                 service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
@@ -976,7 +975,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         createHeatBatteryPCM()
         self.heatbattery._HeatBatteryPCM__hb_time_step = 20  # type: ignore[reportAttributeAccessIssue]
-        self.assertEqual(
+        self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__demand_energy(  # type: ignore[reportAttributeAccessIssue]
                 service_name="new_service",
                 service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
@@ -989,7 +988,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
         )
 
         createHeatBatteryPCM()
-        self.assertEqual(
+        self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__demand_energy(  # type: ignore[reportAttributeAccessIssue]
                 service_name="new_service",
                 service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
@@ -1940,7 +1939,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         # Check that minimum time was enforced
         service_result = self.heatbattery._HeatBatteryPCM__service_results[-1]  # type: ignore[reportAttributeAccessIssue]
-        self.assertEqual(service_result["time_running"], 51.08689856959955)
+        self.assertAlmostEqual(service_result["time_running"], 51.08689856959955)
 
     def test_timestep_end_with_uncalled_services(self):
         """Test that timestep_end correctly handles services that weren't called in a timestep"""
@@ -2250,7 +2249,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
         result = self.heatbattery._HeatBatteryPCM__energy_output_max(  # type: ignore[reportAttributeAccessIssue]
             temp_output=80.0, time_start=0.0
         )
-        self.assertEqual(result, 0.0)
+        self.assertAlmostEqual(result, 0.0)
 
     def test_demand_hot_water_with_varying_cold_temperatures(self):
         """Test DHW service with cold water temperature that varies with volume demanded"""

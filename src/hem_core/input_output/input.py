@@ -607,14 +607,6 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
             title="Flow Rate",
         ),
     ]
-    heat_exchanger_surface_area_m2: Annotated[
-        float,
-        Field(
-            description="Surface area of heat exchanger (unit: m²)",
-            gt=0,
-            title="Heat Exchanger Surface Area",
-        ),
-    ]
     heat_storage_k_j_per_k_above_phase_transition: Annotated[
         float,
         Field(

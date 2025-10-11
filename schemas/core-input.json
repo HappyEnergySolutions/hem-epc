@@ -3896,12 +3896,6 @@
           "title": "Flow Rate",
           "type": "number"
         },
-        "heat_exchanger_surface_area_m2": {
-          "description": "Surface area of heat exchanger (unit: m\u00b2)",
-          "exclusiveMinimum": 0,
-          "title": "Heat Exchanger Surface Area",
-          "type": "number"
-        },
         "heat_storage_kJ_per_K_above_Phase_transition": {
           "description": "Heat capacity of storage above phase transition (unit: kJ/K)",
           "exclusiveMinimum": 0,
@@ -3985,7 +3979,6 @@
         "electricity_circ_pump",
         "electricity_standby",
         "flow_rate_l_per_min",
-        "heat_exchanger_surface_area_m2",
         "heat_storage_kJ_per_K_above_Phase_transition",
         "heat_storage_kJ_per_K_below_Phase_transition",
         "heat_storage_kJ_per_K_during_Phase_transition",
