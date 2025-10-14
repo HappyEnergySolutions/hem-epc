@@ -23,6 +23,11 @@ class TestSimulationTime(unittest.TestCase):
         """Test that SimulationTime object returns correct timestep"""
         self.assertEqual(self.simtime.timestep(), self.timestep, "incorrect timestep returned")
 
+    def test_time_series_idx(self):
+        """Test that time_series_idx() raises an error if the index is negative"""
+        with self.assertRaises(ValueError):
+            self.simtime.time_series_idx(750, 1)
+
     def test_total_steps(self):
         """Test that total steps has been calculated correctly"""
         self.assertEqual(self.simtime.total_steps(), 8, "incorrect total steps")

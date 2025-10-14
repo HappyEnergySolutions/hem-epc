@@ -111,7 +111,7 @@
         },
         "temp_setpnt_max": {
             "type": "SetpointTimeControl",
-            "start_day": 1,
+            "start_day": 0,
             "time_series_step": 1,
             "schedule": {
                 "main": [
