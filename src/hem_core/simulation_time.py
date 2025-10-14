@@ -111,7 +111,10 @@ class SimulationTime:
         # Index in array of time-series data is current hour (relative to start
         # of year) adjusted for the time-series step (in hours) and for the start day
         # (relative to start of year) of time-series data
-        return math.floor((self.current() - start_day * units.hours_per_day) / time_series_step)
+        idx = math.floor((self.current() - start_day * units.hours_per_day) / time_series_step)
+        if idx < 0:
+            raise ValueError("Time series cannot start after the simulation.")
+        return idx
 
     def time_series_idx_days(self, start_day: int, charge_calc_time: float = 21) -> int:
         """Calculate array lookup index
