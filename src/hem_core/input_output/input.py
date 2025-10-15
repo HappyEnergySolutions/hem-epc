@@ -592,10 +592,10 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
     b: Annotated[float, Field(alias="B", description="Heat battery parameter B (dimensionless)")]
     control_charge: Annotated[ControlReference, Field(alias="ControlCharge")]
     energy_supply: EnergySupplyReference
-    capillary_diameter_m: Annotated[
+    inlet_diameter_mm: Annotated[
         float,
         Field(
-            description="Diameter of capillary tubes (unit: m)", gt=0, title="Capillary Diameter"
+            description="Inlet diameter of capillary tubes (unit: mm)", gt=0, title="Inlet Diameter"
         ),
     ]
     electricity_circ_pump: Annotated[
@@ -611,14 +611,6 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
             description="Flow rate through the heat battery (unit: litre/minute)",
             gt=0,
             title="Flow Rate",
-        ),
-    ]
-    heat_exchanger_surface_area_m2: Annotated[
-        float,
-        Field(
-            description="Surface area of heat exchanger (unit: m²)",
-            gt=0,
-            title="Heat Exchanger Surface Area",
         ),
     ]
     heat_storage_k_j_per_k_above_phase_transition: Annotated[

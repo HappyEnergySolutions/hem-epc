@@ -3872,10 +3872,10 @@
           "title": "Energysupply",
           "type": "string"
         },
-        "capillary_diameter_m": {
-          "description": "Diameter of capillary tubes (unit: m)",
+        "inlet_diameter_mm": {
+          "description": "Inlet diameter of capillary tubes (unit: mm)",
           "exclusiveMinimum": 0,
-          "title": "Capillary Diameter",
+          "title": "Inlet Diameter",
           "type": "number"
         },
         "electricity_circ_pump": {
@@ -3894,12 +3894,6 @@
           "description": "Flow rate through the heat battery (unit: litre/minute)",
           "exclusiveMinimum": 0,
           "title": "Flow Rate",
-          "type": "number"
-        },
-        "heat_exchanger_surface_area_m2": {
-          "description": "Surface area of heat exchanger (unit: m\u00b2)",
-          "exclusiveMinimum": 0,
-          "title": "Heat Exchanger Surface Area",
           "type": "number"
         },
         "heat_storage_kJ_per_K_above_Phase_transition": {
@@ -3981,11 +3975,10 @@
         "B",
         "ControlCharge",
         "EnergySupply",
-        "capillary_diameter_m",
+        "inlet_diameter_mm",
         "electricity_circ_pump",
         "electricity_standby",
         "flow_rate_l_per_min",
-        "heat_exchanger_surface_area_m2",
         "heat_storage_kJ_per_K_above_Phase_transition",
         "heat_storage_kJ_per_K_below_Phase_transition",
         "heat_storage_kJ_per_K_during_Phase_transition",
