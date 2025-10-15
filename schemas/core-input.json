@@ -3154,16 +3154,16 @@
           "description": "Location of the boiler (internal or external to the building)"
         },
         "efficiency_full_load": {
-          "description": "Boiler efficiency at full load (dimensionless, 0-1)",
+          "description": "Boiler net efficiency at full load (dimensionless, 0-1)",
           "maximum": 1,
           "minimum": 0,
           "title": "Efficiency Full Load",
           "type": "number"
         },
         "efficiency_part_load": {
-          "description": "Boiler efficiency at part load (dimensionless, 0-1)",
-          "maximum": 1,
-          "minimum": 0,
+          "description": "Boiler net efficiency at part load (dimensionless, 0-1.12). Net efficiencies may exceed 1 in test data.",
+          "exclusiveMinimum": 0,
+          "maximum": 1.12,
           "title": "Efficiency Part Load",
           "type": "number"
         },
@@ -3581,16 +3581,16 @@
           "description": "Location of the boiler (internal or external to the building)"
         },
         "efficiency_full_load": {
-          "description": "Boiler efficiency at full load (dimensionless, 0-1)",
+          "description": "Boiler net efficiency at full load (dimensionless, 0-1)",
           "maximum": 1,
           "minimum": 0,
           "title": "Efficiency Full Load",
           "type": "number"
         },
         "efficiency_part_load": {
-          "description": "Boiler efficiency at part load (dimensionless, 0-1)",
-          "maximum": 1,
-          "minimum": 0,
+          "description": "Boiler net efficiency at part load (dimensionless, 0-1.12). Net efficiencies may exceed 1 in test data.",
+          "exclusiveMinimum": 0,
+          "maximum": 1.12,
           "title": "Efficiency Part Load",
           "type": "number"
         },
