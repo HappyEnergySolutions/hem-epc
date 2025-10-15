@@ -135,6 +135,14 @@ class SimulationTime:
         """Return the total number of timesteps in simulation"""
         return self.__total_steps
 
+    def total_steps_based_on_step(self, start_day: int, step: float | None = None) -> int:
+        """Return the total number of timesteps in simulation based on custom step"""
+        if start_day > self.current_day():
+            raise ValueError("Time series cannot start after the simulation.")
+        if step is None:
+            step = self.__step
+        return math.ceil((self.__end_time - start_day * units.hours_per_day) / step)
+
     def timestep(self) -> float:
         """Return the length of the current timestep, in hours"""
         return self.__step

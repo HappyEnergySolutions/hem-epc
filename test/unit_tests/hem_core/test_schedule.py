@@ -8,7 +8,7 @@ This module contains unit tests for the schedule module
 import unittest
 
 # Local imports
-from hem_core.schedule import expand_events, expand_schedule
+from hem_core.schedule import expand_events, expand_schedule, validate_schedule_length
 
 
 class TestSchedule(unittest.TestCase):
@@ -230,6 +230,11 @@ class TestSchedule(unittest.TestCase):
             self.schedule_expanded,
             "incorrect schedule expansion",
         )
+
+    def test_validate_schedule_length(self):
+        """Test that validate_schedule_length raises an error if the schedule length is less than the expected length"""
+        with self.assertRaises(ValueError):
+            validate_schedule_length(schedule=[0.0, 0.1], expected_length=3)
 
     def test_expand_schedule_invalid_type(self):
         """Test that expand_schedule throws on an invalid schedule type"""

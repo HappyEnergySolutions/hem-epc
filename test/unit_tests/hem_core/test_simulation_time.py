@@ -32,6 +32,17 @@ class TestSimulationTime(unittest.TestCase):
         """Test that total steps has been calculated correctly"""
         self.assertEqual(self.simtime.total_steps(), 8, "incorrect total steps")
 
+    def test_total_steps_based_on_step(self):
+        """Test that total_steps_based_on_step returns the correct value"""
+        simtime = SimulationTime(start_time=720, end_time=724, step=self.timestep)
+        self.assertEqual(simtime.total_steps_based_on_step(start_day=30, step=1), 4)
+        self.assertEqual(simtime.total_steps_based_on_step(start_day=30), 8)
+
+    def test_total_steps_based_on_step_invalid_start_day(self):
+        """Test that total_steps_based_on_step raises an error if start_day is after the simulation start"""
+        with self.assertRaises(ValueError):
+            self.simtime.total_steps_based_on_step(start_day=31, step=1)
+
     def test_iteration(self):
         """Test that SimulationTime object works as an iterator"""
         # Call to iter() should return reference to same object

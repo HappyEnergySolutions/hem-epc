@@ -34,7 +34,7 @@ from hem_core.heating_systems.boiler import (
 from hem_core.heating_systems.enums import HeatingServiceType, SourceType
 from hem_core.input_output.enums import HeatPumpBackupControlType, HeatPumpSinkType
 from hem_core.material_properties import WATER, MaterialProperties
-from hem_core.schedule import expand_schedule
+from hem_core.schedule import expand_schedule, validate_schedule_length
 from hem_core.simulation_time import SimulationTime
 from hem_core.units import (
     Celcius2Kelvin,
@@ -1806,6 +1806,20 @@ class HeatPump:
             self.__cost_schedule_time_series_step = cost_schedule_hybrid_hp[
                 "cost_schedule_time_series_step"
             ]
+            validate_schedule_length(
+                schedule=self.__cost_schedule_boiler,
+                expected_length=simulation_time.total_steps_based_on_step(
+                    start_day=self.__cost_schedule_start_day,
+                    step=self.__cost_schedule_time_series_step,
+                ),
+            )
+            validate_schedule_length(
+                schedule=self.__cost_schedule_hp,
+                expected_length=simulation_time.total_steps_based_on_step(
+                    start_day=self.__cost_schedule_start_day,
+                    step=self.__cost_schedule_time_series_step,
+                ),
+            )
         self.__project = project
 
         # HPs that use heat network as heat source require different/additional
