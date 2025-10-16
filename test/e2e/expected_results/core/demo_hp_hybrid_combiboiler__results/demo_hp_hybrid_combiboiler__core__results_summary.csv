@@ -1,3 +1,4 @@
+<<<<<<< Upstream, based on 773cc82ecc30da8d4b520770f8c239ee5e9075ab
 Energy Demand Summary
 ,,Total
 Space heat demand,kWh/m2,0.1171939408
@@ -39,3 +40,46 @@ hw cylinder,0.8728240865,3.108663573,N/A
 Space heating system,Overall CoP
 space_heat_system_livingroom,3.493876665
 space_heat_system_restofdwelling,3.549818631
+=======
+Energy Demand Summary
+,,Total
+Space heat demand,kWh/m2,0.1171939408
+Space cool demand,kWh/m2,0.0
+
+Energy Supply Summary
+,kWh,timestep,month,day,hour of day
+Peak half-hour consumption (electricity),2.047936156,4,JAN,1,5.0
+
+,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
+Consumption,kWh,0.0008883683535,7.400541132,6.470054714,3.912762901
+Generation,kWh,0.0,0.0,0.0,0.0
+Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0
+Generation to storage,kWh,0.0,0.0,0.0,0.0
+Generation to diverter,kWh,0.0,0.0,0.0,0.0
+Generation to grid,kWh,0.0,0.0,0.0,0.0
+Storage to consumption,kWh,0.0,0.0,0.0,0.0
+Grid to storage,kWh,0.0,0.0,0.0,0.0
+Grid to consumption,kWh,0.0008883683535,7.400541132,6.470054714,3.912762901
+Total gross import,kWh,0.0008883683535,7.400541132,6.470054714,3.912762901
+Total gross export,kWh,0.0,0.0,0.0,0.0
+Net import,kWh,0.0008883683535,7.400541132,6.470054714,3.912762901
+Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0
+
+Delivered Energy Summary
+Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
+total,0.2591193173,0.1078324513,0.09427443849,0.05701242752
+hp_space_heating: space_heat_system_livingroom,0.06439110393,0.04451738013,0.0198737238,0.0
+hp_space_heating: space_heat_system_restofdwelling,0.0900808076,0.06331507115,0.02676573645,0.0
+mechvent1,0.004274126961,0,0.004274126961,0
+Boiler_auxiliary: hp,0.002766138802,0,0.002766138802,0
+HeatPump_auxiliary: hp,0.001253316587,0,0.001253316587,0
+IES,0.03934139589,0,0.03934139589,0
+hp_water_heating,0.05701242752,0,0,0.05701242752
+
+Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
+hw cylinder,0.8728240865,3.108663573,N/A
+
+Space heating system,Overall CoP
+space_heat_system_livingroom,2.84758359
+space_heat_system_restofdwelling,3.073730825
+>>>>>>> 8708adc fix for boilers
