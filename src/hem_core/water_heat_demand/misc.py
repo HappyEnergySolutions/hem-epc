@@ -36,6 +36,9 @@ class WaterEventResult:
     # Hot water demand volume (litres)
     volume_hot: float
 
+    # Duration of hot water event (minutes)
+    event_duration: float
+
     def format_event(self) -> str:
         # Map event types to abbreviations
         abbreviations = {"Shower": "S", "Bath": "B", "Other": "O", "PipeFlush": "P"}

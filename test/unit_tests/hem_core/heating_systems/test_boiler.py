@@ -87,18 +87,21 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
                     temperature_warm=60.0,
                     volume_warm=34.93868988826640,
                     volume_hot=34.93868988826640,
+                    event_duration=5.0,
                 ),
                 WaterEventResult(
                     type="Other",
                     temperature_warm=60.0,
                     volume_warm=75.65325966014560,
                     volume_hot=75.65325966014560,
+                    event_duration=15.0,
                 ),
                 WaterEventResult(
                     type="Other",
                     temperature_warm=60.0,
                     volume_warm=0.0,
                     volume_hot=0.0,
+                    event_duration=0.0,
                 ),
             ],
             [
@@ -107,6 +110,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
                     temperature_warm=60.0,
                     volume_warm=32.60190808710678,
                     volume_hot=32.60190808710678,
+                    event_duration=5.0,
                 ),
             ],
         ]
@@ -249,8 +253,8 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             boiler_data["rejected_energy_1"],
         )
         self.assertAlmostEqual(
-            self.boiler_service_water._BoilerServiceWaterCombi__storage_loss_factor_2,
-            boiler_data["storage_loss_factor_2"],
+            self.boiler_service_water._BoilerServiceWaterCombi__storage_loss_factor_1,
+            boiler_data["storage_loss_factor_1"],
         )
         self.assertFalse(
             hasattr(self.boiler_service_water, "_BoilerServiceWaterCombi__rejected_factor_3")
@@ -264,15 +268,13 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
                     self.boiler_service_water.demand_hot_water(
                         self.usage_events_all_timesteps[t_idx]
                     ),
-                    [7.624602058956146, 2.267017951167212][t_idx],
+                    [7.66338330142884, 2.268102921416737][t_idx],
                     msg="incorrect energy_output_provided",
                 )
 
     def test_demand_hot_water_with_no_hot_water(self):
         usage_events = []
-        self.assertEqual(
-            self.boiler_service_water.demand_hot_water(usage_events), 0.03815583333333333
-        )
+        self.assertEqual(self.boiler_service_water.demand_hot_water(usage_events), 0.0)
 
     def test_get_cold_water_source(self):
         self.assertEqual(self.boiler_service_water.get_cold_water_source(), self.coldfeed)
@@ -287,77 +289,96 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
     def test_energy_output_max(self):
         self.assertAlmostEqual(self.boiler_service_water.energy_output_max(), 16.85)
 
-    def test_boiler_combi_loss(self):
-        self.boiler_service_water._BoilerServiceWaterCombi__rejected_factor_3 = 0.01
-
+    def test_get_daily_vol_factor(self):
         # Below threshold_volume
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
             BoilerHotWaterTest.M_S
         )
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 50
-        self.assertAlmostEqual(
-            self.boiler_service_water.boiler_combi_loss(200, 10), 50.621558333333326
-        )
+        self.assertAlmostEqual(self.boiler_service_water.get_daily_vol_factor(), 50.2)
 
         # Above S profile
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
             BoilerHotWaterTest.M_S
         )
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 150
-        self.assertAlmostEqual(
-            self.boiler_service_water.boiler_combi_loss(200, 10), 0.46155833333333335
-        )
+        self.assertAlmostEqual(self.boiler_service_water.get_daily_vol_factor(), 0)
 
         # Below S profile
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
             BoilerHotWaterTest.M_S
         )
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 30
-        self.assertAlmostEqual(
-            self.boiler_service_water.boiler_combi_loss(200, 10), 38.92555833333333
-        )
+        self.assertAlmostEqual(self.boiler_service_water.get_daily_vol_factor(), 64.2)
 
         # Above L profile
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
             BoilerHotWaterTest.M_L
         )
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 300
-        self.assertAlmostEqual(
-            self.boiler_service_water.boiler_combi_loss(200, 10), -198.73844166666666
-        )
+        self.assertAlmostEqual(self.boiler_service_water.get_daily_vol_factor(), -99.6)
 
         # Below L profile
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
             BoilerHotWaterTest.M_L
         )
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 30
-        self.assertAlmostEqual(
-            self.boiler_service_water.boiler_combi_loss(200, 10), 0.40555833333333335
-        )
+        self.assertAlmostEqual(self.boiler_service_water.get_daily_vol_factor(), 0)
 
         # M only
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
             BoilerHotWaterTest.M_ONLY
         )
         self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 150
-        self.assertAlmostEqual(
-            self.boiler_service_water.boiler_combi_loss(200, 10), 0.46155833333333335
-        )
+        self.assertAlmostEqual(self.boiler_service_water.get_daily_vol_factor(), -49.8)
 
         # No additional tests
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
             BoilerHotWaterTest.NO_ADDITIONAL_TESTS
         )
-        self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 150
+        self.boiler_service_water._BoilerServiceWaterCombi__daily_HW_usage = 130
+        self.assertAlmostEqual(self.boiler_service_water.get_daily_vol_factor(), -29.8)
+
+    def test_boiler_combi_loss(self):
+        self.boiler_service_water._BoilerServiceWaterCombi__rejected_energy_1_adj = 0.001
+        self.boiler_service_water._BoilerServiceWaterCombi__storage_loss_factor_1_adj = 0.109
+        self.boiler_service_water._BoilerServiceWaterCombi__storage_loss_factor_2_adj = 0.1125
+
+        # Tested to M and S
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
+            BoilerHotWaterTest.M_S
+        )
         self.assertAlmostEqual(
-            self.boiler_service_water.boiler_combi_loss(200, 10), 0.684931506849315
+            self.boiler_service_water.boiler_combi_loss(20, 1.5), 0.14250000000000002
+        )
+
+        # Tested to M and L
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
+            BoilerHotWaterTest.M_S
+        )
+        self.assertAlmostEqual(
+            self.boiler_service_water.boiler_combi_loss(20, 1.5), 0.14250000000000002
+        )
+
+        # M only
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
+            BoilerHotWaterTest.M_ONLY
+        )
+        self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(20, 1.5), 0.139)
+
+        # No additional tests
+        self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
+            BoilerHotWaterTest.NO_ADDITIONAL_TESTS
+        )
+        self.assertAlmostEqual(
+            self.boiler_service_water.boiler_combi_loss(20, 1.5), 0.07147111375818939
         )
 
     def test_boiler_combi_loss_invalid_separate_dhw_tests(self):
         """Test that boiler_combi_loss throws on an invalid __separate_DHW_tests value"""
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = None
         with self.assertRaises(ValueError):
-            self.boiler_service_water.boiler_combi_loss(200, 10)
+            self.boiler_service_water.boiler_combi_loss(20, 1.5)
 
 
 class TestBoilerServiceWaterRegular(unittest.TestCase):

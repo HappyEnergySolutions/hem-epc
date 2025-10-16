@@ -46,12 +46,14 @@ class TestPointOfUse(unittest.TestCase):
                 volume_hot=60.0,
                 volume_warm=60.0,
                 temperature_warm=55.0,
+                event_duration=0.0,
             ),
             WaterEventResult(
                 type="Other",
                 volume_hot=0.0,
                 volume_warm=0.0,
                 temperature_warm=55.0,
+                event_duration=0.0,
             ),
         ]
         self.assertAlmostEqual(
