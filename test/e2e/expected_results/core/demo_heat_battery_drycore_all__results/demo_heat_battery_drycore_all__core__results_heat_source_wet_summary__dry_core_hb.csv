@@ -1,3 +1,4 @@
+<<<<<<< Upstream, based on 773cc82ecc30da8d4b520770f8c239ee5e9075ab
 Overall
 energy_output_required,kWh,3.40805745
 time_running,secs,0.5079837335
@@ -47,3 +48,54 @@ energy_charged_during_service,kWh,0.7567545183
 energy_for_fans,kWh,0.001271479294
 energy_lost,kWh,0.01310377714
 
+=======
+Overall
+energy_output_required,kWh,3.40805745
+time_running,secs,0.5079837335
+unmet_demand,kWh,0.0
+energy_delivered_HB,kWh,3.40805745
+energy_delivered_backup,kWh,0.0
+energy_delivered_total,kWh,3.40805745
+energy_charged_during_service,kWh,3.494288934
+energy_for_fans,kWh,0.005587821068
+energy_lost,kWh,0.0862314841
+
+auxiliary
+energy_aux,kWh,0.570743732
+non_service_energy_lost,kWh,8.971484979
+non_service_charge,kWh,29.09493769
+
+dry_core_hb_water_heating
+energy_output_required,kWh,2.664406709
+time_running,secs,0.3923947067
+unmet_demand,kWh,0.0
+energy_delivered_HB,kWh,2.664406709
+energy_delivered_backup,kWh,0.0
+energy_delivered_total,kWh,2.664406709
+energy_charged_during_service,kWh,2.737534416
+energy_for_fans,kWh,0.004316341774
+energy_lost,kWh,0.07312770696
+
+dry_core_hb_space_heating: space_heat_system_livingroom
+energy_output_required,kWh,0.0
+time_running,secs,0
+unmet_demand,kWh,0.0
+energy_delivered_HB,kWh,0.0
+energy_delivered_backup,kWh,0.0
+energy_delivered_total,kWh,0.0
+energy_charged_during_service,kWh,0.0
+energy_for_fans,kWh,0.0
+energy_lost,kWh,0.0
+
+dry_core_hb_space_heating: space_heat_system_restofdwelling
+energy_output_required,kWh,0.7436507411
+time_running,secs,0.1155890268
+unmet_demand,kWh,0.0
+energy_delivered_HB,kWh,0.7436507411
+energy_delivered_backup,kWh,0.0
+energy_delivered_total,kWh,0.7436507411
+energy_charged_during_service,kWh,0.7567545183
+energy_for_fans,kWh,0.001271479294
+energy_lost,kWh,0.01310377714
+
+>>>>>>> c7e546f fix for heat battery dry core

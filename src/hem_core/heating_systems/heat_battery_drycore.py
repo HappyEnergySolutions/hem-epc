@@ -1121,6 +1121,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         # Service tracking
         self.__service_results = []
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
         self.__flag_first_call = True
         self.__battery_losses = 0.0
 
@@ -1353,6 +1354,12 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 # Track time running
                 self.__total_time_running_current_timestep += time_running_current_service
 
+                if service_type in (
+                    HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                    HeatingServiceType.SPACE,
+                ):
+                    self.__pump_running_time_current_timestep += time_running_current_service
+
         if update_heat_source_state:
             # Log the energy charged, fan energy, and total energy delivered
             self.__energy_supply_conn.demand_energy(
@@ -1502,7 +1509,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         time_remaining = timestep - self.__total_time_running_current_timestep
 
         # Calculate auxiliary energy
-        energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
+        energy_aux = self.__pump_running_time_current_timestep * self.__power_circ_pump
         energy_aux += self.__power_standby * time_remaining
         self.__energy_supply_conn.demand_energy(amount_demanded=energy_aux)
 
@@ -1541,6 +1548,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
 
         # Reset for next timestep
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
         self.__service_results = []
         self.__flag_first_call = True
 
