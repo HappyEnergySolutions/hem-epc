@@ -385,8 +385,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -2111,8 +2111,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -2148,8 +2148,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -2326,8 +2326,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -2342,8 +2342,8 @@
         },
         "time_on_daily": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time On Daily",
           "type": "number"
         }
@@ -2370,8 +2370,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -2418,8 +2418,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -5108,8 +5108,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },

@@ -797,8 +797,8 @@ class TestTimeSeriesBase:
                 "Input should be less than or equal to 365",
             ),
             (
-                {"time_series_step": -1},
-                "Input should be greater than or equal to 0",
+                {"time_series_step": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"time_series_step": 25},
@@ -4607,8 +4607,8 @@ class TestControlOnOffCostMinimising:
         "inputs, expected_message",
         [
             (
-                {"time_on_daily": -1},
-                "Input should be greater than or equal to 0",
+                {"time_on_daily": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"time_on_daily": 25},
