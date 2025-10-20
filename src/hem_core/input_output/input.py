@@ -134,7 +134,7 @@ Orientation360 = Annotated[
 
 HoursDuration24 = Annotated[
     float,
-    Field(ge=0, le=24, description="Duration in hours (must be within 24-hour period)"),
+    Field(gt=0, le=24, description="Duration in hours (must be within 24-hour period)"),
 ]
 
 DegreesCelsius = Annotated[
