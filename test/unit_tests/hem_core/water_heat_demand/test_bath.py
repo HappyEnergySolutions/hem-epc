@@ -68,8 +68,6 @@ class TestBath(unittest.TestCase):
             "incorrect hot water demand returned",
         )
         with self.assertRaises(ValueError):
-            (
-                self.bath.hot_water_demand(
-                    event={"temperature": 40.0}, func_temp_hot_water=func_temp_hot_water_fixed
-                ),
+            self.bath.hot_water_demand(
+                event={"temperature": 40.0}, func_temp_hot_water=func_temp_hot_water_fixed
             )
