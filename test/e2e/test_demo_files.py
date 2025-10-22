@@ -312,9 +312,17 @@ def _compare_structured_csv(
         ex.add_note(f"Expected results file: {expected}")
         raise ex
 
+    # Re-order the columns. The column order is not guaranteed, and this reduces diffs if demo files change slightly
+    # (e.g. the order of inputs changes)
+    actual_df_reordered = actual_df.reindex(columns=expected_df.columns)
+
     try:
         pandas.testing.assert_frame_equal(
-            actual_df, expected_df, atol=tolerance.atol, rtol=tolerance.rtol
+            actual_df_reordered,
+            expected_df,
+            atol=tolerance.atol,
+            rtol=tolerance.rtol,
+            check_like=True,  # Ignore column/index order in the dataframes, but assert the corresponding values for each colum and row match.
         )
     except AssertionError as ex:
         ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")
