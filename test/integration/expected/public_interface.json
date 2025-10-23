@@ -494,42 +494,41 @@
   "external_conditions": {
    "classes": {
     "ExternalConditions": {
-     "init": "(simulation_time: hem_core.simulation_time.SimulationTime, air_temps: list[float], wind_speeds: list[float], wind_directions: list[float], diffuse_horizontal_radiation: list[float], direct_beam_radiation: list[float], solar_reflectivity_of_ground: list[float], latitude: float, longitude: float, timezone: int, start_day: int, end_day: int, time_series_step: float, january_first: int | None, daylight_savings: str | None, leap_day_included: bool | None, direct_beam_conversion_needed: bool, shading_segments: list[dict[str, typing.Any]] | None = None)",
+     "init": "(simulation_time: hem_core.simulation_time.SimulationTime, air_temps: list[float], wind_speeds: list[float], wind_directions: list[hem_core.units.Orientation360], diffuse_horizontal_radiation: list[float], direct_beam_radiation: list[float], solar_reflectivity_of_ground: list[float], latitude: float, longitude: float, timezone: int, start_day: int, end_day: int, time_series_step: float, january_first: int | None, daylight_savings: str | None, leap_day_included: bool | None, direct_beam_conversion_needed: bool, shading_segments: list[dict[str, typing.Any]] | None = None)",
      "methods": {
-      "a_over_b": "(self, tilt: float, orientation: float) -> float",
+      "a_over_b": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
       "air_temp": "(self, idx_offset: int = 0) -> float",
       "air_temp_annual": "(self) -> float",
       "air_temp_annual_daily_average_min": "(self) -> float",
       "air_temp_monthly": "(self) -> float",
       "brightness_coefficient": "(self, clearness_parameter: float, brightness_coefficient: str) -> float",
-      "calculated_diffuse_irradiance": "(self, tilt: float, orientation: float) -> float",
-      "calculated_direct_diffuse_total_irradiance": "(self, tilt: float, orientation: float, diffuse_breakdown: bool = False) -> tuple[float, float, float, dict[str, float] | None]",
-      "calculated_direct_irradiance": "(self, tilt: float, orientation: float) -> float",
-      "calculated_total_solar_irradiance": "(self, tilt: float, orientation: float) -> float",
-      "circumsolar_irradiance": "(self, tilt: float, orientation: float) -> float",
+      "calculated_diffuse_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
+      "calculated_direct_diffuse_total_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360, diffuse_breakdown: bool = False) -> tuple[float, float, float, dict[str, float] | None]",
+      "calculated_direct_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
+      "calculated_total_solar_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
+      "circumsolar_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
       "diffuse_horizontal_radiation": "(self) -> float",
-      "diffuse_irradiance": "(self, tilt: float, orientation: float) -> tuple[float, float, float, float]",
-      "diffuse_shading_reduction_factor": "(self, diffuse_breakdown: dict[str, typing.Any], tilt: float, height: float, base_height: float, width: float, orientation: float, window_shading: list[dict[str, typing.Any]], f_sky: float) -> float",
+      "diffuse_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> tuple[float, float, float, float]",
+      "diffuse_shading_reduction_factor": "(self, diffuse_breakdown: dict[str, typing.Any], tilt: float, height: float, base_height: float, width: float, orientation: hem_core.units.Orientation360, window_shading: list[dict[str, typing.Any]], f_sky: float) -> float",
       "direct_beam_radiation": "(self) -> float",
-      "direct_irradiance": "(self, tilt: float, orientation: float) -> float",
-      "direct_shading_reduction_factor": "(self, base_height: float, height: float, width: float, orientation: float, window_shading: list[dict[str, typing.Any]]) -> float",
+      "direct_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
+      "direct_shading_reduction_factor": "(self, base_height: float, height: float, width: float, orientation: hem_core.units.Orientation360, window_shading: list[dict[str, typing.Any]]) -> float",
       "get_segment": "(self) -> dict[str, typing.Any]",
       "ground_reflection_irradiance": "(self, tilt: float) -> float",
       "obstacle_shading_height": "(self, base_height: float, shading_obstacle_height: float, surface_obstacle_distance: float) -> float",
-      "orientation360": "(self, orientation: float) -> float",
-      "outside_solar_beam": "(self, tilt: float, orientation: float) -> bool",
+      "outside_solar_beam": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> bool",
       "overhang_shading_height": "(self, shaded_surface_height: float, base_height: float, overhang_lowest_height: float, surface_overhang_distance: float) -> float",
-      "shading_reduction_factor_direct_diffuse": "(self, base_height: float, height: float, width: float, tilt: float, orientation: float, window_shading: list[dict[str, typing.Any]]) -> tuple[float, float]",
-      "solar_angle_of_incidence": "(self, tilt: float, orientation: float) -> float",
+      "shading_reduction_factor_direct_diffuse": "(self, base_height: float, height: float, width: float, tilt: float, orientation: hem_core.units.Orientation360, window_shading: list[dict[str, typing.Any]]) -> tuple[float, float]",
+      "solar_angle_of_incidence": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
       "solar_reflectivity_of_ground": "(self) -> float",
       "sun_above_horizon": "(self) -> bool",
-      "sun_surface_azimuth": "(self, orientation: float) -> float",
+      "sun_surface_azimuth": "(self, orientation: hem_core.units.Orientation360) -> float",
       "sun_surface_tilt": "(self, tilt: float) -> float",
-      "surface_irradiance": "(self, base_height: float, projected_height: float, width: float, tilt: float, orientation: float, window_shading: list[dict[str, typing.Any]]) -> float",
-      "testoutput": "(self, tilt: float, orientation: float) -> None",
+      "surface_irradiance": "(self, base_height: float, projected_height: float, width: float, tilt: float, orientation: hem_core.units.Orientation360, window_shading: list[dict[str, typing.Any]]) -> float",
+      "testoutput": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> None",
       "testoutput_setup": "(self, tilt: float, orientation: float) -> None",
-      "wind_direction": "(self) -> float",
-      "wind_direction_annual": "(self) -> float",
+      "wind_direction": "(self) -> hem_core.units.Orientation360",
+      "wind_direction_annual": "(self) -> hem_core.units.Orientation360",
       "wind_speed": "(self) -> float",
       "wind_speed_annual": "(self) -> float"
      }
@@ -537,7 +536,6 @@
    },
    "functions": {
     "create_external_conditions": "(external_conditions: dict, simtime: hem_core.simulation_time.SimulationTime) -> hem_core.external_conditions.ExternalConditions",
-    "init_orientation": "(orientation360: float) -> float",
     "sky_view_factor": "(pitch: float) -> float"
    }
   },
@@ -548,7 +546,7 @@
      "methods": {}
     },
     "ApplianceGains": {
-     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Ge(ge=0), Le(le=24)], Events: list[hem_core.input_output.input.ApplianceGainsEvent] | None = None, Standby: Annotated[float | None, Ge(ge=0)] = None, EnergySupply: str, gains_fraction: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], loadshifting: hem_core.input_output.input.ApplianceLoadShifting | None = None, priority: int | None = None, schedule: hem_core.input_output.input.ScheduleForDouble | None = None) -> None",
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], Events: list[hem_core.input_output.input.ApplianceGainsEvent] | None = None, Standby: Annotated[float | None, Ge(ge=0)] = None, EnergySupply: str, gains_fraction: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], loadshifting: hem_core.input_output.input.ApplianceLoadShifting | None = None, priority: int | None = None, schedule: hem_core.input_output.input.ScheduleForDouble | None = None) -> None",
      "methods": {}
     },
     "ApplianceGainsEvent": {
@@ -564,7 +562,7 @@
      "methods": {}
     },
     "BoilerBase": {
-     "init": "(*, EnergySupply: str, EnergySupply_aux: str, boiler_location: hem_core.input_output.enums.HeatSourceLocation, efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], efficiency_part_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_full_load: Annotated[float, Ge(ge=0)], electricity_part_load: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], rated_power: Annotated[float, Gt(gt=0)]) -> None",
+     "init": "(*, EnergySupply: str, EnergySupply_aux: str, boiler_location: hem_core.input_output.enums.HeatSourceLocation, efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], efficiency_part_load: Annotated[float, Gt(gt=0), Le(le=1.12)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_full_load: Annotated[float, Ge(ge=0)], electricity_part_load: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], rated_power: Annotated[float, Gt(gt=0)]) -> None",
      "methods": {}
     },
     "BoilerCostScheduleHybrid": {
@@ -654,11 +652,11 @@
      "methods": {}
     },
     "ColdWaterSource": {
-     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Ge(ge=0), Le(le=24)], temperatures: list[typing.Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Running water temperature 0-100 (unit: ˚C)', metadata=[Ge(ge=0), Le(le=100)])]]) -> None",
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], temperatures: list[typing.Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Running water temperature 0-100 (unit: ˚C)', metadata=[Ge(ge=0), Le(le=100)])]]) -> None",
      "methods": {}
     },
     "ControlChargeTarget": {
-     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Ge(ge=0), Le(le=24)], type: Literal[<TimeControlType.CHARGE: 'ChargeControl'>], charge_level: hem_core.input_output.input.ChargeLevel | None = None, external_sensor: hem_core.input_output.input.ExternalSensor | None = None, logic_type: hem_core.input_output.enums.ControlLogicType | None = None, schedule: hem_core.input_output.input.ScheduleForBoolean, temp_charge_cut: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None, temp_charge_cut_delta: hem_core.input_output.input.ScheduleForDegreesCelsius | None = None, charge_calc_time: Annotated[float, Ge(ge=0), Lt(lt=24)] = 21) -> None",
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], type: Literal[<TimeControlType.CHARGE: 'ChargeControl'>], charge_level: hem_core.input_output.input.ChargeLevel | None = None, external_sensor: hem_core.input_output.input.ExternalSensor | None = None, logic_type: hem_core.input_output.enums.ControlLogicType | None = None, schedule: hem_core.input_output.input.ScheduleForBoolean, temp_charge_cut: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None, temp_charge_cut_delta: hem_core.input_output.input.ScheduleForDegreesCelsius | None = None, charge_calc_time: Annotated[float, Ge(ge=0), Lt(lt=24)] = 21) -> None",
      "methods": {
       "validate_logic_type": "(self) -> Self"
      }
@@ -678,15 +676,15 @@
      }
     },
     "ControlOnOffCostMinimising": {
-     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Ge(ge=0), Le(le=24)], type: Literal[<TimeControlType.ON_OFF_COST_MINIMISING: 'OnOffCostMinimisingTimeControl'>], schedule: hem_core.input_output.input.ScheduleForDouble, time_on_daily: Annotated[float, Ge(ge=0), Le(le=24)]) -> None",
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], type: Literal[<TimeControlType.ON_OFF_COST_MINIMISING: 'OnOffCostMinimisingTimeControl'>], schedule: hem_core.input_output.input.ScheduleForDouble, time_on_daily: Annotated[float, Gt(gt=0), Le(le=24)]) -> None",
      "methods": {}
     },
     "ControlOnOffTimer": {
-     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Ge(ge=0), Le(le=24)], type: Literal[<TimeControlType.ON_OFF_TIME: 'OnOffTimeControl'>], allow_null: bool | None = None, schedule: hem_core.input_output.input.ScheduleForBoolean) -> None",
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], type: Literal[<TimeControlType.ON_OFF_TIME: 'OnOffTimeControl'>], allow_null: bool | None = None, schedule: hem_core.input_output.input.ScheduleForBoolean) -> None",
      "methods": {}
     },
     "ControlSetpointTimer": {
-     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Ge(ge=0), Le(le=24)], type: Literal[<TimeControlType.SETPOINT_TIME: 'SetpointTimeControl'>], advanced_start: Annotated[float | None, Ge(ge=0)] = None, default_to_max: bool | None = None, schedule: hem_core.input_output.input.ScheduleForDouble, setpoint_max: float | None = None, setpoint_min: float | None = None) -> None",
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], type: Literal[<TimeControlType.SETPOINT_TIME: 'SetpointTimeControl'>], advanced_start: Annotated[float | None, Ge(ge=0)] = None, default_to_max: bool | None = None, schedule: hem_core.input_output.input.ScheduleForDouble, setpoint_max: float | None = None, setpoint_min: float | None = None) -> None",
      "methods": {
       "validate_setpoint_bounds": "(self) -> Self"
      }
@@ -740,7 +738,7 @@
      }
     },
     "HeatPumpBoiler": {
-     "init": "(*, EnergySupply: str, EnergySupply_aux: str, boiler_location: hem_core.input_output.enums.HeatSourceLocation, efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], efficiency_part_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_full_load: Annotated[float, Ge(ge=0)], electricity_part_load: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], rated_power: Annotated[float, Gt(gt=0)], cost_schedule_hybrid: hem_core.input_output.input.BoilerCostScheduleHybrid | None = None) -> None",
+     "init": "(*, EnergySupply: str, EnergySupply_aux: str, boiler_location: hem_core.input_output.enums.HeatSourceLocation, efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], efficiency_part_load: Annotated[float, Gt(gt=0), Le(le=1.12)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_full_load: Annotated[float, Ge(ge=0)], electricity_part_load: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], rated_power: Annotated[float, Gt(gt=0)], cost_schedule_hybrid: hem_core.input_output.input.BoilerCostScheduleHybrid | None = None) -> None",
      "methods": {}
     },
     "HeatPumpBufferTank": {
@@ -764,7 +762,7 @@
      "methods": {}
     },
     "HeatSourceWetBoiler": {
-     "init": "(*, EnergySupply: str, EnergySupply_aux: str, boiler_location: hem_core.input_output.enums.HeatSourceLocation, efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], efficiency_part_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_full_load: Annotated[float, Ge(ge=0)], electricity_part_load: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], rated_power: Annotated[float, Gt(gt=0)], type: Literal[<HeatSourceWetType.BOILER: 'Boiler'>]) -> None",
+     "init": "(*, EnergySupply: str, EnergySupply_aux: str, boiler_location: hem_core.input_output.enums.HeatSourceLocation, efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], efficiency_part_load: Annotated[float, Gt(gt=0), Le(le=1.12)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_full_load: Annotated[float, Ge(ge=0)], electricity_part_load: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], rated_power: Annotated[float, Gt(gt=0)], type: Literal[<HeatSourceWetType.BOILER: 'Boiler'>]) -> None",
      "methods": {}
     },
     "HeatSourceWetHIU": {
@@ -776,7 +774,7 @@
      "methods": {}
     },
     "HeatSourceWetHeatBatteryPCM": {
-     "init": "(*, type: Literal[<HeatSourceWetType.HEAT_BATTERY: 'HeatBattery'>], battery_type: Literal['pcm'], A: float, B: float, ControlCharge: str, EnergySupply: str, capillary_diameter_m: Annotated[float, Gt(gt=0)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], flow_rate_l_per_min: Annotated[float, Gt(gt=0)], heat_exchanger_surface_area_m2: Annotated[float, Gt(gt=0)], heat_storage_kJ_per_K_above_Phase_transition: Annotated[float, Gt(gt=0)], heat_storage_kJ_per_K_below_Phase_transition: Annotated[float, Gt(gt=0)], heat_storage_kJ_per_K_during_Phase_transition: Annotated[float, Gt(gt=0)], max_rated_losses: Annotated[float, Ge(ge=0)], max_temperature: Annotated[float, Ge(ge=-273.15)], number_of_units: Annotated[int, Ge(ge=0)], phase_transition_temperature_upper: Annotated[float, Ge(ge=-273.15)], phase_transition_temperature_lower: Annotated[float, Ge(ge=-273.15)], rated_charge_power: Annotated[float, Gt(gt=0)], simultaneous_charging_and_discharging: bool, velocity_in_HEX_tube_at_1_l_per_min_m_per_s: Annotated[float, Gt(gt=0)], temp_init: Annotated[float, Ge(ge=-273.15)]) -> None",
+     "init": "(*, type: Literal[<HeatSourceWetType.HEAT_BATTERY: 'HeatBattery'>], battery_type: Literal['pcm'], A: float, B: float, ControlCharge: str, EnergySupply: str, inlet_diameter_mm: Annotated[float, Gt(gt=0)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], flow_rate_l_per_min: Annotated[float, Gt(gt=0)], heat_storage_kJ_per_K_above_Phase_transition: Annotated[float, Gt(gt=0)], heat_storage_kJ_per_K_below_Phase_transition: Annotated[float, Gt(gt=0)], heat_storage_kJ_per_K_during_Phase_transition: Annotated[float, Gt(gt=0)], max_rated_losses: Annotated[float, Ge(ge=0)], max_temperature: Annotated[float, Ge(ge=-273.15)], number_of_units: Annotated[int, Ge(ge=0)], phase_transition_temperature_upper: Annotated[float, Ge(ge=-273.15)], phase_transition_temperature_lower: Annotated[float, Ge(ge=-273.15)], rated_charge_power: Annotated[float, Gt(gt=0)], simultaneous_charging_and_discharging: bool, velocity_in_HEX_tube_at_1_l_per_min_m_per_s: Annotated[float, Gt(gt=0)], temp_init: Annotated[float, Ge(ge=-273.15)]) -> None",
      "methods": {}
     },
     "HeatSourceWetHeatPump": {
@@ -825,7 +823,8 @@
      "methods": {
       "validate_cross_references": "(self) -> Self",
       "validate_exhaust_air_heat_pump_ventilation_compatibility": "(self) -> Self",
-      "validate_shower_waste_water_heat_recovery_systems": "(self) -> Self"
+      "validate_shower_waste_water_heat_recovery_systems": "(self) -> Self",
+      "validate_time_series": "(self) -> Self"
      }
     },
     "InputFieldReferenceIntegrityError": null,
@@ -834,7 +833,7 @@
      "methods": {}
     },
     "InternalGainsDetails": {
-     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Ge(ge=0), Le(le=24)], schedule: hem_core.input_output.input.ScheduleForDouble) -> None",
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], schedule: hem_core.input_output.input.ScheduleForDouble) -> None",
      "methods": {}
     },
     "MechanicalVentilation": {
@@ -1016,7 +1015,7 @@
      "methods": {}
     },
     "TimeSeriesBase": {
-     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Ge(ge=0), Le(le=24)]) -> None",
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)]) -> None",
      "methods": {}
     },
     "Vent": {
@@ -1149,14 +1148,16 @@
     "_get_cibse_file_misc_data": "(weather_filename: pathlib.Path) -> dict",
     "cibse_weather_data_to_dict": "(weather_file: pathlib.Path) -> dict",
     "cibse_weather_data_to_epw": "(weather_filename: pathlib.Path) -> str",
-    "epw_weather_data_to_dict": "(weather_file: pathlib.Path) -> dict"
+    "epw_weather_data_to_dict": "(weather_file: pathlib.Path) -> dict",
+    "validate_weather_data": "(weather_data: dict[str, typing.Any])"
    }
   },
   "schedule": {
    "classes": {},
    "functions": {
     "expand_events": "(event_list: list[dict[str, typing.Any]], sim_timestep: int | float, tot_timesteps: int, name: str, event_type: str, schedule: dict[int, typing.Any]) -> dict[int, typing.Any]",
-    "expand_schedule": "(sched_type: type[bool | float | int], sched_dict: dict[str, list[bool | float | int | str | dict[str, typing.Any] | None]], sched_main: str, nullable: bool) -> list[bool | float | int | None]"
+    "expand_schedule": "(sched_type: type[bool | float | int], sched_dict: dict[str, list[bool | float | int | str | dict[str, typing.Any] | None]], sched_main: str, nullable: bool) -> list[bool | float | int | None]",
+    "validate_schedule_length": "(schedule: list[typing.Any], expected_length: int)"
    }
   },
   "simulation_time": {
@@ -1175,7 +1176,8 @@
       "time_series_idx": "(self, start_day: int, time_series_step: float) -> int",
       "time_series_idx_days": "(self, start_day: int, charge_calc_time: float = 21) -> int",
       "timestep": "(self) -> float",
-      "total_steps": "(self) -> int"
+      "total_steps": "(self) -> int",
+      "total_steps_based_on_step": "(self, start_day: int, step: float | None = None) -> int"
      }
     }
    },
@@ -1184,7 +1186,16 @@
    }
   },
   "units": {
-   "classes": {},
+   "classes": {
+    "Orientation360": {
+     "init": "(angle: float)",
+     "methods": {
+      "create_from_180": "(angle180: float)",
+      "orientation_difference": "(orientation1: 'Orientation360', orientation2: 'Orientation360') -> float",
+      "transform_to_180": "(self) -> float"
+     }
+    }
+   },
    "functions": {
     "Celcius2Kelvin": "(temp_C: float) -> float",
     "Kelvin2Celcius": "(temp_K: float) -> float",
