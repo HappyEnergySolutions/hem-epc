@@ -1,46 +1,48 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.013411861691263707
-Space cool demand,kWh/m2,-1.0723378820863945
+Space heat demand,kWh/m2,0.01319106025
+Space cool demand,kWh/m2,-1.071805362
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),132.68958269153427,97,JUL,29,1.0
+Peak half-hour consumption (electricity),132.6895827,97,JUL,29,1.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
-Consumption,kWh,436.0138558912489,0,162.37105093562406,51.20420208363869
-Generation,kWh,0,0,22.66451925103039,0
-Generation to consumption (immediate excl. diverter),kWh,0,0,7.07439721915029,0
-Generation to storage,kWh,0,0,7.449708254407021,0
-Generation to diverter,kWh,0,0,2.0684585975575085,0
-Generation to grid (export),kWh,0,0,6.071955179915573,0
-Storage to consumption,kWh,0,0,5.959766603525616,0
-Grid to storage,kWh,0,0,0,0
-Grid to consumption (import),kWh,436.0138558912489,0,147.2684285149481,51.20420208363869
-Net import,kWh,436.0138558912489,0,141.19647333503255,51.20420208363869
-Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.7999999999999999,DIV/0
+Consumption,kWh,435.7965876,0.0,162.2809678,51.20420208
+Generation,kWh,0.0,0.0,22.66451925,0.0
+Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,7.061557394,0.0
+Generation to storage,kWh,0.0,0.0,7.448506001,0.0
+Generation to diverter,kWh,0.0,0.0,2.068559728,0.0
+Generation to grid,kWh,0.0,0.0,6.085896128,0.0
+Storage to consumption,kWh,0.0,0.0,5.958804801,0.0
+Grid to storage,kWh,0.0,0.0,0.0,0.0
+Grid to consumption,kWh,435.7965876,0.0,147.1920459,51.20420208
+Total gross import,kWh,435.7965876,0.0,147.1920459,51.20420208
+Total gross export,kWh,0.0,0.0,-6.085896128,0.0
+Net import,kWh,435.7965876,0.0,141.1061498,51.20420208
+Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.8,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
-total,0.5234687574001538,0,0.3979682620971178,0.125500495303036
-mechvent1,6.079737826061357e-06,0,6.079737826061357e-06,0
-topup,0.001821452228184477,0,0.001821452228184477,0
-Microwave,0.015481735483983421,0,0.015481735483983421,0
-Kettle,0.06050424285032824,0,0.06050424285032824,0
-Fridge,0.0010515433342286684,0,0.0010515433342286684,0
-Clothes_washing,0.14653561945085058,0,0.14653561945085058,0
-Otherdevices,0.01151496854942445,0,0.01151496854942445,0
-Oven,0.108524725702619,0,0.108524725702619,0
-lighting,0.0020339294561484695,0,0.0020339294561484695,0
-immersion,0.036227110452205884,0,0.036227110452205884,0
-main 1,0.013411861691263707,0,0.013411861691263707,0
-main 2,0,0,0,0
-cooling system 1,0,0,0,0
-cooling system 2,0.0008549931600547196,0,0.0008549931600547196,0
-Hobs,0.125500495303036,0,0,0.125500495303036
+total,0.5232479655,0.0,0.3977474702,0.1255004953
+mechvent1,6.079737826e-06,0,6.079737826e-06,0
+topup,0.001821452228,0,0.001821452228,0
+Microwave,0.01548173548,0,0.01548173548,0
+Kettle,0.06050424285,0,0.06050424285,0
+Fridge,0.001051543334,0,0.001051543334,0
+Clothes_washing,0.1465356195,0,0.1465356195,0
+Otherdevices,0.01151496855,0,0.01151496855,0
+Oven,0.1085247257,0,0.1085247257,0
+lighting,0.002033929456,0,0.002033929456,0
+immersion,0.03622711998,0,0.03622711998,0
+main 1,0.01319106025,0,0.01319106025,0
+main 2,0.0,0,0.0,0
+cooling system 1,0.0,0,0.0,0
+cooling system 2,0.0008549931601,0,0.0008549931601,0
+Hobs,0.1255004953,0,0,0.1255004953
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,0.8483855301196936,0,80.0
+hw cylinder,0.8483854684,6.378720548,80.0
 
 Space heating system,Overall CoP
 main 1,1.0
