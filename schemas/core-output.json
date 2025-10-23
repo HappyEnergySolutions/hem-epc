@@ -833,7 +833,7 @@
         },
         "hour": {
           "description": "The hour of the day the peak occurred on. Decimal-time is used if the simulation step is less than 1 hour.",
-          "exclusiveMaximum": 24,
+          "exclusiveMaximum": 25,
           "minimum": 0,
           "title": "Hour",
           "type": "number"

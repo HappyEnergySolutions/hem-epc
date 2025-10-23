@@ -322,7 +322,7 @@ class OutputSummaryPeakElectricityConsumption(StrictBaseModel):
         float,
         Field(
             ge=0,
-            lt=24,
+            lt=25,
             description="The hour of the day the peak occurred on. Decimal-time is used if the simulation step is less than 1 hour.",
         ),
     ]
