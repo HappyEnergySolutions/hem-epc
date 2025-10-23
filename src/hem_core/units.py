@@ -20,7 +20,7 @@ knots_per_m_per_sec = 1 / (1852 / 3600)
 mm_per_m = 1000
 
 
-def average_monthly_to_annual(list_monthly_averages):
+def average_monthly_to_annual(list_monthly_averages: list[float]) -> float:
     if len(list_monthly_averages) != 12:
         raise ValueError("list_monthly_averages should have a length of 12")
     return sum(
@@ -31,9 +31,7 @@ def average_monthly_to_annual(list_monthly_averages):
     ) / sum(days_in_month)
 
 
-def Celcius2Kelvin(temp_C, allow_none=False):
-    if allow_none and temp_C is None:
-        return None
+def Celcius2Kelvin(temp_C: float) -> float:
     if temp_C < -273.15:
         raise ValueError(
             "temp_C should be greater than or equal to -273.15 (absolute zero on the Celsius scale)"
@@ -41,9 +39,7 @@ def Celcius2Kelvin(temp_C, allow_none=False):
     return temp_C + 273.15
 
 
-def Kelvin2Celcius(temp_K, allow_none=False):
-    if allow_none and temp_K is None:
-        return None
+def Kelvin2Celcius(temp_K: float) -> float:
     if temp_K < 0:
         raise ValueError(
             "temp_K should be greater than or equal to 0 (absolute zero on the Kelvin scale)"
@@ -51,7 +47,7 @@ def Kelvin2Celcius(temp_K, allow_none=False):
     return temp_K - 273.15
 
 
-def convert_profile_to_daily(original_profile, timestep):
+def convert_profile_to_daily(original_profile: list[float], timestep: float):
     """Convert profile from per-timestep figures to daily figures"""
     total_steps = len(original_profile)
     steps_per_day = int(hours_per_day / timestep)
@@ -86,3 +82,36 @@ def calculate_thermal_resistance_of_virtual_layer(
         )
 
     return r_vi
+
+
+class Orientation360:
+    def __init__(self, angle: float):
+        if angle > 360 or angle < 0:
+            raise ValueError("angle must be between 0 and 360")
+        self.__angle = angle
+
+    @property
+    def angle(self) -> float:
+        return self.__angle
+
+    def transform_to_180(self) -> float:
+        return 180 - self.__angle
+
+    @staticmethod
+    def create_from_180(angle180: float):
+        if angle180 > 180 or angle180 < -180:
+            raise ValueError("angle180 must be between -180 and 180")
+        return Orientation360(180 - angle180)
+
+    def __str__(self):
+        return str(self.__angle)
+
+    @staticmethod
+    def orientation_difference(
+        orientation1: "Orientation360", orientation2: "Orientation360"
+    ) -> float:
+        """Determine difference between two bearings, taking shortest route around circle"""
+        op_rel_orientation = abs(orientation1.angle - orientation2.angle)
+        if op_rel_orientation > 180:
+            op_rel_orientation = 360 - op_rel_orientation
+        return op_rel_orientation

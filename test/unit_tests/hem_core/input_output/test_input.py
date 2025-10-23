@@ -1,124 +1,136 @@
+import importlib.metadata
 import json
+import logging
 from copy import deepcopy
-
 from pathlib import Path
 from typing import Any
 
 import pytest
-from pydantic import ValidationError, BaseModel
+from pydantic import BaseModel, ValidationError
 
 from hem_core.input_output.enums import (
-    EcoDesignControllerClass,
-    MassDistributionClass,
     AirFlowType,
-    BuildingElementType,
     BatteryLocation,
+    BuildingElementType,
     DuctType,
-    ShowerType,
-    ThermalBridgingType,
-    WaterPipeworkLocation,
+    EcoDesignControllerClass,
+    FloorType,
     FuelType,
-    MechVentType,
-    InverterType,
-    ShadingObjectType,
     HeatPumpSinkType,
     HeatPumpSourceType,
-    VentilationShieldClass,
+    InverterType,
+    MassDistributionClass,
+    MechVentType,
+    ShadingObjectType,
+    ShowerType,
+    SupplyAirTemperatureControlType,
     TerrainClass,
-    FloorType,
+    ThermalBridgingType,
+    VentilationShieldClass,
+    WaterPipeworkLocation,
 )
 from hem_core.input_output.input import (
-    Input,
-    SpaceHeatSystemWetDistribution,
-    ControlChargeTarget,
-    ControlSetpointTimer,
-    BuildingElementGroundBase,
-    BuildingElementTransparent,
-    SpaceHeatSystemElectricStorageHeater,
-    WasteWaterHeatRecoverySystem,
-    FancoilTestData,
+    AirTerminalDevice,
+    ApplianceGains,
     ApplianceGainsEvent,
     ApplianceLoadShifting,
-    TimeSeriesBase,
-    ElectricBattery,
-    FanSpeedData,
+    Bath,
     BoilerBase,
+    BoilerCostScheduleHybrid,
+    BuildingElementAdjacentConditionedSpace,
+    BuildingElementAdjacentUnconditionedSpaceSimple,
+    BuildingElementGeometricBase,
+    BuildingElementGroundBase,
+    BuildingElementGroundHeatedBasement,
+    BuildingElementGroundSuspendedFloor,
+    BuildingElementGroundUnheatedBasement,
+    BuildingElementOpaque,
+    BuildingElementTransparent,
+    BuildingElementWithSpatialPropertiesBase,
+    BuildingElementWithThermalPropertiesBase,
+    ColdWaterSource,
+    ControlChargeTarget,
+    ControlCombination,
+    ControlCombinations,
+    ControlOnOffCostMinimising,
+    ControlSetpointTimer,
+    EdgeInsulationHorizontal,
+    EdgeInsulationVertical,
+    ElectricBattery,
+    EnergySupply,
+    ExternalConditionsInput,
+    ExternalSensorCorrelation,
+    FancoilTestData,
+    FanSpeedData,
+    HeatPumpBufferTank,
+    HeatPumpHotWaterOnly,
+    HeatPumpHotWaterOnlyTestDatum,
+    HeatPumpTestDatum,
     HeatSourceWetHeatBatteryPCM,
+    HeatSourceWetHeatPump,
     HeatSourceWetHIU,
+    HeatSourceWetServiceWaterRegular,
     HotWaterSourceCombiBoiler,
     HotWaterSourceHUI,
     HotWaterSourcePointOfUse,
+    HotWaterSourceSmartHotWaterTank,
+    ImmersionHeater,
+    InfiltrationVentilation,
+    Input,
+    InternalGains,
+    InternalGainsDetails,
+    MechanicalVentilation,
     MechanicalVentilationDuctwork,
+    Metadata,
     OtherWaterUse,
+    PhotovoltaicPanel,
+    PhotovoltaicSystem,
+    PhotovoltaicSystemWithPanels,
+    ScheduleForBoolean,
+    ScheduleForDegreesCelsius,
+    ScheduleForDouble,
     ScheduleRepeaterForBoolean,
+    ScheduleRepeaterForDegreesCelsius,
     ScheduleRepeaterForDouble,
-    ShowerMixer,
+    ShadingObject,
+    ShadingSegment,
     ShowerInstantElectric,
+    ShowerMixer,
     SimulationTime,
     SmartApplianceBattery,
     SmartApplianceControl,
+    SolarThermalSystem,
+    SpaceCoolSystemAirConditioning,
+    SpaceHeatSystemElectricStorageHeater,
     SpaceHeatSystemHeatSource,
+    SpaceHeatSystemInstantElectricHeater,
+    SpaceHeatSystemWarmAir,
+    SpaceHeatSystemWetDistribution,
+    StorageTank,
     ThermalBridgingLinear,
+    TimeSeriesBase,
+    UniqueStringList,
     Vent,
     VentilationLeaks,
+    WasteWaterHeatRecoverySystem,
     WaterHeatingEvent,
     WaterPipework,
     WaterPipeworkSimple,
+    WetEmitterFanCoil,
     WetEmitterRadiator,
     WetEmitterUFH,
-    WetEmitterFanCoil,
-    WindowShadingObstacle,
-    Bath,
-    EnergySupply,
-    ImmersionHeater,
-    SolarThermalSystem,
-    HeatSourceWetServiceWaterRegular,
-    HeatPumpHotWaterOnly,
-    HotWaterSourceSmartHotWaterTank,
-    MechanicalVentilation,
-    PhotovoltaicSystem,
-    ShadingObject,
-    ShadingSegment,
-    SpaceCoolSystemAirConditioning,
-    SpaceHeatSystemInstantElectricHeater,
-    SpaceHeatSystemWarmAir,
-    ApplianceGains,
-    BoilerCostScheduleHybrid,
-    ControlOnOffCostMinimising,
-    ExternalConditionsInput,
-    HeatSourceWetHeatPump,
-    InfiltrationVentilation,
-    StorageTank,
-    Zone,
-    BuildingElementOpaque,
-    BuildingElementAdjacentConditionedSpace,
-    BuildingElementAdjacentUnconditionedSpaceSimple,
-    BuildingElementGroundSuspendedFloor,
-    BuildingElementGroundHeatedBasement,
-    BuildingElementGroundUnheatedBasement,
-    ExternalSensorCorrelation,
-    WindowTreatment,
-    BuildingElementGeometricBase,
-    BuildingElementWithThermalPropertiesBase,
-    BuildingElementWithSpatialPropertiesBase,
-    AirTerminalDevice,
-    EdgeInsulationHorizontal,
-    EdgeInsulationVertical,
-    HeatPumpBufferTank,
-    HeatPumpHotWaterOnlyTestDatum,
     WindowPart,
     WindowShadingObject,
-    HeatPumpTestDatum,
-    ScheduleRepeaterForDegreesCelsius,
-    PhotovoltaicSystemWithPanels,
-    ColdWaterSource,
-    PhotovoltaicPanel,
-    UniqueStringList,
+    WindowShadingObstacle,
+    WindowTreatment,
+    Zone,
 )
 from hem_core.schema_utils import write_schema_files
 
 PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
 PATH_SCHEMAS = PATH_ROOT / "schemas"
+
+logger = logging.getLogger(__name__)
 
 
 class TestInput:
@@ -658,6 +670,7 @@ class TestInput:
             "pwr_in": 3.7,
             "rated_power_instant": 2.5,
             "storage_capacity": 20,
+            "state_of_charge_init": 0,
             "air_flow_type": "fan-assisted",
             "frac_convective": 0.7,
             "fan_pwr": 11.0,
@@ -751,6 +764,19 @@ class TestInput:
         "temp_test": -7,
     }
 
+    def test_validate_time_series(
+        self,
+        baseline_demo_file_dict: Path,
+    ):
+        modified_input = baseline_demo_file_dict
+        modified_input["ColdWaterSource"]["mains water"]["temperatures"] = [0.0]
+
+        with pytest.raises(
+            ValidationError,
+            match="ColdWaterSource.temperatures does not contain enough values to cover the simulation.",
+        ):
+            Input.model_validate(modified_input)
+
 
 class TestTimeSeriesBase:
     @pytest.fixture
@@ -772,8 +798,8 @@ class TestTimeSeriesBase:
                 "Input should be less than or equal to 365",
             ),
             (
-                {"time_series_step": -1},
-                "Input should be greater than or equal to 0",
+                {"time_series_step": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"time_series_step": 25},
@@ -791,6 +817,24 @@ class TestTimeSeriesBase:
             TimeSeriesBase(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
+
+
+class TestMetadata:
+    def test_validate_hem_core_version(self, caplog):
+        # Test Metadata without hem_core_version
+        metadata = Metadata()
+        assert metadata.hem_core_version is None
+        metadata = Metadata(hem_core_version=None)
+        assert metadata.hem_core_version is None
+
+        # Test Metadata with a hem_core_version different from the core engine version
+        caplog.set_level(logging.WARNING)
+        engine_version = importlib.metadata.version("hem-core")
+        Metadata(hem_core_version="0.0")
+        assert (
+            f"Core engine version ({engine_version}) does not match target version (0.0) suggested by metadata section of input file."
+            in caplog.text
+        )
 
 
 class TestApplianceGainsEvent:
@@ -934,7 +978,7 @@ class TestElectricBattery:
             ),
             (
                 {"charge_discharge_efficiency_round_trip": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"charge_discharge_efficiency_round_trip": 2},
@@ -1054,11 +1098,11 @@ class TestBoilerBase:
             ),
             (
                 {"efficiency_part_load": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"efficiency_part_load": 2},
-                "Input should be less than or equal to 1",
+                "Input should be less than or equal to 1.12",
             ),
             (
                 {"modulation_load": -1},
@@ -1108,19 +1152,19 @@ class TestHeatSourceWetHeatBattery:
         return HeatSourceWetHeatBatteryPCM(
             type="HeatBattery",
             battery_type="pcm",  # Add the discriminator field
-            A=0.4,
-            B=0.5,
+            A=3.532,
+            B=4.415,
             ControlCharge="control",
             EnergySupply="mains elec",
-            capillary_diameter_m=0.0065,
+            inlet_diameter_mm=6.5,
             electricity_circ_pump=0.0600,
             electricity_standby=0.0244,
             flow_rate_l_per_min=10,
-            heat_storage_zone_material_kJ_per_K_above_Phase_transition=47.6875,
-            heat_storage_zone_material_kJ_per_K_below_Phase_transition=38.15,
-            heat_storage_zone_material_kJ_per_K_during_Phase_transition=1539.625,
-            heat_exchanger_surface_area_m2=8.83,
+            heat_storage_kJ_per_K_above_Phase_transition=381.5,
+            heat_storage_kJ_per_K_below_Phase_transition=305.2,
+            heat_storage_kJ_per_K_during_Phase_transition=12317,
             max_temperature=25,
+            temp_init=25,
             max_rated_losses=0.22,
             number_of_units=1,
             phase_transition_temperature_lower=57,
@@ -1134,7 +1178,7 @@ class TestHeatSourceWetHeatBattery:
         "inputs, expected_message",
         [
             (
-                {"capillary_diameter_m": 0},
+                {"inlet_diameter_mm": 0},
                 "Input should be greater than 0",
             ),
             (
@@ -1142,19 +1186,15 @@ class TestHeatSourceWetHeatBattery:
                 "Input should be greater than 0",
             ),
             (
-                {"heat_exchanger_surface_area_m2": 0},
+                {"heat_storage_kJ_per_K_above_Phase_transition": 0},
                 "Input should be greater than 0",
             ),
             (
-                {"heat_storage_zone_material_kJ_per_K_above_Phase_transition": 0},
+                {"heat_storage_kJ_per_K_below_Phase_transition": 0},
                 "Input should be greater than 0",
             ),
             (
-                {"heat_storage_zone_material_kJ_per_K_below_Phase_transition": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"heat_storage_zone_material_kJ_per_K_during_Phase_transition": 0},
+                {"heat_storage_kJ_per_K_during_Phase_transition": 0},
                 "Input should be greater than 0",
             ),
             (
@@ -1533,6 +1573,26 @@ class TestShowerMixer:
         ],
     )
     def test_validate_range_constraints(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: ShowerMixer,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            ShowerMixer(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"WWHRS": None, "WWHRS_configuration": "A"},
+                "WWHRS_configuration should not be specified when WWHRS is not provided",
+            ),
+        ],
+    )
+    def test_validate_wwhrs_configuration(
         self,
         inputs: dict[str, Any],
         expected_message: str,
@@ -2044,6 +2104,30 @@ class TestWetEmitterRadiator:
         ],
     )
     def test_validate_range_constraints(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: WetEmitterRadiator,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            WetEmitterRadiator(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"c": None, "c_per_m": None},
+                "Must specify either 'c', or 'c_per_m' and 'length'",
+            ),
+            (
+                {"c": None, "length": None},
+                "Must specify either 'c', or 'c_per_m' and 'length'",
+            ),
+        ],
+    )
+    def test_validate_required_fields(
         self,
         inputs: dict[str, Any],
         expected_message: str,
@@ -2718,6 +2802,144 @@ class TestMechanicalVentilation:
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
 
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"sup_air_temp_ctrl": SupplyAirTemperatureControlType.CONST},
+                "Supply air temperature control type 'CONST' is not currently implemented. Only 'NO_CTRL' is supported. Other values would be silently overwritten by the ventilation engine.",
+            ),
+        ],
+    )
+    def test_validate_supply_air_temp_ctrl(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: MechanicalVentilation,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            MechanicalVentilation(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"vent_type": MechVentType.MVHR, "position_intake": None},
+                "MVHR ventilation systems require both 'position_intake' and 'position_exhaust' fields",
+            ),
+            (
+                {"vent_type": MechVentType.MVHR, "position_exhaust": None},
+                "MVHR ventilation systems require both 'position_intake' and 'position_exhaust' fields",
+            ),
+            (
+                {"orientation360": 234},
+                r"MVHR ventilation systems should use 'position_intake' and 'position_exhaust' fields, not the legacy single position fields \(orientation360, pitch, mid_height_air_flow_path\)",
+            ),
+            (
+                {"pitch": 12},
+                r"MVHR ventilation systems should use 'position_intake' and 'position_exhaust' fields, not the legacy single position fields \(orientation360, pitch, mid_height_air_flow_path\)",
+            ),
+            (
+                {"mid_height_air_flow_path": 4},
+                r"MVHR ventilation systems should use 'position_intake' and 'position_exhaust' fields, not the legacy single position fields \(orientation360, pitch, mid_height_air_flow_path\)",
+            ),
+            (
+                {
+                    "vent_type": MechVentType.POSITIVE_INPUT_VENTILATION,
+                    "position_exhaust": {
+                        "orientation360": 0,
+                        "pitch": 90,
+                        "mid_height_air_flow_path": 2.0,
+                    },
+                    "orientation360": 345,
+                },
+                f"{MechVentType.POSITIVE_INPUT_VENTILATION} systems should use either 'position_exhaust' OR the legacy fields, not both",
+            ),
+            (
+                {
+                    "vent_type": MechVentType.POSITIVE_INPUT_VENTILATION,
+                    "position_exhaust": {
+                        "orientation360": 0,
+                        "pitch": 90,
+                        "mid_height_air_flow_path": 2.0,
+                    },
+                    "pitch": 34,
+                },
+                f"{MechVentType.POSITIVE_INPUT_VENTILATION} systems should use either 'position_exhaust' OR the legacy fields, not both",
+            ),
+            (
+                {
+                    "vent_type": MechVentType.POSITIVE_INPUT_VENTILATION,
+                    "position_exhaust": {
+                        "orientation360": 0,
+                        "pitch": 90,
+                        "mid_height_air_flow_path": 2.0,
+                    },
+                    "mid_height_air_flow_path": 3,
+                },
+                f"{MechVentType.POSITIVE_INPUT_VENTILATION} systems should use either 'position_exhaust' OR the legacy fields, not both",
+            ),
+            (
+                {
+                    "vent_type": MechVentType.POSITIVE_INPUT_VENTILATION,
+                    "position_exhaust": None,
+                    "orientation360": None,
+                    "pitch": None,
+                    "mid_height_air_flow_path": 3,
+                },
+                rf"{MechVentType.POSITIVE_INPUT_VENTILATION} systems require either 'position_exhaust' field OR all legacy position fields \(orientation360, pitch, mid_height_air_flow_path\)",
+            ),
+            (
+                {
+                    "vent_type": MechVentType.POSITIVE_INPUT_VENTILATION,
+                    "position_exhaust": None,
+                    "orientation360": 234,
+                    "pitch": None,
+                    "mid_height_air_flow_path": None,
+                },
+                rf"{MechVentType.POSITIVE_INPUT_VENTILATION} systems require either 'position_exhaust' field OR all legacy position fields \(orientation360, pitch, mid_height_air_flow_path\)",
+            ),
+            (
+                {
+                    "vent_type": MechVentType.POSITIVE_INPUT_VENTILATION,
+                    "position_exhaust": None,
+                    "orientation360": None,
+                    "pitch": 23,
+                    "mid_height_air_flow_path": None,
+                },
+                rf"{MechVentType.POSITIVE_INPUT_VENTILATION} systems require either 'position_exhaust' field OR all legacy position fields \(orientation360, pitch, mid_height_air_flow_path\)",
+            ),
+            (
+                {
+                    "vent_type": MechVentType.POSITIVE_INPUT_VENTILATION,
+                    "position_exhaust": {
+                        "orientation360": 0,
+                        "pitch": 90,
+                        "mid_height_air_flow_path": 2.0,
+                    },
+                    "position_intake": {
+                        "orientation360": 180,
+                        "pitch": 90,
+                        "mid_height_air_flow_path": 3.0,
+                    },
+                },
+                f"{MechVentType.POSITIVE_INPUT_VENTILATION} systems should not have 'position_intake' field",
+            ),
+        ],
+    )
+    def test_validate_position_fields(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: MechanicalVentilation,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            MechanicalVentilation(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
 
 class TestPhotovoltaicSystem:
     @pytest.fixture
@@ -2921,8 +3143,8 @@ class TestShadingObject:
         "inputs, expected_message",
         [
             (
-                {"distance": -1},
-                "Input should be greater than or equal to 0",
+                {"distance": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"height": 0},
@@ -3355,8 +3577,31 @@ class TestWasteWaterHeatRecoverySystem:
         "inputs, expected_message",
         [
             (
-                {"system_a_efficiencies": [1, 2, 3], "flow_rates": [1, 2, 3, 4]},
+                {
+                    "system_a_efficiencies": [1, 2, 3],
+                    "system_b_efficiencies": [1, 2, 3, 4],
+                    "system_c_efficiencies": [1, 2, 3, 4],
+                    "flow_rates": [1, 2, 3, 4],
+                },
                 "flow_rates and system_a_efficiencies must have the same length",
+            ),
+            (
+                {
+                    "system_a_efficiencies": [1, 2, 3, 4],
+                    "system_b_efficiencies": [1, 2, 3],
+                    "system_c_efficiencies": [1, 2, 3, 4],
+                    "flow_rates": [1, 2, 3, 4],
+                },
+                "flow_rates and system_b_efficiencies must have the same length",
+            ),
+            (
+                {
+                    "system_a_efficiencies": [1, 2, 3, 4],
+                    "system_b_efficiencies": [1, 2, 3, 4],
+                    "system_c_efficiencies": [1, 2, 3],
+                    "flow_rates": [1, 2, 3, 4],
+                },
+                "flow_rates and system_c_efficiencies must have the same length",
             ),
         ],
     )
@@ -3402,6 +3647,49 @@ class TestWasteWaterHeatRecoverySystem:
             WasteWaterHeatRecoverySystem(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
+
+    def test_wwhrs_system_b_and_c_fields_optional(self):
+        """Test that system B and C fields are truly optional."""
+        cold_water_source = "test_cold_water_source"
+
+        # Test with only required fields (no system B or C)
+        wwhrs = WasteWaterHeatRecoverySystem(
+            type="WWHRS_Instantaneous",
+            flow_rates=[5, 7, 9, 11, 13],
+            system_a_efficiencies=[50, 55, 60, 65, 70],
+            ColdWaterSource=cold_water_source,
+            system_a_utilisation_factor=0.9,
+        )
+
+        # Verify that optional fields are None
+        assert wwhrs.system_b_efficiencies is None
+        assert wwhrs.system_c_efficiencies is None
+        assert wwhrs.system_b_utilisation_factor is None
+        assert wwhrs.system_c_utilisation_factor is None
+
+    def test_wwhrs_with_all_systems(self):
+        """Test WWHRS with all three systems configured."""
+        cold_water_source = "test_cold_water_source"
+
+        wwhrs = WasteWaterHeatRecoverySystem(
+            type="WWHRS_Instantaneous",
+            flow_rates=[5, 7, 9, 11, 13],
+            system_a_efficiencies=[50, 55, 60, 65, 70],
+            ColdWaterSource=cold_water_source,
+            system_a_utilisation_factor=0.9,
+            system_b_efficiencies=[40, 44, 48, 52, 56],
+            system_b_utilisation_factor=0.85,
+            system_c_efficiencies=[45, 49, 53, 57, 61],
+            system_c_utilisation_factor=0.88,
+            system_b_efficiency_factor=0.81,
+            system_c_efficiency_factor=0.88,
+        )
+
+        # Test that all values are stored correctly
+        assert wwhrs.system_b_efficiencies == [40, 44, 48, 52, 56]
+        assert wwhrs.system_c_efficiencies == [45, 49, 53, 57, 61]
+        assert wwhrs.system_b_utilisation_factor == 0.85
+        assert wwhrs.system_c_utilisation_factor == 0.88
 
 
 class TestBuildingElementGeometricBase:
@@ -3466,6 +3754,26 @@ class TestBuildingElementWithThermalPropertiesBase:
         ],
     )
     def test_validate_range_constraints(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: BuildingElementWithThermalPropertiesBase,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            BuildingElementWithThermalPropertiesBase(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"thermal_resistance_construction": None, "u_value": None},
+                "Must specify either 'thermal_resistance_construction' or 'u_value'",
+            ),
+        ],
+    )
+    def test_validate_required_fields(
         self,
         inputs: dict[str, Any],
         expected_message: str,
@@ -3589,10 +3897,6 @@ class TestBuildingElementGroundBase:
                 "Input should be greater than 0",
             ),
             (
-                {"psi_wall_floor_junc": 0},
-                "Input should be greater than 0",
-            ),
-            (
                 {"height_upper_surface": 0},
                 "Input should be greater than 0",
             ),
@@ -3651,6 +3955,34 @@ class TestBuildingElementTransparent:
         ],
     )
     def test_validate_max_window_open_area(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: BuildingElementTransparent,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            BuildingElementTransparent(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"area": None, "height": None, "width": 12},
+                "For transparent elements, either 'area' must be provided or both 'height' and 'width' must be provided.",
+            ),
+            (
+                {"area": None, "height": 12, "width": None},
+                "For transparent elements, either 'area' must be provided or both 'height' and 'width' must be provided.",
+            ),
+            (
+                {"area": 12, "height": 12, "width": 12},
+                r"For transparent elements, area must equal height \* width",
+            ),
+        ],
+    )
+    def test_validate_area_height_width(
         self,
         inputs: dict[str, Any],
         expected_message: str,
@@ -3997,6 +4329,7 @@ class TestSpaceHeatSystemElectricStorageHeater:
             n_units=1,
             frac_convective=0.2,
             fan_pwr=11.0,
+            state_of_charge_init=0,
         )
 
     @pytest.mark.parametrize(
@@ -4098,6 +4431,22 @@ class TestSpaceHeatSystemElectricStorageHeater:
             SpaceHeatSystemElectricStorageHeater(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
+
+    def test_validate_dry_core_output_when_no_input(
+        self,
+        valid_example: SpaceHeatSystemElectricStorageHeater,
+    ):
+        modified_example = SpaceHeatSystemElectricStorageHeater(
+            **(valid_example.model_dump(by_alias=True) | {"dry_core_max_output": []}),
+        )
+        modified_example = SpaceHeatSystemElectricStorageHeater.model_validate(modified_example)
+        assert modified_example.dry_core_max_output == []
+
+        modified_example = SpaceHeatSystemElectricStorageHeater(
+            **(valid_example.model_dump(by_alias=True) | {"dry_core_min_output": []}),
+        )
+        modified_example = SpaceHeatSystemElectricStorageHeater.model_validate(modified_example)
+        assert modified_example.dry_core_min_output == []
 
 
 class TestFancoilTestData:
@@ -4259,8 +4608,8 @@ class TestControlOnOffCostMinimising:
         "inputs, expected_message",
         [
             (
-                {"time_on_daily": -1},
-                "Input should be greater than or equal to 0",
+                {"time_on_daily": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"time_on_daily": 25},
@@ -4348,6 +4697,59 @@ class TestExternalConditionsInput:
             ExternalConditionsInput(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
+
+    def test_are_all_fields_set(self):
+        valid_example = ExternalConditionsInput(
+            air_temperatures=[0.0] * 8760,
+            wind_speeds=[0.0] * 8760,
+            wind_directions=[0.0] * 8760,
+            diffuse_horizontal_radiation=[0.0] * 8760,
+            direct_beam_conversion_needed=False,
+            direct_beam_radiation=[0.0] * 8760,
+            latitude=13.9,
+            longitude=34.2,
+            shading_segments=[],
+            solar_reflectivity_of_ground=[0.0] * 8760,
+        )
+        assert valid_example.are_all_fields_set()
+
+        invalid_example = ExternalConditionsInput()
+        assert not invalid_example.are_all_fields_set()
+
+    @pytest.mark.parametrize(
+        "invalid_field",
+        [
+            "air_temperatures",
+            "wind_speeds",
+            "wind_directions",
+            "diffuse_horizontal_radiation",
+            "direct_beam_radiation",
+            "solar_reflectivity_of_ground",
+        ],
+    )
+    def test_are_all_fields_set_invalid_lengths(
+        self,
+        invalid_field: str,
+    ):
+        valid_data = {
+            "air_temperatures": [0.0] * 8760,
+            "wind_speeds": [0.0] * 8760,
+            "wind_directions": [0.0] * 8760,
+            "diffuse_horizontal_radiation": [0.0] * 8760,
+            "direct_beam_conversion_needed": False,
+            "direct_beam_radiation": [0.0] * 8760,
+            "latitude": 13.9,
+            "longitude": 34.2,
+            "shading_segments": [],
+            "solar_reflectivity_of_ground": [0.0] * 8760,
+            invalid_field: [0.0],
+        }
+
+        ext_cond = ExternalConditionsInput(**valid_data)
+        with pytest.raises(
+            ValueError, match=f"ExternalConditions {invalid_field} should contain 8760 values."
+        ):
+            ext_cond.are_all_fields_set()
 
 
 class TestHeatSourceWetHeatPump:
@@ -4716,6 +5118,30 @@ class TestZone:
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
 
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"SpaceHeatSystem": ["mains", "mains", "other"]},
+                "Invalid input: duplicate entry in space_heat_system list",
+            ),
+            (
+                {"SpaceCoolSystem": ["mains", "mains", "other"]},
+                "Invalid input: duplicate entry in space_cool_system list",
+            ),
+        ],
+    )
+    def test_validate_system_list_no_duplicates(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: Zone,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            Zone(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
 
 class TestWindowTreatment:
     @pytest.fixture
@@ -4960,65 +5386,117 @@ class TestScheduleRepeaterForDegreesCelsius:
             )
 
 
-class TestWasteWaterHeatRecoverySystem1:
-    def test_wwhrs_system_b_and_c_fields_optional(self):
-        """Test that system B and C fields are truly optional."""
-        cold_water_source = "test_cold_water_source"
-
-        # Test with only required fields (no system B or C)
-        wwhrs = WasteWaterHeatRecoverySystem(
-            type="WWHRS_Instantaneous",
-            flow_rates=[5, 7, 9, 11, 13],
-            system_a_efficiencies=[50, 55, 60, 65, 70],
-            ColdWaterSource=cold_water_source,
-            system_a_utilisation_factor=0.9,
+class TestControlCombinations:
+    def test_main_property(self):
+        ctrl_combination = ControlCombinations(
+            {"main": {"controls": ["test_ctrl"], "operation": "AND"}}
         )
+        main = ctrl_combination.main
+        assert isinstance(main, ControlCombination)
 
-        # Verify that optional fields are None
-        assert wwhrs.system_b_efficiencies is None
-        assert wwhrs.system_c_efficiencies is None
-        assert wwhrs.system_b_utilisation_factor is None
-        assert wwhrs.system_c_utilisation_factor is None
-
-    def test_wwhrs_with_all_systems(self):
-        """Test WWHRS with all three systems configured."""
-        cold_water_source = "test_cold_water_source"
-
-        wwhrs = WasteWaterHeatRecoverySystem(
-            type="WWHRS_Instantaneous",
-            flow_rates=[5, 7, 9, 11, 13],
-            system_a_efficiencies=[50, 55, 60, 65, 70],
-            ColdWaterSource=cold_water_source,
-            system_a_utilisation_factor=0.9,
-            system_b_efficiencies=[40, 44, 48, 52, 56],
-            system_b_utilisation_factor=0.85,
-            system_c_efficiencies=[45, 49, 53, 57, 61],
-            system_c_utilisation_factor=0.87,
-            system_b_efficiency_factor=0.81,
-            system_c_efficiency_factor=0.87,
-        )
-
-        # Test that all values are stored correctly
-        assert wwhrs.system_b_efficiencies == [40, 44, 48, 52, 56]
-        assert wwhrs.system_c_efficiencies == [45, 49, 53, 57, 61]
-        assert wwhrs.system_b_utilisation_factor == 0.85
-        assert wwhrs.system_c_utilisation_factor == 0.87
-
-    def test_validation_flow_rates_and_efficiencies_length_match(self):
-        """Test that flow_rates and efficiencies must have the same length."""
-        cold_water_source = "test_cold_water_source"
-
-        # This should raise a validation error when lengths don't match
+    def test_validate_main_exists(self):
         with pytest.raises(
-            ValidationError, match="flow_rates and system_a_efficiencies must have the same length"
+            ValidationError, match="ControlCombinations must contain a 'main' entry"
         ):
-            WasteWaterHeatRecoverySystem(
-                type="WWHRS_Instantaneous",
-                flow_rates=[5, 7, 9],  # 3 values
-                system_a_efficiencies=[50, 55],  # 2 values - mismatch
-                ColdWaterSource=cold_water_source,
-                system_a_utilisation_factor=0.9,
-            )
+            ControlCombinations({})
+
+
+class TestScheduleForBoolean:
+    def test_main_property(self):
+        schedule = ScheduleForBoolean({"main": []})
+        main = schedule.main
+        assert isinstance(main, list)
+
+    def test_validate_main_exists(self):
+        with pytest.raises(ValidationError, match="Schedule must contain a 'main' entry"):
+            ScheduleForBoolean({})
+
+
+class TestScheduleForDegreesCelsius:
+    def test_main_property(self):
+        schedule = ScheduleForDegreesCelsius({"main": []})
+        main = schedule.main
+        assert isinstance(main, list)
+
+    def test_validate_main_exists(self):
+        with pytest.raises(ValidationError, match="Schedule must contain a 'main' entry"):
+            ScheduleForDegreesCelsius({})
+
+
+class TestScheduleForDouble:
+    def test_main_property(self):
+        schedule = ScheduleForDouble({"main": []})
+        main = schedule.main
+        assert isinstance(main, list)
+
+    def test_validate_main_exists(self):
+        with pytest.raises(ValidationError, match="Schedule must contain a 'main' entry"):
+            ScheduleForDouble({})
+
+
+class TestInternalGains:
+    def test_cold_water_losses_property_exists(self):
+        internal_gains = InternalGains(
+            root={
+                "ColdWaterLosses": {"start_day": 1, "time_series_step": 1, "schedule": {"main": []}}
+            }
+        )
+        result = internal_gains.cold_water_losses
+        assert isinstance(result, InternalGainsDetails)
+
+    def test_evaporative_losses_property_exists(self):
+        internal_gains = InternalGains(
+            root={
+                "EvaporativeLosses": {
+                    "start_day": 1,
+                    "time_series_step": 1,
+                    "schedule": {"main": []},
+                }
+            }
+        )
+        result = internal_gains.evaporative_losses
+        assert isinstance(result, InternalGainsDetails)
+
+    def test_metabolic_gains_property_exists(self):
+        internal_gains = InternalGains(
+            root={
+                "metabolic gains": {"start_day": 1, "time_series_step": 1, "schedule": {"main": []}}
+            }
+        )
+        result = internal_gains.metabolic_gains
+        assert isinstance(result, InternalGainsDetails)
+
+    def test_other_property_exists(self):
+        internal_gains = InternalGains(
+            root={"other": {"start_day": 1, "time_series_step": 1, "schedule": {"main": []}}}
+        )
+        result = internal_gains.other
+        assert isinstance(result, InternalGainsDetails)
+
+    def test_total_internal_gains_1_property_exists(self):
+        internal_gains = InternalGains(
+            root={
+                "total internal gains": {
+                    "start_day": 1,
+                    "time_series_step": 1,
+                    "schedule": {"main": []},
+                }
+            }
+        )
+        result = internal_gains.total_internal_gains_1
+        assert isinstance(result, InternalGainsDetails)
+
+        internal_gains = InternalGains(
+            root={
+                "total_internal_gains": {
+                    "start_day": 1,
+                    "time_series_step": 1,
+                    "schedule": {"main": []},
+                }
+            }
+        )
+        result = internal_gains.total_internal_gains_1
+        assert isinstance(result, InternalGainsDetails)
 
 
 class TestUniqueStringList:

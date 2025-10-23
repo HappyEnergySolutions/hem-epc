@@ -5,12 +5,18 @@ This module contains objects that represent photovoltaic systems.
 """
 
 # Standard library imports
-import numpy as np
+from __future__ import annotations
+
+from typing import Any
 
 # Local imports
 import hem_core.units as units
-from hem_core.space_heat_demand.building_element import projected_height
+from hem_core.energy_supply.inverter import Inverter
+from hem_core.energy_supply.on_site_generation_base import OnSiteGenerationBase
+from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import InverterType
+from hem_core.simulation_time import SimulationTime
+from hem_core.space_heat_demand.building_element import projected_height
 
 
 class PhotovoltaicPanel:
@@ -42,15 +48,15 @@ class PhotovoltaicPanel:
 
     def __init__(
         self,
-        peak_power,
-        ventilation_strategy,
-        pitch,
-        orientation,
-        base_height,
-        height,
-        width,
-        shading,
-    ):
+        peak_power: float,
+        ventilation_strategy: str,
+        pitch: float,
+        orientation: units.Orientation360,
+        base_height: float,
+        height: float,
+        width: float,
+        shading: list[dict[str, Any]],
+    ) -> None:
         """Construct a PhotovoltaicPanel object
 
         Arguments:
@@ -69,9 +75,7 @@ class PhotovoltaicPanel:
                                 Needed to calculate solar irradiation at the panel surface.
         orientation          -- is the orientation angle of the inclined surface, expressed as the
                                 geographical azimuth angle of the horizontal projection of the inclined
-                                surface normal, -180 to 180, in degrees;
-                                Assumed N 180 or -180, E 90, S 0, W -90
-                                TODO - PV standard refers to angle as between 0 to 360?
+                                surface normal, 0 to 360, in degrees;
                                 Needed to calculate solar irradiation at the panel surface.
         base_height          -- is the distance between the ground and the lowest edge of the PV panel, in m
         height               -- is the height of the PV panel, in m
@@ -88,7 +92,7 @@ class PhotovoltaicPanel:
         self.width = width
         self.shading = shading
 
-    def shading_factors_direct(self, external_conditions):
+    def shading_factors_direct(self, external_conditions: ExternalConditions) -> float:
         """return calculated shading factor"""
         return external_conditions.shading_reduction_factor_direct_diffuse(
             self.base_height,
@@ -99,32 +103,38 @@ class PhotovoltaicPanel:
             self.shading,
         )[0]
 
-    def shading_factors_diffuse(self, external_conditions):
+    def shading_factors_diffuse(self, external_conditions: ExternalConditions) -> float:
         """return calculated shading factor"""
         return external_conditions.shading_reduction_factor_direct_diffuse(
-            self.base_height,
-            self.projected_height,
-            self.width,
-            self.pitch,
-            self.orientation,
-            self.shading,
+            base_height=self.base_height,
+            height=self.projected_height,
+            width=self.width,
+            tilt=self.pitch,
+            orientation=self.orientation,
+            window_shading=self.shading,
         )[1]
 
-    def produce_energy(self, photovoltaicSystem, external_conditions, simulation_time, f_sh_dir):
+    def produce_energy(
+        self,
+        photovoltaicSystem: PhotovoltaicSystem,
+        external_conditions: ExternalConditions,
+        simulation_time: SimulationTime,
+        f_sh_dir: float,
+    ) -> float:
         # solar_irradiance in W/m2
-        i_sol_dir, i_sol_dif, _ = external_conditions.calculated_direct_diffuse_total_irradiance(
-            self.pitch, self.orientation
+        i_sol_dir, i_sol_dif, _, _ = external_conditions.calculated_direct_diffuse_total_irradiance(
+            tilt=self.pitch, orientation=self.orientation
         )
 
         # diffuse shading factor
-        f_sh_dif = self.shading_factors_diffuse(external_conditions)
+        f_sh_dif = self.shading_factors_diffuse(external_conditions=external_conditions)
 
         # Calculate the impact of direct shading on the panel/inverters ability to output energy,
         # i.e. where the shadow of an obstacle falls on the PV panel.
         # There is a lower impact if module level electronics ('optimised inverter') selected.
         # This factor is then applied in the energy_produced calculation later.
         if f_sh_dir < 1:
-            inv_shad_inefficiency = photovoltaicSystem.inverter_efficiency_lookup(f_sh_dir)
+            inv_shad_inefficiency = photovoltaicSystem.inverter_efficiency_lookup(f_sh_dir=f_sh_dir)
         else:
             inv_shad_inefficiency = 1
 
@@ -159,7 +169,7 @@ class PhotovoltaicPanel:
         return energy_input
 
 
-class PhotovoltaicSystem:
+class PhotovoltaicSystem(OnSiteGenerationBase):
     """An object to represent a photovoltaic system"""
 
     """
@@ -201,11 +211,12 @@ class PhotovoltaicSystem:
     because of the step change in behaviour when the 'lower limit' referred to in the source is reached.       
     """
 
-    def inverter_efficiency_lookup(self, f_sh_dir):
+    def inverter_efficiency_lookup(self, f_sh_dir: float) -> float:
         # Calculate inverter efficiency based on direct shading factor and inverter type
         x = f_sh_dir
+        inverter_type = self.__inverter.type()
 
-        if self.__inverter_type == InverterType.STRING_INVERTER:
+        if inverter_type == InverterType.STRING_INVERTER:
             thresh = 0.7
             a = 2.7666
             b = -4.3397
@@ -218,7 +229,7 @@ class PhotovoltaicSystem:
             else:
                 return min(1, d * x**2 + e * x + f)
 
-        elif self.__inverter_type == InverterType.OPTIMISED_INVERTER:  # aka micro inverter
+        elif inverter_type == InverterType.OPTIMISED_INVERTER:  # aka micro inverter
             thresh = 0.42
             a = 2.7666
             b = -4.3397
@@ -232,48 +243,33 @@ class PhotovoltaicSystem:
                 return min(1, d * x**2 + e * x + f)
         else:
             raise ValueError(
-                f"Invalid inverter type: {self.__inverter_type}. Valid options are: {[inverter_type.value for inverter_type in InverterType]}"
+                f"Invalid inverter type: {inverter_type}. Valid options are: {[inverter_type.value for inverter_type in InverterType]}"
             )
 
-    # TODO: Type hint all arguments
     def __init__(
         self,
-        ext_cond,
-        energy_supply_conn,
-        simulation_time,
-        inverter_peak_power_dc,
-        inverter_peak_power_ac,
-        inverter_is_inside,
-        inverter_type,
-        panels,
-    ):
+        ext_cond: ExternalConditions,
+        simulation_time: SimulationTime,
+        panels: list[PhotovoltaicPanel],
+        inverter: Inverter,
+    ) -> None:
         """Construct a PhotovoltaicSystem object
-
         Arguments:
         ext_cond               -- reference to ExternalConditions object
-        energy_supply_conn     -- reference to EnergySupplyConnection object
         simulation_time        -- reference to SimulationTime object
-        inverter_peak_power_dc -- Peak power in kW; represents the peak electrical DC power input to the inverter
-        inverter_peak_power_ac -- Peak power in kW; represents the peak electrical AC power output from the inverter
-        inverter_is_inside     -- tells us that the inverter is considered inside the building
-        inverter_type          -- type of inverter to help with calculation of efficiency of inverter when overshading
         panels                 -- a list of PhotovoltaicSystem objects
+        inverter               -- reference to Inverter object
         """
         self.__external_conditions = ext_cond
-        self.__energy_supply_conn = energy_supply_conn
         self.__simulation_time = simulation_time
-        self.__inverter_peak_power_dc = inverter_peak_power_dc
-        self.__inverter_peak_power_ac = inverter_peak_power_ac
-        self.__inverter_is_inside = inverter_is_inside
-        self.__inverter_type = inverter_type
-
         self.__panels = panels
+        self.__inverter = inverter
 
-    def inverter_is_inside(self):
+    def inverter_is_inside(self) -> bool:
         """Return whether this unit is considered inside the building or not"""
-        return self.__inverter_is_inside
+        return self.__inverter.is_inside()
 
-    def produce_energy(self):
+    def produce_energy(self) -> tuple[float, float]:
         """Produce electrical energy (in kWh) from the PV system
         according to BS EN 15316-4-3:2017"""
 
@@ -282,7 +278,9 @@ class PhotovoltaicSystem:
         total_unshaded_energy_produced = 0
         weighted_f_sh_dir = 0
         for panel in self.__panels:
-            energy_produced, _ = self.produce_energy_panel(panel, 1)
+            energy_produced = panel.produce_energy(
+                self, self.__external_conditions, self.__simulation_time, f_sh_dir=1.0
+            )
             total_unshaded_energy_produced += energy_produced
             weighted_f_sh_dir += (
                 panel.shading_factors_direct(self.__external_conditions) * energy_produced
@@ -294,62 +292,20 @@ class PhotovoltaicSystem:
             weighted_f_sh_dir /= total_unshaded_energy_produced
 
         total_energy_produced = 0
-        total_energy_lost = 0
-
         for panel in self.__panels:
-            weighted_f_sh_dir = panel.shading_factors_direct(self.__external_conditions)
-            energy_produced, energy_lost = self.produce_energy_panel(panel, weighted_f_sh_dir)
+            weighted_f_sh_dir = panel.shading_factors_direct(
+                external_conditions=self.__external_conditions
+            )
+            energy_produced = panel.produce_energy(
+                self, self.__external_conditions, self.__simulation_time, weighted_f_sh_dir
+            )
             total_energy_produced += energy_produced
-            total_energy_lost += energy_lost
 
-            # Add energy produced to the applicable energy supply connection (this will reduce demand)
-            self.__energy_supply_conn.supply_energy(energy_produced)
+        # Add energy produced to the applicable energy supply connection via inverter (this will reduce demand)
+        # calculate total power going to inverter
+        power_input_inverter = total_energy_produced / self.__simulation_time.timestep()
+        # Inverter will calculate the efficiency and apply ac/dc limits and return energy delivered to the supply connection
+        total_energy_delivered = self.__inverter.produce_energy(power_input_inverter)
+        total_energy_lost = total_energy_produced - total_energy_delivered
 
-        return total_energy_produced, total_energy_lost
-
-    def produce_energy_panel(self, panel, f_sh_dir):
-        energy_input = panel.produce_energy(
-            self, self.__external_conditions, self.__simulation_time, f_sh_dir
-        )
-
-        # power output from PV panel in kW used to calculate ratio for efficiency loss of inverters from DC to AC
-        power_input_inverter = energy_input / self.__simulation_time.timestep()
-
-        # Calculate Ratio of Rated Power
-        ratio_of_rated_output = (
-            min(power_input_inverter, self.__inverter_peak_power_dc) / self.__inverter_peak_power_dc
-        )
-
-        # Using Ratio of Rated Power, calculate Inverter DC to AC efficiency
-        # equation was estimated based on graph from
-        # https://www.researchgate.net/publication/260286647_Performance_of_PV_inverters figure 9
-        if ratio_of_rated_output == 0:
-            inverter_dc_ac_efficiency = 0
-        else:
-            """Empirical efficiency curve fit primarily based on SMA Sunny Boy inverters (largest market share 2018)
-            assisted with Sungrow and Huawei inverters (largest market share 2019)."""
-            # System of 3 equations to fit efficiency curve for Sunny Boy PV2AC Inverters
-            inverter_dc_ac_efficiency_1 = 97.2 * (
-                1 - (0.18 / (1 + np.e ** (21 * ratio_of_rated_output)))
-            )
-            inverter_dc_ac_efficiency_2 = 0.5 * np.cos(np.pi * ratio_of_rated_output) + 96.9
-            inverter_dc_ac_efficiency_3 = 97.2 * np.tanh(30 * ratio_of_rated_output)
-            inverter_dc_ac_efficiency = min(
-                inverter_dc_ac_efficiency_1,
-                inverter_dc_ac_efficiency_2,
-                inverter_dc_ac_efficiency_3,
-            )
-            inverter_dc_ac_efficiency = inverter_dc_ac_efficiency / 100
-        # Calculate energy produced output taking into account peak power of inverter + array
-        # and inverter DC to AC efficiency
-        energy_produced = (
-            min(energy_input, self.__inverter_peak_power_dc * self.__simulation_time.timestep())
-            * inverter_dc_ac_efficiency
-        )
-        energy_produced = min(
-            energy_produced, self.__inverter_peak_power_ac * self.__simulation_time.timestep()
-        )
-
-        energy_lost = energy_input - energy_produced
-
-        return energy_produced, energy_lost  # kWh
+        return total_energy_delivered, total_energy_lost

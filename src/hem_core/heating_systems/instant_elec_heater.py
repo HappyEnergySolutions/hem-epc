@@ -5,18 +5,22 @@ This module provides object(s) to model the behaviour of instantaneous electric
 room heaters.
 """
 
+from hem_core.controls.time_control import CombinationTimeControl, SetpointTimeControl
+from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.simulation_time import SimulationTime
+
 
 class InstantElecHeater:
     """Class to represent instantaneous electric heaters"""
 
     def __init__(
         self,
-        rated_power,
-        frac_convective,
-        energy_supply_conn,
-        simulation_time,
-        control,
-    ):
+        rated_power: float,
+        frac_convective: float,
+        energy_supply_conn: EnergySupplyConnection,
+        simulation_time: SimulationTime,
+        control: (SetpointTimeControl | CombinationTimeControl),
+    ) -> None:
         """Construct an InstantElecHeater object
 
         Arguments:
@@ -32,19 +36,19 @@ class InstantElecHeater:
         self.__simulation_time = simulation_time
         self.__control = control
 
-    def temp_setpnt(self):
+    def temp_setpnt(self) -> float | None:
         return self.__control.setpnt()
 
-    def in_required_period(self):
+    def in_required_period(self) -> bool:
         return self.__control.in_required_period()
 
-    def frac_convective(self):
+    def frac_convective(self) -> float:
         return self.__frac_convective
 
-    def energy_output_min(self):
+    def energy_output_min(self) -> float:
         return 0.0
 
-    def demand_energy(self, energy_demand):
+    def demand_energy(self, energy_demand: float) -> float:
         """Demand energy (in kWh) from the heater"""
 
         # Account for time control where present. If no control present, assume

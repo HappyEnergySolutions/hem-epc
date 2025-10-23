@@ -3,7 +3,7 @@ Enums used across the input schema and potentially other modules.
 Extracted from input.py for better code organization.
 """
 
-from enum import StrEnum, IntEnum
+from enum import IntEnum, StrEnum
 
 
 class BatteryLocation(StrEnum):
@@ -442,6 +442,20 @@ class HeatFlowDirection(StrEnum):
 class EdgeInsulationDirection(StrEnum):
     HORIZONTAL = "horizontal"
     VERTICAL = "vertical"
+
+
+class WWHRSConfiguration(StrEnum):
+    """
+    WWHRS system configuration
+
+    A - Both shower and water heating system get pre-heated water
+    B - Only shower gets pre-heated water
+    C - Only water heating system gets pre-heated water
+    """
+
+    SHOWER_AND_WATER_HEATING_SYSTEM = "A"
+    SHOWER = "B"
+    WATER_HEATING_SYSTEM = "C"
 
 
 # FHS-specific enums

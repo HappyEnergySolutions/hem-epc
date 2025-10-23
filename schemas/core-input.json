@@ -18,6 +18,18 @@
   ],
   "additionalProperties": false,
   "properties": {
+    "metadata": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Metadata"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Metadata for the input file"
+    },
     "ApplianceGains": {
       "anyOf": [
         {
@@ -166,7 +178,41 @@
       "$ref": "#/$defs/HotWaterDemand"
     },
     "HotWaterSource": {
-      "$ref": "#/$defs/HotWaterSource"
+      "additionalProperties": {
+        "discriminator": {
+          "mapping": {
+            "CombiBoiler": "#/$defs/HotWaterSourceCombiBoiler",
+            "HIU": "#/$defs/HotWaterSourceHUI",
+            "HeatBattery": "#/$defs/HotWaterSourceHeatBattery",
+            "PointOfUse": "#/$defs/HotWaterSourcePointOfUse",
+            "SmartHotWaterTank": "#/$defs/HotWaterSourceSmartHotWaterTank",
+            "StorageTank": "#/$defs/StorageTank"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/StorageTank"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceCombiBoiler"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceHUI"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourcePointOfUse"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceSmartHotWaterTank"
+          },
+          {
+            "$ref": "#/$defs/HotWaterSourceHeatBattery"
+          }
+        ]
+      },
+      "title": "Hotwatersource",
+      "type": "object"
     },
     "InfiltrationVentilation": {
       "$ref": "#/$defs/InfiltrationVentilation"
@@ -304,7 +350,7 @@
         }
       ],
       "default": null,
-      "title": "Wwhrs"
+      "title": "WWHRS"
     },
     "Zone": {
       "additionalProperties": {
@@ -339,8 +385,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -440,7 +486,7 @@
         "demand_W": {
           "description": "Electrical power consumption during the appliance event (unit: W)",
           "minimum": 0,
-          "title": "Demand W",
+          "title": "Demand",
           "type": "number"
         },
         "duration": {
@@ -538,6 +584,21 @@
           ],
           "title": "Coldwatersource",
           "type": "string"
+        },
+        "HotWaterSource": {
+          "anyOf": [
+            {
+              "description": "References a key (e.g., \"hw cylinder\") in $.HotWaterSource",
+              "reference_to": "$.hot_water_source",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to HotWaterSource object that provides hot water to this bath. If only one HotWaterSource is defined, then this will be assumed by default",
+          "title": "Hotwatersource"
         },
         "flowrate": {
           "description": "Tap/outlet flow rate (unit: litre/minute)",
@@ -675,7 +736,7 @@
           ],
           "default": null,
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
-          "title": "U Value"
+          "title": "U-Value"
         },
         "type": {
           "const": "BuildingElementAdjacentConditionedSpace",
@@ -758,7 +819,7 @@
           ],
           "default": null,
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
-          "title": "U Value"
+          "title": "U-Value"
         },
         "type": {
           "const": "BuildingElementAdjacentUnconditionedSpace_Simple",
@@ -826,12 +887,11 @@
         "u_value": {
           "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
           "exclusiveMinimum": 0,
-          "title": "U Value",
+          "title": "U-Value",
           "type": "number"
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1027,12 +1087,11 @@
         "u_value": {
           "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
           "exclusiveMinimum": 0,
-          "title": "U Value",
+          "title": "U-Value",
           "type": "number"
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1172,12 +1231,11 @@
         "u_value": {
           "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
           "exclusiveMinimum": 0,
-          "title": "U Value",
+          "title": "U-Value",
           "type": "number"
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1317,12 +1375,11 @@
         "u_value": {
           "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
           "exclusiveMinimum": 0,
-          "title": "U Value",
+          "title": "U-Value",
           "type": "number"
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1504,12 +1561,11 @@
         "u_value": {
           "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
           "exclusiveMinimum": 0,
-          "title": "U Value",
+          "title": "U-Value",
           "type": "number"
         },
         "psi_wall_floor_junc": {
           "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "exclusiveMinimum": 0,
           "title": "Psi Wall Floor Junc",
           "type": "number"
         },
@@ -1706,7 +1762,7 @@
           ],
           "default": null,
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
-          "title": "U Value"
+          "title": "U-Value"
         },
         "orientation360": {
           "anyOf": [
@@ -1860,7 +1916,7 @@
           ],
           "default": null,
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
-          "title": "U Value"
+          "title": "U-Value"
         },
         "orientation360": {
           "anyOf": [
@@ -1948,7 +2004,7 @@
         "g_value": {
           "description": "Total solar energy transmittance of the transparent part of the window",
           "minimum": 0,
-          "title": "G Value",
+          "title": "G-Value",
           "type": "number"
         },
         "max_window_open_area": {
@@ -2055,8 +2111,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -2092,8 +2148,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -2270,8 +2326,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -2286,8 +2342,8 @@
         },
         "time_on_daily": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time On Daily",
           "type": "number"
         }
@@ -2314,8 +2370,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -2362,8 +2418,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -2601,9 +2657,9 @@
           "type": "number"
         },
         "charge_discharge_efficiency_round_trip": {
-          "description": "Charge/discharge round trip efficiency of battery system (between 0 & 1)",
+          "description": "Charge/discharge round trip efficiency of battery system (greater than 0, up to 1)",
+          "exclusiveMinimum": 0,
           "maximum": 1,
-          "minimum": 0,
           "title": "Charge Discharge Efficiency Round Trip",
           "type": "number"
         },
@@ -3036,7 +3092,7 @@
             "minimum": 0,
             "type": "number"
           },
-          "title": "Fan Power W",
+          "title": "Fan Power",
           "type": "array"
         },
         "fan_speed_data": {
@@ -3098,16 +3154,16 @@
           "description": "Location of the boiler (internal or external to the building)"
         },
         "efficiency_full_load": {
-          "description": "Boiler efficiency at full load (dimensionless, 0-1)",
+          "description": "Boiler net efficiency at full load (dimensionless, 0-1)",
           "maximum": 1,
           "minimum": 0,
           "title": "Efficiency Full Load",
           "type": "number"
         },
         "efficiency_part_load": {
-          "description": "Boiler efficiency at part load (dimensionless, 0-1)",
-          "maximum": 1,
-          "minimum": 0,
+          "description": "Boiler net efficiency at part load (dimensionless, 0-1.12). Net efficiencies may exceed 1 in test data.",
+          "exclusiveMinimum": 0,
+          "maximum": 1.12,
           "title": "Efficiency Part Load",
           "type": "number"
         },
@@ -3304,7 +3360,7 @@
         "vol_hw_daily_average": {
           "description": "Annual average hot water use for the dwelling (unit: litres/day)",
           "exclusiveMinimum": 0,
-          "title": "Vol Hw Daily Average",
+          "title": "Volume Hot Water Daily Average",
           "type": "number"
         }
       },
@@ -3331,7 +3387,7 @@
         "cop_dhw": {
           "description": "CoP measured during EN 16147 test",
           "minimum": 0,
-          "title": "Cop Dhw",
+          "title": "CoP DHW",
           "type": "number"
         },
         "energy_input_measured": {
@@ -3343,13 +3399,13 @@
         "hw_tapping_prof_daily_total": {
           "description": "Daily energy requirement for tapping profile used for test (unit: kWh/day)",
           "minimum": 0,
-          "title": "Hw Tapping Prof Daily Total",
+          "title": "Hot Water Tapping Profile Daily Total",
           "type": "number"
         },
         "hw_vessel_loss_daily": {
           "description": "Daily hot water vessel heat loss for a 45 K temperature difference between vessel and surroundings, tested in accordance with BS 1566 or EN 12897 or any equivalent standard. Vessel must be same as that used during EN 16147 test (unit: kWh/day)",
           "minimum": 0,
-          "title": "Hw Vessel Loss Daily",
+          "title": "Hot Water Vessel Loss Daily",
           "type": "number"
         },
         "power_standby": {
@@ -3442,7 +3498,7 @@
         "cop": {
           "description": "Coefficient of performance at this test condition (dimensionless)",
           "minimum": 0,
-          "title": "Cop",
+          "title": "CoP",
           "type": "number"
         },
         "design_flow_temp": {
@@ -3463,7 +3519,7 @@
           ],
           "default": null,
           "description": "Ratio of external air to recirculated air for exhaust air heat pumps (dimensionless)",
-          "title": "Eahp Mixed Ext Air Ratio"
+          "title": "EAHP Mixed External Air Ratio"
         },
         "temp_outlet": {
           "description": "Heat pump outlet temperature for the test condition (unit: Celsius)",
@@ -3525,16 +3581,16 @@
           "description": "Location of the boiler (internal or external to the building)"
         },
         "efficiency_full_load": {
-          "description": "Boiler efficiency at full load (dimensionless, 0-1)",
+          "description": "Boiler net efficiency at full load (dimensionless, 0-1)",
           "maximum": 1,
           "minimum": 0,
           "title": "Efficiency Full Load",
           "type": "number"
         },
         "efficiency_part_load": {
-          "description": "Boiler efficiency at part load (dimensionless, 0-1)",
-          "maximum": 1,
-          "minimum": 0,
+          "description": "Boiler net efficiency at part load (dimensionless, 0-1.12). Net efficiencies may exceed 1 in test data.",
+          "exclusiveMinimum": 0,
+          "maximum": 1.12,
           "title": "Efficiency Part Load",
           "type": "number"
         },
@@ -3615,7 +3671,7 @@
         "HIU_daily_loss": {
           "description": "Daily heat losses from the HIU (unit: kWh/day)",
           "minimum": 0,
-          "title": "Hiu Daily Loss",
+          "title": "HIU Daily Loss",
           "type": "number"
         },
         "building_level_distribution_losses": {
@@ -3704,6 +3760,13 @@
           "title": "Pwr In",
           "type": "number"
         },
+        "state_of_charge_init": {
+          "description": "State of charge at initialisation of dry core heat storage (ratio)",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "State Of Charge Init",
+          "type": "number"
+        },
         "rated_power_instant": {
           "description": "Rated instantaneous power output (kW)",
           "title": "Rated Power Instant",
@@ -3749,11 +3812,6 @@
           "description": "Fan power (W)",
           "title": "Fan Pwr",
           "type": "number"
-        },
-        "setpoint_temp_water": {
-          "description": "Water setpoint temperature (\u00b0C)",
-          "title": "Setpoint Temp Water",
-          "type": "number"
         }
       },
       "required": [
@@ -3764,13 +3822,13 @@
         "electricity_circ_pump",
         "electricity_standby",
         "pwr_in",
+        "state_of_charge_init",
         "rated_power_instant",
         "heat_storage_capacity",
         "number_of_units",
         "dry_core_min_output",
         "dry_core_max_output",
-        "fan_pwr",
-        "setpoint_temp_water"
+        "fan_pwr"
       ],
       "title": "HeatSourceWetHeatBatteryDryCore",
       "type": "object"
@@ -3814,10 +3872,10 @@
           "title": "Energysupply",
           "type": "string"
         },
-        "capillary_diameter_m": {
-          "description": "Diameter of capillary tubes (unit: m)",
+        "inlet_diameter_mm": {
+          "description": "Inlet diameter of capillary tubes (unit: mm)",
           "exclusiveMinimum": 0,
-          "title": "Capillary Diameter M",
+          "title": "Inlet Diameter",
           "type": "number"
         },
         "electricity_circ_pump": {
@@ -3835,31 +3893,25 @@
         "flow_rate_l_per_min": {
           "description": "Flow rate through the heat battery (unit: litre/minute)",
           "exclusiveMinimum": 0,
-          "title": "Flow Rate L Per Min",
+          "title": "Flow Rate",
           "type": "number"
         },
-        "heat_exchanger_surface_area_m2": {
-          "description": "Surface area of heat exchanger (unit: m\u00b2)",
+        "heat_storage_kJ_per_K_above_Phase_transition": {
+          "description": "Heat capacity of storage above phase transition (unit: kJ/K)",
           "exclusiveMinimum": 0,
-          "title": "Heat Exchanger Surface Area M2",
+          "title": "Heat Storage kJ Per K Above Phase Transition",
           "type": "number"
         },
-        "heat_storage_zone_material_kJ_per_K_above_Phase_transition": {
-          "description": "Heat capacity of storage material above phase transition (unit: kJ/K)",
+        "heat_storage_kJ_per_K_below_Phase_transition": {
+          "description": "Heat capacity of storage below phase transition (unit: kJ/K)",
           "exclusiveMinimum": 0,
-          "title": "Heat Storage Zone Material Kj Per K Above Phase Transition",
+          "title": "Heat Storage kJ Per K Below Phase Transition",
           "type": "number"
         },
-        "heat_storage_zone_material_kJ_per_K_below_Phase_transition": {
-          "description": "Heat capacity of storage material below phase transition (unit: kJ/K)",
+        "heat_storage_kJ_per_K_during_Phase_transition": {
+          "description": "Heat capacity of storage during phase transition (unit: kJ/K)",
           "exclusiveMinimum": 0,
-          "title": "Heat Storage Zone Material Kj Per K Below Phase Transition",
-          "type": "number"
-        },
-        "heat_storage_zone_material_kJ_per_K_during_Phase_transition": {
-          "description": "Heat capacity of storage material during phase transition (unit: kJ/K)",
-          "exclusiveMinimum": 0,
-          "title": "Heat Storage Zone Material Kj Per K During Phase Transition",
+          "title": "Heat Storage kJ Per K During Phase Transition",
           "type": "number"
         },
         "max_rated_losses": {
@@ -3906,7 +3958,13 @@
         "velocity_in_HEX_tube_at_1_l_per_min_m_per_s": {
           "description": "Velocity in heat exchanger tube at 1 litre/minute flow rate (unit: m/s)",
           "exclusiveMinimum": 0,
-          "title": "Velocity In Hex Tube At 1 L Per Min M Per S",
+          "title": "Velocity In Hex Tube At 1 Litre/Minute",
+          "type": "number"
+        },
+        "temp_init": {
+          "description": "Initial temperature of the PCM heat battery at the start of simulation (unit: \u02daC)",
+          "minimum": -273.15,
+          "title": "Temp Init",
           "type": "number"
         }
       },
@@ -3917,14 +3975,13 @@
         "B",
         "ControlCharge",
         "EnergySupply",
-        "capillary_diameter_m",
+        "inlet_diameter_mm",
         "electricity_circ_pump",
         "electricity_standby",
         "flow_rate_l_per_min",
-        "heat_exchanger_surface_area_m2",
-        "heat_storage_zone_material_kJ_per_K_above_Phase_transition",
-        "heat_storage_zone_material_kJ_per_K_below_Phase_transition",
-        "heat_storage_zone_material_kJ_per_K_during_Phase_transition",
+        "heat_storage_kJ_per_K_above_Phase_transition",
+        "heat_storage_kJ_per_K_below_Phase_transition",
+        "heat_storage_kJ_per_K_during_Phase_transition",
         "max_rated_losses",
         "max_temperature",
         "number_of_units",
@@ -3932,7 +3989,8 @@
         "phase_transition_temperature_lower",
         "rated_charge_power",
         "simultaneous_charging_and_discharging",
-        "velocity_in_HEX_tube_at_1_l_per_min_m_per_s"
+        "velocity_in_HEX_tube_at_1_l_per_min_m_per_s",
+        "temp_init"
       ],
       "title": "HeatSourceWetHeatBatteryPCM",
       "type": "object"
@@ -4021,7 +4079,7 @@
           ],
           "default": null,
           "description": "Maximum temperature for exhaust air heat pump mixed operation (unit: \u02daC)",
-          "title": "Eahp Mixed Max Temp"
+          "title": "EAHP Mixed Max Temperature"
         },
         "eahp_mixed_min_temp": {
           "anyOf": [
@@ -4036,7 +4094,7 @@
           ],
           "default": null,
           "description": "Minimum temperature for exhaust air heat pump mixed operation (unit: \u02daC)",
-          "title": "Eahp Mixed Min Temp"
+          "title": "EAHP Mixed Min Temperature"
         },
         "min_modulation_rate_20": {
           "anyOf": [
@@ -4085,7 +4143,7 @@
         },
         "min_temp_diff_flow_return_for_hp_to_operate": {
           "description": "Minimum temperature difference between flow and return for heat pump operation (unit: K)",
-          "title": "Min Temp Diff Flow Return For Hp To Operate",
+          "title": "Minimum Temperature Difference Flow Return For Heat Pump To Operate",
           "type": "number"
         },
         "modulating_control": {
@@ -4370,6 +4428,15 @@
               "type": "array"
             },
             {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/WaterPipeworkSimple"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
               "type": "null"
             }
           ],
@@ -4424,50 +4491,6 @@
       "title": "HotWaterDemand",
       "type": "object"
     },
-    "HotWaterSource": {
-      "additionalProperties": false,
-      "properties": {
-        "hw cylinder": {
-          "discriminator": {
-            "mapping": {
-              "CombiBoiler": "#/$defs/HotWaterSourceCombiBoiler",
-              "HIU": "#/$defs/HotWaterSourceHUI",
-              "HeatBattery": "#/$defs/HotWaterSourceHeatBattery",
-              "PointOfUse": "#/$defs/HotWaterSourcePointOfUse",
-              "SmartHotWaterTank": "#/$defs/HotWaterSourceSmartHotWaterTank",
-              "StorageTank": "#/$defs/StorageTank"
-            },
-            "propertyName": "type"
-          },
-          "oneOf": [
-            {
-              "$ref": "#/$defs/StorageTank"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceCombiBoiler"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceHUI"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourcePointOfUse"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceSmartHotWaterTank"
-            },
-            {
-              "$ref": "#/$defs/HotWaterSourceHeatBattery"
-            }
-          ],
-          "title": "Hw Cylinder"
-        }
-      },
-      "required": [
-        "hw cylinder"
-      ],
-      "title": "HotWaterSource",
-      "type": "object"
-    },
     "HotWaterSourceCombiBoiler": {
       "additionalProperties": false,
       "properties": {
@@ -4495,7 +4518,7 @@
         "daily_HW_usage": {
           "description": "Daily hot water usage for the combi boiler system (unit: litre/day)",
           "minimum": 0,
-          "title": "Daily Hw Usage",
+          "title": "Daily Hot Water Usage",
           "type": "number"
         },
         "rejected_energy_1": {
@@ -4633,12 +4656,19 @@
           "reference_to": "$.heat_source_wet",
           "title": "Heatsourcewet",
           "type": "string"
+        },
+        "setpoint_temp": {
+          "description": "Temperature setpoint for the heat battery hot water output (unit: \u02daC)",
+          "minimum": -273.15,
+          "title": "Setpoint Temp",
+          "type": "number"
         }
       },
       "required": [
         "type",
         "ColdWaterSource",
-        "HeatSourceWet"
+        "HeatSourceWet",
+        "setpoint_temp"
       ],
       "title": "HotWaterSourceHeatBattery",
       "type": "object"
@@ -4767,13 +4797,13 @@
         "max_flow_rate_pump_l_per_min": {
           "description": "Maximum flow rate of the pump (unit: litre/minute)",
           "minimum": 0,
-          "title": "Max Flow Rate Pump L Per Min",
+          "title": "Maximum Flow Rate Pump",
           "type": "number"
         },
         "power_pump_kW": {
           "description": "Electrical power consumption of the pump (unit: kW)",
           "minimum": 0,
-          "title": "Power Pump Kw",
+          "title": "Power Pump",
           "type": "number"
         },
         "primary_pipework": {
@@ -4992,7 +5022,7 @@
           ],
           "default": null,
           "description": "Maximum ACH (Air Changes per Hour) limit",
-          "title": "Ach Max Static Calcs"
+          "title": "ACH Maximum Static Calcs"
         },
         "ach_min_static_calcs": {
           "anyOf": [
@@ -5006,7 +5036,7 @@
           ],
           "default": null,
           "description": "Minimum ACH (Air Changes per Hour) limit",
-          "title": "Ach Min Static Calcs"
+          "title": "ACH Minimum Static Calcs"
         },
         "altitude": {
           "description": "Altitude of dwelling above sea level (unit: m)",
@@ -5078,8 +5108,8 @@
         },
         "time_series_step": {
           "description": "Duration in hours (must be within 24-hour period)",
+          "exclusiveMinimum": 0,
           "maximum": 24,
-          "minimum": 0,
           "title": "Time Series Step",
           "type": "number"
         },
@@ -5160,10 +5190,24 @@
           "type": "string"
         },
         "SFP": {
-          "description": "Specific fan power, inclusive of any in use factors (unit: W/l/s)",
+          "description": "Specific fan power, assumed inclusive of any in use factors unless SFP_in_use_factor also provided (unit: W/l/s)",
           "minimum": 0,
-          "title": "Sfp",
+          "title": "SFP",
           "type": "number"
+        },
+        "SFP_in_use_factor": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 1,
+          "description": "Adjustment factor to be applied to SFP to account for e.g. type of ducting. Typical range 1 - 2.5",
+          "title": "SFP In Use Factor"
         },
         "design_outdoor_air_flow_rate": {
           "description": "(unit: m\u00b3/hour)",
@@ -5199,7 +5243,7 @@
           ],
           "default": null,
           "description": "MVHR efficiency",
-          "title": "Mvhr Eff"
+          "title": "MVHR Efficiency"
         },
         "mvhr_location": {
           "anyOf": [
@@ -5326,7 +5370,7 @@
           ],
           "default": null,
           "description": "Cross-sectional perimeter length of rectangular ductwork (unit: mm)",
-          "title": "Duct Perimeter Mm"
+          "title": "Duct Perimeter"
         },
         "duct_type": {
           "$ref": "#/$defs/DuctType"
@@ -5343,7 +5387,7 @@
           ],
           "default": null,
           "description": "(unit: mm)",
-          "title": "External Diameter Mm"
+          "title": "External Diameter"
         },
         "insulation_thermal_conductivity": {
           "description": "Thermal conductivity of the insulation (unit: W / m K)",
@@ -5354,7 +5398,7 @@
         "insulation_thickness_mm": {
           "description": "(unit: mm)",
           "minimum": 0,
-          "title": "Insulation Thickness Mm",
+          "title": "Insulation Thickness",
           "type": "number"
         },
         "internal_diameter_mm": {
@@ -5369,7 +5413,7 @@
           ],
           "default": null,
           "description": "(unit: mm)",
-          "title": "Internal Diameter Mm"
+          "title": "Internal Diameter"
         },
         "length": {
           "description": "(unit: m)",
@@ -5426,6 +5470,25 @@
       "title": "MechanicalVentilationPosition",
       "type": "object"
     },
+    "Metadata": {
+      "additionalProperties": true,
+      "properties": {
+        "hem_core_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hem Core Version"
+        }
+      },
+      "title": "Metadata",
+      "type": "object"
+    },
     "OtherWaterUse": {
       "additionalProperties": false,
       "properties": {
@@ -5438,6 +5501,21 @@
           ],
           "title": "Coldwatersource",
           "type": "string"
+        },
+        "HotWaterSource": {
+          "anyOf": [
+            {
+              "description": "References a key (e.g., \"hw cylinder\") in $.HotWaterSource",
+              "reference_to": "$.hot_water_source",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to HotWaterSource object that provides hot water to this tapping point. If only one HotWaterSource is defined, then this will be assumed by default",
+          "title": "Hotwatersource"
         },
         "flowrate": {
           "description": "Tap/outlet flow rate (unit: litre/minute)",
@@ -5578,13 +5656,13 @@
         "inverter_peak_power_ac": {
           "description": "Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
           "minimum": 0,
-          "title": "Inverter Peak Power Ac",
+          "title": "Inverter Peak Power AC",
           "type": "number"
         },
         "inverter_peak_power_dc": {
           "description": "Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
           "minimum": 0,
-          "title": "Inverter Peak Power Dc",
+          "title": "Inverter Peak Power DC",
           "type": "number"
         },
         "inverter_type": {
@@ -5653,13 +5731,13 @@
         "inverter_peak_power_ac": {
           "description": "Peak power; represents the peak electrical AC power output from the inverter (unit: kW)",
           "minimum": 0,
-          "title": "Inverter Peak Power Ac",
+          "title": "Inverter Peak Power AC",
           "type": "number"
         },
         "inverter_peak_power_dc": {
           "description": "Peak power; represents the peak electrical DC power input to the inverter (unit: kW)",
           "minimum": 0,
-          "title": "Inverter Peak Power Dc",
+          "title": "Inverter Peak Power DC",
           "type": "number"
         },
         "inverter_type": {
@@ -5928,7 +6006,7 @@
       "properties": {
         "distance": {
           "description": "Distance of the shading object from the building. (Unit: m)",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "Distance",
           "type": "number"
         },
@@ -6058,6 +6136,21 @@
           "title": "Coldwatersource",
           "type": "string"
         },
+        "HotWaterSource": {
+          "anyOf": [
+            {
+              "description": "References a key (e.g., \"hw cylinder\") in $.HotWaterSource",
+              "reference_to": "$.hot_water_source",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to HotWaterSource object that provides hot water to this shower. If only one HotWaterSource is defined, then this will be assumed by default",
+          "title": "Hotwatersource"
+        },
         "WWHRS": {
           "anyOf": [
             {
@@ -6069,25 +6162,20 @@
           ],
           "default": null,
           "description": "Reference to a key in Input.WWHRS",
-          "title": "Wwhrs"
+          "title": "WWHRS"
         },
         "WWHRS_configuration": {
           "anyOf": [
             {
-              "enum": [
-                "A",
-                "B",
-                "C"
-              ],
-              "type": "string"
+              "$ref": "#/$defs/WWHRSConfiguration"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "description": "WWHRS system configuration for this shower connection (A: both shower and cylinder get pre-heated water, B: only shower gets pre-heated water, C: only cylinder gets pre-heated water)",
-          "title": "Wwhrs Configuration"
+          "description": "WWHRS system configuration for this shower connection",
+          "title": "WWHRS configuration"
         },
         "flowrate": {
           "description": "Shower flow rate (unit: litre/minute)",
@@ -6328,7 +6416,7 @@
         "first_order_hlc": {
           "description": "First order heat loss coefficient",
           "minimum": 0,
-          "title": "First Order Hlc",
+          "title": "First Order HLC",
           "type": "number"
         },
         "heater_position": {
@@ -6379,7 +6467,7 @@
         "second_order_hlc": {
           "description": "Second order heat loss coefficient",
           "minimum": 0,
-          "title": "Second Order Hlc",
+          "title": "Second Order HLC",
           "type": "number"
         },
         "sol_loc": {
@@ -6389,7 +6477,7 @@
         "solar_loop_piping_hlc": {
           "description": "Heat loss coefficient of the collector loop piping (unit: W/K)",
           "minimum": 0,
-          "title": "Solar Loop Piping Hlc",
+          "title": "Solar Loop Piping HLC",
           "type": "number"
         },
         "thermostat_position": {
@@ -6579,6 +6667,13 @@
           "title": "Pwr In",
           "type": "number"
         },
+        "state_of_charge_init": {
+          "description": "State of charge at initialisation of dry core heat storage (ratio)",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "State Of Charge Init",
+          "type": "number"
+        },
         "rated_power_instant": {
           "description": "The rated power output of the instantaneous backup heater (unit: kW)",
           "minimum": 0,
@@ -6610,6 +6705,7 @@
         "frac_convective",
         "n_units",
         "pwr_in",
+        "state_of_charge_init",
         "rated_power_instant",
         "storage_capacity",
         "Zone"
@@ -7118,7 +7214,7 @@
         "area_cm2": {
           "description": "Equivalent area of a vent (unit: cm2)",
           "exclusiveMinimum": 0,
-          "title": "Area Cm2",
+          "title": "Area",
           "type": "number"
         },
         "mid_height_air_flow_path": {
@@ -7204,6 +7300,16 @@
       "title": "VentilationShieldClass",
       "type": "string"
     },
+    "WWHRSConfiguration": {
+      "description": "WWHRS system configuration\n\nA - Both shower and water heating system get pre-heated water\nB - Only shower gets pre-heated water\nC - Only water heating system gets pre-heated water",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ],
+      "title": "WWHRSConfiguration",
+      "type": "string"
+    },
     "WasteWaterHeatRecoverySystem": {
       "additionalProperties": false,
       "properties": {
@@ -7241,11 +7347,19 @@
           "type": "array"
         },
         "system_a_utilisation_factor": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
           "description": "Utilisation factor for System A",
-          "maximum": 1,
-          "minimum": 0,
-          "title": "System A Utilisation Factor",
-          "type": "number"
+          "title": "System A Utilisation Factor"
         },
         "system_b_efficiencies": {
           "anyOf": [
@@ -7276,7 +7390,7 @@
             }
           ],
           "default": null,
-          "description": "Utilisation factor for System B (optional, defaults to system_a_utilisation_factor)",
+          "description": "Utilisation factor for System B. Required when using either system_b_efficiencies (pre-corrected data) or when converting system_a_efficiencies to System B (used with system_b_efficiency_factor).",
           "title": "System B Utilisation Factor"
         },
         "system_c_efficiencies": {
@@ -7308,20 +7422,20 @@
             }
           ],
           "default": null,
-          "description": "Utilisation factor for System C (optional, defaults to system_a_utilisation_factor)",
+          "description": "Utilisation factor for System C. Required when using either system_c_efficiencies (pre-corrected data) or when converting system_a_efficiencies to System C (used with system_c_efficiency_factor).",
           "title": "System C Utilisation Factor"
         },
         "system_b_efficiency_factor": {
           "default": 0.81,
-          "description": "Reduction factor for System B efficiency (default 0.81)",
+          "description": "Reduction factor for converting System A efficiency data to System B (default 0.81). Only used when system_b_efficiencies is not provided.",
           "maximum": 1,
           "minimum": 0,
           "title": "System B Efficiency Factor",
           "type": "number"
         },
         "system_c_efficiency_factor": {
-          "default": 0.87,
-          "description": "Reduction factor for System C efficiency (default 0.87)",
+          "default": 0.88,
+          "description": "Reduction factor for converting System A efficiency data to System C (default 0.88). Only used when system_c_efficiencies is not provided.",
           "maximum": 1,
           "minimum": 0,
           "title": "System C Efficiency Factor",
@@ -7332,8 +7446,7 @@
         "type",
         "ColdWaterSource",
         "flow_rates",
-        "system_a_efficiencies",
-        "system_a_utilisation_factor"
+        "system_a_efficiencies"
       ],
       "title": "WasteWaterHeatRecoverySystem",
       "type": "object"
@@ -7459,7 +7572,7 @@
         "external_diameter_mm": {
           "description": "(unit: mm)",
           "exclusiveMinimum": 0,
-          "title": "External Diameter Mm",
+          "title": "External Diameter",
           "type": "number"
         },
         "insulation_thermal_conductivity": {
@@ -7471,13 +7584,13 @@
         "insulation_thickness_mm": {
           "description": "(unit: mm)",
           "minimum": 0,
-          "title": "Insulation Thickness Mm",
+          "title": "Insulation Thickness",
           "type": "number"
         },
         "internal_diameter_mm": {
           "description": "(unit: mm)",
           "exclusiveMinimum": 0,
-          "title": "Internal Diameter Mm",
+          "title": "Internal Diameter",
           "type": "number"
         },
         "length": {
@@ -7526,7 +7639,7 @@
         "internal_diameter_mm": {
           "description": "(unit: mm)",
           "exclusiveMinimum": 0,
-          "title": "Internal Diameter Mm",
+          "title": "Internal Diameter",
           "type": "number"
         },
         "length": {
@@ -7609,7 +7722,7 @@
           ],
           "default": null,
           "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
-          "title": "C"
+          "title": "c"
         },
         "c_per_m": {
           "anyOf": [
@@ -7623,7 +7736,7 @@
           ],
           "default": null,
           "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests) per the length of the emitter",
-          "title": "C Per M"
+          "title": "c per m"
         },
         "length": {
           "anyOf": [
@@ -7649,7 +7762,7 @@
         "n": {
           "description": "Exponent from characteristic equation of emitters (e.g. derived from BS EN 442 tests)",
           "exclusiveMinimum": 0,
-          "title": "N",
+          "title": "n",
           "type": "number"
         }
       },
@@ -7865,7 +7978,7 @@
         },
         "delta_r": {
           "description": "Additional thermal resistance provided by a window treatment (unit: m\u00b2K/W)",
-          "title": "Delta R",
+          "title": "Delta r",
           "type": "number"
         },
         "is_open": {

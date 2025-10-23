@@ -6,28 +6,32 @@ inputs it requires. This simplified the test-function itself and separates out t
 for determining the inputs.
 """
 
-from collections import defaultdict
 import csv
-from typing import Any, Iterable
-from pathlib import Path
 import shlex
 import shutil
 import subprocess
+from collections import defaultdict
+from pathlib import Path
+from typing import Any, Iterable
 
 import numpy as np
-import pytest
 import pandas.testing
+import pytest
 
 from hem_core import hem
+from hem_core.hem import safe_path
+
 from .config import DemoFileConfig, Tolerance
 
-PATH_ROOT = Path(__file__).parent.parent.parent
-PATH_TEST = PATH_ROOT / "test"
-PATH_E2E_TEST = PATH_TEST / "e2e"
-PATH_DEMO_FILES = PATH_TEST / "demo_files"
-PATH_EXPECTED_RESULTS = PATH_E2E_TEST / "expected_results"
-PATH_SRC = PATH_ROOT / "src"
-PATH_BUILD = PATH_ROOT / "build_directory"
+PATH_ROOT = safe_path(Path(__file__).parent.parent.parent)
+PATH_TEST = safe_path(PATH_ROOT / "test")
+PATH_E2E_TEST = safe_path(PATH_TEST / "e2e")
+PATH_DEMO_FILES = safe_path(PATH_TEST / "demo_files")
+PATH_DEMO_FILES_CORE = safe_path(PATH_DEMO_FILES / "core")
+PATH_EXPECTED_RESULTS = safe_path(PATH_E2E_TEST / "expected_results")
+PATH_EXPECTED_RESULTS_CORE = safe_path(PATH_EXPECTED_RESULTS / "core")
+PATH_SRC = safe_path(PATH_ROOT / "src")
+PATH_BUILD = safe_path(PATH_ROOT / "build_directory")
 
 
 def test_demo_file(
@@ -38,7 +42,7 @@ def test_demo_file(
     expected_results_directory: Path,
     tolerance: Tolerance,
     is_pdb_enabled: bool,
-):
+) -> None:
     """
     Run HEM for each demo file, and check their results against the expected results.
     """
@@ -59,35 +63,64 @@ def test_demo_file(
 
 
 def test_demo_files_in_parallel(
-    parallel_demo_files: list[Path],
+    parallel_demo_files: list[tuple[Path, Path]],
     is_pdb_enabled: bool,
-):
+) -> None:
     """
     Run HEM for several demo files in parallel mode, and check their results against the expected results.
+    These are run isolated in tmp_path, to avoid crossover with the main test_demo_file().
     """
-    # Before running HEM, delete the results path, to avoid past results affecting this run.
-    for demo_file in parallel_demo_files:
-        actual_results_directory = _actual_results_directory(demo_file)
-        if actual_results_directory.exists():
-            shutil.rmtree(actual_results_directory)
-
     default_demo_config = DemoFileConfig()
     arguments = default_demo_config.hem_arguments
     arguments += ["--parallel", "2"]
     _run_hem(
-        demo_files=parallel_demo_files,
+        demo_files=[x[0] for x in parallel_demo_files],
         arguments=arguments,
         # Enables debugging into hem.py, but not into the inner multiprocessing job for each demo file.
         use_subprocess=not is_pdb_enabled,
     )
-    for demo_file in parallel_demo_files:
+    for demo_file, isolated_results_directory in parallel_demo_files:
         demo_name = demo_file.stem
         _compare_results(
             demo_name=demo_name,
-            actual_results_directory=_actual_results_directory(demo_file),
+            actual_results_directory=safe_path(isolated_results_directory),
             expected_results_directory=_expected_results_directory(demo_file),
             tolerance=Tolerance(),
         )
+
+
+def test_demo_file_with_epw_weather_file(
+    demo_name: str,
+    isolated_demo_file: Path,
+    hem_arguments_epw: list[str],
+    isolated_results_directory: Path,
+    expected_results_directory: Path,
+    tolerance: Tolerance,
+    is_pdb_enabled: bool,
+    request: pytest.FixtureRequest,
+):
+    """
+    Run demo files with the EPW weather file, instead of the CIBSE weather file. The expected results should be consistent.
+    Unlike test_demo_files(), this test isolated the demo file with tmp_path, to avoid conflicting with the results
+    of temp_demo_files(). Ideally temp_demo_files would also do this...
+    """
+    if (
+        not request.config.getoption("--all-demos-with-epw", default=False)
+        and "24hrs" not in demo_name
+    ):
+        pytest.skip()  # Skip any non-24hrs demo files without the flag.
+
+    _run_hem(
+        demo_files=[isolated_demo_file],
+        arguments=hem_arguments_epw,
+        use_subprocess=not is_pdb_enabled,
+    )
+    _compare_results(
+        demo_name=demo_name,
+        actual_results_directory=safe_path(isolated_results_directory),
+        expected_results_directory=expected_results_directory,
+        tolerance=tolerance,
+    )
 
 
 @pytest.fixture
@@ -110,21 +143,26 @@ def _expected_results_directory(demo_file: Path) -> Path:
 
 
 @pytest.fixture
-def parallel_demo_files(request) -> list[Path]:
+def parallel_demo_files(tmp_path: Path) -> list[tuple[Path, Path]]:
     """
-    Returns a list of demo files to be tested in parallel.
+    Returns a list of isolated demo files and their isolated results directories, to be tested in parallel.
+    Isolate the demo files into the tmp_path so they don't interfere with the main test_demo_file() runs
     """
-    demo_files_core_path = PATH_DEMO_FILES / "core"
-    paths = list(demo_files_core_path.glob("demo_24hrs_August_WWHRS*.json"))
-    assert len(paths) == 4, "Expected there to be 4 WWHRS demo files"
-    return paths
+    demo_files = list(PATH_DEMO_FILES_CORE.glob("demo_24hrs_August_WWHRS*.json"))
+    assert len(demo_files) == 4, "Expected there to be 4 WWHRS demo files"
+    tmp_files = []
+    for demo_file in demo_files:
+        tmp_file = tmp_path / demo_file.name
+        shutil.copyfile(demo_file, tmp_file)
+        tmp_files.append((tmp_file, tmp_path / f"{demo_file.stem}__results"))
+    return tmp_files
 
 
 def _run_hem(
     demo_files: list[Path],
     arguments: list[str],
     use_subprocess: bool,
-):
+) -> None:
     files = [str(file) for file in demo_files]
     if use_subprocess:
         process = subprocess.Popen(
@@ -146,10 +184,8 @@ def _compare_results(
     actual_results_directory: Path,
     expected_results_directory: Path,
     tolerance: Tolerance,
-):
+) -> None:
     assert expected_results_directory.is_relative_to(PATH_EXPECTED_RESULTS)
-    assert not expected_results_directory.is_relative_to(PATH_DEMO_FILES)
-    assert actual_results_directory.is_relative_to(PATH_DEMO_FILES)
     assert not actual_results_directory.is_relative_to(PATH_EXPECTED_RESULTS)
 
     # Static results file
@@ -287,11 +323,11 @@ def _compare_structured_csv(
     expected: Path,
     tolerance: Tolerance,
     read_csv_config: dict[str, Any] | None = None,
-):
+) -> None:
     assert expected.exists(), f"Expected results file not found:\n{expected}"
     assert actual.exists(), f"Actual results file not found:\n{actual}"
     assert expected.is_relative_to(PATH_EXPECTED_RESULTS)
-    assert actual.is_relative_to(PATH_DEMO_FILES)
+    assert not actual.is_relative_to(PATH_EXPECTED_RESULTS)
 
     if read_csv_config is None:
         read_csv_config = {}
@@ -330,7 +366,7 @@ def _compare_structured_csv(
         raise ex
 
 
-def _compare_unstructured_csv(actual: Path, expected: Path, tolerance: Tolerance):
+def _compare_unstructured_csv(actual: Path, expected: Path, tolerance: Tolerance) -> None:
     def _parse_numbers(rows: Iterable[list[str]]) -> list[list[str | float]]:
         parsed: list[list] = []
         for row_idx, row in enumerate(rows):

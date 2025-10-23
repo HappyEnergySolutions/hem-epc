@@ -1,39 +1,33 @@
 Overall
-energy_output_required,kWh,33.56746680956222
-time_running,secs,8546.705953122659
-energy_left_in_pipe,kWh,0
-energy_delivered_HB,kWh,32.10749219830212
-energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,32.10749219830212
-energy_delivered_low_temp,kWh,0.0373274277296347
-energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,32.10749219830212
+energy_output_required,kWh,0.7472110268
+time_running,secs,172.5630126
+energy_delivered_HB,kWh,0.7472110268
+energy_delivered_backup,kWh,0.0
+energy_delivered_total,kWh,0.7472110268
+energy_charged_during_service,kWh,0.0
+energy_delivered_H4,kWh,0.7472110268
 
 auxiliary
-energy_aux,kWh,0.6701174255364352
+energy_aux,kWh,0.5873064565
 battery_losses,kWh,5.28
-total_charge,kWh,37.42481962603176
-end_of_timestep_charge,kWh,37.42481962603176
+total_charge,kWh,6.027211027
+end_of_timestep_charge,kWh,6.027211027
 
-hb_space_heating: zone 1 radiators
-energy_output_required,kWh,16.218217954030944
-time_running,secs,3464.3619550425374
-energy_left_in_pipe,kWh,0
-energy_delivered_HB,kWh,16.218762774599572
-energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,16.218762774599572
-energy_delivered_low_temp,kWh,0
-energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,16.218762774599572
+hb_space_heating: space_heat_system_livingroom
+energy_output_required,kWh,0.0
+time_running,secs,0.0
+energy_delivered_HB,kWh,0.0
+energy_delivered_backup,kWh,0.0
+energy_delivered_total,kWh,0.0
+energy_charged_during_service,kWh,0.0
+energy_delivered_H4,kWh,0.0
 
-hb_space_heating: zone 2 radiators
-energy_output_required,kWh,17.34924885553128
-time_running,secs,5082.343998080121
-energy_left_in_pipe,kWh,0
-energy_delivered_HB,kWh,15.888729423702545
-energy_delivered_backup,kWh,0
-energy_delivered_total,kWh,15.888729423702545
-energy_delivered_low_temp,kWh,0.0373274277296347
-energy_charged_during_service,kWh,0
-energy_delivered_H4,kWh,15.888729423702545
+hb_space_heating: space_heat_system_restofdwelling
+energy_output_required,kWh,0.7472110268
+time_running,secs,172.5630126
+energy_delivered_HB,kWh,0.7472110268
+energy_delivered_backup,kWh,0.0
+energy_delivered_total,kWh,0.7472110268
+energy_charged_during_service,kWh,0.0
+energy_delivered_H4,kWh,0.7472110268
 

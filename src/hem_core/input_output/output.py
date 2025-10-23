@@ -1,4 +1,5 @@
 from functools import cached_property
+from types import NoneType
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
@@ -93,59 +94,59 @@ class OutputHotWaterSystems(StrictBaseModel):
     # NB: Field order is important as it affects the output files.
     # Each field's alias is the heading to use in the core output CSV.
     demand: Annotated[
-        list[float],
+        dict[str, list[float]],
         Field(
-            description="Hot water demand (unit: litres)",
-            alias="DHW: demand volume (including distribution pipework losses)",
+            description="Hot water volume required from hot water source, for each hot water source (unit: litres)",
+            alias="hot water volume required from hot water source",
         ),
     ]
-    energy_demand_incl_pipework: Annotated[
-        list[float],
+    energy_demand_at_hot_water_source: Annotated[
+        dict[str, list[float]],
         Field(
-            description="Hot water energy demand including distribution pipework losses (unit: kWh)",
-            alias="DHW: demand energy (including distribution pipework losses)",
+            description="Hot water energy demand at hot water source, for each hot water source (unit: kWh)",
+            alias="hot water energy demand at hot water source",
         ),
     ]
-    energy_demand: Annotated[
-        list[float],
+    energy_demand_at_tapping_points: Annotated[
+        dict[str, list[float]],
         Field(
-            description="Hot water energy demand excluding distribution pipework losses (unit: kWh)",
-            alias="DHW: demand energy (excluding distribution pipework losses)",
+            description="Hot water energy demand at connected tapping points, for each hot water source (unit: kWh)",
+            alias="hot water energy demand at connected tapping points",
         ),
     ]
     duration: Annotated[
-        list[float],
+        dict[str, list[float]],
         Field(
-            description="Total hot water event duration (unit: minutes)",
-            alias="DHW: total event duration",
+            description="Total hot water event duration, for each hot water source (unit: minutes)",
+            alias="total event duration",
         ),
     ]
     events_count: Annotated[
-        list[int],
+        dict[str, list[int]],
         Field(
-            description="Number of hot water events (unit: count)",
-            alias="DHW: number of events",
+            description="Number of hot water events, for each hot water source (unit: count)",
+            alias="number of events",
         ),
     ]
     losses_pipework: Annotated[
-        list[float],
+        dict[str, list[float]],
         Field(
-            description="Pipework losses (unit: kWh)",
-            alias="DHW: distribution pipework losses",
+            description="Pipework losses, for each hot water source (unit: kWh)",
+            alias="distribution pipework losses",
         ),
     ]
     losses_primary_pipework: Annotated[
-        list[float],
+        dict[str, list[float]],
         Field(
-            description="Primary pipework losses (unit: kWh)",
-            alias="DHW: primary pipework losses",
+            description="Primary pipework losses, for each hot water source (unit: kWh)",
+            alias="primary pipework losses",
         ),
     ]
     losses_storage: Annotated[
-        list[float],
+        dict[str, list[float]],
         Field(
-            description="Storage losses (unit: kWh)",
-            alias="DHW: storage losses",
+            description="Storage losses, for each hot water source (unit: kWh)",
+            alias="storage losses",
         ),
     ]
 
@@ -167,6 +168,57 @@ class OutputCOP(StrictBaseModel):
     hot_water_system: Annotated[
         dict[str, float | None],
         Field(description="Overall coefficient of performance for each heating system (unitless)"),
+    ]
+
+
+class OutputEmitters(StrictBaseModel):
+    """
+    Emitters data for every time step.
+    """
+
+    simulation_time_idx: Annotated[int, Field(description="Current time step", ge=0)]
+    energy_demand: Annotated[float, Field(description="Energy demand (unit: kWh)", ge=0)]
+    temp_emitter_required: Annotated[
+        float,
+        Field(
+            description="Required emitter temperature to satisfy zone setpoint (unit: Celsius)",
+            ge=0,
+        ),
+    ]
+    time_heating_start: Annotated[
+        float, Field(description="Time at which the emitter begins operating", ge=0)
+    ]
+    energy_provided_by_heat_source: Annotated[
+        float, Field(description="Energy provided by heat source (unit: kWh)", ge=0)
+    ]
+    temp_emitter: Annotated[
+        float | str, Field(description="Temperature of the emitter (unit: Celsius)")
+    ]
+    temp_emitter_max: Annotated[
+        float,
+        Field(description="Maximum temperature the emitter can safely reach (unit: Celsius)", ge=0),
+    ]
+    energy_released_from_emitters: Annotated[
+        float, Field(description="Energy released from emitters (unit: kWh)")
+    ]
+    temp_flow_target: Annotated[
+        float, Field(description="Desired supply temperature to the emitter (unit: Celsius)", ge=0)
+    ]
+    temp_return_target: Annotated[
+        float,
+        Field(description="Desired return temperature from the emitter (unit: Celsius)", ge=0),
+    ]
+    temp_emitter_max_is_final_temp: Annotated[
+        bool,
+        Field(
+            description="Whether the maximum emitter temperature is used as the final supply temperature"
+        ),
+    ]
+    energy_required_from_heat_source: Annotated[
+        float, Field(description="Energy required from the heat source (unit: kWh)", ge=0)
+    ]
+    fan_energy_kWh: Annotated[
+        float, Field(description="Fan electricity consumption (unit: kWh)", ge=0)
     ]
 
 
@@ -199,6 +251,14 @@ class OutputCore(StrictBaseModel):
     ]
     energy_export: Annotated[
         dict[EnergySupplyKey, list[float]], Field(description="Energy export (unit: kWh)")
+    ]
+    grid_to_consumption: Annotated[
+        dict[EnergySupplyKey, list[float]],
+        Field(description="Energy from grid to consumption (unit: kWh)"),
+    ]
+    generation_to_grid: Annotated[
+        dict[EnergySupplyKey, list[float]],
+        Field(description="Energy export from generation (unit: kWh)"),
     ]
     energy_generated_consumed: Annotated[
         dict[EnergySupplyKey, list[float]],
@@ -250,7 +310,7 @@ class OutputCore(StrictBaseModel):
         #      HeatBattery.output_detailed_results
     ]
     hot_water_source_results_summary: Annotated[
-        dict[HotWaterSourceKey, list[list[str | float]]],
+        dict[HotWaterSourceKey, list[list[str | float | NoneType]]],
         Field(
             description="""
                 Hot water source results summary.
@@ -260,7 +320,7 @@ class OutputCore(StrictBaseModel):
         # TODO Define an Output class and return from StorageTank.output_results
     ]
     emitters: Annotated[
-        dict[SpaceHeatingSystemKey, list[float | bool] | dict],
+        dict[SpaceHeatingSystemKey, dict[int, OutputEmitters]],
         Field(
             description="""
             Heating system emitters detailed outputs.
@@ -347,7 +407,7 @@ class OutputSummaryEnergySupply(StrictBaseModel):
     ]
     generation_to_grid: Annotated[
         float,
-        Field(description="Total energy exported to the grid (unit: kWh)"),
+        Field(description="Total energy exported to grid immediately from generation (unit: kWh)"),
     ]
     generation_to_diverter: Annotated[
         float,
@@ -382,6 +442,14 @@ class OutputSummaryEnergySupply(StrictBaseModel):
     net_import: Annotated[
         float,
         Field(description="Net import grid to consumption minus generation to grid (unit: kWh)"),
+    ]
+    total_gross_import: Annotated[
+        float,
+        Field(description="Gross import from grid (unit: kWh"),
+    ]
+    total_gross_export: Annotated[
+        float,
+        Field(description="Gross export to grid (unit: kWh)"),
     ]
 
 

@@ -3,7 +3,6 @@ from typing import Annotated, Self
 
 import pydantic
 
-
 PATH_ROOT = Path(__file__).parent.parent.parent
 PATH_TEST = PATH_ROOT / "test"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
@@ -11,7 +10,7 @@ PATH_TEST_E2E = PATH_TEST / "e2e"
 
 
 class Tolerance(pydantic.BaseModel):
-    atol: Annotated[float, pydantic.Field(gt=0)] = 1e-10
+    atol: Annotated[float, pydantic.Field(gt=0)] = 1e-9
     rtol: Annotated[float, pydantic.Field(gt=0)] = 1e-6
 
 

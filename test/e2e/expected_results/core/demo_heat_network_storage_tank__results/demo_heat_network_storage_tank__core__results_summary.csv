@@ -1,37 +1,39 @@
 Energy Demand Summary
 ,,Total
-Space heat demand,kWh/m2,0.20138921616329908
-Space cool demand,kWh/m2,0
+Space heat demand,kWh/m2,0.2572818582
+Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),1.8366666666666667,4,JAN,1,5.0
+Peak half-hour consumption (electricity),1.836666667,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas,heat network
-Consumption,kWh,4.829082815963129,0,2.9933333333333336,0,17.43498598794843
-Generation,kWh,0,0,0,0,0
-Generation to consumption (immediate excl. diverter),kWh,0,0,0,0,0
-Generation to storage,kWh,0,0,0,0,0
-Generation to diverter,kWh,0,0,0,0,0
-Generation to grid (export),kWh,0,0,0,0,0
-Storage to consumption,kWh,0,0,0,0,0
-Grid to storage,kWh,0,0,0,0,0
-Grid to consumption (import),kWh,4.829082815963129,0,2.993333333333333,0,17.434985987948426
-Net import,kWh,4.829082815963129,0,2.993333333333333,0,17.434985987948426
+Consumption,kWh,2.870223399,0.0,2.993333333,0.0,15.21284204
+Generation,kWh,0.0,0.0,0.0,0.0,0.0
+Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0,0.0
+Generation to storage,kWh,0.0,0.0,0.0,0.0,0.0
+Generation to diverter,kWh,0.0,0.0,0.0,0.0,0.0
+Generation to grid,kWh,0.0,0.0,0.0,0.0,0.0
+Storage to consumption,kWh,0.0,0.0,0.0,0.0,0.0
+Grid to storage,kWh,0.0,0.0,0.0,0.0,0.0
+Grid to consumption,kWh,2.870223399,0.0,2.993333333,0.0,15.21284204
+Total gross import,kWh,2.870223399,0.0,2.993333333,0.0,15.21284204
+Total gross export,kWh,0.0,0.0,0.0,0.0,0.0
+Net import,kWh,2.870223399,0.0,2.993333333,0.0,15.21284204
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas,heat network
-total,0.255353991516022,0,0.03741666666666667,0,0.21793732484935538
-IES,0.03375,0,0.03375,0,0
-mechvent1,0.0036666666666666666,0,0.0036666666666666666,0,0
-HeatNetwork_auxiliary: HeatNetwork,0.003333333333333333,0,0,0,0.003333333333333333
-HeatNetwork_building_level_distribution_losses: HeatNetwork,0.0062,0,0,0,0.0062
-HeatNetwork_water_heating,0.04319827957902415,0,0,0,0.04319827957902415
-HeatNetwork_space_heating: main,0.16520571193699787,0,0,0,0.16520571193699787
+total,0.3792953203,0.0,0.06236111111,0.0,0.3169342092
+mechvent1,0.006111111111,0,0.006111111111,0,0
+IES,0.05625,0,0.05625,0,0
+HeatNetwork_auxiliary: HeatNetwork,0.005555555556,0,0,0,0.005555555556
+HeatNetwork_building_level_distribution_losses: HeatNetwork,0.01033333333,0,0,0,0.01033333333
+HeatNetwork_water_heating: hw cylinder,0.07197326996,0,0,0,0.07197326996
+HeatNetwork_space_heating: main,0.2290720503,0,0,0,0.2290720503
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,0.869114071029962,0,80.0
+hw cylinder,0.869402225,3.00353861,80.0
 
 Space heating system,Overall CoP
-main,0.96773731313828
+main,0.9744210884
