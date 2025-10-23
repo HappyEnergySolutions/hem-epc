@@ -96,7 +96,7 @@ def validate_json_input(project_dict: dict[str, Any], file_path: Path) -> Input:
     except ValidationError as e:
         exception_text = f"""
         ✗ JSON validation failed for {file_path}
-        Use --no-validate-json to disable validation and proceed anyway.
+        Use --permissive-json to allow extra fields.
         """
         raise RuntimeError(exception_text) from e
 
