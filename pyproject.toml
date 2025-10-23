@@ -68,8 +68,9 @@ exclude = [
 [tool.pytest.ini_options]
 pythonpath = "src"
 testpaths = [
-  "test/unit_tests",
-  "test/e2e",
+    "test/e2e",
+    "test/integration",
+    "test/unit_tests",
 ]
 addopts = [
     # xdist arguments

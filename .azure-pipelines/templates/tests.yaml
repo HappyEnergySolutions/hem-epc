@@ -33,6 +33,10 @@ steps:
     condition: not(and(${{ eq(parameters.coverage, true) }}, variables.report_test_coverage))
 
   - script: |
+      uv run pytest -vvv test/integration/ --no-docker-discovery --no-cov --no-coverage-upload
+    displayName: Integration tests
+
+  - script: |
       uv run pytest test/unit_tests/ $(coverage_args) ${{ parameters.pytest_extra_args }} --test-run-title="Unit tests - $(Agent.OS)"
     displayName: Unit tests
 

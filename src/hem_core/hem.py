@@ -942,7 +942,10 @@ def write_output_json_file(path: Path, output: Output):
 
 
 def define_cli_argument_parser():
-    parser = argparse.ArgumentParser(description="Home Energy Model (HEM)")
+    parser = argparse.ArgumentParser(
+        prog="hem-core",
+        description="Home Energy Model (HEM)",
+    )
     parser.add_argument(
         "--epw-file",
         "-w",
