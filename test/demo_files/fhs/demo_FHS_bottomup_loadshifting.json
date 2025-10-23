@@ -92418,81 +92418,6 @@
         ]
       }
     },
-    "_HW_smart_hot_water_tank_max_soc": {
-      "start_day": 0,
-      "time_series_step": 1.0,
-      "type": "SetpointTimeControl",
-      "schedule": {
-        "day": [
-          {
-            "repeat": 2,
-            "value": 1.0
-          },
-          {
-            "repeat": 1,
-            "value": 0.6
-          },
-          {
-            "repeat": 4,
-            "value": 0.5
-          },
-          {
-            "repeat": 17,
-            "value": 0.6
-          }
-        ],
-        "main": [
-          {
-            "repeat": 365,
-            "value": "day"
-          }
-        ]
-      }
-    },
-    "_HW_smart_hot_water_tank_min_soc": {
-      "start_day": 0,
-      "time_series_step": 1.0,
-      "type": "SetpointTimeControl",
-      "schedule": {
-        "day": [
-          {
-            "repeat": 2,
-            "value": 1.0
-          },
-          {
-            "repeat": 1,
-            "value": 0.1
-          },
-          {
-            "repeat": 4,
-            "value": 0.5
-          },
-          {
-            "repeat": 17,
-            "value": 0.1
-          }
-        ],
-        "main": [
-          {
-            "repeat": 365,
-            "value": "day"
-          }
-        ]
-      }
-    },
-    "_HW_smart_hot_water_tank_temp_max": {
-      "start_day": 0,
-      "time_series_step": 1.0,
-      "type": "SetpointTimeControl",
-      "schedule": {
-        "main": [
-          {
-            "repeat": 8760,
-            "value": 60.0
-          }
-        ]
-      }
-    },
     "_blinds_closing_irrad_auto": {
       "start_day": 0,
       "time_series_step": 1.0,
@@ -180227,32 +180152,6 @@
           {
             "repeat": 365,
             "value": "day"
-          }
-        ]
-      }
-    },
-    "_window_opening_openablealways": {
-      "start_day": 0,
-      "time_series_step": 1.0,
-      "type": "OnOffTimeControl",
-      "schedule": {
-        "main": [
-          {
-            "repeat": 8760,
-            "value": true
-          }
-        ]
-      }
-    },
-    "hw timer": {
-      "start_day": 0,
-      "time_series_step": 1.0,
-      "type": "OnOffTimeControl",
-      "schedule": {
-        "main": [
-          {
-            "repeat": 8760,
-            "value": true
           }
         ]
       }
