@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
+from pydantic import ValidationError, BaseModel
 
 from hem_core.input_output.enums import (
     EcoDesignControllerClass,
@@ -113,6 +113,7 @@ from hem_core.input_output.input import (
     PhotovoltaicSystemWithPanels,
     ColdWaterSource,
     PhotovoltaicPanel,
+    UniqueStringList,
 )
 from hem_core.schema_utils import write_schema_files
 
@@ -5018,3 +5019,33 @@ class TestWasteWaterHeatRecoverySystem1:
                 ColdWaterSource=cold_water_source,
                 system_a_utilisation_factor=0.9,
             )
+
+
+class TestUniqueStringList:
+    class ExampleModel(BaseModel):
+        a: UniqueStringList
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            ["a"],
+            ["a", "b"],
+            ["a", "b", "c"],
+        ],
+    )
+    def test_valid(self, value: list[str]):
+        model = TestUniqueStringList.ExampleModel.model_validate({"a": value})
+        assert isinstance(model.a, list)
+        assert model.a == value
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            ["a", "a"],
+            ["b", "a", "b"],
+            ["a", "b", "c", "b"],
+        ],
+    )
+    def test_invalid(self, value: list[str]):
+        with pytest.raises(ValidationError, match="List must only contain unique items."):
+            TestUniqueStringList.ExampleModel.model_validate({"a": value})
