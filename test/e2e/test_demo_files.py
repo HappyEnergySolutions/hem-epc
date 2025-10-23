@@ -63,8 +63,9 @@ def test_demo_file(
 
 
 def test_demo_files_in_parallel(
-    parallel_demo_files: list[tuple[Path, Path]],
+    parallel_demo_files: list[Path],
     is_pdb_enabled: bool,
+    tmp_path: Path,
 ) -> None:
     """
     Run HEM for several demo files in parallel mode, and check their results against the expected results.
@@ -73,17 +74,26 @@ def test_demo_files_in_parallel(
     default_demo_config = DemoFileConfig()
     arguments = default_demo_config.hem_arguments
     arguments += ["--parallel", "2"]
+
+    # Copy the demo files to the tmp_path
+    tmp_demo_files: list[Path] = []
+    for demo_file in parallel_demo_files:
+        tmp_file = tmp_path / demo_file.name
+        shutil.copyfile(demo_file, tmp_file)
+        tmp_demo_files.append(tmp_file)
+
     _run_hem(
-        demo_files=[x[0] for x in parallel_demo_files],
+        demo_files=tmp_demo_files,
         arguments=arguments,
         # Enables debugging into hem.py, but not into the inner multiprocessing job for each demo file.
         use_subprocess=not is_pdb_enabled,
     )
-    for demo_file, isolated_results_directory in parallel_demo_files:
+    for index, demo_file in enumerate(parallel_demo_files):
         demo_name = demo_file.stem
+        isolated_results_directory = safe_path(_actual_results_directory(tmp_demo_files[index]))
         _compare_results(
             demo_name=demo_name,
-            actual_results_directory=safe_path(isolated_results_directory),
+            actual_results_directory=isolated_results_directory,
             expected_results_directory=_expected_results_directory(demo_file),
             tolerance=Tolerance(),
         )
@@ -143,19 +153,14 @@ def _expected_results_directory(demo_file: Path) -> Path:
 
 
 @pytest.fixture
-def parallel_demo_files(tmp_path: Path) -> list[tuple[Path, Path]]:
+def parallel_demo_files() -> list[Path]:
     """
     Returns a list of isolated demo files and their isolated results directories, to be tested in parallel.
-    Isolate the demo files into the tmp_path so they don't interfere with the main test_demo_file() runs
+    Isolate the demo files into the tmp_path so they don't interfere with the main test_demo_file() runs.
     """
     demo_files = list(PATH_DEMO_FILES_CORE.glob("demo_24hrs_August_WWHRS*.json"))
     assert len(demo_files) == 4, "Expected there to be 4 WWHRS demo files"
-    tmp_files = []
-    for demo_file in demo_files:
-        tmp_file = tmp_path / demo_file.name
-        shutil.copyfile(demo_file, tmp_file)
-        tmp_files.append((tmp_file, tmp_path / f"{demo_file.stem}__results"))
-    return tmp_files
+    return demo_files
 
 
 def _run_hem(
