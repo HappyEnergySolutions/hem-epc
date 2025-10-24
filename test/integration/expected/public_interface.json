@@ -1324,7 +1324,7 @@
  },
  "functions": {
   "load_weather_data_from_file": "(epw_filename: pathlib.Path | None = None, cibse_weather_filename: pathlib.Path | None = None)",
-  "run_project": "(project_dict: dict[str, typing.Any], project_input: hem_core.input_output.input.Input, external_conditions_dict: dict[str, typing.Any] | None = None, heat_balance: bool = False, detailed_output_heating_cooling: bool = False, use_fast_solver: bool = True, tariff_data_filename: pathlib.Path | None = None, display_progress: bool = False) -> hem_core.input_output.output.Output",
+  "run_project": "(project_dict: dict[str, typing.Any], skip_validation: bool = False, external_conditions_dict: dict[str, typing.Any] | None = None, heat_balance: bool = False, detailed_output_heating_cooling: bool = False, use_fast_solver: bool = True, tariff_data_filename: pathlib.Path | None = None, display_progress: bool = False) -> tuple[hem_core.input_output.input.Input, hem_core.input_output.output.Output]",
   "write_project_outputs": "(output: hem_core.input_output.output.Output, project_name: str, project_input: hem_core.input_output.input.Input, output_path: pathlib.Path, output_formats: list[hem_core.hem.OutputFormat] | None, heat_balance: bool, detailed_output_heating_cooling: bool, output_file_run_name: str = 'core')"
  }
 }
