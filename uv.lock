@@ -180,7 +180,7 @@ wheels = [
 
 [[package]]
 name = "hem-core"
-version = "0.40.0"
+version = "1.0.0a1"
 source = { editable = "." }
 dependencies = [
     { name = "annotated-types" },
