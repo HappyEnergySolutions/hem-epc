@@ -1145,7 +1145,6 @@
   "read_weather_file": {
    "classes": {},
    "functions": {
-    "_get_cibse_file_misc_data": "(weather_filename: pathlib.Path) -> dict",
     "cibse_weather_data_to_dict": "(weather_file: pathlib.Path) -> dict",
     "cibse_weather_data_to_epw": "(weather_filename: pathlib.Path) -> str",
     "epw_weather_data_to_dict": "(weather_file: pathlib.Path) -> dict",
