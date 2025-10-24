@@ -153,18 +153,6 @@ def run_project_from_input_file(
             shutil.copy2(input_file, output_path)
 
 
-def read_input_file(
-    file_path: Path, display_progress: bool, skip_validation: bool
-) -> tuple[Input, dict[str, Any]]:
-    with open(file_path) as file:
-        project_dict = json.load(file)
-
-    project_input = validate_json_input(
-        project_dict=project_dict, file_path=file_path, permissive=skip_validation
-    )
-    return project_input, project_dict
-
-
 def run_project(
     project_dict: dict[str, Any],
     skip_validation: bool = False,
@@ -176,7 +164,7 @@ def run_project(
     display_progress: bool = False,
 ) -> tuple[Input, Output]:
     project_input = validate_json_input(project_dict, skip_validation)
-    logger.info(f"✓ JSON validation passed")
+    logger.info("✓ JSON validation passed")
 
     if external_conditions_dict is None:
         if not project_input.external_conditions.are_all_fields_set():
