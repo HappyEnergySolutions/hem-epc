@@ -224,11 +224,11 @@ def _get_module_interface(module: types.ModuleType) -> ModulePublicInterface:
         classes={
             class_name: _get_class_interface(getattr(module, class_name))
             for class_name, class_obj in inspect.getmembers(module, predicate=inspect.isclass)
-            if inspect.getmodule(class_obj) == module
+            if class_name[0] != "_" and inspect.getmodule(class_obj) == module
         },
         functions={
             function_name: _signature_string(getattr(module, function_name))
             for function_name, function in inspect.getmembers(module, predicate=inspect.isfunction)
-            if inspect.getmodule(function) == module
+            if function_name[0] != "_" and inspect.getmodule(function) == module
         },
     )
