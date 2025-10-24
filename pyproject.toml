@@ -1,6 +1,6 @@
 [project]
 name = "hem-core"
-version = "0.40.0"
+version = "1.0.0a1"
 description = """
 The Home Energy Model (HEM) is the UK Government’s proposed National Calculation Methodology
 for assessing the energy performance of dwellings.
@@ -68,8 +68,9 @@ exclude = [
 [tool.pytest.ini_options]
 pythonpath = "src"
 testpaths = [
-  "test/unit_tests",
-  "test/e2e",
+    "test/e2e",
+    "test/integration",
+    "test/unit_tests",
 ]
 addopts = [
     # xdist arguments
