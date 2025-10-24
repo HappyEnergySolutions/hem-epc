@@ -1157,7 +1157,7 @@
    "functions": {
     "expand_events": "(event_list: list[dict[str, typing.Any]], sim_timestep: int | float, tot_timesteps: int, name: str, event_type: str, schedule: dict[int, typing.Any]) -> dict[int, typing.Any]",
     "expand_schedule": "(sched_type: type[bool | float | int], sched_dict: dict[str, list[bool | float | int | str | dict[str, typing.Any] | None]], sched_main: str, nullable: bool) -> list[bool | float | int | None]",
-    "validate_schedule_length": "(schedule: list[typing.Any], expected_length: int)"
+    "validate_schedule_length": "(schedule: Sequence[Any], expected_length: int)"
    }
   },
   "simulation_time": {
