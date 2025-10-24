@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from hem_core.hem import safe_path
+
 PATH_ROOT = Path(__file__).parent.parent
 PATH_TEST = PATH_ROOT / "test"
 PATH_TEST_E2E = PATH_TEST / "e2e"
@@ -54,7 +56,7 @@ def demo_file(request: pytest.FixtureRequest) -> Path:
     Pytest params are used, so that pytest can report on each individual test case
     passing/failing, and so that xdist can run them in parallel.
     """
-    return request.param
+    return safe_path(request.param)
 
 
 @pytest.fixture

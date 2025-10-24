@@ -139,7 +139,7 @@ def actual_results_directory(demo_file: Path) -> Path:
 
 
 def _actual_results_directory(demo_file: Path) -> Path:
-    return demo_file.parent / f"{demo_file.stem}__results"
+    return safe_path(demo_file.parent / f"{demo_file.stem}__results")
 
 
 @pytest.fixture
@@ -149,7 +149,7 @@ def expected_results_directory(demo_file: Path) -> Path:
 
 def _expected_results_directory(demo_file: Path) -> Path:
     relative_parent_path = demo_file.parent.relative_to(PATH_DEMO_FILES)
-    return PATH_EXPECTED_RESULTS / relative_parent_path / f"{demo_file.stem}__results"
+    return safe_path(PATH_EXPECTED_RESULTS / relative_parent_path / f"{demo_file.stem}__results")
 
 
 @pytest.fixture
@@ -329,6 +329,8 @@ def _compare_structured_csv(
     tolerance: Tolerance,
     read_csv_config: dict[str, Any] | None = None,
 ) -> None:
+    actual = safe_path(actual)
+    expected = safe_path(expected)
     assert expected.exists(), f"Expected results file not found:\n{expected}"
     assert actual.exists(), f"Actual results file not found:\n{actual}"
     assert expected.is_relative_to(PATH_EXPECTED_RESULTS)

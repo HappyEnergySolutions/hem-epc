@@ -3,10 +3,12 @@ from typing import Annotated, Self
 
 import pydantic
 
-PATH_ROOT = Path(__file__).parent.parent.parent
-PATH_TEST = PATH_ROOT / "test"
-PATH_DEMO_FILES = PATH_TEST / "demo_files"
-PATH_TEST_E2E = PATH_TEST / "e2e"
+from hem_core.hem import safe_path
+
+PATH_ROOT = safe_path(Path(__file__).parent.parent.parent)
+PATH_TEST = safe_path(PATH_ROOT / "test")
+PATH_DEMO_FILES = safe_path(PATH_TEST / "demo_files")
+PATH_TEST_E2E = safe_path(PATH_TEST / "e2e")
 
 
 class Tolerance(pydantic.BaseModel):
@@ -63,8 +65,9 @@ class E2EConfig(pydantic.BaseModel):
         return self
 
     def get_config_for_demo_file(self, path: Path) -> DemoFileConfig:
+        path = safe_path(path)
         if path.is_absolute():
-            if not path.is_relative_to(PATH_ROOT):
+            if not path.is_relative_to((PATH_ROOT)):
                 raise ValueError(f"Path not relative to PATH_ROOT: {path}")
             path_relative = path.relative_to(PATH_ROOT)
         else:
