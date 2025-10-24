@@ -398,7 +398,7 @@ class ChargeControl(BoolTimeControl, ControlCharge):
         )
 
 
-class OnOffCostMinimisingTimeControl(FloatTimeControl):
+class OnOffCostMinimisingTimeControl(BoolTimeControl):
     def __init__(
         self,
         schedule: Sequence[float],
@@ -416,20 +416,19 @@ class OnOffCostMinimisingTimeControl(FloatTimeControl):
         time_series_step -- timestep of the time series data, in hours
         time_on_daily    -- number of "on" hours to be set per day
         """
-        super().__init__(
-            schedule=schedule,
-            simulation_time=simulation_time,
-            start_day=start_day,
-            time_series_step=time_series_step,
-        )
         self.__time_on_daily = time_on_daily
+
+        validate_schedule_length(
+            schedule,
+            simulation_time.total_steps_based_on_step(start_day=start_day, step=time_series_step),
+        )
 
         timesteps_per_day = int(units.hours_per_day / time_series_step)
         timesteps_on_daily = int(time_on_daily / time_series_step)
         time_series_len_days = ceil(len(schedule) * time_series_step / units.hours_per_day)
 
         # For each day of schedule, find the specified number of hours with the lowest cost
-        self._on_off_schedule: list[bool] = []
+        on_off_schedule: list[bool] = []
         for day in range(0, time_series_len_days):
             # Get part of the schedule for current day
             schedule_day_start = day * timesteps_per_day
@@ -454,15 +453,14 @@ class OnOffCostMinimisingTimeControl(FloatTimeControl):
                         timesteps_to_be_allocated -= 1
 
             # Add day of schedule to overall
-            self._on_off_schedule.extend(schedule_onoff_day)
+            on_off_schedule.extend(schedule_onoff_day)
 
-    def is_on(self) -> bool:
-        """Return true if control will allow system to run"""
-        return self._on_off_schedule[
-            self._simulation_time.time_series_idx(
-                start_day=self._start_day, time_series_step=self._time_series_step
-            )
-        ]
+        super().__init__(
+            schedule=on_off_schedule,
+            simulation_time=simulation_time,
+            start_day=start_day,
+            time_series_step=time_series_step,
+        )
 
 
 class SetpointTimeControl(FloatOrNoneTimeControl, ControlSetPoint):
