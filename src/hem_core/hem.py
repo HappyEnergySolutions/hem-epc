@@ -132,11 +132,10 @@ def run_project_from_input_file(
     logger.info(input_file)
 
     project_name = input_file.stem
-    project_input, project_dict = read_input_file(
-        file_path=input_file, display_progress=display_progress, skip_validation=skip_validation
-    )
+    with open(input_file) as file:
+        project_dict = json.load(file)
 
-    output = run_project(
+    project_input, output = run_project(
         project_dict=project_dict,
         external_conditions_dict=external_conditions_dict,
         heat_balance=heat_balance,
@@ -186,7 +185,7 @@ def run_project(
     use_fast_solver: bool = True,
     tariff_data_filename: Path | None = None,
     display_progress: bool = False,
-) -> Output:
+) -> tuple[Input, Output]:
     project_input = validate_json_input(project_dict, file_path, skip_validation)
 
     if external_conditions_dict is None:
@@ -218,7 +217,7 @@ def run_project(
     # Run project
     output = project.run()
 
-    return output
+    return project_input, output
 
 
 def write_project_outputs(
