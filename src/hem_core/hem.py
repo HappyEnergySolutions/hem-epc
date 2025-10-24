@@ -77,19 +77,19 @@ class CsvWriter:
             self.writerow(row)
 
 
-def validate_json_input(project_dict: dict[str, Any], permissive: bool) -> Input:
+def validate_json_input(project_dict: dict[str, Any], permissive_validation: bool) -> Input:
     """
     Validate the project dictionary against the Input schema.
 
     Args:
         project_dict: The loaded JSON project dictionary
-        permissive: Whether to allow extra fields
+        permissive_validation: Whether to allow extra fields
     Returns:
         Input
     Raises:
         ValidationError: If validation fails
     """
-    if permissive:
+    if permissive_validation:
         for sub_cls in StrictBaseModel.__subclasses__():
             sub_cls.model_config["extra"] = "allow"
             sub_cls.model_rebuild(force=True)
@@ -155,7 +155,7 @@ def run_project_from_input_file(
 
 def run_project(
     project_dict: dict[str, Any],
-    skip_validation: bool = False,
+    permissive_validation: bool = False,
     external_conditions_dict: dict[str, Any] | None = None,
     heat_balance: bool = False,
     detailed_output_heating_cooling: bool = False,
@@ -163,7 +163,9 @@ def run_project(
     tariff_data_filename: Path | None = None,
     display_progress: bool = False,
 ) -> tuple[Input, Output]:
-    project_input = validate_json_input(project_dict, skip_validation)
+    project_input = validate_json_input(
+        project_dict=project_dict, permissive_validation=permissive_validation
+    )
     logger.info("✓ JSON validation passed")
 
     if external_conditions_dict is None:
