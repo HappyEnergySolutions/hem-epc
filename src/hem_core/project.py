@@ -36,7 +36,7 @@ from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.energy_supply.inverter import Inverter
 from hem_core.energy_supply.pv import OnSiteGenerationBase, PhotovoltaicPanel, PhotovoltaicSystem
-from hem_core.external_conditions import create_external_conditions, init_orientation
+from hem_core.external_conditions import create_external_conditions
 from hem_core.heating_systems.boiler import Boiler
 from hem_core.heating_systems.elec_storage_heater import ElecStorageHeater
 from hem_core.heating_systems.emitters import Emitters, WetEmitterType
@@ -706,7 +706,7 @@ class Project:
                     data["thermal_resistance_construction"],
                     data["areal_heat_capacity"],
                     enums.MassDistributionClass(data["mass_distribution_class"]),
-                    init_orientation(data["orientation360"]),
+                    units.Orientation360(data["orientation360"]),
                     data["base_height"],
                     data["height"],
                     data["width"],
@@ -734,7 +734,7 @@ class Project:
                 building_element = BuildingElementTransparent(
                     data["pitch"],
                     data["thermal_resistance_construction"],
-                    init_orientation(data["orientation360"]),
+                    units.Orientation360(data["orientation360"]),
                     data["g_value"],
                     data["frame_area_fraction"],
                     data["base_height"],
@@ -1357,7 +1357,7 @@ class Project:
                     power_pump_control=data["power_pump_control"],
                     energy_supply_conn=energy_supply.connection(name),
                     tilt=data["tilt"],
-                    orientation=init_orientation(data["orientation360"]),
+                    orientation=units.Orientation360(data["orientation360"]),
                     solar_loop_piping_hlc=data["solar_loop_piping_hlc"],
                     ext_cond=self.__external_conditions,
                     simulation_time=self.__simtime,
@@ -1940,7 +1940,7 @@ class Project:
                                 peak_power=panel["peak_power"],
                                 ventilation_strategy=panel["ventilation_strategy"],
                                 pitch=panel["pitch"],
-                                orientation=init_orientation(panel["orientation360"]),
+                                orientation=units.Orientation360(panel["orientation360"]),
                                 base_height=panel["base_height"],
                                 height=panel["height"],
                                 width=panel["width"],
@@ -1953,7 +1953,7 @@ class Project:
                             peak_power=data["peak_power"],
                             ventilation_strategy=data["ventilation_strategy"],
                             pitch=data["pitch"],
-                            orientation=init_orientation(data["orientation360"]),
+                            orientation=units.Orientation360(data["orientation360"]),
                             base_height=data["base_height"],
                             height=data["height"],
                             width=data["width"],
@@ -3376,10 +3376,9 @@ class Project:
             total_gross_import = sum(output_core.energy_import[key])
             total_gross_export = sum(output_core.energy_export[key])
 
-            if gen_to_storage > 0.0:
-                storage_eff = storage_to_consumption / (
-                    gen_to_storage + sum(output_core.storage_from_grid[key])
-                )
+            total_energy_into_battery = gen_to_storage + sum(output_core.storage_from_grid[key])
+            if total_energy_into_battery > 0.0:
+                storage_eff = storage_to_consumption / total_energy_into_battery
             else:
                 storage_eff = None  # TODO map to 'DIV/0'
 

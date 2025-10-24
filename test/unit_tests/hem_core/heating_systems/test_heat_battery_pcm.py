@@ -31,6 +31,7 @@ from hem_core.input_output.enums import (
 )
 from hem_core.schedule import expand_schedule
 from hem_core.simulation_time import SimulationTime
+from hem_core.units import Orientation360
 from hem_core.water_heat_demand.dhw_demand import WaterEventResult
 
 
@@ -49,7 +50,7 @@ class TestHeatBatteryPCMService(unittest.TestCase):
         """Test a HeatBatteryPCMService object control"""
         # Test when control is provided and returns True
         self.ctrl_true = SetpointTimeControl(
-            schedule=[21.0],
+            schedule=[21.0, 21.0],
             simulation_time=self.simtime,
             start_day=0,  # start_day
             time_series_step=1.0,  # time_series_step
@@ -63,7 +64,7 @@ class TestHeatBatteryPCMService(unittest.TestCase):
 
         # Test when control is provided and returns False
         self.ctrl_false = SetpointTimeControl(
-            schedule=[None],
+            schedule=[None, None],
             simulation_time=self.simtime,
             start_day=0,  # start_day
             time_series_step=1.0,  # time_series_step
@@ -480,22 +481,24 @@ class TestHeatBatteryPCM(unittest.TestCase):
             "max_temperature": 80,
             "temp_init": 80,
             "velocity_in_HEX_tube_at_1_l_per_min_m_per_s": 0.035,
-            "capillary_diameter_m": 0.0065,
-            "A": 19.744,
-            "B": -105.5,
-            "heat_exchanger_surface_area_m2": 8.83,
+            "inlet_diameter_mm": 6.5,
+            "A": 174.33952,
+            "B": -931.565,
             "flow_rate_l_per_min": 10,
         }
         self.simtime = SimulationTime(start_time=0, end_time=2, step=1)
         self.sched = cast(
             list[bool],
-            expand_schedule(bool, {"main": [{"repeat": 1, "value": False}]}, "main", False),
+            expand_schedule(bool, {"main": [{"repeat": 2, "value": False}]}, "main", False),
         )
 
         self.energysupply = EnergySupply(fuel_type=FuelType.MAINS_GAS, simulation_time=self.simtime)
         self.energysupplyconn = self.energysupply.connection(end_user_name="WaterHeating")
         self.windspeed = [3.7, 3.8]
-        self.wind_direction = [200.0, 220.0]
+        self.wind_direction = [
+            Orientation360(200.0),
+            Orientation360(220.0),
+        ]
         self.airtemp = [0.0, 2.5]
         self.diffuse_horizontal_radiation = [333.0, 610.0]
         self.direct_beam_radiation = [420.0, 750.0]
@@ -627,7 +630,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         self.sched = cast(
             list[bool],
-            expand_schedule(bool, {"main": [{"repeat": 1, "value": True}]}, "main", False),
+            expand_schedule(bool, {"main": [{"repeat": 2, "value": True}]}, "main", False),
         )
         self.ctrl = ChargeControl(
             logic_type=ControlLogicType.MANUAL,
@@ -944,7 +947,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
             self.heatbattery._HeatBatteryPCM__create_service_connection("new_service")  # type: ignore[reportAttributeAccessIssue]
 
         createHeatBatteryPCM()
-        self.assertEqual(
+        self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__demand_energy(  # type: ignore[reportAttributeAccessIssue]
                 service_name="new_service",
                 service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
@@ -958,7 +961,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         createHeatBatteryPCM()
         self.heatbattery._HeatBatteryPCM__hb_time_step = 119  # type: ignore[reportAttributeAccessIssue]
-        self.assertEqual(
+        self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__demand_energy(  # type: ignore[reportAttributeAccessIssue]
                 service_name="new_service",
                 service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
@@ -972,7 +975,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         createHeatBatteryPCM()
         self.heatbattery._HeatBatteryPCM__hb_time_step = 20  # type: ignore[reportAttributeAccessIssue]
-        self.assertEqual(
+        self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__demand_energy(  # type: ignore[reportAttributeAccessIssue]
                 service_name="new_service",
                 service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
@@ -985,7 +988,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
         )
 
         createHeatBatteryPCM()
-        self.assertEqual(
+        self.assertAlmostEqual(
             self.heatbattery._HeatBatteryPCM__demand_energy(  # type: ignore[reportAttributeAccessIssue]
                 service_name="new_service",
                 service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
@@ -1936,7 +1939,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         # Check that minimum time was enforced
         service_result = self.heatbattery._HeatBatteryPCM__service_results[-1]  # type: ignore[reportAttributeAccessIssue]
-        self.assertEqual(service_result["time_running"], 51.08689856959955)
+        self.assertAlmostEqual(service_result["time_running"], 51.08689856959955)
 
     def test_timestep_end_with_uncalled_services(self):
         """Test that timestep_end correctly handles services that weren't called in a timestep"""
@@ -2246,7 +2249,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
         result = self.heatbattery._HeatBatteryPCM__energy_output_max(  # type: ignore[reportAttributeAccessIssue]
             temp_output=80.0, time_start=0.0
         )
-        self.assertEqual(result, 0.0)
+        self.assertAlmostEqual(result, 0.0)
 
     def test_demand_hot_water_with_varying_cold_temperatures(self):
         """Test DHW service with cold water temperature that varies with volume demanded"""

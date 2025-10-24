@@ -82,3 +82,36 @@ def calculate_thermal_resistance_of_virtual_layer(
         )
 
     return r_vi
+
+
+class Orientation360:
+    def __init__(self, angle: float):
+        if angle > 360 or angle < 0:
+            raise ValueError("angle must be between 0 and 360")
+        self.__angle = angle
+
+    @property
+    def angle(self) -> float:
+        return self.__angle
+
+    def transform_to_180(self) -> float:
+        return 180 - self.__angle
+
+    @staticmethod
+    def create_from_180(angle180: float):
+        if angle180 > 180 or angle180 < -180:
+            raise ValueError("angle180 must be between -180 and 180")
+        return Orientation360(180 - angle180)
+
+    def __str__(self):
+        return str(self.__angle)
+
+    @staticmethod
+    def orientation_difference(
+        orientation1: "Orientation360", orientation2: "Orientation360"
+    ) -> float:
+        """Determine difference between two bearings, taking shortest route around circle"""
+        op_rel_orientation = abs(orientation1.angle - orientation2.angle)
+        if op_rel_orientation > 180:
+            op_rel_orientation = 360 - op_rel_orientation
+        return op_rel_orientation

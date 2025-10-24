@@ -19,6 +19,7 @@ import numpy as np
 import hem_core.units as units
 from hem_core.input_output.enums import ShadingObjectType, WindowShadingType
 from hem_core.simulation_time import SimulationTime
+from hem_core.units import Orientation360
 
 
 class ExternalConditions:
@@ -29,7 +30,7 @@ class ExternalConditions:
         simulation_time: SimulationTime,
         air_temps: list[float],
         wind_speeds: list[float],
-        wind_directions: list[float],
+        wind_directions: list[Orientation360],
         diffuse_horizontal_radiation: list[float],
         direct_beam_radiation: list[float],
         solar_reflectivity_of_ground: list[float],
@@ -312,7 +313,7 @@ class ExternalConditions:
                 "sim hour,solar time,s declination,s hour angle,s altitude,s azimuth,air mass,sun surface azimuth,direct irad,solar angle of incidence,ET irad,F1,F2,E,delta,a over b,diffuse irad,ground reflect irad,circumsolar,final diffuse,final direct"
             )
 
-    def testoutput(self, tilt: float, orientation: float) -> None:
+    def testoutput(self, tilt: float, orientation: Orientation360) -> None:
         """print output to a file for analysis"""
 
         # call this function once during every timestep to test outputs
@@ -422,7 +423,7 @@ class ExternalConditions:
         )
         return sum(self.__wind_speeds) / len(self.__wind_speeds)
 
-    def wind_direction(self) -> float:
+    def wind_direction(self) -> Orientation360:
         """Return the wind direction for the current timestep"""
         return self.__wind_directions[
             self.__simulation_time.time_series_idx(
@@ -430,7 +431,7 @@ class ExternalConditions:
             )
         ]
 
-    def wind_direction_annual(self) -> float:
+    def wind_direction_annual(self) -> Orientation360:
         """Return the average wind direction for the whole year"""
         assert (
             len(self.__wind_speeds) == len(self.__wind_directions) == 8760
@@ -439,13 +440,13 @@ class ExternalConditions:
         for wind_speed, wind_direction in zip(
             self.__wind_speeds, self.__wind_directions, strict=False
         ):
-            x_total += wind_speed * cos(radians(wind_direction))
-            y_total += wind_speed * sin(radians(wind_direction))
+            x_total += wind_speed * cos(radians(wind_direction.angle))
+            y_total += wind_speed * sin(radians(wind_direction.angle))
         # Take average of x and y for each timestep and then convert back to angle:
         x_average = x_total / len(self.__wind_directions)
         y_average = y_total / len(self.__wind_directions)
         wind_direction_average = degrees(atan2(y_average, x_average))
-        return wind_direction_average % 360
+        return Orientation360(wind_direction_average % 360)
 
     def diffuse_horizontal_radiation(self) -> float:
         """Return the diffuse_horizontal_radiation for the current timestep"""
@@ -454,10 +455,6 @@ class ExternalConditions:
     def direct_beam_radiation(self) -> float:
         """Return the direct_beam_radiation for the current timestep"""
         return self.__direct_beam_radiation[self.__simulation_time.index()]
-
-    def orientation360(self, orientation: float) -> float:
-        """Return clockwise 0/360 orientation anagle from anti-clockwise -180/+180 basis"""
-        return 180.0 - orientation
 
     def __init_direct_beam_radiation(self, raw_value: float, solar_altitude: float) -> float:
         # if the climate data to only provide direct horizontal (rather than normal:
@@ -695,7 +692,7 @@ class ExternalConditions:
 
         return air_mass
 
-    def solar_angle_of_incidence(self, tilt: float, orientation: float) -> float:
+    def solar_angle_of_incidence(self, tilt: float, orientation: Orientation360) -> float:
         """calculates the solar angle of incidence, which is the angle of incidence of the
         solar beam on an inclined surface and is determined as function of the solar hour angle
         and solar declination
@@ -705,9 +702,12 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the inclined
-                          surface normal, -180 to 180, in degrees;
+                          surface normal, 0 to 360, in degrees;
+                          It will be converted to the -180 to 180 range;
+                          Assumed N 180 or -180, E 90, S 0, W -90
         """
 
+        orientation180 = orientation.transform_to_180()
         # set up the parameters first just to make the very long equation slightly more readable
         current_day = self.__simulation_time.current_day()
         solar_declination = self.__solar_declination[current_day]
@@ -717,8 +717,8 @@ class ExternalConditions:
         cos_lat = cos(radians(self.latitude))
         sin_tilt = sin(radians(tilt))
         cos_tilt = cos(radians(tilt))
-        sin_orientation = sin(radians(orientation))
-        cos_orientation = cos(radians(orientation))
+        sin_orientation = sin(radians(orientation180))
+        cos_orientation = cos(radians(orientation180))
         current_hour = self.__simulation_time.current_hour()
         solar_hour_angle = self.__solar_hour_angle[current_hour]
         sin_sha = sin(radians(solar_hour_angle))
@@ -734,7 +734,7 @@ class ExternalConditions:
 
         return degrees(solar_angle_of_incidence)
 
-    def sun_surface_azimuth(self, orientation: float) -> float:
+    def sun_surface_azimuth(self, orientation: Orientation360) -> float:
         """calculates the azimuth angle between sun and the inclined surface,
         needed as input for the calculation of the irradiance in case of solar shading by objects
 
@@ -742,11 +742,14 @@ class ExternalConditions:
 
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the inclined
-                          surface normal, -180 to 180, in degrees;
+                          surface normal, 0 to 360, in degrees;
+                          It will be converted to the -180 to 180 range;
+                          Assumed N 180 or -180, E 90, S 0, W -90
 
         """
+        orientation180 = orientation.transform_to_180()
         current_hour = self.__simulation_time.current_hour()
-        test_angle = self.__solar_hour_angle[current_hour] - orientation
+        test_angle = self.__solar_hour_angle[current_hour] - orientation180
 
         if test_angle > 180:
             azimuth = -360 + test_angle
@@ -791,7 +794,7 @@ class ExternalConditions:
     # from a climatic dataset that contains them, basing the values on ground surface material,
     # or ground cover such as snow. This can be implemented in a preprocess rather than the core.
 
-    def direct_irradiance(self, tilt: float, orientation: float) -> float:
+    def direct_irradiance(self, tilt: float, orientation: Orientation360) -> float:
         """calculates the direct irradiance on the inclined surface, determined as function
         of cosine of the solar angle of incidence and the direct normal (beam) solar irradiance
         NOTE The solar beam irradiance is defined as falling on an surface normal to the solar beam.
@@ -802,7 +805,7 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the inclined
-                          surface normal, -180 to 180, in degrees;
+                          surface normal, 0 to 360, in degrees;
 
         """
 
@@ -1032,7 +1035,7 @@ class ExternalConditions:
 
         return delta
 
-    def a_over_b(self, tilt: float, orientation: float) -> float:
+    def a_over_b(self, tilt: float, orientation: Orientation360) -> float:
         """calculates the ratio of the parameters a and b
 
         Arguments:
@@ -1040,7 +1043,7 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the inclined
-                          surface normal, -180 to 180, in degrees;
+                          surface normal, 0 to 360, in degrees;
         """
 
         current_hour = self.__simulation_time.current_hour()
@@ -1053,7 +1056,7 @@ class ExternalConditions:
         return a / b
 
     def diffuse_irradiance(
-        self, tilt: float, orientation: float
+        self, tilt: float, orientation: Orientation360
     ) -> tuple[float, float, float, float]:
         """calculates the diffuse part of the irradiance on the surface (without ground reflection)
 
@@ -1062,7 +1065,7 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the inclined
-                          surface normal, -180 to 180, in degrees;
+                          surface normal, 0 to 360, in degrees;
         """
 
         # first set up parameters needed for the calculation
@@ -1103,7 +1106,7 @@ class ExternalConditions:
 
         return ground_reflection_irradiance
 
-    def circumsolar_irradiance(self, tilt: float, orientation: float) -> float:
+    def circumsolar_irradiance(self, tilt: float, orientation: Orientation360) -> float:
         """calculates the circumsolar_irradiance
 
         Arguments:
@@ -1111,7 +1114,7 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the inclined
-                          surface normal, -180 to 180, in degrees;
+                          surface normal, 0 to 360, in degrees;
         """
 
         diffuse_horizontal_radiation = self.diffuse_horizontal_radiation()
@@ -1122,7 +1125,7 @@ class ExternalConditions:
 
         return circumsolar_irradiance
 
-    def calculated_direct_irradiance(self, tilt: float, orientation: float) -> float:
+    def calculated_direct_irradiance(self, tilt: float, orientation: Orientation360) -> float:
         """calculates the total direct irradiance on an inclined surface including circumsolar
 
         Arguments:
@@ -1130,7 +1133,7 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the inclined
-                          surface normal, -180 to 180, in degrees;
+                          surface normal, 0 to 360, in degrees;
         """
 
         calculated_direct_irradiance = self.direct_irradiance(
@@ -1139,7 +1142,7 @@ class ExternalConditions:
 
         return calculated_direct_irradiance
 
-    def calculated_diffuse_irradiance(self, tilt: float, orientation: float) -> float:
+    def calculated_diffuse_irradiance(self, tilt: float, orientation: Orientation360) -> float:
         """calculates the total diffuse irradiance on an inclined surface excluding circumsolar
         and including ground reflected irradiance
 
@@ -1148,7 +1151,7 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the inclined
-                          surface normal, -180 to 180, in degrees;
+                          surface normal, 0 to 360, in degrees;
         """
 
         diffuse_irr_total, _, diffuse_irr_circumsolar, _ = self.diffuse_irradiance(
@@ -1163,7 +1166,7 @@ class ExternalConditions:
 
         return calculated_diffuse
 
-    def calculated_total_solar_irradiance(self, tilt: float, orientation: float) -> float:
+    def calculated_total_solar_irradiance(self, tilt: float, orientation: Orientation360) -> float:
         """calculates the hemispherical or total solar irradiance on the inclined surface
         without the effect of shading
 
@@ -1172,7 +1175,7 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the inclined
-                          surface normal, -180 to 180, in degrees;
+                          surface normal, 0 to 360, in degrees;
 
         """
 
@@ -1183,7 +1186,7 @@ class ExternalConditions:
         return total_irradiance
 
     def calculated_direct_diffuse_total_irradiance(
-        self, tilt: float, orientation: float, diffuse_breakdown: bool = False
+        self, tilt: float, orientation: Orientation360, diffuse_breakdown: bool = False
     ) -> tuple[float, float, float, dict[str, float] | None]:
         t_idx = self.__simulation_time.index()
         if t_idx != self.__cached_timestep:
@@ -1191,12 +1194,13 @@ class ExternalConditions:
             self.__cached_results = {}
             self.__cached_timestep = t_idx
 
-        if (tilt, orientation) in self.__cached_results.keys():
+        orientation180 = orientation.transform_to_180()
+        if (tilt, orientation180) in self.__cached_results.keys():
             # Look up cached values if this tilt and orientation has already been calculated
-            calculated_direct = self.__cached_results[(tilt, orientation)]["calculated_direct"]
-            calculated_diffuse = self.__cached_results[(tilt, orientation)]["calculated_diffuse"]
-            total_irradiance = self.__cached_results[(tilt, orientation)]["total_irradiance"]
-            diffuse_res_breakdown = self.__cached_results[(tilt, orientation)][
+            calculated_direct = self.__cached_results[(tilt, orientation180)]["calculated_direct"]
+            calculated_diffuse = self.__cached_results[(tilt, orientation180)]["calculated_diffuse"]
+            total_irradiance = self.__cached_results[(tilt, orientation180)]["total_irradiance"]
+            diffuse_res_breakdown = self.__cached_results[(tilt, orientation180)][
                 "diffuse_res_breakdown"
             ]
         else:
@@ -1220,11 +1224,11 @@ class ExternalConditions:
             }
 
             # Cache calculated results
-            self.__cached_results[(tilt, orientation)] = {}
-            self.__cached_results[(tilt, orientation)]["calculated_direct"] = calculated_direct
-            self.__cached_results[(tilt, orientation)]["calculated_diffuse"] = calculated_diffuse
-            self.__cached_results[(tilt, orientation)]["total_irradiance"] = total_irradiance
-            self.__cached_results[(tilt, orientation)]["diffuse_res_breakdown"] = (
+            self.__cached_results[(tilt, orientation180)] = {}
+            self.__cached_results[(tilt, orientation180)]["calculated_direct"] = calculated_direct
+            self.__cached_results[(tilt, orientation180)]["calculated_diffuse"] = calculated_diffuse
+            self.__cached_results[(tilt, orientation180)]["total_irradiance"] = total_irradiance
+            self.__cached_results[(tilt, orientation180)]["diffuse_res_breakdown"] = (
                 diffuse_res_breakdown
             )
 
@@ -1236,7 +1240,7 @@ class ExternalConditions:
     # end of sun path calculations from ISO 52010
     # below are overshading calculations from ISO 52016
 
-    def outside_solar_beam(self, tilt: float, orientation: float) -> bool:
+    def outside_solar_beam(self, tilt: float, orientation: Orientation360) -> bool:
         """checks if the shaded surface is in the view of the solar beam.
         if not, then shading is complete, total direct rad = 0 and no further
         shading calculation needed for this object for this time step. returns
@@ -1247,12 +1251,15 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the
-                          inclined surface normal, -180 to 180, in degrees;
+                          inclined surface normal, 0 to 360, in degrees;
+                          It will be converted to the -180 to 180 range;
+                          Assumed N 180 or -180, E 90, S 0, W -90
 
         """
 
+        orientation180 = orientation.transform_to_180()
         current_hour = self.__simulation_time.current_hour()
-        test1 = orientation - self.__solar_azimuth_angle[current_hour]
+        test1 = orientation180 - self.__solar_azimuth_angle[current_hour]
         test1 = test1 - 360.0 if test1 > +180.0 else test1 + 360.0 if test1 < -180.0 else test1
         test2 = tilt - self.__solar_altitude[current_hour]
 
@@ -1278,14 +1285,20 @@ class ExternalConditions:
         previous_segment_end = None
         if self.__shading_segments:
             for segment in self.__shading_segments:
-                if previous_segment_end is not None and previous_segment_end != segment["start"]:
-                    raise ValueError("Gaps between segments not allowed.")
-                previous_segment_end = segment["end"]
-                if segment["end"] > segment["start"]:
+                if (
+                    previous_segment_end is not None
+                    and previous_segment_end.angle != segment["start360"].angle
+                ):
+                    raise ValueError("Gaps or overlaps between segments not allowed.")
+                previous_segment_end = segment["end360"]
+                if segment["end360"].angle < segment["start360"].angle:
                     raise ValueError(
                         "End orientation is less than the start orientation. Check shading inputs."
                     )
-                if azimuth < segment["start"] and azimuth > segment["end"]:
+                if (
+                    azimuth < segment["start360"].transform_to_180()
+                    and azimuth > segment["end360"].transform_to_180()
+                ):
                     return segment
             # if not exited function yet then segment has not been found and there
             # is some sort of error
@@ -1350,7 +1363,7 @@ class ExternalConditions:
         base_height: float,
         height: float,
         width: float,
-        orientation: float,
+        orientation: Orientation360,
         window_shading: list[dict[str, Any]],
     ) -> float:
         """calculates the shading factor of direct radiation due to external
@@ -1363,11 +1376,14 @@ class ExternalConditions:
         width          -- is the width of the shaded surface, in m
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the
-                          inclined surface normal, -180 to 180, in degrees;
+                          inclined surface normal, 0 to 360, in degrees;
+                          It will be converted to the -180 to 180 range;
+                          Assumed N 180 or -180, E 90, S 0, W -90
         window_shading -- data on overhangs and side fins associated to this building element
                           includes the shading object type, depth, anf distance from element
         """
 
+        orientation180 = orientation.transform_to_180()
         # start with default assumption of no shading
         Hshade_obst = 0
         Hshade_ovh = 0
@@ -1418,25 +1434,25 @@ class ExternalConditions:
                 distance = shade_obj["distance"]
                 if shade_obj["type"] == WindowShadingType.OVERHANG:
                     new_shade_height = (
-                        depth * tan(radians(altitude)) / cos(radians(azimuth - orientation))
+                        depth * tan(radians(altitude)) / cos(radians(azimuth - orientation180))
                     ) - distance
 
                     Hshade_ovh = max(Hshade_ovh, new_shade_height)
                 elif shade_obj["type"] == WindowShadingType.SIDEFINRIGHT:
                     # check if the sun is in the opposite direction
-                    check = azimuth - orientation
+                    check = azimuth - orientation180
                     if check > 0:
                         new_finRshade = 0
                     else:
-                        new_finRshade = depth * tan(radians(azimuth - orientation)) - distance
+                        new_finRshade = depth * tan(radians(azimuth - orientation180)) - distance
                     WfinR = max(WfinR, new_finRshade)
                 elif shade_obj["type"] == WindowShadingType.SIDEFINLEFT:
                     # check if the sun is in the opposite direction
-                    check = azimuth - orientation
+                    check = azimuth - orientation180
                     if check < 0:
                         new_finLshade = 0
                     else:
-                        new_finLshade = depth * tan(radians(azimuth - orientation)) - distance
+                        new_finLshade = depth * tan(radians(azimuth - orientation180)) - distance
                     WfinL = max(WfinL, new_finLshade)
                 else:
                     raise ValueError(f"Invalid WindowShadingType: {shade_obj['type']}.")
@@ -1499,7 +1515,7 @@ class ExternalConditions:
         height: float,
         base_height: float,
         width: float,
-        orientation: float,
+        orientation: Orientation360,
         window_shading: list[dict[str, Any]],
         f_sky: float,
     ) -> float:
@@ -1516,7 +1532,7 @@ class ExternalConditions:
         width          -- is the width of the shaded surface, in m
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the
-                          inclined surface normal, -180 to 180, in degrees;
+                          inclined surface normal, 0 to 360, in degrees;
         window_shading -- data on overhangs and side fins associated to this building element
                           includes the shading object type, depth, and distance from element
         f_sky          --
@@ -1602,7 +1618,7 @@ class ExternalConditions:
         arc_end = 360.0
 
         if tilt > 0.0:  # All non-horizontal elements
-            orient360 = self.orientation360(orientation=orientation)
+            orient360 = orientation.angle
             if orient360 >= 90.0 and orient360 <= 270.0:
                 arc_start = orient360 - 90.0  # Shaded arc start angle (clockwise)
                 arc_end = orient360 + 90.0  # Shaded arc end angle (clockwise)
@@ -1619,18 +1635,8 @@ class ExternalConditions:
         f_sky_new = 0.0  # Initialise new f_sky value
         if self.__shading_segments:
             for segment in self.__shading_segments:
-                if "start360" in segment:
-                    segment_start = segment["start360"]  # Segment start angle (clockwise)
-                elif "start" in segment:
-                    segment_start = 180.0 - segment["start"]  # Segment start angle (clockwise)
-                else:
-                    raise IndexError("Missing segment start input")
-                if "end360" in segment:
-                    segment_end = segment["end360"]  # Segment end angle (clockwise)
-                elif "end" in segment:
-                    segment_end = 180.0 - segment["end"]  # Segment end angle (clockwise)
-                else:
-                    raise IndexError("Missing segment end input")
+                segment_start = segment["start360"].angle  # Segment start angle (clockwise)
+                segment_end = segment["end360"].angle  # Segment end angle (clockwise)
 
                 # Define segment
                 segment_angle, deg_seg = segment_angle_ranges(
@@ -2092,7 +2098,7 @@ class ExternalConditions:
         height: float,
         width: float,
         tilt: float,
-        orientation: float,
+        orientation: Orientation360,
         window_shading: list[dict[str, Any]],
     ) -> tuple[float, float]:
         """calculates the direct and diffuse shading factors due to external
@@ -2107,7 +2113,7 @@ class ExternalConditions:
                           upwards facing, 0 to 180, in degrees;
         orientation    -- is the orientation angle of the inclined surface, expressed as the
                           geographical azimuth angle of the horizontal projection of the
-                          inclined surface normal, -180 to 180, in degrees;
+                          inclined surface normal, 0 to 360, in degrees;
         window_shading -- data on overhangs and side fins associated to this building element
                           includes the shading object type, depth, and distance from element
         """
@@ -2214,7 +2220,7 @@ class ExternalConditions:
         projected_height: float,
         width: float,
         tilt: float,
-        orientation: float,
+        orientation: Orientation360,
         window_shading: list[dict[str, Any]],
     ) -> float:
         i_sol_dir, i_sol_dif, _, _ = self.calculated_direct_diffuse_total_irradiance(
@@ -2234,13 +2240,8 @@ class ExternalConditions:
         return i_sol_dif * diffuse_shading_factor + i_sol_dir * direct_shading_factor
 
     def sun_above_horizon(self) -> bool:
-        solar_angle = self.solar_angle_of_incidence(tilt=0, orientation=0)
+        solar_angle = self.solar_angle_of_incidence(tilt=0, orientation=Orientation360(180))
         return solar_angle < 90.0
-
-
-def init_orientation(orientation360: float) -> float:
-    """Convert orientation from 0-360 (clockwise) to -180 to +180 (anticlockwise)"""
-    return 180 - orientation360
 
 
 def create_external_conditions(
@@ -2256,17 +2257,18 @@ def create_external_conditions(
         dir_beam_conversion = False
 
     def convert_shading(shading_segments):
-        """Function to convert orientation from -180 to +180 (anticlockwise) to 0-360 (clockwise)"""
         for element in shading_segments:
-            element["start"] = init_orientation(orientation360=element["start360"])
-            element["end"] = init_orientation(orientation360=element["end360"])
+            element["start360"] = Orientation360(element["start360"])
+            element["end360"] = Orientation360(element["end360"])
         return shading_segments
 
     return ExternalConditions(
         simulation_time=simtime,
         air_temps=external_conditions["air_temperatures"],
         wind_speeds=external_conditions["wind_speeds"],
-        wind_directions=external_conditions["wind_directions"],
+        wind_directions=[
+            Orientation360(direction) for direction in external_conditions["wind_directions"]
+        ],
         diffuse_horizontal_radiation=external_conditions["diffuse_horizontal_radiation"],
         direct_beam_radiation=external_conditions["direct_beam_radiation"],
         solar_reflectivity_of_ground=external_conditions["solar_reflectivity_of_ground"],

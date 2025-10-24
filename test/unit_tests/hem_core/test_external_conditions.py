@@ -3,15 +3,17 @@ This module contains unit tests for the external_conditions module
 """
 
 import unittest
+from copy import deepcopy
+from typing import Any
 from unittest import mock
 from unittest.mock import mock_open, patch
 
 from hem_core.external_conditions import (
     ExternalConditions,
     create_external_conditions,
-    init_orientation,
 )
 from hem_core.simulation_time import SimulationTime
+from hem_core.units import Orientation360
 
 
 class TestExternalConditions(unittest.TestCase):
@@ -175,6 +177,7 @@ class TestExternalConditions(unittest.TestCase):
         self.wind_direction.extend(wind_direction_day_Oct * 31)
         self.wind_direction.extend(wind_direction_day_Nov * 30)
         self.wind_direction.extend(wind_direction_day_Dec * 31)
+        self.wind_direction = [Orientation360(direction) for direction in self.wind_direction]
 
         # Test data for 24 hour timestep
         self.diffuse_horizontal_radiation = [
@@ -245,19 +248,47 @@ class TestExternalConditions(unittest.TestCase):
         self.leap_day_included = False
         self.direct_beam_conversion_needed = False
         self.shading_segments = [
-            {"number": 1, "start": 180, "end": 135},
-            {"number": 2, "start": 135, "end": 90},
-            {"number": 3, "start": 90, "end": 45},
+            {
+                "number": 1,
+                "start360": Orientation360.create_from_180(180),
+                "end360": Orientation360.create_from_180(135),
+            },
+            {
+                "number": 2,
+                "start360": Orientation360.create_from_180(135),
+                "end360": Orientation360.create_from_180(90),
+            },
+            {
+                "number": 3,
+                "start360": Orientation360.create_from_180(90),
+                "end360": Orientation360.create_from_180(45),
+            },
             {
                 "number": 4,
-                "start": 45,
-                "end": 0,
+                "start360": Orientation360.create_from_180(45),
+                "end360": Orientation360.create_from_180(0),
                 "shading": [{"type": "obstacle", "height": 10.5, "distance": 12}],
             },
-            {"number": 5, "start": 0, "end": -45},
-            {"number": 6, "start": -45, "end": -90},
-            {"number": 7, "start": -90, "end": -135},
-            {"number": 8, "start": -135, "end": -180},
+            {
+                "number": 5,
+                "start360": Orientation360.create_from_180(0),
+                "end360": Orientation360.create_from_180(-45),
+            },
+            {
+                "number": 6,
+                "start360": Orientation360.create_from_180(-45),
+                "end360": Orientation360.create_from_180(-90),
+            },
+            {
+                "number": 7,
+                "start360": Orientation360.create_from_180(-90),
+                "end360": Orientation360.create_from_180(-135),
+            },
+            {
+                "number": 8,
+                "start360": Orientation360.create_from_180(-135),
+                "end360": Orientation360.create_from_180(-180),
+            },
         ]
 
         self.extcond = ExternalConditions(
@@ -365,26 +396,26 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertEqual(
-                    self.extcond.wind_direction(),
+                    self.extcond.wind_direction().angle,
                     [80, 60, 40, 20, 10, 50, 100, 140][t_idx],
                     "incorrect wind speed returned",
                 )
 
     def test_wind_direction_annual(self):
         """Test that wind_direction_annual returns the correct value"""
-        self.assertAlmostEqual(self.extcond.wind_direction_annual(), 39.11296611406138)
+        self.assertAlmostEqual(self.extcond.wind_direction_annual().angle, 39.11296611406138)
 
     def test_wind_direction_annual_partial_wind_speeds(self):
         """Test that wind_direction_annual throws on a partial year wind speeds"""
         self.extcond._ExternalConditions__wind_speeds = [10, 10, 10]  # type: ignore[AttributeAccessIssue]
         with self.assertRaises(AssertionError):
-            self.assertAlmostEqual(self.extcond.wind_direction_annual(), 39.11296611406138)
+            self.assertAlmostEqual(self.extcond.wind_direction_annual().angle, 39.11296611406138)
 
     def test_wind_direction_annual_partial_wind_directions(self):
         """Test that wind_direction_annual throws on a partial year wind directions"""
         self.extcond._ExternalConditions__wind_directions = [10, 10, 10]  # type: ignore[AttributeAccessIssue]
         with self.assertRaises(AssertionError):
-            self.assertAlmostEqual(self.extcond.wind_direction_annual(), 39.11296611406138)
+            self.assertAlmostEqual(self.extcond.wind_direction_annual().angle, 39.11296611406138)
 
     def test_diffuse_horizontal_radiation(self):
         """Test that ExternalConditions object returns correct diffuse_horizontal_radiation"""
@@ -424,7 +455,7 @@ class TestExternalConditions(unittest.TestCase):
         height = 2
         width = 2
         tilt = 90
-        orientation = 180
+        orientation = Orientation360.create_from_180(180)
 
         # Create shading objects with reveal
         shading_with_reveal = [
@@ -699,7 +730,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.solar_angle_of_incidence(tilt=10, orientation=10),
+                    self.extcond.solar_angle_of_incidence(
+                        tilt=10, orientation=Orientation360.create_from_180(10)
+                    ),
                     [
                         89.28367858027447,
                         80.39193381264141,
@@ -716,7 +749,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.solar_angle_of_incidence(tilt=0, orientation=10),
+                    self.extcond.solar_angle_of_incidence(
+                        tilt=0, orientation=Orientation360.create_from_180(10)
+                    ),
                     [
                         95.78366411883604,
                         88.23114711240953,
@@ -733,7 +768,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.solar_angle_of_incidence(tilt=90, orientation=-180),
+                    self.extcond.solar_angle_of_incidence(
+                        tilt=90, orientation=Orientation360.create_from_180(-180)
+                    ),
                     [
                         120.13031074122472,
                         131.83510459862302,
@@ -750,7 +787,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.sun_surface_azimuth(orientation=180),
+                    self.extcond.sun_surface_azimuth(
+                        orientation=Orientation360.create_from_180(180)
+                    ),
                     [
                         -110.99000000000001,
                         -125.99,
@@ -766,7 +805,7 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.sun_surface_azimuth(orientation=0),
+                    self.extcond.sun_surface_azimuth(orientation=Orientation360.create_from_180(0)),
                     [
                         69.00999999999999,
                         54.010000000000005,
@@ -782,7 +821,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.sun_surface_azimuth(orientation=-180),
+                    self.extcond.sun_surface_azimuth(
+                        orientation=Orientation360.create_from_180(-180)
+                    ),
                     [
                         -110.99000000000001,
                         -125.99000000000001,
@@ -880,7 +921,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.direct_irradiance(tilt=0, orientation=180),
+                    self.extcond.direct_irradiance(
+                        tilt=0, orientation=Orientation360.create_from_180(180)
+                    ),
                     [
                         0.0,
                         1.6668397643248698,
@@ -896,21 +939,27 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.direct_irradiance(tilt=65, orientation=180),
+                    self.extcond.direct_irradiance(
+                        tilt=65, orientation=Orientation360.create_from_180(180)
+                    ),
                     [0, 0, 0, 0, 0, 0, 0, 0][t_idx],
                 )
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.direct_irradiance(tilt=65, orientation=-180),
+                    self.extcond.direct_irradiance(
+                        tilt=65, orientation=Orientation360.create_from_180(-180)
+                    ),
                     [0, 0, 0, 0, 0, 0, 0, 0, 0][t_idx],
                 )
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.direct_irradiance(tilt=65, orientation=0),
+                    self.extcond.direct_irradiance(
+                        tilt=65, orientation=Orientation360.create_from_180(0)
+                    ),
                     [
                         0,
                         33.34729692480562,
@@ -1044,7 +1093,7 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.a_over_b(tilt=0, orientation=0),
+                    self.extcond.a_over_b(tilt=0, orientation=Orientation360.create_from_180(0)),
                     [0.0, 0.354163731154509, 1.0, 1.0, 0.9999999999999986, 1.0, 1.0, 1.0][t_idx],
                 )
 
@@ -1052,7 +1101,7 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.a_over_b(tilt=90, orientation=180),
+                    self.extcond.a_over_b(tilt=90, orientation=Orientation360.create_from_180(180)),
                     [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0][t_idx],
                 )
 
@@ -1060,14 +1109,18 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.a_over_b(tilt=180, orientation=-180),
+                    self.extcond.a_over_b(
+                        tilt=180, orientation=Orientation360.create_from_180(-180)
+                    ),
                     [1.156236348588363, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0][t_idx],
                 )
 
     def test_diffuse_irradiance(self):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                actual_result = self.extcond.diffuse_irradiance(tilt=0, orientation=0)
+                actual_result = self.extcond.diffuse_irradiance(
+                    tilt=0, orientation=Orientation360.create_from_180(0)
+                )
                 expected_result = [
                     (0.0, 0.0, 0.0, 0.0),
                     (51.050674242609674, 4.466157979564503, 46.584516263045174, -0.0),
@@ -1087,7 +1140,9 @@ class TestExternalConditions(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                actual_result = self.extcond.diffuse_irradiance(tilt=90, orientation=180)
+                actual_result = self.extcond.diffuse_irradiance(
+                    tilt=90, orientation=Orientation360.create_from_180(180)
+                )
                 expected_result = [
                     (0.0, 0.0, 0.0, 0.0),
                     (-13.202357427309334, 2.2330789897822516, 0.0, -15.435436417091585),
@@ -1106,7 +1161,9 @@ class TestExternalConditions(unittest.TestCase):
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                actual_result = self.extcond.diffuse_irradiance(tilt=180, orientation=-180)
+                actual_result = self.extcond.diffuse_irradiance(
+                    tilt=180, orientation=Orientation360.create_from_180(-180)
+                )
                 expected_result = [
                     (0.0, 0.0, 0.0, 0.0),
                     (-1.89029578016337e-15, 0.0, 0.0, -1.89029578016337e-15),
@@ -1168,7 +1225,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.circumsolar_irradiance(tilt=0, orientation=0),
+                    self.extcond.circumsolar_irradiance(
+                        tilt=0, orientation=Orientation360.create_from_180(0)
+                    ),
                     [
                         0.0,
                         46.584516263045174,
@@ -1185,7 +1244,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.circumsolar_irradiance(tilt=90, orientation=180),
+                    self.extcond.circumsolar_irradiance(
+                        tilt=90, orientation=Orientation360.create_from_180(180)
+                    ),
                     [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0][t_idx],
                 )
 
@@ -1193,7 +1254,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.circumsolar_irradiance(tilt=180, orientation=-180),
+                    self.extcond.circumsolar_irradiance(
+                        tilt=180, orientation=Orientation360.create_from_180(-180)
+                    ),
                     [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0][t_idx],
                 )
 
@@ -1201,7 +1264,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.calculated_direct_irradiance(tilt=0, orientation=0),
+                    self.extcond.calculated_direct_irradiance(
+                        tilt=0, orientation=Orientation360.create_from_180(0)
+                    ),
                     [
                         0.0,
                         48.25135602737004,
@@ -1218,7 +1283,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.calculated_direct_irradiance(tilt=90, orientation=180),
+                    self.extcond.calculated_direct_irradiance(
+                        tilt=90, orientation=Orientation360.create_from_180(180)
+                    ),
                     [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0][t_idx],
                 )
 
@@ -1226,7 +1293,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.calculated_direct_irradiance(tilt=180, orientation=-180),
+                    self.extcond.calculated_direct_irradiance(
+                        tilt=180, orientation=Orientation360.create_from_180(-180)
+                    ),
                     [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0][t_idx],
                 )
 
@@ -1234,7 +1303,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.calculated_diffuse_irradiance(tilt=0, orientation=0),
+                    self.extcond.calculated_diffuse_irradiance(
+                        tilt=0, orientation=Orientation360.create_from_180(0)
+                    ),
                     [
                         0.0,
                         4.4661579795645,
@@ -1250,7 +1321,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.calculated_diffuse_irradiance(tilt=90, orientation=180),
+                    self.extcond.calculated_diffuse_irradiance(
+                        tilt=90, orientation=Orientation360.create_from_180(180)
+                    ),
                     [
                         0.0,
                         0.5643265491231517,
@@ -1267,7 +1340,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.calculated_diffuse_irradiance(tilt=180, orientation=-180),
+                    self.extcond.calculated_diffuse_irradiance(
+                        tilt=180, orientation=Orientation360.create_from_180(-180)
+                    ),
                     [
                         0.0,
                         27.53336795286497,
@@ -1284,7 +1359,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.calculated_total_solar_irradiance(tilt=0, orientation=0),
+                    self.extcond.calculated_total_solar_irradiance(
+                        tilt=0, orientation=Orientation360.create_from_180(0)
+                    ),
                     [
                         0.0,
                         52.71751400693454,
@@ -1300,7 +1377,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.calculated_total_solar_irradiance(tilt=90, orientation=180),
+                    self.extcond.calculated_total_solar_irradiance(
+                        tilt=90, orientation=Orientation360.create_from_180(180)
+                    ),
                     [
                         0.0,
                         0.5643265491231517,
@@ -1316,7 +1395,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.calculated_total_solar_irradiance(tilt=180, orientation=-180),
+                    self.extcond.calculated_total_solar_irradiance(
+                        tilt=180, orientation=Orientation360.create_from_180(-180)
+                    ),
                     [
                         0.0,
                         27.53336795286497,
@@ -1333,7 +1414,7 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
-                    tilt=0, orientation=0, diffuse_breakdown=True
+                    tilt=0, orientation=Orientation360.create_from_180(0), diffuse_breakdown=True
                 )
 
                 expected_result = [
@@ -1435,7 +1516,7 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
-                    tilt=90, orientation=180, diffuse_breakdown=True
+                    tilt=90, orientation=Orientation360.create_from_180(180), diffuse_breakdown=True
                 )
                 expected_result = [
                     (
@@ -1536,7 +1617,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
-                    tilt=180, orientation=-180, diffuse_breakdown=True
+                    tilt=180,
+                    orientation=Orientation360.create_from_180(-180),
+                    diffuse_breakdown=True,
                 )
                 expected_result = [
                     (
@@ -1637,7 +1720,7 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
-                    tilt=0, orientation=0, diffuse_breakdown=False
+                    tilt=0, orientation=Orientation360.create_from_180(0), diffuse_breakdown=False
                 )
                 expected_result = [
                     (0.0, 0.0, 0.0),
@@ -1660,7 +1743,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
-                    tilt=90, orientation=180, diffuse_breakdown=False
+                    tilt=90,
+                    orientation=Orientation360.create_from_180(180),
+                    diffuse_breakdown=False,
                 )
                 expected_result = [
                     (0.0, 0.0, 0.0),
@@ -1682,7 +1767,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 actual_result = self.extcond.calculated_direct_diffuse_total_irradiance(
-                    tilt=180, orientation=-180, diffuse_breakdown=False
+                    tilt=180,
+                    orientation=Orientation360.create_from_180(-180),
+                    diffuse_breakdown=False,
                 )
                 expected_result = [
                     (0.0, 0.0, 0.0),
@@ -1705,7 +1792,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.outside_solar_beam(tilt=0, orientation=0),
+                    self.extcond.outside_solar_beam(
+                        tilt=0, orientation=Orientation360.create_from_180(0)
+                    ),
                     [0, 0, 0, 0, 0, 0, 0, 0][t_idx],
                 )
 
@@ -1713,7 +1802,9 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.outside_solar_beam(tilt=90, orientation=180),
+                    self.extcond.outside_solar_beam(
+                        tilt=90, orientation=Orientation360.create_from_180(180)
+                    ),
                     [1, 1, 1, 1, 1, 1, 1, 1][t_idx],
                 )
 
@@ -1721,53 +1812,93 @@ class TestExternalConditions(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.outside_solar_beam(tilt=180, orientation=-180),
+                    self.extcond.outside_solar_beam(
+                        tilt=180, orientation=Orientation360.create_from_180(-180)
+                    ),
                     [1, 1, 1, 1, 1, 1, 1, 1][t_idx],
                 )
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
-                    self.extcond.outside_solar_beam(tilt=180, orientation=-90),
+                    self.extcond.outside_solar_beam(
+                        tilt=180, orientation=Orientation360.create_from_180(-90)
+                    ),
                     [1, 1, 1, 1, 1, 1, 1, 1][t_idx],
                 )
 
     def test_get_segment(self):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
-                self.assertAlmostEqual(
-                    self.extcond.get_segment(),
+                segment = self.extcond.get_segment()
+                segment_copy: dict[str, Any] = deepcopy(segment)
+                segment_copy["start360"] = segment["start360"].angle
+                segment_copy["end360"] = segment["end360"].angle
+                self.assertEqual(
+                    segment_copy,
                     [
-                        {"number": 3, "start": 90, "end": 45},
-                        {"number": 3, "start": 90, "end": 45},
+                        {
+                            "number": 3,
+                            "start360": Orientation360.create_from_180(90).angle,
+                            "end360": Orientation360.create_from_180(45).angle,
+                        },
+                        {
+                            "number": 3,
+                            "start360": Orientation360.create_from_180(90).angle,
+                            "end360": Orientation360.create_from_180(45).angle,
+                        },
                         {
                             "number": 4,
-                            "start": 45,
-                            "end": 0,
+                            "start360": Orientation360.create_from_180(45).angle,
+                            "end360": Orientation360.create_from_180(0).angle,
                             "shading": [{"type": "obstacle", "height": 10.5, "distance": 12}],
                         },
                         {
                             "number": 4,
-                            "start": 45,
-                            "end": 0,
+                            "start360": Orientation360.create_from_180(45).angle,
+                            "end360": Orientation360.create_from_180(0).angle,
                             "shading": [{"type": "obstacle", "height": 10.5, "distance": 12}],
                         },
                         {
                             "number": 4,
-                            "start": 45,
-                            "end": 0,
+                            "start360": Orientation360.create_from_180(45).angle,
+                            "end360": Orientation360.create_from_180(0).angle,
                             "shading": [{"type": "obstacle", "height": 10.5, "distance": 12}],
                         },
-                        {"number": 5, "start": 0, "end": -45},
-                        {"number": 5, "start": 0, "end": -45},
-                        {"number": 5, "start": 0, "end": -45},
+                        {
+                            "number": 5,
+                            "start360": Orientation360.create_from_180(0).angle,
+                            "end360": Orientation360.create_from_180(-45).angle,
+                        },
+                        {
+                            "number": 5,
+                            "start360": Orientation360.create_from_180(0).angle,
+                            "end360": Orientation360.create_from_180(-45).angle,
+                        },
+                        {
+                            "number": 5,
+                            "start360": Orientation360.create_from_180(0).angle,
+                            "end360": Orientation360.create_from_180(-45).angle,
+                        },
                     ][t_idx],
                 )
         # For the gap in second shading segment
         self.shading_segments_gap = [
-            {"number": 1, "start": 180, "end": 135},
-            {"number": 2, "start": 50, "end": 90},
-            {"number": 3, "start": 90, "end": 45},
+            {
+                "number": 1,
+                "start360": Orientation360.create_from_180(180),
+                "end360": Orientation360.create_from_180(135),
+            },
+            {
+                "number": 2,
+                "start360": Orientation360.create_from_180(50),
+                "end360": Orientation360.create_from_180(90),
+            },
+            {
+                "number": 3,
+                "start360": Orientation360.create_from_180(90),
+                "end360": Orientation360.create_from_180(45),
+            },
         ]
 
         self.extcond_shading_gap = ExternalConditions(
@@ -1796,9 +1927,21 @@ class TestExternalConditions(unittest.TestCase):
 
         # For the value of end > start  in second shading segment
         self.shading_segments_value = [
-            {"number": 1, "start": 180, "end": 135},
-            {"number": 2, "start": 135, "end": 140},
-            {"number": 3, "start": 90, "end": 45},
+            {
+                "number": 1,
+                "start360": Orientation360.create_from_180(180),
+                "end360": Orientation360.create_from_180(135),
+            },
+            {
+                "number": 2,
+                "start360": Orientation360.create_from_180(135),
+                "end360": Orientation360.create_from_180(140),
+            },
+            {
+                "number": 3,
+                "start360": Orientation360.create_from_180(90),
+                "end360": Orientation360.create_from_180(45),
+            },
         ]
 
         self.extcond_shading_value = ExternalConditions(
@@ -1826,7 +1969,13 @@ class TestExternalConditions(unittest.TestCase):
             self.extcond_shading_value.get_segment()
 
         # For segment not found
-        self.shading_segments_value = [{"number": 1, "start": 180, "end": 180}]
+        self.shading_segments_value = [
+            {
+                "number": 1,
+                "start360": Orientation360.create_from_180(180),
+                "end360": Orientation360.create_from_180(180),
+            }
+        ]
 
         self.extcond_shading_value = ExternalConditions(
             simulation_time=self.simtime,
@@ -2001,7 +2150,7 @@ class TestExternalConditions(unittest.TestCase):
         base_height = 1
         height = 1.25
         width = 4
-        orientation = 90
+        orientation = Orientation360.create_from_180(90)
         window_shading = []
 
         for t_idx, _, _ in self.simtime:
@@ -2050,7 +2199,7 @@ class TestExternalConditions(unittest.TestCase):
 
         # Test with zero orientation and with window shading
         self.simtime.reset()
-        orientation = 0
+        orientation = Orientation360.create_from_180(0)
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
@@ -2066,7 +2215,7 @@ class TestExternalConditions(unittest.TestCase):
 
         # Test with negative orientation and with window shading
         self.simtime.reset()
-        orientation = -180
+        orientation = Orientation360.create_from_180(-180)
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
@@ -2082,16 +2231,24 @@ class TestExternalConditions(unittest.TestCase):
 
         # Test obstacle shading type
         self.simtime.reset()
-        orientation = 0
+        orientation = Orientation360.create_from_180(0)
         self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
-            {"number": 1, "start": 180, "end": 135},
+            {
+                "number": 1,
+                "start360": Orientation360.create_from_180(180),
+                "end360": Orientation360.create_from_180(135),
+            },
             {
                 "number": 2,
-                "start": 135,
-                "end": 0,
+                "start360": Orientation360.create_from_180(135),
+                "end360": Orientation360.create_from_180(0),
                 "shading": [{"type": "overhang", "height": 10.5, "distance": 12}],
             },
-            {"number": 5, "start": 0, "end": -180},
+            {
+                "number": 5,
+                "start360": Orientation360.create_from_180(0),
+                "end360": Orientation360.create_from_180(-180),
+            },
         ]
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
@@ -2136,14 +2293,22 @@ class TestExternalConditions(unittest.TestCase):
             )
 
         self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
-            {"number": 1, "start": 180, "end": 135},
+            {
+                "number": 1,
+                "start360": Orientation360.create_from_180(180),
+                "end360": Orientation360.create_from_180(135),
+            },
             {
                 "number": 2,
-                "start": 135,
-                "end": 0,
+                "start360": Orientation360.create_from_180(135),
+                "end360": Orientation360.create_from_180(0),
                 "shading": [{"type": "invalid", "height": 10.5, "distance": 12}],
             },
-            {"number": 5, "start": 0, "end": -180},
+            {
+                "number": 5,
+                "start360": Orientation360.create_from_180(0),
+                "end360": Orientation360.create_from_180(-180),
+            },
         ]
         with self.assertRaises(ValueError):
             self.extcond.direct_shading_reduction_factor(
@@ -2166,7 +2331,7 @@ class TestExternalConditions(unittest.TestCase):
         height = 1.25
         base_height = 1.0
         width = 4
-        orientation = 90.0
+        orientation = Orientation360.create_from_180(90.0)
         window_shading = [
             {"type": "overhang", "depth": 0.5, "distance": 0.5},
             {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
@@ -2232,7 +2397,7 @@ class TestExternalConditions(unittest.TestCase):
         height = 1.25
         width = 4
         tilt = 0
-        orientation = 90
+        orientation = Orientation360.create_from_180(90)
         window_shading = [
             {"type": "overhang", "depth": 0.5, "distance": 0.5},
             {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
@@ -2268,7 +2433,7 @@ class TestExternalConditions(unittest.TestCase):
         height = 1.25
         width = 4
         tilt = 0
-        orientation = 0.0
+        orientation = Orientation360.create_from_180(0.0)
         window_shading = []
 
         expected_value = [
@@ -2337,7 +2502,7 @@ class TestExternalConditions(unittest.TestCase):
         height = 1.25
         width = 4
         tilt = 90
-        orientation = 180
+        orientation = Orientation360.create_from_180(180)
         window_shading = []
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -2404,7 +2569,7 @@ class TestExternalConditions(unittest.TestCase):
         height = 1.25
         width = 4
         tilt = 180
-        orientation = -180
+        orientation = Orientation360.create_from_180(-180)
         window_shading = []
         self.simtime.reset()
         for t_idx, _, _ in self.simtime:
@@ -2468,7 +2633,12 @@ class TestExternalConditions(unittest.TestCase):
                 return_value=(0.0, 0.0, 0.0, None),
             ):
                 self.extcond.shading_reduction_factor_direct_diffuse(
-                    base_height=1, height=1.25, width=4, tilt=0, orientation=0.0, window_shading=[]
+                    base_height=1,
+                    height=1.25,
+                    width=4,
+                    tilt=0,
+                    orientation=Orientation360.create_from_180(0.0),
+                    window_shading=[],
                 )
 
     def test_no_shading_segments(self):
@@ -2524,7 +2694,7 @@ class TestExternalConditions(unittest.TestCase):
 
         mock = mock_open()
         with patch("builtins.open", mock):
-            self.extcond.testoutput(40, 50)
+            self.extcond.testoutput(40, Orientation360.create_from_180(50))
 
         combined_output = "".join(call_args[0][0] for call_args in mock().write.call_args_list)
 
@@ -2568,14 +2738,6 @@ class TestExternalConditions(unittest.TestCase):
                     [False, True, True, True, True, True, True, True][t_idx],
                 )
 
-    def test_init_orientation(self):
-        """Test that init_orientation returns the correct values"""
-        self.assertAlmostEqual(init_orientation(orientation360=0), 180)
-        self.assertAlmostEqual(init_orientation(orientation360=90), 90)
-        self.assertAlmostEqual(init_orientation(orientation360=180), 0)
-        self.assertAlmostEqual(init_orientation(orientation360=270), -90)
-        self.assertAlmostEqual(init_orientation(orientation360=360), -180)
-
     def test_create_external_conditions(self):
         """That that create_external_condition returns the correct values"""
         external_conditions_dict = {
@@ -2588,11 +2750,17 @@ class TestExternalConditions(unittest.TestCase):
             "solar_reflectivity_of_ground": [1] * 8760,
             "latitude": 5,
             "longitude": 6,
-            "shading_segments": [{"number": 1, "start360": 180, "end360": 135}],
+            "shading_segments": [
+                {
+                    "number": 1,
+                    "start360": Orientation360.create_from_180(180).angle,
+                    "end360": Orientation360.create_from_180(135).angle,
+                }
+            ],
         }
 
         extcond = create_external_conditions(
-            external_conditions=external_conditions_dict,
+            external_conditions=deepcopy(external_conditions_dict),
             simtime=SimulationTime(start_time=0, end_time=4, step=1),
         )
 
@@ -2603,7 +2771,7 @@ class TestExternalConditions(unittest.TestCase):
         external_conditions_dict["direct_beam_conversion_needed"] = False
 
         extcond = create_external_conditions(
-            external_conditions=external_conditions_dict,
+            external_conditions=deepcopy(external_conditions_dict),
             simtime=SimulationTime(start_time=0, end_time=4, step=1),
         )
 
@@ -2621,14 +2789,14 @@ class TestExternalConditions(unittest.TestCase):
         height = 1.25
         base_height = 1.0
         width = 4
-        orientation = 90.0
+        orientation = Orientation360.create_from_180(90.0)
         window_shading = []
         f_sky = 0.5
 
         # Test missing segment start input
-        with self.assertRaises(IndexError):
+        with self.assertRaises(KeyError):
             self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
-                {"number": 1, "end360": 360},
+                {"number": 1, "end360": Orientation360(360)},
             ]
 
             self.extcond.diffuse_shading_reduction_factor(
@@ -2643,9 +2811,9 @@ class TestExternalConditions(unittest.TestCase):
             )
 
         # Test missing segment end input
-        with self.assertRaises(IndexError):
+        with self.assertRaises(KeyError):
             self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
-                {"number": 1, "start360": 0},
+                {"number": 1, "start360": Orientation360(0)},
             ]
 
             self.extcond.diffuse_shading_reduction_factor(
@@ -2672,19 +2840,31 @@ class TestExternalConditions(unittest.TestCase):
         width = 4
         window_shading = []
         tilt = 0
-        orientation = 0
+        orientation = Orientation360.create_from_180(0)
         f_sky = 0
 
         self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
-            {"number": 1, "start": 180, "end": 45},
+            {
+                "number": 1,
+                "start360": Orientation360.create_from_180(180),
+                "end360": Orientation360.create_from_180(45),
+            },
             {
                 "number": 4,
-                "start": 45,
-                "end": 0,
+                "start360": Orientation360.create_from_180(45),
+                "end360": Orientation360.create_from_180(0),
                 "shading": [{"type": "invalid", "height": 30.5, "distance": 12}],
             },
-            {"number": 5, "start": 0, "end": -45},
-            {"number": 8, "start": -135, "end": -180},
+            {
+                "number": 5,
+                "start360": Orientation360.create_from_180(0),
+                "end360": Orientation360.create_from_180(-45),
+            },
+            {
+                "number": 8,
+                "start360": Orientation360.create_from_180(-135),
+                "end360": Orientation360.create_from_180(-180),
+            },
         ]
 
         with self.assertRaises(ValueError):
@@ -2712,7 +2892,7 @@ class TestExternalConditions(unittest.TestCase):
         width = 4
         window_shading = [{"type": "invalid", "depth": 0.5, "distance": 0.5}]
         tilt = 0
-        orientation = 0
+        orientation = Orientation360.create_from_180(0)
         f_sky = 0
 
         self.extcond._ExternalConditions__shading_segments = []  # type: ignore[AttributeAccessIssue]
@@ -2735,7 +2915,7 @@ class TestExternalConditions(unittest.TestCase):
         height = 15
         base_height = 1.0
         width = 4
-        orientation = 0
+        orientation = Orientation360.create_from_180(0)
         f_sky = 0
         tilt = 0
         window_shading = []
@@ -2765,7 +2945,7 @@ class TestExternalConditions(unittest.TestCase):
         height = 1.25
         base_height = 1.0
         width = 4
-        orientation = 90.0
+        orientation = Orientation360.create_from_180(90.0)
         window_shading = [
             {"type": "overhang", "depth": 0.5, "distance": 0.5},
             {"type": "sidefinleft", "depth": 0.25, "distance": 0.1},
@@ -2774,14 +2954,22 @@ class TestExternalConditions(unittest.TestCase):
         f_sky = 0.5
 
         self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
-            {"number": 1, "start360": 180, "end360": 0},
+            {
+                "number": 1,
+                "start360": Orientation360(180),
+                "end360": Orientation360(0),
+            },
             {
                 "number": 2,
-                "start": 135,
-                "end": 0,
+                "start360": Orientation360.create_from_180(135),
+                "end360": Orientation360.create_from_180(0),
                 "shading": [{"type": "obstacle", "height": 10.5, "distance": 12}],
             },
-            {"number": 5, "start": 0, "end": -180},
+            {
+                "number": 5,
+                "start360": Orientation360.create_from_180(0),
+                "end360": Orientation360.create_from_180(-180),
+            },
         ]
 
         self.assertAlmostEqual(
@@ -2825,7 +3013,7 @@ class TestExternalConditions(unittest.TestCase):
         height = 15
         base_height = 1.0
         width = 4
-        orientation = 180
+        orientation = Orientation360.create_from_180(180)
         window_shading = [
             {"type": "overhang", "depth": 0.5, "distance": 0.5},
             {"type": "overhang", "depth": 0.5, "distance": 10},
@@ -2835,32 +3023,56 @@ class TestExternalConditions(unittest.TestCase):
         ]
 
         self.extcond._ExternalConditions__shading_segments = [  # type: ignore[AttributeAccessIssue]
-            {"number": 1, "start": 180, "end": 135},
-            {"number": 2, "start": 135, "end": 90},
-            {"number": 3, "start": 90, "end": 45},
+            {
+                "number": 1,
+                "start360": Orientation360.create_from_180(180),
+                "end360": Orientation360.create_from_180(135),
+            },
+            {
+                "number": 2,
+                "start360": Orientation360.create_from_180(135),
+                "end360": Orientation360.create_from_180(90),
+            },
+            {
+                "number": 3,
+                "start360": Orientation360.create_from_180(90),
+                "end360": Orientation360.create_from_180(45),
+            },
             {
                 "number": 4,
-                "start": 45,
-                "end": 0,
+                "start360": Orientation360.create_from_180(45),
+                "end360": Orientation360.create_from_180(0),
                 "shading": [
                     {"type": "obstacle", "height": 10.5, "distance": 12},
                     {"type": "obstacle", "height": 30.5, "distance": 12},
                     {"type": "overhang", "height": 0.5, "distance": 12},
                 ],
             },
-            {"number": 5, "start": 0, "end": -45},
+            {
+                "number": 5,
+                "start360": Orientation360.create_from_180(0),
+                "end360": Orientation360.create_from_180(-45),
+            },
             {
                 "number": 6,
-                "start": -45,
-                "end": -90,
+                "start360": Orientation360.create_from_180(-45),
+                "end360": Orientation360.create_from_180(-90),
                 "shading": [
                     {"type": "overhang", "height": 10.5, "distance": 12},
                     {"type": "overhang", "height": 10.5, "distance": 1},
                     {"type": "overhang", "height": 20.5, "distance": 1},
                 ],
             },
-            {"number": 7, "start": -90, "end": -135},
-            {"number": 8, "start": -135, "end": -180},
+            {
+                "number": 7,
+                "start360": Orientation360.create_from_180(-90),
+                "end360": Orientation360.create_from_180(-135),
+            },
+            {
+                "number": 8,
+                "start360": Orientation360.create_from_180(-135),
+                "end360": Orientation360.create_from_180(-180),
+            },
         ]
 
         expected_results = [

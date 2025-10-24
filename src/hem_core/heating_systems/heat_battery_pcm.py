@@ -386,10 +386,9 @@ class HeatBatteryPCM:
             phase_transition_temperature_upper                            -- Upper temperature limit for phase transition (unit: ˚C)
             phase_transition_temperature_lower                            -- Lower temperature limit for phase transition (unit: ˚C)
             velocity_in_HEX_tube_at_1_l_per_min_m_per_s                   -- Velocity in heat exchanger tube at 1 litre/minute flow rate (unit: m/s)
-            capillary_diameter_m             -- Diameter of capillary tubes (unit: m)
+            inlet_diameter_mm                -- Inlet Diameter of capillary tubes (unit: mm)
             A                                -- parameter A (dimensionless)
             B                                -- parameter B (dimensionless)
-            heat_exchanger_surface_area_m2   -- Surface area of heat exchanger (unit: m²)
             flow_rate_l_per_min              -- Flow rate through the heat battery (unit: litre/minute)
 
         energy_supply         -- reference to EnergySupplyConnection object
@@ -463,7 +462,7 @@ class HeatBatteryPCM:
         self.__velocity_in_HEX_tube_at_1_l_per_min_m_per_s = heat_battery_dict[
             "velocity_in_HEX_tube_at_1_l_per_min_m_per_s"
         ]
-        self.__capillary_diameter_m = heat_battery_dict["capillary_diameter_m"]
+        self.__capillary_diameter_m = heat_battery_dict["inlet_diameter_mm"] / units.mm_per_m
         # Heat Battery heat exchanger performance characterisation equation parameters A and B from test data:
         # UA = A * Ln(Re) + B
         # Where UA = Overall heat transfer coefficient of the heat exchanger in Heat Battery, [W/K]
@@ -471,7 +470,6 @@ class HeatBatteryPCM:
         self.__A = heat_battery_dict["A"]
         # charge heat transfer factor B
         self.__B = heat_battery_dict["B"]
-        self.__heat_exchanger_surface_area_m2 = heat_battery_dict["heat_exchanger_surface_area_m2"]
         self.__flow_rate_l_per_min = heat_battery_dict["flow_rate_l_per_min"]
 
         self.__service_results = []
@@ -594,17 +592,12 @@ class HeatBatteryPCM:
         )
         return time_available
 
-    def __calculate_heat_transfer_coeff(
+    def __calculate_heat_transfer_kW_per_K(
         self, A: float, B: float, flow_rate_l_per_min: float, reynold_number_at_1_l_per_min: float
     ) -> float:
-        # Equations parameters A and B are based on test data.
-        # Consider adding further documentation and evidence for this in future updates.
-        return A * np.log(reynold_number_at_1_l_per_min * flow_rate_l_per_min) + B
-
-    def __calculate_heat_transfer_kW_per_K(
-        self, heat_transfer_coeff: float, surface_area_m2: float
-    ) -> float:
-        return (heat_transfer_coeff * surface_area_m2) / units.W_per_kW
+        return (
+            A * np.log(reynold_number_at_1_l_per_min * flow_rate_l_per_min) + B
+        ) / units.W_per_kW
 
     def __calculate_outlet_temp_C(
         self,
@@ -722,15 +715,11 @@ class HeatBatteryPCM:
         ):  # NORMAL mode include battery primarily hydraulic charging or discharing with or without simultaneous electric charging.
             zone_index = index
             zone_temp_C_start = zone_temp_C_dist[zone_index]
-            heat_transfer_coeff = self.__calculate_heat_transfer_coeff(
+            heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(
                 A=self.__A,
                 B=self.__B,
                 flow_rate_l_per_min=self.__flow_rate_l_per_min,
                 reynold_number_at_1_l_per_min=reynold_number_at_1_l_per_min,
-            )
-            heat_transfer_kW_per_K = self.__calculate_heat_transfer_kW_per_K(
-                heat_transfer_coeff=heat_transfer_coeff,
-                surface_area_m2=self.__heat_exchanger_surface_area_m2,
             )
 
             # Calculate outlet temperature and heat exchange for this zone

@@ -111,7 +111,10 @@ class SimulationTime:
         # Index in array of time-series data is current hour (relative to start
         # of year) adjusted for the time-series step (in hours) and for the start day
         # (relative to start of year) of time-series data
-        return math.floor((self.current() - start_day * units.hours_per_day) / time_series_step)
+        idx = math.floor((self.current() - start_day * units.hours_per_day) / time_series_step)
+        if idx < 0:
+            raise ValueError("Time series cannot start after the simulation.")
+        return idx
 
     def time_series_idx_days(self, start_day: int, charge_calc_time: float = 21) -> int:
         """Calculate array lookup index
@@ -131,6 +134,14 @@ class SimulationTime:
     def total_steps(self) -> int:
         """Return the total number of timesteps in simulation"""
         return self.__total_steps
+
+    def total_steps_based_on_step(self, start_day: int, step: float | None = None) -> int:
+        """Return the total number of timesteps in simulation based on custom step"""
+        if start_day > self.current_day():
+            raise ValueError("Time series cannot start after the simulation.")
+        if step is None:
+            step = self.__step
+        return math.ceil((self.__end_time - start_day * units.hours_per_day) / step)
 
     def timestep(self) -> float:
         """Return the length of the current timestep, in hours"""

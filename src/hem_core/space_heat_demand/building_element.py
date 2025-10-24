@@ -881,7 +881,7 @@ class SolarRadiationInteraction(BuildingElementBase):
     def __init__(
         self,
         pitch: float,
-        orientation: float | None,
+        orientation: units.Orientation360 | None,
         shading: list[dict[str, Any]] | None,
         base_height: float,
         projected_height: float,
@@ -950,7 +950,7 @@ class SolarRadiationInteractionTransmitted(SolarRadiationInteraction):
         self,
         simtime: SimulationTime,
         pitch: float,
-        orientation: float | None,
+        orientation: units.Orientation360 | None,
         shading: list[dict[str, Any]],
         base_height: float,
         projected_height: float,
@@ -1102,7 +1102,7 @@ class BuildingElementOpaque(
         thermal_resistance_construction: float,
         areal_heat_capacity: float,
         mass_distribution_class: MassDistributionClass,
-        orientation: float | None,
+        orientation: units.Orientation360 | None,
         base_height: float,
         height: float,
         width: float,
@@ -1120,7 +1120,7 @@ class BuildingElementOpaque(
         areal_heat_capacity      -- areal heat capacity, in J / (m2.K)
         orientation -- is the orientation angle of the inclined surface, expressed as the
                        geographical azimuth angle of the horizontal projection of the inclined
-                       surface normal, -180 to 180, in degrees
+                       surface normal, 0 to 360, in degrees
         base_height -- is the distance between the ground and the lowest edge of the element, in m
         height      -- is the height of the building element, in m
         width       -- is the width of the building element, in m
@@ -1502,7 +1502,7 @@ class BuildingElementTransparent(
         self,
         pitch: float,
         thermal_resistance_construction: float,
-        orientation: float | None,
+        orientation: units.Orientation360 | None,
         g_value: float,
         frame_area_fraction: float,
         base_height: float,
@@ -1684,5 +1684,5 @@ class BuildingElementTransparent(
     def mid_height(self) -> float:
         return self.__mid_height
 
-    def orientation(self) -> float | None:
+    def orientation(self) -> units.Orientation360 | None:
         return self._orientation

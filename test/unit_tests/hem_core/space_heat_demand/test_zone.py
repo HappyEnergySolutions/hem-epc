@@ -31,6 +31,7 @@ from hem_core.space_heat_demand.building_element import (
 from hem_core.space_heat_demand.thermal_bridge import ThermalBridgeLinear, ThermalBridgePoint
 from hem_core.space_heat_demand.ventilation import InfiltrationVentilation, Vent, Window
 from hem_core.space_heat_demand.zone import Zone
+from hem_core.units import Orientation360
 
 
 class TestZone(unittest.TestCase):
@@ -209,14 +210,46 @@ class TestZone(unittest.TestCase):
         self.leap_day_included = False
         self.direct_beam_conversion_needed = False
         self.shading_segments = [
-            {"number": 1, "start": 180, "end": 135},
-            {"number": 2, "start": 135, "end": 90},
-            {"number": 3, "start": 90, "end": 45},
-            {"number": 4, "start": 45, "end": 0},
-            {"number": 5, "start": 0, "end": -45},
-            {"number": 6, "start": -45, "end": -90},
-            {"number": 7, "start": -90, "end": -135},
-            {"number": 8, "start": -135, "end": -180},
+            {
+                "number": 1,
+                "start360": Orientation360.create_from_180(angle180=180),
+                "end360": Orientation360.create_from_180(angle180=135),
+            },
+            {
+                "number": 2,
+                "start360": Orientation360.create_from_180(angle180=135),
+                "end360": Orientation360.create_from_180(angle180=90),
+            },
+            {
+                "number": 3,
+                "start360": Orientation360.create_from_180(angle180=90),
+                "end360": Orientation360.create_from_180(angle180=45),
+            },
+            {
+                "number": 4,
+                "start360": Orientation360.create_from_180(angle180=45),
+                "end360": Orientation360.create_from_180(angle180=0),
+            },
+            {
+                "number": 5,
+                "start360": Orientation360.create_from_180(angle180=0),
+                "end360": Orientation360.create_from_180(angle180=-45),
+            },
+            {
+                "number": 6,
+                "start360": Orientation360.create_from_180(angle180=-45),
+                "end360": Orientation360.create_from_180(angle180=-90),
+            },
+            {
+                "number": 7,
+                "start360": Orientation360.create_from_180(angle180=-90),
+                "end360": Orientation360.create_from_180(angle180=-135),
+            },
+            {
+                "number": 8,
+                "start360": Orientation360.create_from_180(angle180=-135),
+                "end360": Orientation360.create_from_180(angle180=-180),
+            },
         ]
         extcond = ExternalConditions(
             simulation_time=self.simtime,
@@ -245,7 +278,7 @@ class TestZone(unittest.TestCase):
             midheight=1,
             max_opening_area=3,
             window_part_list=window_part_list,
-            orientation=0,
+            orientation=Orientation360.create_from_180(0),
             pitch=0,
             altitude=30,
             on_off_ctrl_obj=None,
@@ -257,7 +290,7 @@ class TestZone(unittest.TestCase):
             midheight=1.5,
             area=100.0,
             delta_p_vent_ref=20.0,
-            orientation=180.0,
+            orientation=Orientation360.create_from_180(180.0),
             pitch=60.0,
             altitude=30.0,
             ventilation_zone_base_height=2.5,
@@ -302,7 +335,7 @@ class TestZone(unittest.TestCase):
             thermal_resistance_construction=0.25,
             areal_heat_capacity=19000.0,
             mass_distribution_class=MassDistributionClass.I,
-            orientation=0,
+            orientation=Orientation360.create_from_180(0),
             base_height=0,
             height=2,
             width=10,
@@ -316,7 +349,7 @@ class TestZone(unittest.TestCase):
             thermal_resistance_construction=0.33,
             areal_heat_capacity=16000.0,
             mass_distribution_class=MassDistributionClass.D,
-            orientation=0,
+            orientation=Orientation360.create_from_180(0),
             base_height=0,
             height=2,
             width=10,
@@ -358,7 +391,7 @@ class TestZone(unittest.TestCase):
         be_transparent = BuildingElementTransparent(
             pitch=90,
             thermal_resistance_construction=0.4,
-            orientation=180,
+            orientation=Orientation360.create_from_180(180),
             g_value=0.75,
             frame_area_fraction=0.25,
             base_height=1,

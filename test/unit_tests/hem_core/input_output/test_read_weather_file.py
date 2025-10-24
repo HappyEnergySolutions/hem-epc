@@ -1,5 +1,6 @@
 from io import StringIO
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import pytest
@@ -35,6 +36,37 @@ def test_weather_data_to_dict(epw_weather_file: Path):
     for key, items in weather_dict.items():
         if key not in ["longitude", "latitude", "direct_beam_conversion_needed"]:
             assert len(items) == 8760
+
+
+FIELDS = [
+    "air_temperatures",
+    "diffuse_horizontal_radiation",
+    "direct_beam_radiation",
+    "wind_speeds",
+    "wind_directions",
+    "solar_reflectivity_of_ground",
+]
+
+
+@pytest.mark.parametrize(
+    "inputs, expected_message",
+    [
+        (
+            {
+                **{f: [0.0] * 8760 for f in FIELDS if f != field},
+                **{field: [0.0]},
+            },
+            f"ExternalConditions {field} should contain 8760 values.",
+        )
+        for field in FIELDS
+    ],
+)
+def test_validate_weather_data(
+    inputs: dict[str, Any],
+    expected_message: str,
+):
+    with pytest.raises(ValueError, match=expected_message):
+        read_weather_file.validate_weather_data(inputs)
 
 
 def test_cibse_weather_data_to_epw(cibse_weather_file: Path):

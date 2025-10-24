@@ -763,6 +763,19 @@ class TestInput:
         "temp_test": -7,
     }
 
+    def test_validate_time_series(
+        self,
+        baseline_demo_file_dict: Path,
+    ):
+        modified_input = baseline_demo_file_dict
+        modified_input["ColdWaterSource"]["mains water"]["temperatures"] = [0.0]
+
+        with pytest.raises(
+            ValidationError,
+            match="ColdWaterSource.temperatures does not contain enough values to cover the simulation.",
+        ):
+            Input.model_validate(modified_input)
+
 
 class TestTimeSeriesBase:
     @pytest.fixture
@@ -784,8 +797,8 @@ class TestTimeSeriesBase:
                 "Input should be less than or equal to 365",
             ),
             (
-                {"time_series_step": -1},
-                "Input should be greater than or equal to 0",
+                {"time_series_step": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"time_series_step": 25},
@@ -1084,11 +1097,11 @@ class TestBoilerBase:
             ),
             (
                 {"efficiency_part_load": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"efficiency_part_load": 2},
-                "Input should be less than or equal to 1",
+                "Input should be less than or equal to 1.12",
             ),
             (
                 {"modulation_load": -1},
@@ -1138,18 +1151,17 @@ class TestHeatSourceWetHeatBattery:
         return HeatSourceWetHeatBatteryPCM(
             type="HeatBattery",
             battery_type="pcm",  # Add the discriminator field
-            A=0.4,
-            B=0.5,
+            A=3.532,
+            B=4.415,
             ControlCharge="control",
             EnergySupply="mains elec",
-            capillary_diameter_m=0.0065,
+            inlet_diameter_mm=6.5,
             electricity_circ_pump=0.0600,
             electricity_standby=0.0244,
             flow_rate_l_per_min=10,
             heat_storage_kJ_per_K_above_Phase_transition=381.5,
             heat_storage_kJ_per_K_below_Phase_transition=305.2,
             heat_storage_kJ_per_K_during_Phase_transition=12317,
-            heat_exchanger_surface_area_m2=8.83,
             max_temperature=25,
             temp_init=25,
             max_rated_losses=0.22,
@@ -1165,15 +1177,11 @@ class TestHeatSourceWetHeatBattery:
         "inputs, expected_message",
         [
             (
-                {"capillary_diameter_m": 0},
+                {"inlet_diameter_mm": 0},
                 "Input should be greater than 0",
             ),
             (
                 {"flow_rate_l_per_min": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"heat_exchanger_surface_area_m2": 0},
                 "Input should be greater than 0",
             ),
             (
@@ -4599,8 +4607,8 @@ class TestControlOnOffCostMinimising:
         "inputs, expected_message",
         [
             (
-                {"time_on_daily": -1},
-                "Input should be greater than or equal to 0",
+                {"time_on_daily": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"time_on_daily": 25},
@@ -4691,21 +4699,56 @@ class TestExternalConditionsInput:
 
     def test_are_all_fields_set(self):
         valid_example = ExternalConditionsInput(
-            air_temperatures=[],
-            wind_speeds=[],
-            wind_directions=[],
-            diffuse_horizontal_radiation=[],
+            air_temperatures=[0.0] * 8760,
+            wind_speeds=[0.0] * 8760,
+            wind_directions=[0.0] * 8760,
+            diffuse_horizontal_radiation=[0.0] * 8760,
             direct_beam_conversion_needed=False,
-            direct_beam_radiation=[],
+            direct_beam_radiation=[0.0] * 8760,
             latitude=13.9,
             longitude=34.2,
             shading_segments=[],
-            solar_reflectivity_of_ground=[],
+            solar_reflectivity_of_ground=[0.0] * 8760,
         )
         assert valid_example.are_all_fields_set()
 
         invalid_example = ExternalConditionsInput()
         assert not invalid_example.are_all_fields_set()
+
+    @pytest.mark.parametrize(
+        "invalid_field",
+        [
+            "air_temperatures",
+            "wind_speeds",
+            "wind_directions",
+            "diffuse_horizontal_radiation",
+            "direct_beam_radiation",
+            "solar_reflectivity_of_ground",
+        ],
+    )
+    def test_are_all_fields_set_invalid_lengths(
+        self,
+        invalid_field: str,
+    ):
+        valid_data = {
+            "air_temperatures": [0.0] * 8760,
+            "wind_speeds": [0.0] * 8760,
+            "wind_directions": [0.0] * 8760,
+            "diffuse_horizontal_radiation": [0.0] * 8760,
+            "direct_beam_conversion_needed": False,
+            "direct_beam_radiation": [0.0] * 8760,
+            "latitude": 13.9,
+            "longitude": 34.2,
+            "shading_segments": [],
+            "solar_reflectivity_of_ground": [0.0] * 8760,
+            invalid_field: [0.0],
+        }
+
+        ext_cond = ExternalConditionsInput(**valid_data)
+        with pytest.raises(
+            ValueError, match=f"ExternalConditions {invalid_field} should contain 8760 values."
+        ):
+            ext_cond.are_all_fields_set()
 
 
 class TestHeatSourceWetHeatPump:
