@@ -77,28 +77,25 @@ class CsvWriter:
             self.writerow(row)
 
 
-def validate_json_input(project_dict: dict[str, Any], file_path: Path) -> Input:
+def validate_json_input(project_dict: dict[str, Any], permissive_validation: bool) -> Input:
     """
     Validate the project dictionary against the Input schema.
 
     Args:
         project_dict: The loaded JSON project dictionary
-        file_path: The path to the input file (for error reporting)
+        permissive_validation: Whether to allow extra fields
     Returns:
         Input
     Raises:
-        RuntimeError: If validation fails, an exception is raised with a message.
+        ValidationError: If validation fails
     """
-    try:
-        input = Input.model_validate(project_dict)
-        logger.info(f"✓ JSON validation passed for {file_path}")
-        return input
-    except ValidationError as e:
-        exception_text = f"""
-        ✗ JSON validation failed for {file_path}
-        Use --permissive-json to allow extra fields.
-        """
-        raise RuntimeError(exception_text) from e
+    if permissive_validation:
+        for sub_cls in StrictBaseModel.__subclasses__():
+            sub_cls.model_config["extra"] = "allow"
+            sub_cls.model_rebuild(force=True)
+
+    input = Input.model_validate(project_dict)
+    return input
 
 
 def run_project_from_input_file(
@@ -118,20 +115,25 @@ def run_project_from_input_file(
     logger.info(input_file)
 
     project_name = input_file.stem
-    project_input, project_dict = read_input_file(
-        file_path=input_file, display_progress=display_progress, skip_validation=skip_validation
-    )
+    with open(input_file) as file:
+        project_dict = json.load(file)
 
-    output = run_project(
-        project_dict=project_dict,
-        project_input=project_input,
-        external_conditions_dict=external_conditions_dict,
-        heat_balance=heat_balance,
-        detailed_output_heating_cooling=detailed_output_heating_cooling,
-        use_fast_solver=use_fast_solver,
-        tariff_data_filename=tariff_data_filename,
-        display_progress=display_progress,
-    )
+    try:
+        project_input, output = run_project(
+            project_dict=project_dict,
+            external_conditions_dict=external_conditions_dict,
+            heat_balance=heat_balance,
+            detailed_output_heating_cooling=detailed_output_heating_cooling,
+            use_fast_solver=use_fast_solver,
+            tariff_data_filename=tariff_data_filename,
+            display_progress=display_progress,
+        )
+    except ValidationError as e:
+        exception_text = f"""
+            ✗ JSON validation failed for {input_file}
+            Use --permissive-json to allow extra fields.
+            """
+        raise RuntimeError(exception_text) from e
 
     if output_formats is not None:
         output_path = input_file.parent / f"{project_name}__results"
@@ -151,30 +153,21 @@ def run_project_from_input_file(
             shutil.copy2(input_file, output_path)
 
 
-def read_input_file(
-    file_path: Path, display_progress: bool, skip_validation: bool = False
-) -> tuple[Input, dict[str, Any]]:
-    with open(file_path) as file:
-        project_dict = json.load(file)
-    if skip_validation:
-        for sub_cls in StrictBaseModel.__subclasses__():
-            sub_cls.model_config["extra"] = "allow"
-            sub_cls.model_rebuild(force=True)
-
-    project_input = validate_json_input(project_dict=project_dict, file_path=file_path)
-    return project_input, project_dict
-
-
 def run_project(
     project_dict: dict[str, Any],
-    project_input: Input,
+    permissive_validation: bool = False,
     external_conditions_dict: dict[str, Any] | None = None,
     heat_balance: bool = False,
     detailed_output_heating_cooling: bool = False,
     use_fast_solver: bool = True,
     tariff_data_filename: Path | None = None,
     display_progress: bool = False,
-) -> Output:
+) -> tuple[Input, Output]:
+    project_input = validate_json_input(
+        project_dict=project_dict, permissive_validation=permissive_validation
+    )
+    logger.info("✓ JSON validation passed")
+
     if external_conditions_dict is None:
         if not project_input.external_conditions.are_all_fields_set():
             logger.error(
@@ -204,7 +197,7 @@ def run_project(
     # Run project
     output = project.run()
 
-    return output
+    return project_input, output
 
 
 def write_project_outputs(
