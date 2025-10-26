@@ -1354,11 +1354,17 @@ class HeatBatteryDryCore(HeatStorageDryCore):
                 # Track time running
                 self.__total_time_running_current_timestep += time_running_current_service
 
+                # Track pump running time (only for regular DHW and space heating)
+                # Direct DHW services don't use circulation pumps
                 if service_type in (
                     HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
                     HeatingServiceType.SPACE,
                 ):
                     self.__pump_running_time_current_timestep += time_running_current_service
+                elif service_type == HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT:
+                    pass  # Direct DHW doesn't use circulation pump
+                else:
+                    raise ValueError(f"Unexpected service type: {service_type}")  # pragma: no cover
 
         if update_heat_source_state:
             # Log the energy charged, fan energy, and total energy delivered

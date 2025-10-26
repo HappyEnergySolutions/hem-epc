@@ -818,6 +818,10 @@ class Boiler:
                 HeatingServiceType.SPACE,
             ):
                 self.__pump_running_time_current_timestep += time_running_current_service
+            elif service_type == HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
+                pass  # Direct DHW doesn't use circulation pump
+            else:
+                raise ValueError(f"Unexpected service type: {service_type}")  # pragma: no cover
 
             # Save results that are needed later (in the timestep_end function)
             self.__service_results.append(

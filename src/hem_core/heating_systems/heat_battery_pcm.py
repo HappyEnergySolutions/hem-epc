@@ -1472,6 +1472,7 @@ class HeatBatteryPCM:
                 time_running_current_service / units.seconds_per_hour
             )
             # Track pump running time (only for regular DHW and space heating)
+            # Direct DHW services don't use circulation pumps
             if service_type in (
                 HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
                 HeatingServiceType.SPACE,
@@ -1479,6 +1480,11 @@ class HeatBatteryPCM:
                 self.__pump_running_time_current_timestep += (
                     time_running_current_service / units.seconds_per_hour
                 )
+            elif service_type == HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT:
+                pass  # Direct DHW doesn't use circulation pump
+            else:
+                raise ValueError(f"Unexpected service type: {service_type}")  # pragma: no cover
+
             if time_running_current_service > 0:
                 current_hb_power = (
                     energy_delivered_HB * units.seconds_per_hour / time_running_current_service
