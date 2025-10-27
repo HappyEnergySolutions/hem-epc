@@ -5,7 +5,7 @@ in input files.
 """
 
 from math import floor
-from typing import Any
+from typing import Any, Sequence
 
 ScheduleEntry = bool | float | int | str | dict[str, Any] | None
 
@@ -119,3 +119,11 @@ def expand_events(
                     existing_events.append(event_with_type_name)
 
     return schedule
+
+
+def validate_schedule_length(schedule: Sequence[Any], expected_length: int):
+    """Validate a schedule length to avoid running out of values during the simulation"""
+    if len(schedule) < expected_length:
+        raise ValueError(
+            f"Schedule length is less than the expected length ({len(schedule)} / {expected_length})."
+        )

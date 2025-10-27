@@ -20,7 +20,7 @@ Grid to consumption,kWh,0.0,0.0,16.79234857
 Total gross import,kWh,0.0,0.0,19.94073229
 Total gross export,kWh,0.0,0.0,0.0
 Net import,kWh,0.0,0.0,19.94073229
-Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0
+Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.4
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec

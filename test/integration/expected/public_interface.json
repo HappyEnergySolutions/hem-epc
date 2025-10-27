@@ -1,0 +1,1329 @@
+{
+ "modules": {
+  "enums": {
+   "classes": {
+    "AirFlowType": {
+     "type": "Enum",
+     "members": {
+      "FAN_ASSISTED": "fan-assisted",
+      "DAMPER_ONLY": "damper-only"
+     }
+    },
+    "BatteryLocation": {
+     "type": "Enum",
+     "members": {
+      "INSIDE": "inside",
+      "OUTSIDE": "outside"
+     }
+    },
+    "BoilerHotWaterTest": {
+     "type": "Enum",
+     "members": {
+      "M_L": "M&L",
+      "M_S": "M&S",
+      "M_ONLY": "M_only",
+      "NO_ADDITIONAL_TESTS": "No_additional_tests"
+     }
+    },
+    "BuildType": {
+     "type": "Enum",
+     "members": {
+      "HOUSE": "house",
+      "FLAT": "flat"
+     }
+    },
+    "BuildingElementType": {
+     "type": "Enum",
+     "members": {
+      "OPAQUE": "BuildingElementOpaque",
+      "TRANSPARENT": "BuildingElementTransparent",
+      "GROUND": "BuildingElementGround",
+      "ADJACENT_CONDITIONED": "BuildingElementAdjacentConditionedSpace",
+      "ADJACENT_UNCONDITIONED_SPACE_SIMPLE": "BuildingElementAdjacentUnconditionedSpace_Simple"
+     }
+    },
+    "CombustionAirSupplySituation": {
+     "type": "Enum",
+     "members": {
+      "ROOM_AIR": "room_air",
+      "OUTSIDE": "outside"
+     }
+    },
+    "CombustionApplianceType": {
+     "type": "Enum",
+     "members": {
+      "OPEN_FIREPLACE": "open_fireplace",
+      "CLOSED_WITH_FAN": "closed_with_fan",
+      "OPEN_GAS_FLUE_BALANCER": "open_gas_flue_balancer",
+      "OPEN_GAS_KITCHEN_STOVE": "open_gas_kitchen_stove",
+      "OPEN_GAS_FIRE": "open_gas_fire",
+      "CLOSED_FIRE": "closed_fire"
+     }
+    },
+    "CombustionFuelType": {
+     "type": "Enum",
+     "members": {
+      "WOOD": "wood",
+      "GAS": "gas",
+      "OIL": "oil",
+      "COAL": "coal"
+     }
+    },
+    "ControlCombinationOperation": {
+     "type": "Enum",
+     "members": {
+      "AND_": "AND",
+      "OR_": "OR",
+      "XOR": "XOR",
+      "NOT_": "NOT",
+      "MAX": "MAX",
+      "MIN": "MIN",
+      "MEAN": "MEAN"
+     }
+    },
+    "ControlLogicType": {
+     "type": "Enum",
+     "members": {
+      "CELECT": "celect",
+      "HEAT_BATTERY": "heat_battery",
+      "HHRSH": "hhrsh",
+      "AUTOMATIC": "automatic",
+      "MANUAL": "manual"
+     }
+    },
+    "DaylightSavingsConfig": {
+     "type": "Enum",
+     "members": {
+      "APPLICABLE_AND_TAKEN_INTO_ACCOUNT": "applicable and taken into account",
+      "APPLICABLE_BUT_NOT_TAKEN_INTO_ACCOUNT": "applicable but not taken into account",
+      "NOT_APPLICABLE": "not applicable"
+     }
+    },
+    "DiverterHeatSourceType": {
+     "type": "Enum",
+     "members": {
+      "IMMERSION": "immersion"
+     }
+    },
+    "DuctShape": {
+     "type": "Enum",
+     "members": {
+      "CIRCULAR": "circular",
+      "RECTANGULAR": "rectangular"
+     }
+    },
+    "DuctType": {
+     "type": "Enum",
+     "members": {
+      "INTAKE": "intake",
+      "SUPPLY": "supply",
+      "EXTRACT": "extract",
+      "EXHAUST": "exhaust"
+     }
+    },
+    "EcoDesignControllerClass": {
+     "type": "Enum",
+     "members": {
+      "CLASS_I": 1,
+      "CLASS_II": 2,
+      "CLASS_III": 3,
+      "CLASS_IV": 4,
+      "CLASS_V": 5,
+      "CLASS_VI": 6,
+      "CLASS_VII": 7,
+      "CLASS_VIII": 8
+     }
+    },
+    "EdgeInsulationDirection": {
+     "type": "Enum",
+     "members": {
+      "HORIZONTAL": "horizontal",
+      "VERTICAL": "vertical"
+     }
+    },
+    "EnergySupplyPriorityEntry": {
+     "type": "Enum",
+     "members": {
+      "ELECTRIC_BATTERY": "ElectricBattery",
+      "DIVERTER": "diverter"
+     }
+    },
+    "EnergySupplyType": {
+     "type": "Enum",
+     "members": {
+      "MAINS_ELECTRIC": "mains elec",
+      "MAINS_GAS": "mains gas"
+     }
+    },
+    "FloorType": {
+     "type": "Enum",
+     "members": {
+      "SLAB_NO_EDGE_INSULATION": "Slab_no_edge_insulation",
+      "SLAB_EDGE_INSULATION": "Slab_edge_insulation",
+      "SUSPENDED_FLOOR": "Suspended_floor",
+      "HEATED_BASEMENT": "Heated_basement",
+      "UNHEATED_BASEMENT": "Unheated_basement"
+     }
+    },
+    "FlueGasExhaustSituation": {
+     "type": "Enum",
+     "members": {
+      "INTO_ROOM": "into_room",
+      "INTO_SEPARATE_DUCT": "into_separate_duct",
+      "INTO_MECH_VENT": "into_mech_vent"
+     }
+    },
+    "FuelType": {
+     "type": "Enum",
+     "members": {
+      "LPG_BOTTLED": "LPG_bottled",
+      "LPG_BULK": "LPG_bulk",
+      "LPG_CONDITION_11_F": "LPG_condition_11F",
+      "CUSTOM": "custom",
+      "ELECTRICITY": "electricity",
+      "ENERGY_FROM_ENVIRONMENT": "energy_from_environment",
+      "MAINS_GAS": "mains_gas",
+      "UNMET_DEMAND": "unmet_demand"
+     }
+    },
+    "HeatFlowDirection": {
+     "type": "Enum",
+     "members": {
+      "HORIZONTAL": "HORIZONTAL",
+      "UPWARDS": "UPWARDS",
+      "DOWNWARDS": "DOWNWARDS"
+     }
+    },
+    "HeatPumpBackupControlType": {
+     "type": "Enum",
+     "members": {
+      "NONE": "None",
+      "TOP_UP": "TopUp",
+      "SUBSTITUTE": "Substitute"
+     }
+    },
+    "HeatPumpSinkType": {
+     "type": "Enum",
+     "members": {
+      "WATER": "Water",
+      "AIR": "Air",
+      "GLYCOL25": "Glycol25"
+     }
+    },
+    "HeatPumpSourceType": {
+     "type": "Enum",
+     "members": {
+      "GROUND": "Ground",
+      "OUTSIDE_AIR": "OutsideAir",
+      "EXHAUST_AIR_MEV": "ExhaustAirMEV",
+      "EXHAUST_AIR_MVHR": "ExhaustAirMVHR",
+      "EXHAUST_AIR_MIXED": "ExhaustAirMixed",
+      "WATER_GROUND": "WaterGround",
+      "WATER_SURFACE": "WaterSurface",
+      "HEAT_NETWORK": "HeatNetwork"
+     }
+    },
+    "HeatSourceLocation": {
+     "type": "Enum",
+     "members": {
+      "INTERNAL": "internal",
+      "EXTERNAL": "external"
+     }
+    },
+    "HeatSourceWetType": {
+     "type": "Enum",
+     "members": {
+      "HEAT_PUMP": "HeatPump",
+      "BOILER": "Boiler",
+      "HEAT_BATTERY": "HeatBattery",
+      "HIU": "HIU"
+     }
+    },
+    "HeatingControlType": {
+     "type": "Enum",
+     "members": {
+      "SEPARATE_TIME_AND_TEMP_CONTROL": "SeparateTimeAndTempControl",
+      "SEPARATE_TEMP_CONTROL": "SeparateTempControl"
+     }
+    },
+    "HotWaterHeatSourceType": {
+     "type": "Enum",
+     "members": {
+      "IMMERSION_HEATER": "ImmersionHeater",
+      "SOLAR_THERMAL_SYSTEM": "SolarThermalSystem",
+      "HEAT_SOURCE_WET_SERVICE_WATER_REGULAR": "HeatSourceWet",
+      "HEAT_PUMP_HOT_WATER_ONLY": "HeatPump_HWOnly"
+     }
+    },
+    "HotWaterSourceType": {
+     "type": "Enum",
+     "members": {
+      "STORAGE_TANK": "StorageTank",
+      "COMBI_BOILER": "CombiBoiler",
+      "HIU": "HIU",
+      "POINT_OF_USE": "PointOfUse",
+      "SMART_HOT_WATER_TANK": "SmartHotWaterTank",
+      "HEAT_BATTERY": "HeatBattery"
+     }
+    },
+    "InverterType": {
+     "type": "Enum",
+     "members": {
+      "OPTIMISED_INVERTER": "optimised_inverter",
+      "STRING_INVERTER": "string_inverter"
+     }
+    },
+    "MVHRLocation": {
+     "type": "Enum",
+     "members": {
+      "INSIDE": "inside",
+      "OUTSIDE": "outside"
+     }
+    },
+    "MassDistributionClass": {
+     "type": "Enum",
+     "members": {
+      "D": "D",
+      "E": "E",
+      "I": "I",
+      "IE": "IE",
+      "M": "M"
+     }
+    },
+    "MechVentType": {
+     "type": "Enum",
+     "members": {
+      "INTERMITTENT_MEV": "Intermittent MEV",
+      "CENTRALISED_CONTINUOUS_MEV": "Centralised continuous MEV",
+      "DECENTRALISED_CONTINUOUS_MEV": "Decentralised continuous MEV",
+      "MVHR": "MVHR",
+      "POSITIVE_INPUT_VENTILATION": "Positive input ventilation"
+     }
+    },
+    "PhotovoltaicVentilationStrategy": {
+     "type": "Enum",
+     "members": {
+      "UNVENTILATED": "unventilated",
+      "MODERATELY_VENTILATED": "moderately_ventilated",
+      "STRONGLY_OR_FORCED_VENTILATED": "strongly_or_forced_ventilated",
+      "REAR_SURFACE_FREE": "rear_surface_free"
+     }
+    },
+    "PipeworkContents": {
+     "type": "Enum",
+     "members": {
+      "WATER": "water",
+      "GLYCOL25": "glycol25"
+     }
+    },
+    "ShadingObjectType": {
+     "type": "Enum",
+     "members": {
+      "OBSTACLE": "obstacle",
+      "OVERHANG": "overhang"
+     }
+    },
+    "ShowerType": {
+     "type": "Enum",
+     "members": {
+      "MIXER_SHOWER": "MixerShower",
+      "INSTANT_ELECTRIC_SHOWER": "InstantElecShower"
+     }
+    },
+    "SolarCollectorLoopLocation": {
+     "type": "Enum",
+     "members": {
+      "OUT": "OUT",
+      "HS": "HS",
+      "NHS": "NHS"
+     }
+    },
+    "SpaceCoolSystemType": {
+     "type": "Enum",
+     "members": {
+      "AIR_CONDITIONING": "AirConditioning"
+     }
+    },
+    "SpaceHeatControlType": {
+     "type": "Enum",
+     "members": {
+      "LIVINGROOM": "livingroom",
+      "RESTOFDWELLING": "restofdwelling"
+     }
+    },
+    "SupplyAirFlowRateControlType": {
+     "type": "Enum",
+     "members": {
+      "ODA": "ODA",
+      "LOAD": "LOAD"
+     }
+    },
+    "SupplyAirTemperatureControlType": {
+     "type": "Enum",
+     "members": {
+      "CONST": "CONST",
+      "NO_CTRL": "NO_CTRL",
+      "LOAD_COM": "LOAD_COM"
+     }
+    },
+    "TerrainClass": {
+     "type": "Enum",
+     "members": {
+      "OPEN_WATER": "OpenWater",
+      "OPEN_FIELD": "OpenField",
+      "SUBURBAN": "Suburban",
+      "URBAN": "Urban"
+     }
+    },
+    "TestLetter": {
+     "type": "Enum",
+     "members": {
+      "A": "A",
+      "B": "B",
+      "C": "C",
+      "D": "D",
+      "F": "F"
+     }
+    },
+    "ThermalBridgingType": {
+     "type": "Enum",
+     "members": {
+      "LINEAR": "ThermalBridgeLinear",
+      "POINT": "ThermalBridgePoint"
+     }
+    },
+    "TimeControlType": {
+     "type": "Enum",
+     "members": {
+      "ON_OFF_TIME": "OnOffTimeControl",
+      "SETPOINT_TIME": "SetpointTimeControl",
+      "CHARGE": "ChargeControl",
+      "ON_OFF_COST_MINIMISING": "OnOffCostMinimisingTimeControl",
+      "COMBINATION": "CombinationTimeControl"
+     }
+    },
+    "VentilationShieldClass": {
+     "type": "Enum",
+     "members": {
+      "OPEN": "Open",
+      "NORMAL": "Normal",
+      "SHIELDED": "Shielded"
+     }
+    },
+    "WWHRSConfiguration": {
+     "type": "Enum",
+     "members": {
+      "SHOWER_AND_WATER_HEATING_SYSTEM": "A",
+      "SHOWER": "B",
+      "WATER_HEATING_SYSTEM": "C"
+     }
+    },
+    "WasteWaterHeatRecoverySystemType": {
+     "type": "Enum",
+     "members": {
+      "INSTANTANEOUS_SYSTEM_A": "WWHRS_InstantaneousSystemA",
+      "INSTANTANEOUS_SYSTEM_B": "WWHRS_InstantaneousSystemB",
+      "INSTANTANEOUS_SYSTEM_C": "WWHRS_InstantaneousSystemC"
+     }
+    },
+    "WaterHeatingSchedule": {
+     "type": "Enum",
+     "members": {
+      "ALL_DAY": "AllDay",
+      "HEATING_HOURS": "HeatingHours"
+     }
+    },
+    "WaterPipeworkLocation": {
+     "type": "Enum",
+     "members": {
+      "INTERNAL": "internal",
+      "EXTERNAL": "external"
+     }
+    },
+    "WetEmitterType": {
+     "type": "Enum",
+     "members": {
+      "RADIATOR": "radiator",
+      "UFH": "ufh",
+      "FANCOIL": "fancoil"
+     }
+    },
+    "WindShieldLocation": {
+     "type": "Enum",
+     "members": {
+      "SHELTERED": "Sheltered",
+      "AVERAGE": "Average",
+      "EXPOSED": "Exposed"
+     }
+    },
+    "WindowShadingType": {
+     "type": "Enum",
+     "members": {
+      "OVERHANG": "overhang",
+      "SIDEFINRIGHT": "sidefinright",
+      "SIDEFINLEFT": "sidefinleft",
+      "REVEAL": "reveal"
+     }
+    },
+    "WindowTreatmentControl": {
+     "type": "Enum",
+     "members": {
+      "AUTO_MOTORISED": "auto_motorised",
+      "COMBINED_LIGHT_BLIND_HVAC": "combined_light_blind_HVAC",
+      "MANUAL": "manual",
+      "MANUAL_MOTORISED": "manual_motorised"
+     }
+    },
+    "WindowTreatmentType": {
+     "type": "Enum",
+     "members": {
+      "BLINDS": "blinds",
+      "CURTAINS": "curtains"
+     }
+    },
+    "ZoneTemperatureControlBasis": {
+     "type": "Enum",
+     "members": {
+      "AIR": "air",
+      "OPERATIVE": "operative"
+     }
+    }
+   },
+   "functions": {}
+  },
+  "external_conditions": {
+   "classes": {
+    "ExternalConditions": {
+     "init": "(simulation_time: hem_core.simulation_time.SimulationTime, air_temps: list[float], wind_speeds: list[float], wind_directions: list[hem_core.units.Orientation360], diffuse_horizontal_radiation: list[float], direct_beam_radiation: list[float], solar_reflectivity_of_ground: list[float], latitude: float, longitude: float, timezone: int, start_day: int, end_day: int, time_series_step: float, january_first: int | None, daylight_savings: str | None, leap_day_included: bool | None, direct_beam_conversion_needed: bool, shading_segments: list[dict[str, typing.Any]] | None = None)",
+     "methods": {
+      "a_over_b": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
+      "air_temp": "(self, idx_offset: int = 0) -> float",
+      "air_temp_annual": "(self) -> float",
+      "air_temp_annual_daily_average_min": "(self) -> float",
+      "air_temp_monthly": "(self) -> float",
+      "brightness_coefficient": "(self, clearness_parameter: float, brightness_coefficient: str) -> float",
+      "calculated_diffuse_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
+      "calculated_direct_diffuse_total_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360, diffuse_breakdown: bool = False) -> tuple[float, float, float, dict[str, float] | None]",
+      "calculated_direct_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
+      "calculated_total_solar_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
+      "circumsolar_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
+      "diffuse_horizontal_radiation": "(self) -> float",
+      "diffuse_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> tuple[float, float, float, float]",
+      "diffuse_shading_reduction_factor": "(self, diffuse_breakdown: dict[str, typing.Any], tilt: float, height: float, base_height: float, width: float, orientation: hem_core.units.Orientation360, window_shading: list[dict[str, typing.Any]], f_sky: float) -> float",
+      "direct_beam_radiation": "(self) -> float",
+      "direct_irradiance": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
+      "direct_shading_reduction_factor": "(self, base_height: float, height: float, width: float, orientation: hem_core.units.Orientation360, window_shading: list[dict[str, typing.Any]]) -> float",
+      "get_segment": "(self) -> dict[str, typing.Any]",
+      "ground_reflection_irradiance": "(self, tilt: float) -> float",
+      "obstacle_shading_height": "(self, base_height: float, shading_obstacle_height: float, surface_obstacle_distance: float) -> float",
+      "outside_solar_beam": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> bool",
+      "overhang_shading_height": "(self, shaded_surface_height: float, base_height: float, overhang_lowest_height: float, surface_overhang_distance: float) -> float",
+      "shading_reduction_factor_direct_diffuse": "(self, base_height: float, height: float, width: float, tilt: float, orientation: hem_core.units.Orientation360, window_shading: list[dict[str, typing.Any]]) -> tuple[float, float]",
+      "solar_angle_of_incidence": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> float",
+      "solar_reflectivity_of_ground": "(self) -> float",
+      "sun_above_horizon": "(self) -> bool",
+      "sun_surface_azimuth": "(self, orientation: hem_core.units.Orientation360) -> float",
+      "sun_surface_tilt": "(self, tilt: float) -> float",
+      "surface_irradiance": "(self, base_height: float, projected_height: float, width: float, tilt: float, orientation: hem_core.units.Orientation360, window_shading: list[dict[str, typing.Any]]) -> float",
+      "testoutput": "(self, tilt: float, orientation: hem_core.units.Orientation360) -> None",
+      "testoutput_setup": "(self, tilt: float, orientation: float) -> None",
+      "wind_direction": "(self) -> hem_core.units.Orientation360",
+      "wind_direction_annual": "(self) -> hem_core.units.Orientation360",
+      "wind_speed": "(self) -> float",
+      "wind_speed_annual": "(self) -> float"
+     }
+    }
+   },
+   "functions": {
+    "create_external_conditions": "(external_conditions: dict, simtime: hem_core.simulation_time.SimulationTime) -> hem_core.external_conditions.ExternalConditions",
+    "sky_view_factor": "(pitch: float) -> float"
+   }
+  },
+  "input": {
+   "classes": {
+    "AirTerminalDevice": {
+     "init": "(*, area_cm2: Annotated[float, Gt(gt=0)], pressure_difference_ref: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "ApplianceGains": {
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], Events: list[hem_core.input_output.input.ApplianceGainsEvent] | None = None, Standby: Annotated[float | None, Ge(ge=0)] = None, EnergySupply: str, gains_fraction: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], loadshifting: hem_core.input_output.input.ApplianceLoadShifting | None = None, priority: int | None = None, schedule: hem_core.input_output.input.ScheduleForDouble | None = None) -> None",
+     "methods": {}
+    },
+    "ApplianceGainsEvent": {
+     "init": "(*, demand_W: Annotated[float, Ge(ge=0)], duration: Annotated[float, Ge(ge=0)], start: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "ApplianceLoadShifting": {
+     "init": "(*, Control: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None, demand_limit_weighted: Annotated[float, Ge(ge=0)], max_shift_hrs: Annotated[float, Ge(ge=0), Le(le=24)], priority: int | None = None, weight_timeseries: list[float]) -> None",
+     "methods": {}
+    },
+    "Bath": {
+     "init": "(*, ColdWaterSource: str, HotWaterSource: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='HotWaterSource', alias_priority=2, description='References a key (e.g., \"hw cylinder\") in $.HotWaterSource', json_schema_extra={'reference_to': '$.hot_water_source'})]] = None, flowrate: Annotated[float, Ge(ge=0)], size: Annotated[float, Gt(gt=0)]) -> None",
+     "methods": {}
+    },
+    "BoilerBase": {
+     "init": "(*, EnergySupply: str, EnergySupply_aux: str, boiler_location: hem_core.input_output.enums.HeatSourceLocation, efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], efficiency_part_load: Annotated[float, Gt(gt=0), Le(le=1.12)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_full_load: Annotated[float, Ge(ge=0)], electricity_part_load: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], rated_power: Annotated[float, Gt(gt=0)]) -> None",
+     "methods": {}
+    },
+    "BoilerCostScheduleHybrid": {
+     "init": "(*, cost_schedule_boiler: hem_core.input_output.input.ScheduleForDouble, cost_schedule_hp: hem_core.input_output.input.ScheduleForDouble, cost_schedule_start_day: Annotated[int, Ge(ge=0), Le(le=365)], cost_schedule_time_series_step: float) -> None",
+     "methods": {}
+    },
+    "BuildingElementAdjacentConditionedSpace": {
+     "init": "(*, area: Annotated[float | None, Gt(gt=0)] = None, pitch: Annotated[float, Ge(ge=0), Le(le=180)], areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None, thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None, u_value: Optional[Annotated[float, Gt(gt=0)]] = None, type: Literal[<BuildingElementType.ADJACENT_CONDITIONED: 'BuildingElementAdjacentConditionedSpace'>], mass_distribution_class: hem_core.input_output.enums.MassDistributionClass) -> None",
+     "methods": {
+      "validate_required_fields": "(self)"
+     }
+    },
+    "BuildingElementAdjacentUnconditionedSpaceSimple": {
+     "init": "(*, area: Annotated[float | None, Gt(gt=0)] = None, pitch: Annotated[float, Ge(ge=0), Le(le=180)], areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None, thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None, u_value: Optional[Annotated[float, Gt(gt=0)]] = None, type: Literal[<BuildingElementType.ADJACENT_UNCONDITIONED_SPACE_SIMPLE: 'BuildingElementAdjacentUnconditionedSpace_Simple'>], thermal_resistance_unconditioned_space: Annotated[float, Gt(gt=0)], mass_distribution_class: hem_core.input_output.enums.MassDistributionClass) -> None",
+     "methods": {
+      "validate_required_fields": "(self)"
+     }
+    },
+    "BuildingElementGeometricBase": {
+     "init": "(*, area: Annotated[float | None, Gt(gt=0)] = None, pitch: Annotated[float, Ge(ge=0), Le(le=180)]) -> None",
+     "methods": {}
+    },
+    "BuildingElementGroundBase": {
+     "init": "(*, type: Literal['BuildingElementGround'], area: Annotated[float, Gt(gt=0)], total_area: Annotated[float, Gt(gt=0)], perimeter: Annotated[float, Gt(gt=0)], areal_heat_capacity: Annotated[float, Gt(gt=0)], thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)], u_value: Annotated[float, Gt(gt=0)], psi_wall_floor_junc: float, mass_distribution_class: hem_core.input_output.enums.MassDistributionClass, pitch: Annotated[float, Ge(ge=0), Le(le=180)], thickness_walls: Annotated[float, Gt(gt=0)], height_upper_surface: Annotated[float | None, Gt(gt=0)] = None, shield_fact_location: hem_core.input_output.enums.WindShieldLocation | None = None) -> None",
+     "methods": {
+      "validate_u_value_and_thermal_resistance_floor_construction": "(self)"
+     }
+    },
+    "BuildingElementGroundHeatedBasement": {
+     "init": "(*, type: Literal['BuildingElementGround'], area: Annotated[float, Gt(gt=0)], total_area: Annotated[float, Gt(gt=0)], perimeter: Annotated[float, Gt(gt=0)], areal_heat_capacity: Annotated[float, Gt(gt=0)], thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)], u_value: Annotated[float, Gt(gt=0)], psi_wall_floor_junc: float, mass_distribution_class: hem_core.input_output.enums.MassDistributionClass, pitch: Annotated[float, Ge(ge=0), Le(le=180)], thickness_walls: Annotated[float, Gt(gt=0)], height_upper_surface: Annotated[float | None, Gt(gt=0)] = None, shield_fact_location: hem_core.input_output.enums.WindShieldLocation | None = None, floor_type: Literal[<FloorType.HEATED_BASEMENT: 'Heated_basement'>], depth_basement_floor: Annotated[float, Ge(ge=0)], thermal_resist_walls_base: Annotated[float, Gt(gt=0)], height_basement_walls: Annotated[float | None, Gt(gt=0)] = None, thermal_transm_envi_base: Optional[Annotated[float, Gt(gt=0)]] = None, thermal_transm_walls: Optional[Annotated[float, Gt(gt=0)]] = None, edge_insulation: list[typing.Annotated[hem_core.input_output.input.EdgeInsulationHorizontal | hem_core.input_output.input.EdgeInsulationVertical, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None) -> None",
+     "methods": {
+      "validate_u_value_and_thermal_resistance_floor_construction": "(self)"
+     }
+    },
+    "BuildingElementGroundSlabEdgeInsulation": {
+     "init": "(*, type: Literal['BuildingElementGround'], area: Annotated[float, Gt(gt=0)], total_area: Annotated[float, Gt(gt=0)], perimeter: Annotated[float, Gt(gt=0)], areal_heat_capacity: Annotated[float, Gt(gt=0)], thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)], u_value: Annotated[float, Gt(gt=0)], psi_wall_floor_junc: float, mass_distribution_class: hem_core.input_output.enums.MassDistributionClass, pitch: Annotated[float, Ge(ge=0), Le(le=180)], thickness_walls: Annotated[float, Gt(gt=0)], height_upper_surface: Annotated[float | None, Gt(gt=0)] = None, shield_fact_location: hem_core.input_output.enums.WindShieldLocation | None = None, floor_type: Literal[<FloorType.SLAB_EDGE_INSULATION: 'Slab_edge_insulation'>], edge_insulation: list[typing.Annotated[hem_core.input_output.input.EdgeInsulationHorizontal | hem_core.input_output.input.EdgeInsulationVertical, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None) -> None",
+     "methods": {
+      "validate_u_value_and_thermal_resistance_floor_construction": "(self)"
+     }
+    },
+    "BuildingElementGroundSlabNoEdgeInsulation": {
+     "init": "(*, type: Literal['BuildingElementGround'], area: Annotated[float, Gt(gt=0)], total_area: Annotated[float, Gt(gt=0)], perimeter: Annotated[float, Gt(gt=0)], areal_heat_capacity: Annotated[float, Gt(gt=0)], thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)], u_value: Annotated[float, Gt(gt=0)], psi_wall_floor_junc: float, mass_distribution_class: hem_core.input_output.enums.MassDistributionClass, pitch: Annotated[float, Ge(ge=0), Le(le=180)], thickness_walls: Annotated[float, Gt(gt=0)], height_upper_surface: Annotated[float | None, Gt(gt=0)] = None, shield_fact_location: hem_core.input_output.enums.WindShieldLocation | None = None, floor_type: Literal[<FloorType.SLAB_NO_EDGE_INSULATION: 'Slab_no_edge_insulation'>], edge_insulation: list[typing.Annotated[hem_core.input_output.input.EdgeInsulationHorizontal | hem_core.input_output.input.EdgeInsulationVertical, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None) -> None",
+     "methods": {
+      "validate_u_value_and_thermal_resistance_floor_construction": "(self)"
+     }
+    },
+    "BuildingElementGroundSuspendedFloor": {
+     "init": "(*, type: Literal['BuildingElementGround'], area: Annotated[float, Gt(gt=0)], total_area: Annotated[float, Gt(gt=0)], perimeter: Annotated[float, Gt(gt=0)], areal_heat_capacity: Annotated[float, Gt(gt=0)], thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)], u_value: Annotated[float, Gt(gt=0)], psi_wall_floor_junc: float, mass_distribution_class: hem_core.input_output.enums.MassDistributionClass, pitch: Annotated[float, Ge(ge=0), Le(le=180)], thickness_walls: Annotated[float, Gt(gt=0)], height_upper_surface: Annotated[float | None, Gt(gt=0)] = None, shield_fact_location: hem_core.input_output.enums.WindShieldLocation | None = None, floor_type: Literal[<FloorType.SUSPENDED_FLOOR: 'Suspended_floor'>], area_per_perimeter_vent: Annotated[float | None, Gt(gt=0)] = None, thermal_resist_insul: Optional[Annotated[float, Gt(gt=0)]] = None, thermal_transm_walls: Optional[Annotated[float, Gt(gt=0)]] = None, edge_insulation: list[typing.Annotated[hem_core.input_output.input.EdgeInsulationHorizontal | hem_core.input_output.input.EdgeInsulationVertical, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None) -> None",
+     "methods": {
+      "validate_u_value_and_thermal_resistance_floor_construction": "(self)"
+     }
+    },
+    "BuildingElementGroundUnheatedBasement": {
+     "init": "(*, type: Literal['BuildingElementGround'], area: Annotated[float, Gt(gt=0)], total_area: Annotated[float, Gt(gt=0)], perimeter: Annotated[float, Gt(gt=0)], areal_heat_capacity: Annotated[float, Gt(gt=0)], thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)], u_value: Annotated[float, Gt(gt=0)], psi_wall_floor_junc: float, mass_distribution_class: hem_core.input_output.enums.MassDistributionClass, pitch: Annotated[float, Ge(ge=0), Le(le=180)], thickness_walls: Annotated[float, Gt(gt=0)], height_upper_surface: Annotated[float | None, Gt(gt=0)] = None, shield_fact_location: hem_core.input_output.enums.WindShieldLocation | None = None, floor_type: Literal[<FloorType.UNHEATED_BASEMENT: 'Unheated_basement'>], depth_basement_floor: Annotated[float, Ge(ge=0)], height_basement_walls: Annotated[float, Gt(gt=0)], thermal_resist_walls_base: Annotated[float, Gt(gt=0)], thermal_transm_envi_base: Annotated[float, Gt(gt=0)], thermal_transm_walls: Annotated[float, Gt(gt=0)], edge_insulation: list[typing.Annotated[hem_core.input_output.input.EdgeInsulationHorizontal | hem_core.input_output.input.EdgeInsulationVertical, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None) -> None",
+     "methods": {
+      "validate_u_value_and_thermal_resistance_floor_construction": "(self)"
+     }
+    },
+    "BuildingElementOpaque": {
+     "init": "(*, area: Annotated[float | None, Gt(gt=0)] = None, pitch: Annotated[float, Ge(ge=0), Le(le=180)], areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None, thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None, u_value: Optional[Annotated[float, Gt(gt=0)]] = None, orientation360: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=360), FieldInfo(annotation=NoneType, required=True, description='The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)')]] = None, height: Annotated[float | None, Gt(gt=0)] = None, width: Annotated[float | None, Gt(gt=0)] = None, type: Literal[<BuildingElementType.OPAQUE: 'BuildingElementOpaque'>], base_height: Annotated[float, Ge(ge=0)], is_unheated_pitched_roof: bool | None = None, solar_absorption_coeff: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], mass_distribution_class: hem_core.input_output.enums.MassDistributionClass) -> None",
+     "methods": {
+      "validate_required_fields": "(self)"
+     }
+    },
+    "BuildingElementTransparent": {
+     "init": "(*, area: Annotated[float | None, Gt(gt=0)] = None, pitch: Annotated[float, Ge(ge=0), Le(le=180)], areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None, thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None, u_value: Optional[Annotated[float, Gt(gt=0)]] = None, orientation360: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=360), FieldInfo(annotation=NoneType, required=True, description='The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)')]] = None, height: Annotated[float | None, Gt(gt=0)] = None, width: Annotated[float | None, Gt(gt=0)] = None, type: Literal[<BuildingElementType.TRANSPARENT: 'BuildingElementTransparent'>], Control_WindowOpenable: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None, base_height: Annotated[float, Ge(ge=0)], frame_area_fraction: float, free_area_height: Annotated[float, Ge(ge=0)], g_value: Annotated[float, Ge(ge=0)], max_window_open_area: Annotated[float, Ge(ge=0)], mid_height: Annotated[float, Gt(gt=0)], shading: list[hem_core.input_output.input.WindowShadingObject | hem_core.input_output.input.WindowShadingObstacle], treatment: list[hem_core.input_output.input.WindowTreatment] | None = None, window_part_list: list[hem_core.input_output.input.WindowPart], mass_distribution_class: hem_core.input_output.enums.MassDistributionClass | None = None) -> None",
+     "methods": {
+      "validate_area_height_width": "(self)",
+      "validate_max_window_open_area": "(self)",
+      "validate_required_fields": "(self)"
+     }
+    },
+    "BuildingElementWithSpatialPropertiesBase": {
+     "init": "(*, area: Annotated[float | None, Gt(gt=0)] = None, pitch: Annotated[float, Ge(ge=0), Le(le=180)], areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None, thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None, u_value: Optional[Annotated[float, Gt(gt=0)]] = None, orientation360: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=360), FieldInfo(annotation=NoneType, required=True, description='The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)')]] = None, height: Annotated[float | None, Gt(gt=0)] = None, width: Annotated[float | None, Gt(gt=0)] = None) -> None",
+     "methods": {
+      "validate_required_fields": "(self)"
+     }
+    },
+    "BuildingElementWithThermalPropertiesBase": {
+     "init": "(*, area: Annotated[float | None, Gt(gt=0)] = None, pitch: Annotated[float, Ge(ge=0), Le(le=180)], areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None, thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None, u_value: Optional[Annotated[float, Gt(gt=0)]] = None) -> None",
+     "methods": {
+      "validate_required_fields": "(self)"
+     }
+    },
+    "ChargeLevel": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {}
+    },
+    "ColdWaterSource": {
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], temperatures: list[typing.Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Running water temperature 0-100 (unit: ˚C)', metadata=[Ge(ge=0), Le(le=100)])]]) -> None",
+     "methods": {}
+    },
+    "ControlChargeTarget": {
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], type: Literal[<TimeControlType.CHARGE: 'ChargeControl'>], charge_level: hem_core.input_output.input.ChargeLevel | None = None, external_sensor: hem_core.input_output.input.ExternalSensor | None = None, logic_type: hem_core.input_output.enums.ControlLogicType | None = None, schedule: hem_core.input_output.input.ScheduleForBoolean, temp_charge_cut: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None, temp_charge_cut_delta: hem_core.input_output.input.ScheduleForDegreesCelsius | None = None, charge_calc_time: Annotated[float, Ge(ge=0), Lt(lt=24)] = 21) -> None",
+     "methods": {
+      "validate_logic_type": "(self) -> Self"
+     }
+    },
+    "ControlCombination": {
+     "init": "(*, controls: Annotated[list[str], MinLen(min_length=1)], operation: hem_core.input_output.enums.ControlCombinationOperation) -> None",
+     "methods": {}
+    },
+    "ControlCombinationTime": {
+     "init": "(*, type: Literal[<TimeControlType.COMBINATION: 'CombinationTimeControl'>], combination: hem_core.input_output.input.ControlCombinations) -> None",
+     "methods": {}
+    },
+    "ControlCombinations": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {
+      "validate_main_exists": "(self) -> Self"
+     }
+    },
+    "ControlOnOffCostMinimising": {
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], type: Literal[<TimeControlType.ON_OFF_COST_MINIMISING: 'OnOffCostMinimisingTimeControl'>], schedule: hem_core.input_output.input.ScheduleForDouble, time_on_daily: Annotated[float, Gt(gt=0), Le(le=24)]) -> None",
+     "methods": {}
+    },
+    "ControlOnOffTimer": {
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], type: Literal[<TimeControlType.ON_OFF_TIME: 'OnOffTimeControl'>], allow_null: bool | None = None, schedule: hem_core.input_output.input.ScheduleForBoolean) -> None",
+     "methods": {}
+    },
+    "ControlSetpointTimer": {
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], type: Literal[<TimeControlType.SETPOINT_TIME: 'SetpointTimeControl'>], advanced_start: Annotated[float | None, Ge(ge=0)] = None, default_to_max: bool | None = None, schedule: hem_core.input_output.input.ScheduleForDouble, setpoint_max: float | None = None, setpoint_min: float | None = None) -> None",
+     "methods": {
+      "validate_setpoint_bounds": "(self) -> Self"
+     }
+    },
+    "EcoDesignController": {
+     "init": "(*, ecodesign_control_class: hem_core.input_output.enums.EcoDesignControllerClass, max_outdoor_temp: float | None = None, min_flow_temp: float | None = None, min_outdoor_temp: float | None = None) -> None",
+     "methods": {}
+    },
+    "EdgeInsulationHorizontal": {
+     "init": "(*, type: Literal[<EdgeInsulationDirection.HORIZONTAL: 'horizontal'>], edge_thermal_resistance: Annotated[float, Gt(gt=0)], width: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "EdgeInsulationVertical": {
+     "init": "(*, type: Literal[<EdgeInsulationDirection.VERTICAL: 'vertical'>], edge_thermal_resistance: Annotated[float, Gt(gt=0)], depth: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "ElectricBattery": {
+     "init": "(*, battery_age: Annotated[float, Ge(ge=0)], battery_location: hem_core.input_output.enums.BatteryLocation, capacity: Annotated[float, Ge(ge=0)], charge_discharge_efficiency_round_trip: Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)], grid_charging_possible: bool, maximum_charge_rate_one_way_trip: Annotated[float, Ge(ge=0)], maximum_discharge_rate_one_way_trip: Annotated[float, Ge(ge=0)], minimum_charge_rate_one_way_trip: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "EnergyDiverter": {
+     "init": "(*, Controlmax: str, HeatSource: str) -> None",
+     "methods": {}
+    },
+    "EnergySupply": {
+     "init": "(*, ElectricBattery: hem_core.input_output.input.ElectricBattery | None = None, diverter: hem_core.input_output.input.EnergyDiverter | None = None, fuel: hem_core.input_output.enums.FuelType, is_export_capable: bool, priority: list[hem_core.input_output.enums.EnergySupplyPriorityEntry] | None = None, tariff: str | None = None, threshold_charges: Optional[Annotated[list[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]], FieldInfo(annotation=NoneType, required=True, description='Level of battery charge above which grid prohibited from charging battery (monthly values) (0 - 1)', metadata=[MinLen(min_length=12), MaxLen(max_length=12)])]] = None, threshold_prices: Optional[Annotated[list[float], FieldInfo(annotation=NoneType, required=True, description='Grid price below which battery is permitted to charge from grid (monthly values) (unit: p/kWh)', metadata=[MinLen(min_length=12), MaxLen(max_length=12)])]] = None) -> None",
+     "methods": {}
+    },
+    "ExternalConditionsInput": {
+     "init": "(*, air_temperatures: list[typing.Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] | None = None, diffuse_horizontal_radiation: list[typing.Annotated[float, Ge(ge=0)]] | None = None, direct_beam_conversion_needed: bool | None = None, direct_beam_radiation: list[typing.Annotated[float, Ge(ge=0)]] | None = None, latitude: Annotated[float | None, Ge(ge=-90), Le(le=90)] = None, longitude: Annotated[float | None, Ge(ge=-180), Le(le=180)] = None, shading_segments: list[hem_core.input_output.input.ShadingSegment] | None = None, solar_reflectivity_of_ground: list[typing.Annotated[float, Interval(gt=None, ge=0, lt=None, le=1), FieldInfo(annotation=NoneType, required=True, description='The fraction of solar radiation incident on the ground that is reflected. Also called the albedo.')]] | None = None, wind_directions: list[typing.Annotated[float, Interval(gt=None, ge=0, lt=None, le=360), FieldInfo(annotation=NoneType, required=True, description='The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)')]] | None = None, wind_speeds: list[typing.Annotated[float, Ge(ge=0)]] | None = None) -> None",
+     "methods": {
+      "are_all_fields_set": "(self) -> bool"
+     }
+    },
+    "ExternalSensor": {
+     "init": "(*, correlation: list[hem_core.input_output.input.ExternalSensorCorrelation]) -> None",
+     "methods": {}
+    },
+    "ExternalSensorCorrelation": {
+     "init": "(*, temperature: Annotated[float, Ge(ge=-273.15)], max_charge: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]) -> None",
+     "methods": {}
+    },
+    "FanSpeedData": {
+     "init": "(*, power_output: list[typing.Annotated[float, Ge(ge=0)]], temperature_diff: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "FancoilTestData": {
+     "init": "(*, fan_power_W: list[typing.Annotated[float, Ge(ge=0)]], fan_speed_data: list[hem_core.input_output.input.FanSpeedData]) -> None",
+     "methods": {
+      "validate_lists_length": "(self)"
+     }
+    },
+    "HeatPumpBoiler": {
+     "init": "(*, EnergySupply: str, EnergySupply_aux: str, boiler_location: hem_core.input_output.enums.HeatSourceLocation, efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], efficiency_part_load: Annotated[float, Gt(gt=0), Le(le=1.12)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_full_load: Annotated[float, Ge(ge=0)], electricity_part_load: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], rated_power: Annotated[float, Gt(gt=0)], cost_schedule_hybrid: hem_core.input_output.input.BoilerCostScheduleHybrid | None = None) -> None",
+     "methods": {}
+    },
+    "HeatPumpBufferTank": {
+     "init": "(*, daily_losses: Annotated[float, Ge(ge=0)], pump_fixed_flow_rate: Annotated[float, Ge(ge=0)], pump_power_at_flow_rate: Annotated[float, Ge(ge=0)], volume: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "HeatPumpHotWaterOnly": {
+     "init": "(*, type: Literal[<HotWaterHeatSourceType.HEAT_PUMP_HOT_WATER_ONLY: 'HeatPump_HWOnly'>], Controlmax: str, Controlmin: str, EnergySupply: str, daily_losses_declared: Annotated[float, Ge(ge=0)], heat_exchanger_surface_area_declared: Annotated[float, Ge(ge=0)], heater_position: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], in_use_factor_mismatch: Annotated[float, Ge(ge=0)], power_max: Annotated[float, Ge(ge=0)], tank_volume_declared: Annotated[float, Gt(gt=0)], test_data: hem_core.input_output.input.HeatPumpHotWaterTestData, thermostat_position: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None, vol_hw_daily_average: Annotated[float, Gt(gt=0)]) -> None",
+     "methods": {}
+    },
+    "HeatPumpHotWaterOnlyTestDatum": {
+     "init": "(*, cop_dhw: Annotated[float, Ge(ge=0)], energy_input_measured: Annotated[float, Ge(ge=0)], hw_tapping_prof_daily_total: Annotated[float, Ge(ge=0)], hw_vessel_loss_daily: Annotated[float, Ge(ge=0)], power_standby: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "HeatPumpHotWaterTestData": {
+     "init": "(*, L: hem_core.input_output.input.HeatPumpHotWaterOnlyTestDatum | None = None, M: hem_core.input_output.input.HeatPumpHotWaterOnlyTestDatum) -> None",
+     "methods": {}
+    },
+    "HeatPumpTestDatum": {
+     "init": "(*, air_flow_rate: Annotated[float | None, Ge(ge=0)] = None, capacity: Annotated[float, Ge(ge=0)], cop: Annotated[float, Ge(ge=0)], design_flow_temp: float, eahp_mixed_ext_air_ratio: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None, temp_outlet: float, temp_source: float, temp_test: float, test_letter: hem_core.input_output.enums.TestLetter) -> None",
+     "methods": {}
+    },
+    "HeatSourceWetBoiler": {
+     "init": "(*, EnergySupply: str, EnergySupply_aux: str, boiler_location: hem_core.input_output.enums.HeatSourceLocation, efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], efficiency_part_load: Annotated[float, Gt(gt=0), Le(le=1.12)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_full_load: Annotated[float, Ge(ge=0)], electricity_part_load: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], rated_power: Annotated[float, Gt(gt=0)], type: Literal[<HeatSourceWetType.BOILER: 'Boiler'>]) -> None",
+     "methods": {}
+    },
+    "HeatSourceWetHIU": {
+     "init": "(*, type: Literal[<HeatSourceWetType.HIU: 'HIU'>], EnergySupply: str, HIU_daily_loss: Annotated[float, Ge(ge=0)], building_level_distribution_losses: Annotated[float, Ge(ge=0)], power_max: Annotated[float, Gt(gt=0)], power_circ_pump: Annotated[float | None, Ge(ge=0)] = None, power_aux: Annotated[float | None, Ge(ge=0)] = None) -> None",
+     "methods": {}
+    },
+    "HeatSourceWetHeatBatteryDryCore": {
+     "init": "(*, type: Literal['HeatBattery'], battery_type: Literal['dry_core'], ControlCharge: str, EnergySupply: str, electricity_circ_pump: float, electricity_standby: float, pwr_in: float, state_of_charge_init: Annotated[float, Ge(ge=0.0), Le(le=1.0)], rated_power_instant: float, heat_storage_capacity: float, number_of_units: Annotated[int, Ge(ge=1)], dry_core_min_output: list[typing.Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata=[MinLen(min_length=2), MaxLen(max_length=2)])]], dry_core_max_output: list[typing.Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata=[MinLen(min_length=2), MaxLen(max_length=2)])]], fan_pwr: float) -> None",
+     "methods": {}
+    },
+    "HeatSourceWetHeatBatteryPCM": {
+     "init": "(*, type: Literal[<HeatSourceWetType.HEAT_BATTERY: 'HeatBattery'>], battery_type: Literal['pcm'], A: float, B: float, ControlCharge: str, EnergySupply: str, inlet_diameter_mm: Annotated[float, Gt(gt=0)], electricity_circ_pump: Annotated[float, Ge(ge=0)], electricity_standby: Annotated[float, Ge(ge=0)], flow_rate_l_per_min: Annotated[float, Gt(gt=0)], heat_storage_kJ_per_K_above_Phase_transition: Annotated[float, Gt(gt=0)], heat_storage_kJ_per_K_below_Phase_transition: Annotated[float, Gt(gt=0)], heat_storage_kJ_per_K_during_Phase_transition: Annotated[float, Gt(gt=0)], max_rated_losses: Annotated[float, Ge(ge=0)], max_temperature: Annotated[float, Ge(ge=-273.15)], number_of_units: Annotated[int, Ge(ge=0)], phase_transition_temperature_upper: Annotated[float, Ge(ge=-273.15)], phase_transition_temperature_lower: Annotated[float, Ge(ge=-273.15)], rated_charge_power: Annotated[float, Gt(gt=0)], simultaneous_charging_and_discharging: bool, velocity_in_HEX_tube_at_1_l_per_min_m_per_s: Annotated[float, Gt(gt=0)], temp_init: Annotated[float, Ge(ge=-273.15)]) -> None",
+     "methods": {}
+    },
+    "HeatSourceWetHeatPump": {
+     "init": "(*, type: Literal[<HeatSourceWetType.HEAT_PUMP: 'HeatPump'>], BufferTank: hem_core.input_output.input.HeatPumpBufferTank | None = None, EnergySupply: str, EnergySupply_heat_network: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='EnergySupply', alias_priority=2, description=\"References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply\", json_schema_extra={'reference_to': '$.energy_supply'})]] = None, MechanicalVentilation: str | None = None, backup_ctrl_type: hem_core.input_output.enums.HeatPumpBackupControlType, boiler: hem_core.input_output.input.HeatPumpBoiler | None = None, eahp_mixed_max_temp: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None, eahp_mixed_min_temp: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None, min_modulation_rate_20: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None, min_modulation_rate_35: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None, min_modulation_rate_55: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None, min_temp_diff_flow_return_for_hp_to_operate: float, modulating_control: bool, power_crankcase_heater: Annotated[float, Ge(ge=0)], power_heating_circ_pump: Annotated[float | None, Ge(ge=0)] = None, power_heating_warm_air_fan: Annotated[float | None, Ge(ge=0)] = None, power_max_backup: Annotated[float | None, Ge(ge=0)] = None, power_off: Annotated[float, Ge(ge=0)], power_source_circ_pump: Annotated[float, Ge(ge=0)], power_standby: Annotated[float, Ge(ge=0)], sink_type: hem_core.input_output.enums.HeatPumpSinkType, source_type: hem_core.input_output.enums.HeatPumpSourceType, temp_distribution_heat_network: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None, temp_lower_operating_limit: Annotated[float, Ge(ge=-273.15)], temp_return_feed_max: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None, test_data_EN14825: list[hem_core.input_output.input.HeatPumpTestDatum], time_constant_onoff_operation: Annotated[float, Ge(ge=0)], time_delay_backup: Annotated[float | None, Ge(ge=0)] = None, var_flow_temp_ctrl_during_test: bool) -> None",
+     "methods": {}
+    },
+    "HeatSourceWetServiceWaterRegular": {
+     "init": "(*, type: Literal[<HotWaterHeatSourceType.HEAT_SOURCE_WET_SERVICE_WATER_REGULAR: 'HeatSourceWet'>], Controlmax: str, Controlmin: str, EnergySupply: str, heater_position: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], name: str, temp_flow_limit_upper: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None, thermostat_position: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None) -> None",
+     "methods": {}
+    },
+    "HotWaterDemand": {
+     "init": "(*, Bath: dict[str, hem_core.input_output.input.Bath] | None = None, Distribution: list[hem_core.input_output.input.WaterPipeworkSimple] | dict[str, list[hem_core.input_output.input.WaterPipeworkSimple]] | None = None, Other: dict[str, hem_core.input_output.input.OtherWaterUse] | None = None, Shower: dict[str, typing.Annotated[hem_core.input_output.input.ShowerMixer | hem_core.input_output.input.ShowerInstantElectric, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None) -> None",
+     "methods": {}
+    },
+    "HotWaterSourceCombiBoiler": {
+     "init": "(*, type: Literal[<HotWaterSourceType.COMBI_BOILER: 'CombiBoiler'>], ColdWaterSource: str, HeatSourceWet: str, daily_HW_usage: Annotated[float, Ge(ge=0)], rejected_energy_1: Annotated[float | None, Ge(ge=0)] = None, rejected_factor_3: Annotated[float | None, Ge(ge=0)] = None, separate_DHW_tests: hem_core.input_output.enums.BoilerHotWaterTest, setpoint_temp: Annotated[float, Ge(ge=-273.15)], storage_loss_factor_2: Annotated[float | None, Ge(ge=0)] = None) -> None",
+     "methods": {}
+    },
+    "HotWaterSourceHUI": {
+     "init": "(*, type: Literal[<HotWaterSourceType.HIU: 'HIU'>], ColdWaterSource: str, HeatSourceWet: str, setpoint_temp: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None) -> None",
+     "methods": {}
+    },
+    "HotWaterSourceHeatBattery": {
+     "init": "(*, type: Literal[<HotWaterSourceType.HEAT_BATTERY: 'HeatBattery'>], ColdWaterSource: str, HeatSourceWet: str, setpoint_temp: Annotated[float, Ge(ge=-273.15)]) -> None",
+     "methods": {}
+    },
+    "HotWaterSourcePointOfUse": {
+     "init": "(*, type: Literal[<HotWaterSourceType.POINT_OF_USE: 'PointOfUse'>], ColdWaterSource: str, EnergySupply: str, efficiency: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]], setpoint_temp: Annotated[float, Ge(ge=-273.15)]) -> None",
+     "methods": {}
+    },
+    "HotWaterSourceSmartHotWaterTank": {
+     "init": "(*, type: Literal[<HotWaterSourceType.SMART_HOT_WATER_TANK: 'SmartHotWaterTank'>], ColdWaterSource: str, EnergySupply_pump: str, HeatSource: dict[str, typing.Annotated[hem_core.input_output.input.ImmersionHeater | hem_core.input_output.input.SolarThermalSystem | hem_core.input_output.input.HeatSourceWetServiceWaterRegular | hem_core.input_output.input.HeatPumpHotWaterOnly, FieldInfo(annotation=NoneType, required=True, discriminator='type')]], daily_losses: Annotated[float, Ge(ge=0)], init_temp: Annotated[float, Ge(ge=-273.15)], max_flow_rate_pump_l_per_min: Annotated[float, Ge(ge=0)], power_pump_kW: Annotated[float, Ge(ge=0)], primary_pipework: list[hem_core.input_output.input.WaterPipework] | None = None, temp_setpnt_max: str, temp_usable: Annotated[float, Ge(ge=-273.15)], volume: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "ImmersionHeater": {
+     "init": "(*, type: Literal[<HotWaterHeatSourceType.IMMERSION_HEATER: 'ImmersionHeater'>], Controlmax: str, Controlmin: str, EnergySupply: str, heater_position: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], power: Annotated[float, Ge(ge=0)], thermostat_position: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None) -> None",
+     "methods": {}
+    },
+    "IncompatibleSystemError": null,
+    "InfiltrationVentilation": {
+     "init": "(*, Control_VentAdjustMax: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None, Control_VentAdjustMin: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None, Control_WindowAdjust: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None, Leaks: hem_core.input_output.input.VentilationLeaks, MechanicalVentilation: dict[str, hem_core.input_output.input.MechanicalVentilation] | None = None, Vents: dict[str, hem_core.input_output.input.Vent], ach_max_static_calcs: Annotated[float | None, Ge(ge=0)] = None, ach_min_static_calcs: Annotated[float | None, Ge(ge=0)] = None, altitude: float, cross_vent_possible: bool, shield_class: hem_core.input_output.enums.VentilationShieldClass, terrain_class: hem_core.input_output.enums.TerrainClass, ventilation_zone_base_height: Annotated[float, Ge(ge=0)], vent_opening_ratio_init: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None) -> None",
+     "methods": {}
+    },
+    "Input": {
+     "init": "(*, metadata: hem_core.input_output.input.Metadata | None = None, ApplianceGains: dict[str, hem_core.input_output.input.ApplianceGains] | None = None, ColdWaterSource: dict[str, hem_core.input_output.input.ColdWaterSource], Control: dict[str, typing.Annotated[hem_core.input_output.input.ControlOnOffTimer | hem_core.input_output.input.ControlOnOffCostMinimising | hem_core.input_output.input.ControlSetpointTimer | hem_core.input_output.input.ControlChargeTarget | hem_core.input_output.input.ControlCombinationTime, FieldInfo(annotation=NoneType, required=True, description='Control schedule configuration for heating and energy systems.', discriminator='type')]] | None, EnergySupply: dict[str, hem_core.input_output.input.EnergySupply], Events: hem_core.input_output.input.WaterHeatingEvents, ExternalConditions: hem_core.input_output.input.ExternalConditionsInput, HeatSourceWet: dict[str, typing.Annotated[typing.Union[hem_core.input_output.input.HeatSourceWetHeatPump, hem_core.input_output.input.HeatSourceWetBoiler, typing.Annotated[hem_core.input_output.input.HeatSourceWetHeatBatteryPCM | hem_core.input_output.input.HeatSourceWetHeatBatteryDryCore, FieldInfo(annotation=NoneType, required=True, discriminator='battery_type')], hem_core.input_output.input.HeatSourceWetHIU], FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None, HotWaterDemand: hem_core.input_output.input.HotWaterDemand, HotWaterSource: dict[str, typing.Annotated[hem_core.input_output.input.StorageTank | hem_core.input_output.input.HotWaterSourceCombiBoiler | hem_core.input_output.input.HotWaterSourceHUI | hem_core.input_output.input.HotWaterSourcePointOfUse | hem_core.input_output.input.HotWaterSourceSmartHotWaterTank | hem_core.input_output.input.HotWaterSourceHeatBattery, FieldInfo(annotation=NoneType, required=True, discriminator='type')]], InfiltrationVentilation: hem_core.input_output.input.InfiltrationVentilation, InternalGains: hem_core.input_output.input.InternalGains, OnSiteGeneration: dict[str, typing.Union[hem_core.input_output.input.PhotovoltaicSystemWithPanels, typing.Annotated[hem_core.input_output.input.PhotovoltaicSystem, typing_extensions.deprecated]]] | None = None, PreHeatedWaterSource: dict[str, hem_core.input_output.input.StorageTank] | None = None, SimulationTime: hem_core.input_output.input.SimulationTime, SmartApplianceControls: dict[str, hem_core.input_output.input.SmartApplianceControl] | None = None, SpaceCoolSystem: dict[str, typing.Annotated[hem_core.input_output.input.SpaceCoolSystemAirConditioning, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None, SpaceHeatSystem: dict[str, typing.Annotated[hem_core.input_output.input.SpaceHeatSystemInstantElectricHeater | hem_core.input_output.input.SpaceHeatSystemElectricStorageHeater | hem_core.input_output.input.SpaceHeatSystemWetDistribution | hem_core.input_output.input.SpaceHeatSystemWarmAir, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None, WWHRS: dict[str, hem_core.input_output.input.WasteWaterHeatRecoverySystem] | None = None, Zone: dict[str, hem_core.input_output.input.Zone], temp_internal_air_static_calcs: float) -> None",
+     "methods": {
+      "validate_cross_references": "(self) -> Self",
+      "validate_exhaust_air_heat_pump_ventilation_compatibility": "(self) -> Self",
+      "validate_shower_waste_water_heat_recovery_systems": "(self) -> Self",
+      "validate_time_series": "(self) -> Self"
+     }
+    },
+    "InputFieldReferenceIntegrityError": null,
+    "InternalGains": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {}
+    },
+    "InternalGainsDetails": {
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)], schedule: hem_core.input_output.input.ScheduleForDouble) -> None",
+     "methods": {}
+    },
+    "MechanicalVentilation": {
+     "init": "(*, Control: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None, EnergySupply: str, SFP: Annotated[float, Ge(ge=0)], SFP_in_use_factor: Annotated[float | None, Ge(ge=1)] = 1, design_outdoor_air_flow_rate: Annotated[float, Ge(ge=0)], ductwork: list[hem_core.input_output.input.MechanicalVentilationDuctwork] | None = None, mvhr_eff: Annotated[float | None, Ge(ge=0)] = None, mvhr_location: hem_core.input_output.enums.MVHRLocation | None = None, sup_air_flw_ctrl: hem_core.input_output.enums.SupplyAirFlowRateControlType, sup_air_temp_ctrl: hem_core.input_output.enums.SupplyAirTemperatureControlType, vent_type: hem_core.input_output.enums.MechVentType, position_intake: hem_core.input_output.input.MechanicalVentilationPosition | None = None, position_exhaust: hem_core.input_output.input.MechanicalVentilationPosition | None = None, mid_height_air_flow_path: Annotated[float | None, Gt(gt=0)] = None, orientation360: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=360), FieldInfo(annotation=NoneType, required=True, description='The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)')]] = None, pitch: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: ˚)', metadata=[Ge(ge=0), Le(le=180)])]] = None) -> None",
+     "methods": {
+      "validate_position_fields": "(self) -> Self",
+      "validate_supply_air_temp_ctrl": "(self) -> Self"
+     }
+    },
+    "MechanicalVentilationDuctwork": {
+     "init": "(*, cross_section_shape: hem_core.input_output.enums.DuctShape, duct_perimeter_mm: Annotated[float | None, Gt(gt=0)] = None, duct_type: hem_core.input_output.enums.DuctType, external_diameter_mm: Annotated[float | None, Gt(gt=0)] = None, insulation_thermal_conductivity: Annotated[float, Gt(gt=0)], insulation_thickness_mm: Annotated[float, Ge(ge=0)], internal_diameter_mm: Annotated[float | None, Gt(gt=0)] = None, length: Annotated[float, Gt(gt=0)], reflective: bool) -> None",
+     "methods": {}
+    },
+    "MechanicalVentilationPosition": {
+     "init": "(*, orientation360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)], pitch: Annotated[float, Ge(ge=0), Le(le=180)], mid_height_air_flow_path: Annotated[float, Gt(gt=0)]) -> None",
+     "methods": {}
+    },
+    "Metadata": {
+     "init": "(*, hem_core_version: str | None = None, **extra_data: Any) -> None",
+     "methods": {}
+    },
+    "OtherWaterUse": {
+     "init": "(*, ColdWaterSource: str, HotWaterSource: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='HotWaterSource', alias_priority=2, description='References a key (e.g., \"hw cylinder\") in $.HotWaterSource', json_schema_extra={'reference_to': '$.hot_water_source'})]] = None, flowrate: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "PhotovoltaicPanel": {
+     "init": "(*, peak_power: Annotated[float, Ge(ge=0)], ventilation_strategy: hem_core.input_output.enums.PhotovoltaicVentilationStrategy, pitch: Annotated[float, Ge(ge=0), Le(le=90)], orientation360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)], base_height: Annotated[float, Ge(ge=0)], height: float, width: Annotated[float, Gt(gt=0)], shading: list[hem_core.input_output.input.WindowShadingObject | hem_core.input_output.input.WindowShadingObstacle]) -> None",
+     "methods": {}
+    },
+    "PhotovoltaicSystem": {
+     "init": "(*, type: Literal['PhotovoltaicSystem'], peak_power: Annotated[float, Ge(ge=0)], EnergySupply: str, height: Annotated[float, Ge(ge=0)], width: Annotated[float, Gt(gt=0)], shading: list[hem_core.input_output.input.WindowShadingObject | hem_core.input_output.input.WindowShadingObstacle], inverter_is_inside: bool, inverter_peak_power_ac: Annotated[float, Ge(ge=0)], inverter_peak_power_dc: Annotated[float, Ge(ge=0)], inverter_type: hem_core.input_output.enums.InverterType, ventilation_strategy: hem_core.input_output.enums.PhotovoltaicVentilationStrategy, pitch: Annotated[float, Ge(ge=0), Le(le=90)], orientation360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)], base_height: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "PhotovoltaicSystemWithPanels": {
+     "init": "(*, type: Literal['PhotovoltaicSystem'], EnergySupply: str, inverter_is_inside: bool, inverter_peak_power_ac: Annotated[float, Ge(ge=0)], inverter_peak_power_dc: Annotated[float, Ge(ge=0)], inverter_type: hem_core.input_output.enums.InverterType, panels: Annotated[list[hem_core.input_output.input.PhotovoltaicPanel], MinLen(min_length=1)]) -> None",
+     "methods": {}
+    },
+    "ScheduleEntryForBoolean": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {}
+    },
+    "ScheduleEntryForDegreesCelsius": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {}
+    },
+    "ScheduleEntryForDouble": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {}
+    },
+    "ScheduleForBoolean": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {
+      "validate_main_exists": "(self) -> Self"
+     }
+    },
+    "ScheduleForDegreesCelsius": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {
+      "validate_main_exists": "(self) -> Self"
+     }
+    },
+    "ScheduleForDouble": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {
+      "validate_main_exists": "(self) -> Self"
+     }
+    },
+    "ScheduleRepeaterEntryForBoolean": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {}
+    },
+    "ScheduleRepeaterEntryForDegreesCelsius": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {}
+    },
+    "ScheduleRepeaterEntryForDouble": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {}
+    },
+    "ScheduleRepeaterForBoolean": {
+     "init": "(*, repeat: Annotated[int, Ge(ge=0)], value: hem_core.input_output.input.ScheduleRepeaterValueForBoolean) -> None",
+     "methods": {}
+    },
+    "ScheduleRepeaterForDegreesCelsius": {
+     "init": "(*, repeat: Annotated[int, Ge(ge=0)], value: hem_core.input_output.input.ScheduleRepeaterValueForDegreesCelsius) -> None",
+     "methods": {}
+    },
+    "ScheduleRepeaterForDouble": {
+     "init": "(*, repeat: Annotated[int, Ge(ge=0)], value: hem_core.input_output.input.ScheduleRepeaterValueForDouble) -> None",
+     "methods": {}
+    },
+    "ScheduleRepeaterValueForBoolean": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {}
+    },
+    "ScheduleRepeaterValueForDegreesCelsius": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {}
+    },
+    "ScheduleRepeaterValueForDouble": {
+     "init": "(root: 'RootModelRootType' = PydanticUndefined) -> None",
+     "methods": {}
+    },
+    "ShadingObject": {
+     "init": "(*, distance: Annotated[float, Gt(gt=0)], height: Annotated[float, Gt(gt=0)], type: hem_core.input_output.enums.ShadingObjectType) -> None",
+     "methods": {}
+    },
+    "ShadingSegment": {
+     "init": "(*, end360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)], shading: list[hem_core.input_output.input.ShadingObject] | None = None, start360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)]) -> None",
+     "methods": {}
+    },
+    "ShowerInstantElectric": {
+     "init": "(*, type: Literal[<ShowerType.INSTANT_ELECTRIC_SHOWER: 'InstantElecShower'>], ColdWaterSource: str, EnergySupply: str, rated_power: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "ShowerMixer": {
+     "init": "(*, type: Literal[<ShowerType.MIXER_SHOWER: 'MixerShower'>], ColdWaterSource: str, HotWaterSource: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='HotWaterSource', alias_priority=2, description='References a key (e.g., \"hw cylinder\") in $.HotWaterSource', json_schema_extra={'reference_to': '$.hot_water_source'})]] = None, WWHRS: str | None = None, WWHRS_configuration: hem_core.input_output.enums.WWHRSConfiguration | None = None, flowrate: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {
+      "validate_wwhrs_configuration": "(self) -> Self"
+     }
+    },
+    "SimulationTime": {
+     "init": "(*, start: Annotated[float, Ge(ge=0)], end: Annotated[float, Gt(gt=0)], step: Annotated[float, Gt(gt=0)]) -> None",
+     "methods": {}
+    },
+    "SmartApplianceBattery": {
+     "init": "(*, battery_state_of_charge: Annotated[dict[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='EnergySupply', alias_priority=2, description=\"References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply\", json_schema_extra={'reference_to': '$.energy_supply'})], Annotated[list[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]], FieldInfo(annotation=NoneType, required=True, metadata=[MinLen(min_length=1)])]], MinLen(min_length=1)], energy_into_battery_from_generation: Annotated[dict[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='EnergySupply', alias_priority=2, description=\"References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply\", json_schema_extra={'reference_to': '$.energy_supply'})], Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata=[MinLen(min_length=1)])]], MinLen(min_length=1)], energy_into_battery_from_grid: Annotated[dict[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='EnergySupply', alias_priority=2, description=\"References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply\", json_schema_extra={'reference_to': '$.energy_supply'})], Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata=[MinLen(min_length=1)])]], MinLen(min_length=1)], energy_out_of_battery: Annotated[dict[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='EnergySupply', alias_priority=2, description=\"References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply\", json_schema_extra={'reference_to': '$.energy_supply'})], Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata=[MinLen(min_length=1)])]], MinLen(min_length=1)]) -> None",
+     "methods": {}
+    },
+    "SmartApplianceControl": {
+     "init": "(*, Appliances: list[str], battery24hr: hem_core.input_output.input.SmartApplianceBattery, non_appliance_demand_24hr: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='EnergySupply', alias_priority=2, description=\"References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply\", json_schema_extra={'reference_to': '$.energy_supply'})], typing.Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata=[MinLen(min_length=1)])]], power_timeseries: Annotated[dict[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='EnergySupply', alias_priority=2, description=\"References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply\", json_schema_extra={'reference_to': '$.energy_supply'})], Annotated[list[float], FieldInfo(annotation=NoneType, required=True, metadata=[MinLen(min_length=1)])]], MinLen(min_length=1)], time_series_step: float) -> None",
+     "methods": {}
+    },
+    "SolarThermalSystem": {
+     "init": "(*, type: Literal[<HotWaterHeatSourceType.SOLAR_THERMAL_SYSTEM: 'SolarThermalSystem'>], Controlmax: str, EnergySupply: str, area_module: Annotated[float, Ge(ge=0)], collector_mass_flow_rate: Annotated[float, Ge(ge=0)], first_order_hlc: Annotated[float, Ge(ge=0)], heater_position: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], incidence_angle_modifier: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1), Ge(ge=0)], modules: Annotated[int, Ge(ge=1)], orientation360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)], peak_collector_efficiency: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], power_pump: Annotated[float, Ge(ge=0)], power_pump_control: Annotated[float, Ge(ge=0)], second_order_hlc: Annotated[float, Ge(ge=0)], sol_loc: hem_core.input_output.enums.SolarCollectorLoopLocation, solar_loop_piping_hlc: Annotated[float, Ge(ge=0)], thermostat_position: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None, tilt: Annotated[float, Ge(ge=0), Le(le=90)]) -> None",
+     "methods": {}
+    },
+    "SpaceCoolSystemAirConditioning": {
+     "init": "(*, type: Literal['AirConditioning'], Control: str, EnergySupply: str, cooling_capacity: Annotated[float, Ge(ge=0)], efficiency: Annotated[float, Ge(ge=0)], frac_convective: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]) -> None",
+     "methods": {}
+    },
+    "SpaceHeatSystemElectricStorageHeater": {
+     "init": "(*, type: Literal['ElecStorageHeater'], ControlCharger: str, dry_core_max_output: list[typing.Annotated[list[typing.Annotated[float, Ge(ge=0)]], FieldInfo(annotation=NoneType, required=True, metadata=[MinLen(min_length=2), MaxLen(max_length=2)])]], dry_core_min_output: list[typing.Annotated[list[typing.Annotated[float, Ge(ge=0)]], FieldInfo(annotation=NoneType, required=True, metadata=[MinLen(min_length=2), MaxLen(max_length=2)])]], EnergySupply: str, air_flow_type: hem_core.input_output.enums.AirFlowType, Control: str, fan_pwr: Annotated[float, Ge(ge=0)], frac_convective: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], n_units: Annotated[int, Gt(gt=0)], pwr_in: Annotated[float, Ge(ge=0)], state_of_charge_init: Annotated[float, Ge(ge=0.0), Le(le=1.0)], rated_power_instant: Annotated[float, Ge(ge=0)], storage_capacity: Annotated[float, Gt(gt=0)], Zone: str) -> None",
+     "methods": {}
+    },
+    "SpaceHeatSystemHeatSource": {
+     "init": "(*, name: str, temp_flow_limit_upper: Annotated[float | None, Ge(ge=0)] = None) -> None",
+     "methods": {}
+    },
+    "SpaceHeatSystemInstantElectricHeater": {
+     "init": "(*, type: Literal['InstantElecHeater'], EnergySupply: str, Control: str, frac_convective: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], rated_power: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "SpaceHeatSystemWarmAir": {
+     "init": "(*, type: Literal['WarmAir'], HeatSource: hem_core.input_output.input.SpaceHeatSystemHeatSource, Control: str, frac_convective: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]) -> None",
+     "methods": {}
+    },
+    "SpaceHeatSystemWetDistribution": {
+     "init": "(*, type: Literal['WetDistribution'], HeatSource: hem_core.input_output.input.SpaceHeatSystemHeatSource, bypass_fraction_recirculated: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None, design_flow_rate: Annotated[float | None, Ge(ge=0)] = None, design_flow_temp: Annotated[int, Gt(gt=0)], emitters: Annotated[list[Annotated[hem_core.input_output.input.WetEmitterRadiator | hem_core.input_output.input.WetEmitterUFH | hem_core.input_output.input.WetEmitterFanCoil, FieldInfo(annotation=NoneType, required=True, discriminator='type')]], MinLen(min_length=1)], pipework: list[hem_core.input_output.input.WaterPipework] | None = None, ecodesign_controller: hem_core.input_output.input.EcoDesignController, max_flow_rate: Annotated[float | None, Ge(ge=0)] = None, min_flow_rate: Annotated[float | None, Ge(ge=0)] = None, temp_diff_emit_dsgn: Annotated[float, Ge(ge=0)], thermal_mass: Annotated[float | None, Ge(ge=0)] = None, variable_flow: bool, Control: str, EnergySupply: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='EnergySupply', alias_priority=2, description=\"References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply\", json_schema_extra={'reference_to': '$.energy_supply'})]] = None, Zone: str) -> None",
+     "methods": {
+      "validate_design_flow_rate": "(self) -> Self",
+      "validate_flow_rate": "(self) -> Self"
+     }
+    },
+    "StorageTank": {
+     "init": "(*, type: Literal[<HotWaterSourceType.STORAGE_TANK: 'StorageTank'>], ColdWaterSource: str, HeatSource: dict[str, typing.Annotated[hem_core.input_output.input.ImmersionHeater | hem_core.input_output.input.SolarThermalSystem | hem_core.input_output.input.HeatSourceWetServiceWaterRegular | hem_core.input_output.input.HeatPumpHotWaterOnly, FieldInfo(annotation=NoneType, required=True, discriminator='type')]], daily_losses: Annotated[float, Ge(ge=0)], heat_exchanger_surface_area: Annotated[float | None, Ge(ge=0)] = None, init_temp: Annotated[float, Ge(ge=-273.15)], primary_pipework: list[hem_core.input_output.input.WaterPipework] | None = None, volume: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "StrictBaseModel": {
+     "init": "() -> None",
+     "methods": {}
+    },
+    "ThermalBridgingLinear": {
+     "init": "(*, type: Literal[<ThermalBridgingType.LINEAR: 'ThermalBridgeLinear'>], length: Annotated[float, Gt(gt=0)], linear_thermal_transmittance: float) -> None",
+     "methods": {}
+    },
+    "ThermalBridgingPoint": {
+     "init": "(*, type: Literal[<ThermalBridgingType.POINT: 'ThermalBridgePoint'>], heat_transfer_coeff: float) -> None",
+     "methods": {}
+    },
+    "TimeSeriesBase": {
+     "init": "(*, start_day: Annotated[int, Ge(ge=0), Le(le=365)], time_series_step: Annotated[float, Gt(gt=0), Le(le=24)]) -> None",
+     "methods": {}
+    },
+    "Vent": {
+     "init": "(*, area_cm2: Annotated[float, Gt(gt=0)], mid_height_air_flow_path: Annotated[float, Gt(gt=0)], orientation360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)], pitch: Annotated[float, Ge(ge=0), Le(le=180)], pressure_difference_ref: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "VentilationLeaks": {
+     "init": "(*, env_area: Annotated[float, Ge(ge=0)], test_pressure: Annotated[float, Ge(ge=0)], test_result: Annotated[float, Ge(ge=0)], ventilation_zone_height: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "WasteWaterHeatRecoverySystem": {
+     "init": "(*, type: Literal['WWHRS_Instantaneous'], ColdWaterSource: str, flow_rates: list[typing.Annotated[float, Ge(ge=0)]], system_a_efficiencies: list[typing.Annotated[float, Ge(ge=0)]], system_a_utilisation_factor: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None, system_b_efficiencies: list[typing.Annotated[float, Ge(ge=0)]] | None = None, system_b_utilisation_factor: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None, system_c_efficiencies: list[typing.Annotated[float, Ge(ge=0)]] | None = None, system_c_utilisation_factor: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None, system_b_efficiency_factor: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)] = 0.81, system_c_efficiency_factor: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)] = 0.88) -> None",
+     "methods": {
+      "validate_flow_rates_and_efficiencies_length": "(self) -> Self"
+     }
+    },
+    "WaterHeatingEvent": {
+     "init": "(*, duration: Annotated[float | None, Ge(ge=0)] = None, start: Annotated[float, Ge(ge=0)], temperature: Annotated[float, Ge(ge=-273.15)], volume: Annotated[float | None, Ge(ge=0)] = None) -> None",
+     "methods": {}
+    },
+    "WaterHeatingEvents": {
+     "init": "(*, Shower: dict[str, list[hem_core.input_output.input.WaterHeatingEvent]] | None = None, Bath: dict[str, list[hem_core.input_output.input.WaterHeatingEvent]] | None = None, Other: dict[str, list[hem_core.input_output.input.WaterHeatingEvent]] | None = None) -> None",
+     "methods": {}
+    },
+    "WaterPipework": {
+     "init": "(*, external_diameter_mm: Annotated[float, Gt(gt=0)], insulation_thermal_conductivity: Annotated[float, Gt(gt=0)], insulation_thickness_mm: Annotated[float, Ge(ge=0)], internal_diameter_mm: Annotated[float, Gt(gt=0)], length: Annotated[float, Ge(ge=0)], location: hem_core.input_output.enums.WaterPipeworkLocation, pipe_contents: hem_core.input_output.enums.PipeworkContents, surface_reflectivity: bool) -> None",
+     "methods": {}
+    },
+    "WaterPipeworkSimple": {
+     "init": "(*, internal_diameter_mm: Annotated[float, Gt(gt=0)], length: Annotated[float, Gt(gt=0)], location: hem_core.input_output.enums.WaterPipeworkLocation) -> None",
+     "methods": {}
+    },
+    "WetEmitterFanCoil": {
+     "init": "(*, wet_emitter_type: Literal[<WetEmitterType.FANCOIL: 'fancoil'>], fancoil_test_data: hem_core.input_output.input.FancoilTestData, frac_convective: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], n_units: Annotated[int | None, Gt(gt=0)] = 1) -> None",
+     "methods": {}
+    },
+    "WetEmitterRadiator": {
+     "init": "(*, wet_emitter_type: Literal[<WetEmitterType.RADIATOR: 'radiator'>], c: Annotated[float | None, Gt(gt=0)] = None, c_per_m: Annotated[float | None, Gt(gt=0)] = None, length: Annotated[float | None, Gt(gt=0)] = None, frac_convective: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], n: Annotated[float, Gt(gt=0)]) -> None",
+     "methods": {
+      "validate_required_fields": "(self)"
+     }
+    },
+    "WetEmitterUFH": {
+     "init": "(*, wet_emitter_type: Literal[<WetEmitterType.UFH: 'ufh'>], emitter_floor_area: Annotated[float, Ge(ge=0)], equivalent_specific_thermal_mass: Annotated[float, Gt(gt=0)], frac_convective: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], system_performance_factor: Annotated[float, Gt(gt=0)]) -> None",
+     "methods": {}
+    },
+    "WindowPart": {
+     "init": "(*, mid_height_air_flow_path: Annotated[float, Gt(gt=0)]) -> None",
+     "methods": {}
+    },
+    "WindowShadingObject": {
+     "init": "(*, type: hem_core.input_output.enums.WindowShadingType, depth: Annotated[float, Ge(ge=0)], distance: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "WindowShadingObstacle": {
+     "init": "(*, type: Literal[<ShadingObjectType.OBSTACLE: 'obstacle'>], height: Annotated[float, Ge(ge=0)], distance: Annotated[float, Ge(ge=0)], transparency: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]) -> None",
+     "methods": {}
+    },
+    "WindowTreatment": {
+     "init": "(*, Control_closing_irrad: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None, Control_open: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None, Control_opening_irrad: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None, controls: hem_core.input_output.enums.WindowTreatmentControl, delta_r: float, is_open: bool | None = None, opening_delay_hrs: float | None = None, trans_red: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)], type: hem_core.input_output.enums.WindowTreatmentType) -> None",
+     "methods": {}
+    },
+    "Zone": {
+     "init": "(*, BuildingElement: dict[str, typing.Annotated[typing.Union[hem_core.input_output.input.BuildingElementOpaque, hem_core.input_output.input.BuildingElementTransparent, typing.Annotated[hem_core.input_output.input.BuildingElementGroundSlabNoEdgeInsulation | hem_core.input_output.input.BuildingElementGroundSlabEdgeInsulation | hem_core.input_output.input.BuildingElementGroundSuspendedFloor | hem_core.input_output.input.BuildingElementGroundHeatedBasement | hem_core.input_output.input.BuildingElementGroundUnheatedBasement, FieldInfo(annotation=NoneType, required=True, discriminator='floor_type')], hem_core.input_output.input.BuildingElementAdjacentConditionedSpace, hem_core.input_output.input.BuildingElementAdjacentUnconditionedSpaceSimple], FieldInfo(annotation=NoneType, required=True, discriminator='type')]], SpaceCoolSystem: str | set[str] | None = None, SpaceHeatSystem: str | set[str] | None = None, ThermalBridging: float | dict[str, typing.Annotated[hem_core.input_output.input.ThermalBridgingLinear | hem_core.input_output.input.ThermalBridgingPoint, FieldInfo(annotation=NoneType, required=True, discriminator='type')]], area: Annotated[float, Gt(gt=0)], temp_setpnt_basis: hem_core.input_output.enums.ZoneTemperatureControlBasis | None = None, temp_setpnt_init: Annotated[float, Ge(ge=-273.15)], volume: Annotated[float, Gt(gt=0)]) -> None",
+     "methods": {}
+    }
+   },
+   "functions": {}
+  },
+  "output": {
+   "classes": {
+    "Output": {
+     "init": "(*, static: hem_core.input_output.output.OutputStatic, core: hem_core.input_output.output.OutputCore, summary: hem_core.input_output.output.OutputSummary, metadata: hem_core.input_output.output.OutputMetadata) -> None",
+     "methods": {}
+    },
+    "OutputCOP": {
+     "init": "(*, space_heating_system: dict[str, float | None], space_cooling_system: dict[str, float | None], hot_water_system: dict[str, float | None]) -> None",
+     "methods": {}
+    },
+    "OutputCore": {
+     "init": "(*, timestep_array: list[float], results_totals: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[float]], results_end_user: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy end use key')], list[float]]], energy_import: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[float]], energy_export: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[float]], grid_to_consumption: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[float]], generation_to_grid: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[float]], energy_generated_consumed: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[float]], energy_to_storage: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[float]], energy_from_storage: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[float]], storage_from_grid: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[float]], battery_state_of_charge: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[typing.Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]]], energy_diverted: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[float]], beta_factor: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], list[float]], zone_list: list[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Zone key')]], zone_data: hem_core.input_output.output.OutputZoneData, heating_cooling_system: hem_core.input_output.output.OutputHeatingCoolingSystem, cop: hem_core.input_output.output.OutputCOP, ductwork_gains: list[float], heat_balance_all: dict[str, dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Zone key')], dict[str, list[float]]]], heat_source_wet_results: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Heat source wet key')], dict[str, list[float] | dict]], heat_source_wet_results_annual: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Heat source wet key')], dict[str, float | dict]], hot_water_source_results_summary: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Hot water source key')], list[list[str | float | None]]], emitters: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Space heating system key')], dict[int, hem_core.input_output.output.OutputEmitters]], electric_storage_heaters: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Space heating system key')], dict[int, list[float]]], ventilation: list[list[float | str]], hot_water_systems: hem_core.input_output.output.OutputHotWaterSystems) -> None",
+     "methods": {}
+    },
+    "OutputEmitters": {
+     "init": "(*, simulation_time_idx: Annotated[int, Ge(ge=0)], energy_demand: Annotated[float, Ge(ge=0)], temp_emitter_required: Annotated[float, Ge(ge=0)], time_heating_start: Annotated[float, Ge(ge=0)], energy_provided_by_heat_source: Annotated[float, Ge(ge=0)], temp_emitter: float | str, temp_emitter_max: Annotated[float, Ge(ge=0)], energy_released_from_emitters: float, temp_flow_target: Annotated[float, Ge(ge=0)], temp_return_target: Annotated[float, Ge(ge=0)], temp_emitter_max_is_final_temp: bool, energy_required_from_heat_source: Annotated[float, Ge(ge=0)], fan_energy_kWh: Annotated[float, Ge(ge=0)]) -> None",
+     "methods": {}
+    },
+    "OutputHeatingCoolingSystem": {
+     "init": "(*, heating_system_output: dict[str, list[float]], cooling_system_output: dict[str | None, list[float]]) -> None",
+     "methods": {}
+    },
+    "OutputHotWaterSystems": {
+     "init": "(*, demand: dict[str, list[float]], energy_demand_at_hot_water_source: dict[str, list[float]], energy_demand_at_tapping_points: dict[str, list[float]], duration: dict[str, list[float]], events_count: dict[str, list[int]], losses_pipework: dict[str, list[float]], losses_primary_pipework: dict[str, list[float]], losses_storage: dict[str, list[float]]) -> None",
+     "methods": {}
+    },
+    "OutputMetadata": {
+     "init": "(*, hem_core_version: str) -> None",
+     "methods": {}
+    },
+    "OutputStatic": {
+     "init": "(*, heat_transfer_coefficient: float, heat_loss_param: float, heat_capacity_param: float, heat_loss_form_factor: float, temperature_air_internal: Annotated[float, Ge(ge=-273.15)], temperature_air_external: float) -> None",
+     "methods": {}
+    },
+    "OutputSummary": {
+     "init": "(*, total_floor_area: Annotated[float, Gt(gt=0)], space_heat_demand_total: float, space_cool_demand_total: float, electricity_peak_consumption: hem_core.input_output.output.OutputSummaryPeakElectricityConsumption, energy_supply: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy supply key')], hem_core.input_output.output.OutputSummaryEnergySupply], delivered_energy: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Fuel key')], dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Energy end use key')], float]], hot_water_demand_daily_75th_percentile: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Hot water source key')], float]) -> None",
+     "methods": {}
+    },
+    "OutputSummaryEnergySupply": {
+     "init": "(*, electricity_generated: float, electricity_consumed: float, generation_to_consumption: float, generation_to_grid: float, generation_to_diverter: float, grid_to_consumption: float, grid_to_storage: float, generation_to_storage: float, storage_to_consumption: float, storage_efficiency: float | None, net_import: float, total_gross_import: float, total_gross_export: float) -> None",
+     "methods": {}
+    },
+    "OutputSummaryPeakElectricityConsumption": {
+     "init": "(*, peak: float, index: int, month: Annotated[int, Ge(ge=1), Le(le=12)], day: Annotated[int, Ge(ge=1), Le(le=31)], hour: Annotated[float, Ge(ge=0), Lt(lt=24)]) -> None",
+     "methods": {}
+    },
+    "OutputZoneData": {
+     "init": "(*, internal_gains: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Zone key')], list[float]], solar_gains: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Zone key')], list[float]], operative_temp: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Zone key')], list[float]], internal_air_temp: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Zone key')], list[float]], space_heat_demand: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Zone key')], list[float]], space_cool_demand: dict[typing.Annotated[str, FieldInfo(annotation=NoneType, required=True, description='Zone key')], list[float]]) -> None",
+     "methods": {}
+    },
+    "StrictBaseModel": {
+     "init": "() -> None",
+     "methods": {}
+    }
+   },
+   "functions": {}
+  },
+  "read_weather_file": {
+   "classes": {},
+   "functions": {
+    "cibse_weather_data_to_dict": "(weather_file: pathlib.Path) -> dict",
+    "cibse_weather_data_to_epw": "(weather_filename: pathlib.Path) -> str",
+    "epw_weather_data_to_dict": "(weather_file: pathlib.Path) -> dict",
+    "validate_weather_data": "(weather_data: dict[str, typing.Any])"
+   }
+  },
+  "schedule": {
+   "classes": {},
+   "functions": {
+    "expand_events": "(event_list: list[dict[str, typing.Any]], sim_timestep: int | float, tot_timesteps: int, name: str, event_type: str, schedule: dict[int, typing.Any]) -> dict[int, typing.Any]",
+    "expand_schedule": "(sched_type: type[bool | float | int], sched_dict: dict[str, list[bool | float | int | str | dict[str, typing.Any] | None]], sched_main: str, nullable: bool) -> list[bool | float | int | None]",
+    "validate_schedule_length": "(schedule: Sequence[Any], expected_length: int)"
+   }
+  },
+  "simulation_time": {
+   "classes": {
+    "SimulationTime": {
+     "init": "(start_time: float, end_time: float, step: float)",
+     "methods": {
+      "current": "(self) -> float",
+      "current_day": "(self) -> int",
+      "current_hour": "(self) -> int",
+      "current_month": "(self) -> int",
+      "current_month_start_end_hour": "(self) -> tuple[int, int]",
+      "hour_of_day": "(self) -> int",
+      "index": "(self) -> int",
+      "reset": "(self)",
+      "time_series_idx": "(self, start_day: int, time_series_step: float) -> int",
+      "time_series_idx_days": "(self, start_day: int, charge_calc_time: float = 21) -> int",
+      "timestep": "(self) -> float",
+      "total_steps": "(self) -> int",
+      "total_steps_based_on_step": "(self, start_day: int, step: float | None = None) -> int"
+     }
+    }
+   },
+   "functions": {
+    "create_simulation_time": "(simulation_time_dict: dict)"
+   }
+  },
+  "units": {
+   "classes": {
+    "Orientation360": {
+     "init": "(angle: float)",
+     "methods": {
+      "create_from_180": "(angle180: float)",
+      "orientation_difference": "(orientation1: 'Orientation360', orientation2: 'Orientation360') -> float",
+      "transform_to_180": "(self) -> float"
+     }
+    }
+   },
+   "functions": {
+    "Celcius2Kelvin": "(temp_C: float) -> float",
+    "Kelvin2Celcius": "(temp_K: float) -> float",
+    "average_monthly_to_annual": "(list_monthly_averages: list[float]) -> float",
+    "calculate_thermal_resistance_of_virtual_layer": "(u_value: float, thermal_resistance_floor_construction: float) -> float",
+    "convert_profile_to_daily": "(original_profile: list[float], timestep: float)"
+   }
+  },
+  "water_heat_demand_utilities": {
+   "classes": {
+    "WaterEventResult": {
+     "init": "(type: str, temperature_warm: float, volume_warm: float, volume_hot: float) -> None",
+     "methods": {
+      "format_event": "(self) -> str"
+     }
+    }
+   },
+   "functions": {
+    "calc_fraction_hot_water": "(temperature_target: float, temperature_hot: float, temperature_cold: float) -> float",
+    "calculate_volume_weighted_average_temperature": "(temp_volume_pairs: list[tuple[float, float]], expected_volume: float | None = None, tolerance: float = 1e-10) -> float",
+    "summarise_events": "(events: list[hem_core.water_heat_demand.misc.WaterEventResult]) -> str",
+    "volume_hot_water_required": "(volume_warm_water: float, temperature_target: float, func_temperature_hot_water: collections.abc.Callable[[float], float], func_temperature_cold_water: collections.abc.Callable[[float], list[tuple[float, float]]]) -> float | None",
+    "water_demand_to_kWh": "(litres_demand: float, demand_temperature: float, cold_temperature: float) -> float"
+   }
+  }
+ },
+ "classes": {
+  "BuildingElement": {
+   "init": "(ext_cond: hem_core.external_conditions.ExternalConditions, area: float, pitch: float) -> None",
+   "methods": {}
+  },
+  "ColdWaterSource": {
+   "init": "(cold_water_temps: list[float], simulation_time: hem_core.simulation_time.SimulationTime, start_day: int, time_series_step: float)",
+   "methods": {
+    "draw_off_water": "(self, volume_needed: float) -> list[tuple[float, float]]",
+    "get_temp_cold_water": "(self, volume_needed: float) -> list[tuple[float, float]]"
+   }
+  },
+  "DHWDemand": {
+   "init": "(showers_dict: dict[str, dict[str, typing.Any]], baths_dict: dict[str, dict[str, typing.Any]], other_hw_users_dict: dict[str, dict[str, typing.Any]], hw_pipework_inputs: list[dict[str, typing.Any]] | dict[str, list[dict[str, typing.Any]]], cold_water_sources: dict[str, hem_core.water_heat_demand.cold_water_source.ColdWaterSource], wwhrs: dict[str, hem_core.heating_systems.wwhrs.WWHRS_Instantaneous], energy_supplies: dict[str, hem_core.energy_supply.energy_supply.EnergySupply], event_schedules: dict[int, typing.Any], hot_water_sources: dict[str, hem_core.water_heat_demand.dhw_demand.HotWaterSource], pre_heated_water_sources: dict[str, hem_core.water_heat_demand.dhw_demand.PreHeatWaterSource] | None = None)",
+   "methods": {
+    "calc_pipework_losses": "(self, hot_water_source_name: str, no_of_hot_water_events: int, demand_water_temperature: float, internal_air_temperature: float, external_air_temperature: float) -> tuple[float, float]",
+    "calc_water_heating": "(self, t_idx: int, timestep: int | float, internal_air_temperature: float, external_air_temperature: float) -> tuple[dict[str, float], dict[str, float], dict[str, int], dict[str, float], dict[str, float], dict[str, float], dict[str, float], dict[str, float], dict[str, float], dict[str, float]]",
+    "hot_water_demand": "(self, t_idx: int) -> tuple[dict[str, float], dict[str, float], dict[str, int], dict[str, float], dict[str, list[hem_core.water_heat_demand.misc.WaterEventResult]]]",
+    "pipework_losses_and_internal_gains_from_hot_water_events": "(self, hot_water_source_name: str, usage_events: list[hem_core.water_heat_demand.misc.WaterEventResult], internal_air_temperature: float, external_air_temperature: float) -> tuple[float, float, float]"
+   }
+  },
+  "EnergySupply": {
+   "init": "(fuel_type: hem_core.input_output.enums.FuelType, simulation_time: hem_core.simulation_time.SimulationTime, tariff_path: pathlib.Path | None = None, tariff: str | None = None, threshold_charges: list[float] | None = None, threshold_prices: list[float] | None = None, electric_battery: hem_core.energy_supply.elec_battery.ElectricBattery | None = None, priority: list[str] | None = None, is_export_capable: bool = True)",
+   "methods": {
+    "beta_factor_function": "(self, supply: float, demand: float, beta_factor_function: str) -> float",
+    "calc_energy_import_export_betafactor": "(self)",
+    "calc_energy_import_from_grid_to_battery": "(self)",
+    "connect_diverter": "(self, diverter: hem_core.heating_systems.storage_tank.PVDiverter)",
+    "connection": "(self, end_user_name: str) -> hem_core.energy_supply.energy_supply.EnergySupplyConnection",
+    "fuel_type": "(self) -> hem_core.input_output.enums.FuelType",
+    "get_battery_available_charge": "(self) -> float | None",
+    "get_battery_charge_efficiency": "(self) -> float | None",
+    "get_battery_discharge_efficiency": "(self) -> float | None",
+    "get_battery_max_capacity": "(self) -> float | None",
+    "get_battery_max_discharge": "(self, charge: float) -> float | None",
+    "get_beta_factor": "(self) -> list[float]",
+    "get_energy_diverted": "(self) -> list[float]",
+    "get_energy_export": "(self) -> list[float]",
+    "get_energy_export_from_generation": "(self) -> list[float]",
+    "get_energy_generated_consumed": "(self) -> list[float]",
+    "get_energy_import": "(self) -> list[float]",
+    "get_energy_to_from_battery": "(self) -> tuple[list[float], list[float], list[float], list[float]]",
+    "get_grid_to_consumption": "(self) -> list[float]",
+    "has_battery": "(self) -> bool",
+    "is_charging_from_grid": "(self) -> tuple[bool, float, bool] | tuple[bool, float | None, bool]",
+    "results_by_end_user": "(self) -> dict[str, list[float]]",
+    "results_by_end_user_single_step": "(self, t_idx: int) -> dict[str, float]",
+    "results_total": "(self) -> list[float]"
+   }
+  },
+  "EnergySupplyConnection": {
+   "init": "(energy_supply: 'EnergySupply', end_user_name: str)",
+   "methods": {
+    "demand_energy": "(self, amount_demanded: float)",
+    "energy_out": "(self, amount_demanded: float)",
+    "fuel_type": "(self) -> hem_core.input_output.enums.FuelType",
+    "supply_energy": "(self, amount_produced: float)"
+   }
+  },
+  "HeatFlowDirection": {
+   "type": "Enum",
+   "members": {
+    "HORIZONTAL": "HORIZONTAL",
+    "UPWARDS": "UPWARDS",
+    "DOWNWARDS": "DOWNWARDS"
+   }
+  },
+  "Project": {
+   "init": "(proj_dict: dict, project_input: hem_core.input_output.input.Input, print_heat_balance: bool, detailed_output_heating_cooling: bool, use_fast_solver: bool, tariff_data_filename: pathlib.Path | None, display_progress: bool = False)",
+   "methods": {
+    "calc_HCP": "(self)",
+    "calc_HLFF": "(self)",
+    "external_conditions": "(self)",
+    "run": "(self) -> hem_core.input_output.output.Output",
+    "temp_internal_air_prev_timestep": "(self) -> float",
+    "total_floor_area": "(self)"
+   }
+  },
+  "WWHRSInstantaneous": {
+   "init": "(flow_rates, system_a_efficiencies, cold_water_source, system_a_utilisation_factor=None, system_b_efficiencies=None, system_b_utilisation_factor=None, system_c_efficiencies=None, system_c_utilisation_factor=None, system_b_efficiency_factor=None, system_c_efficiency_factor=None)",
+   "methods": {
+    "calculate_performance": "(self, system_type, temp_target, flowrate_waste_water, volume_cold_water, temp_hot)",
+    "draw_off_water": "(self, volume_needed)",
+    "get_efficiency_from_flowrate": "(self, flowrate, system_type='A')",
+    "get_last_used_time": "(self)",
+    "get_temp_cold_water": "(self, volume_needed)",
+    "set_last_used_time": "(self, time)",
+    "set_temperature_for_return": "(self, water_temperature)"
+   }
+  },
+  "WindowTreatmentControl": {
+   "type": "Enum",
+   "members": {
+    "AUTO_MOTORISED": "auto_motorised",
+    "COMBINED_LIGHT_BLIND_HVAC": "combined_light_blind_HVAC",
+    "MANUAL": "manual",
+    "MANUAL_MOTORISED": "manual_motorised"
+   }
+  }
+ },
+ "functions": {
+  "load_weather_data_from_file": "(epw_filename: pathlib.Path | None = None, cibse_weather_filename: pathlib.Path | None = None)",
+  "run_project": "(project_dict: dict[str, typing.Any], permissive_validation: bool = False, external_conditions_dict: dict[str, typing.Any] | None = None, heat_balance: bool = False, detailed_output_heating_cooling: bool = False, use_fast_solver: bool = True, tariff_data_filename: pathlib.Path | None = None, display_progress: bool = False) -> tuple[hem_core.input_output.input.Input, hem_core.input_output.output.Output]",
+  "write_project_outputs": "(output: hem_core.input_output.output.Output, project_name: str, project_input: hem_core.input_output.input.Input, output_path: pathlib.Path, output_formats: list[hem_core.hem.OutputFormat] | None, heat_balance: bool, detailed_output_heating_cooling: bool, output_file_run_name: str = 'core')"
+ }
+}

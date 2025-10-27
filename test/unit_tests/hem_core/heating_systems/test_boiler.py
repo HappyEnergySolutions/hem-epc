@@ -1079,7 +1079,7 @@ class TestBoiler(unittest.TestCase):
         )
         self.boiler._Boiler__fuel_demand()
         self.boiler._Boiler__energy_supply_connections["mock"].demand_energy.assert_called_with(
-            amount_demanded=106.5838908884551
+            amount_demanded=106.257669110742
         )
 
         self.boiler._Boiler__calc_energy_output_provided.return_value = 50.0
@@ -1093,7 +1093,7 @@ class TestBoiler(unittest.TestCase):
         )
         self.boiler._Boiler__fuel_demand()
         self.boiler._Boiler__energy_supply_connections["mock2"].demand_energy.assert_called_with(
-            amount_demanded=53.29194544422755
+            amount_demanded=53.128834555371
         )
 
     def test_fuel_demand_with_no_return_feed(self):
@@ -1208,12 +1208,12 @@ class TestBoiler(unittest.TestCase):
         """Check boiler efficiency returned at different return temperatures"""
         # test_mains_gas_efficiency_below_dewpoint
         efficiency = self.boiler.effvsreturntemp(return_temp=50, offset=0.5)
-        expected_efficiency = (-0.00007 * 50**2 + 0.0017 * 50 + 0.979) - 0.5
+        expected_efficiency = (-0.0000686 * 50**2 + 0.00175 * 50 + 0.97845) - 0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
         # test_mains_gas_efficiency_above_dewpoint
         efficiency = self.boiler.effvsreturntemp(return_temp=60, offset=0.5)
-        expected_efficiency = (-0.0006 * 60 + 0.9129) - 0.5
+        expected_efficiency = (-0.000619 * 60 + 0.91250229) - 0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
         # test_lpg_efficiency_below_dewpoint
@@ -1228,12 +1228,12 @@ class TestBoiler(unittest.TestCase):
         )
 
         efficiency = self.boiler_lpg.effvsreturntemp(return_temp=45, offset=0.5)
-        expected_efficiency = (-0.00006 * 45**2 + 0.0013 * 45 + 0.9859) - 0.5
+        expected_efficiency = (-0.00006118 * 45**2 + 0.00126 * 45 + 0.98586) - 0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
         # test_lpg_efficiency_above_dewpoint
         efficiency = self.boiler_lpg.effvsreturntemp(return_temp=50, offset=0.5)
-        expected_efficiency = (-0.0006 * 50 + 0.933) - 0.5
+        expected_efficiency = (-0.00062 * 50 + 0.9332) - 0.5
         self.assertAlmostEqual(efficiency, expected_efficiency)
 
         # test_efficiency_without_offset
@@ -1245,7 +1245,7 @@ class TestBoiler(unittest.TestCase):
             simulation_time=self.simtime,
             ext_cond=self.extcond,
         )
-        self.assertAlmostEqual(self.boiler.effvsreturntemp(return_temp=50, offset=0), 0.889)
+        self.assertAlmostEqual(self.boiler.effvsreturntemp(return_temp=50, offset=0), 0.89445)
 
     def test_effvsreturntemp_with_invalid_fuel(self):
         self.boiler._Boiler__fuel_code = "invalid"

@@ -134,7 +134,7 @@ Orientation360 = Annotated[
 
 HoursDuration24 = Annotated[
     float,
-    Field(ge=0, le=24, description="Duration in hours (must be within 24-hour period)"),
+    Field(gt=0, le=24, description="Duration in hours (must be within 24-hour period)"),
 ]
 
 DegreesCelsius = Annotated[
@@ -541,10 +541,16 @@ class BoilerBase(StrictBaseModel):
         Field(description="Location of the boiler (internal or external to the building)"),
     ]
     efficiency_full_load: Annotated[
-        FloatBetween0and1, Field(description="Boiler efficiency at full load (dimensionless, 0-1)")
+        FloatBetween0and1,
+        Field(description="Boiler net efficiency at full load (dimensionless, 0-1)"),
     ]
     efficiency_part_load: Annotated[
-        FloatBetween0and1, Field(description="Boiler efficiency at part load (dimensionless, 0-1)")
+        float,
+        Field(
+            description="Boiler net efficiency at part load (dimensionless, 0-1.12). Net efficiencies may exceed 1 in test data.",
+            gt=0,
+            le=1.12,
+        ),
     ]
     electricity_circ_pump: Annotated[
         float,
@@ -586,10 +592,10 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
     b: Annotated[float, Field(alias="B", description="Heat battery parameter B (dimensionless)")]
     control_charge: Annotated[ControlReference, Field(alias="ControlCharge")]
     energy_supply: EnergySupplyReference
-    capillary_diameter_m: Annotated[
+    inlet_diameter_mm: Annotated[
         float,
         Field(
-            description="Diameter of capillary tubes (unit: m)", gt=0, title="Capillary Diameter"
+            description="Inlet diameter of capillary tubes (unit: mm)", gt=0, title="Inlet Diameter"
         ),
     ]
     electricity_circ_pump: Annotated[
@@ -605,14 +611,6 @@ class HeatSourceWetHeatBatteryPCM(StrictBaseModel):
             description="Flow rate through the heat battery (unit: litre/minute)",
             gt=0,
             title="Flow Rate",
-        ),
-    ]
-    heat_exchanger_surface_area_m2: Annotated[
-        float,
-        Field(
-            description="Surface area of heat exchanger (unit: m²)",
-            gt=0,
-            title="Heat Exchanger Surface Area",
         ),
     ]
     heat_storage_k_j_per_k_above_phase_transition: Annotated[

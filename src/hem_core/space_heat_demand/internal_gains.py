@@ -12,6 +12,7 @@ from typing import Any
 import hem_core.units as units
 from hem_core.controls.time_control import SmartApplianceControl
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.schedule import validate_schedule_length
 from hem_core.simulation_time import SimulationTime
 
 
@@ -33,6 +34,12 @@ class InternalGains:
         start_day            -- first day of the time series, day of the year, 0 to 365 (single value)
         time_series_step     -- timestep of the time series data, in hours
         """
+        validate_schedule_length(
+            schedule=total_internal_gains,
+            expected_length=simulation_time.total_steps_based_on_step(
+                start_day=start_day, step=time_series_step
+            ),
+        )
         self.__total_internal_gains = total_internal_gains
         self.__simulation_time = simulation_time
         self.__start_day = start_day
@@ -71,6 +78,12 @@ class ApplianceGains:
         start_day                -- first day of the time series, day of the year, 0 to 365 (single value)
         time_series_step         -- timestep of the time series data, in hours
         """
+        validate_schedule_length(
+            schedule=total_energy_supply,
+            expected_length=simulation_time.total_steps_based_on_step(
+                start_day=start_day, step=time_series_step
+            ),
+        )
         self.__total_energy_supply = total_energy_supply
         self.__energy_supply_conn = energy_supply_conn
         self.__gains_fraction = gains_fraction

@@ -1,6 +1,6 @@
 {
     "metadata": {
-        "hem_core_version": "0.40.0"
+        "hem_core_version": "1.0.0a1"
     },
     "SimulationTime": {
         "start": 0,

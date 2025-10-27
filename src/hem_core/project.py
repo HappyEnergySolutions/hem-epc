@@ -3376,10 +3376,9 @@ class Project:
             total_gross_import = sum(output_core.energy_import[key])
             total_gross_export = sum(output_core.energy_export[key])
 
-            if gen_to_storage > 0.0:
-                storage_eff = storage_to_consumption / (
-                    gen_to_storage + sum(output_core.storage_from_grid[key])
-                )
+            total_energy_into_battery = gen_to_storage + sum(output_core.storage_from_grid[key])
+            if total_energy_into_battery > 0.0:
+                storage_eff = storage_to_consumption / total_energy_into_battery
             else:
                 storage_eff = None  # TODO map to 'DIV/0'
 

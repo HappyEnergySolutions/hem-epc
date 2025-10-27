@@ -1170,6 +1170,22 @@ class Test_ChargeControl(unittest.TestCase):
                         "temp_charge_cut_corr should return a value when temp_charge_cut is set"
                     )
 
+    def test_temp_charge_cut_delta_length(self):
+        """Test it raises an error if temp_charge_cut_delta does not provide enough values for the simulation"""
+        with self.assertRaises(ValueError):
+            ChargeControl(
+                logic_type=ControlLogicType.AUTOMATIC,
+                schedule=self.schedule,
+                simulation_time=self.simtime1,
+                start_day=0,
+                time_series_step=1,
+                charge_level=[1.0, 0.8],
+                temp_charge_cut=15.5,
+                temp_charge_cut_delta=[0.0, 0.0],
+                extcond=None,
+                external_sensor=self.external_sensor,
+            )
+
     def test_energy_to_store(self):
         """Test that energy_to_store returns the correct values"""
         simtime = SimulationTime(start_time=0, end_time=48, step=1)
@@ -2057,13 +2073,13 @@ class TestCombinationTimeControl(unittest.TestCase):
 
         self.combination_control_req._CombinationTimeControl__controls = {  # type: ignore[private-attr]
             "ctrl1": OnOffTimeControl(
-                schedule=[1.0, False, True, True, True, True, True],  # type: ignore[type-arg] # Test error handling
+                schedule=[1.0, False, True, True, True, True, True, True],  # type: ignore[type-arg] # Test error handling
                 simulation_time=self.simtime,
                 start_day=0,
                 time_series_step=1,
             ),
             "ctrl2": OnOffTimeControl(
-                schedule=[3.0, True, False, False, True, False, True, True],  # type: ignore[type-arg] # Test error handling
+                schedule=[3.0, True, False, False, True, False, True, True, True],  # type: ignore[type-arg] # Test error handling
                 simulation_time=self.simtime,
                 start_day=0,
                 time_series_step=1,
@@ -2089,7 +2105,7 @@ class TestCombinationTimeControl(unittest.TestCase):
                 time_series_step=1,
             ),
             "ctrl2": OnOffTimeControl(
-                schedule=[True], simulation_time=self.simtime, start_day=0, time_series_step=1
+                schedule=[True] * 8, simulation_time=self.simtime, start_day=0, time_series_step=1
             ),
         }
 

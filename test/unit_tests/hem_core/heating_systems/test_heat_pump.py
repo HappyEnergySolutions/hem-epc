@@ -1837,7 +1837,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
     def test_energy_output_max_off(self):
         """Test that energy_output_max returns 0 if the service if off"""
         self.control = SetpointTimeControl(
-            schedule=[None], simulation_time=self.simtime, start_day=0, time_series_step=1
+            schedule=[None, None], simulation_time=self.simtime, start_day=0, time_series_step=1
         )
         self.heatPumpServiceSpace = HeatPumpServiceSpace(
             heat_pump=self.heat_pump,
@@ -1888,7 +1888,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.heat_pump._HeatPump__demand_energy.return_value = 0
         self.control = SetpointTimeControl(
-            schedule=[None], simulation_time=self.simtime, start_day=0, time_series_step=1
+            schedule=[None, None], simulation_time=self.simtime, start_day=0, time_series_step=1
         )
         self.heatPumpServiceSpace = HeatPumpServiceSpace(
             heat_pump=self.heat_pump,
@@ -1941,7 +1941,7 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
         self.heat_pump._HeatPump__sink_type = HeatPumpSinkType.WATER
         self.heat_pump._HeatPump__running_time_throughput_factor.return_value = 10
         self.control = SetpointTimeControl(
-            schedule=[None], simulation_time=self.simtime, start_day=0, time_series_step=1
+            schedule=[None, None], simulation_time=self.simtime, start_day=0, time_series_step=1
         )
         self.heatPumpServiceSpace = HeatPumpServiceSpace(
             heat_pump=self.heat_pump,
@@ -6856,7 +6856,7 @@ class TestHeatPump_HWOnly(unittest.TestCase):
     def test_demand_energy_off(self):
         """test that demand_energy returns 0 if the control is off"""
         self.heat_pump._HeatPump_HWOnly__controlmin = OnOffTimeControl(  # type: ignore[AttributeAccessIssue]
-            schedule=[False], simulation_time=self.simtime, start_day=0, time_series_step=1
+            schedule=[False, False], simulation_time=self.simtime, start_day=0, time_series_step=1
         )
 
         self.assertAlmostEqual(
@@ -6870,7 +6870,7 @@ class TestHeatPump_HWOnly(unittest.TestCase):
     def test_energy_output_max_off(self):
         """Test that energy_output_max returns 0 if the control is off"""
         self.heat_pump._HeatPump_HWOnly__controlmin = OnOffTimeControl(  # type: ignore[AttributeAccessIssue]
-            schedule=[False], simulation_time=self.simtime, start_day=0, time_series_step=1
+            schedule=[False, False], simulation_time=self.simtime, start_day=0, time_series_step=1
         )
 
         self.assertAlmostEqual(self.heat_pump.energy_output_max(temp_flow=50, temp_return=40), 0)

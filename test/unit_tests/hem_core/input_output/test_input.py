@@ -797,8 +797,8 @@ class TestTimeSeriesBase:
                 "Input should be less than or equal to 365",
             ),
             (
-                {"time_series_step": -1},
-                "Input should be greater than or equal to 0",
+                {"time_series_step": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"time_series_step": 25},
@@ -1097,11 +1097,11 @@ class TestBoilerBase:
             ),
             (
                 {"efficiency_part_load": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"efficiency_part_load": 2},
-                "Input should be less than or equal to 1",
+                "Input should be less than or equal to 1.12",
             ),
             (
                 {"modulation_load": -1},
@@ -1151,18 +1151,17 @@ class TestHeatSourceWetHeatBattery:
         return HeatSourceWetHeatBatteryPCM(
             type="HeatBattery",
             battery_type="pcm",  # Add the discriminator field
-            A=0.4,
-            B=0.5,
+            A=3.532,
+            B=4.415,
             ControlCharge="control",
             EnergySupply="mains elec",
-            capillary_diameter_m=0.0065,
+            inlet_diameter_mm=6.5,
             electricity_circ_pump=0.0600,
             electricity_standby=0.0244,
             flow_rate_l_per_min=10,
             heat_storage_kJ_per_K_above_Phase_transition=381.5,
             heat_storage_kJ_per_K_below_Phase_transition=305.2,
             heat_storage_kJ_per_K_during_Phase_transition=12317,
-            heat_exchanger_surface_area_m2=8.83,
             max_temperature=25,
             temp_init=25,
             max_rated_losses=0.22,
@@ -1178,15 +1177,11 @@ class TestHeatSourceWetHeatBattery:
         "inputs, expected_message",
         [
             (
-                {"capillary_diameter_m": 0},
+                {"inlet_diameter_mm": 0},
                 "Input should be greater than 0",
             ),
             (
                 {"flow_rate_l_per_min": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"heat_exchanger_surface_area_m2": 0},
                 "Input should be greater than 0",
             ),
             (
@@ -4612,8 +4607,8 @@ class TestControlOnOffCostMinimising:
         "inputs, expected_message",
         [
             (
-                {"time_on_daily": -1},
-                "Input should be greater than or equal to 0",
+                {"time_on_daily": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"time_on_daily": 25},

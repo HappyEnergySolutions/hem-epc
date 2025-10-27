@@ -1,6 +1,6 @@
 {
     "metadata": {
-        "hem_core_version": "0.40.0"
+        "hem_core_version": "1.0.0a1"
     },
     "temp_internal_air_static_calcs": 20.0,
     "SimulationTime": {
@@ -279,10 +279,9 @@
             "max_temperature": 80,
             "temp_init": 80,
             "velocity_in_HEX_tube_at_1_l_per_min_m_per_s": 0.035,
-            "capillary_diameter_m": 0.0065,
-            "A": 19.744,
-            "B": -105.5,
-            "heat_exchanger_surface_area_m2": 8.83,
+            "inlet_diameter_mm": 6.5,
+            "A": 174.33952,
+            "B": -931.565,
             "flow_rate_l_per_min": 10
         }
     },
