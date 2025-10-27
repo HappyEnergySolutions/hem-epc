@@ -466,6 +466,7 @@ class Boiler:
         self.__power_full_load = boiler_dict["electricity_full_load"]
         self.__power_standby = boiler_dict["electricity_standby"]
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
 
         # high value correction
         net_to_gross = self.net_to_gross()
@@ -810,6 +811,18 @@ class Boiler:
         if update_heat_source_state:
             self.__total_time_running_current_timestep += time_running_current_service
 
+            # Track pump running time (only for regular DHW and space heating)
+            # Combi services don't use circulation pumps
+            if service_type in (
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                HeatingServiceType.SPACE,
+            ):
+                self.__pump_running_time_current_timestep += time_running_current_service
+            elif service_type == HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
+                pass  # Direct DHW doesn't use circulation pump
+            else:
+                raise ValueError(f"Unexpected service type: {service_type}")  # pragma: no cover
+
             # Save results that are needed later (in the timestep_end function)
             self.__service_results.append(
                 {
@@ -891,8 +904,8 @@ class Boiler:
     ) -> None:
         """Calculation of boiler electrical consumption"""
 
-        # Energy used by circulation pump
-        energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
+        # Energy used by circulation pump (for regular hot water and space heating services)
+        energy_aux = self.__pump_running_time_current_timestep * self.__power_circ_pump
 
         # Energy used in standby mode
         energy_aux += self.__power_standby * time_remaining_current_timestep
@@ -968,6 +981,7 @@ class Boiler:
 
         # Variabales below need to be reset at the end of each timestep
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
         self.__service_results = []
 
     def _energy_output_max(

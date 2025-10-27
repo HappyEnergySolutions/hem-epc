@@ -424,6 +424,7 @@ class HeatBatteryPCM:
 
         self.__time_unit: float = units.seconds_per_hour
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
         self.__flag_first_call = True
         # Set the initial charge level of the heat battery to zero.
         self.__charge_level: float = 0.0
@@ -1459,6 +1460,19 @@ class HeatBatteryPCM:
             self.__total_time_running_current_timestep += (
                 time_running_current_service / units.seconds_per_hour
             )
+            # Track pump running time (only for regular DHW and space heating)
+            # Direct DHW services don't use circulation pumps
+            if service_type in (
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                HeatingServiceType.SPACE,
+            ):
+                self.__pump_running_time_current_timestep += (
+                    time_running_current_service / units.seconds_per_hour
+                )
+            elif service_type == HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT:
+                pass  # Direct DHW doesn't use circulation pump
+            else:
+                raise ValueError(f"Unexpected service type: {service_type}")  # pragma: no cover
 
             if time_running_current_service > 0:
                 current_hb_power = (
@@ -1493,10 +1507,10 @@ class HeatBatteryPCM:
     def __calc_auxiliary_energy(
         self, timestep: float, time_remaining_current_timestep: float
     ) -> float:
-        """Calculation of heat battery auxilary energy consumption"""
+        """Calculation of heat battery auxiliary energy consumption"""
 
-        # Energy used by circulation pump
-        energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
+        # Energy used by circulation pump (for regular hot water and space heating services)
+        energy_aux = self.__pump_running_time_current_timestep * self.__power_circ_pump
 
         # Energy used in standby mode
         energy_aux += self.__power_standby * time_remaining_current_timestep
@@ -1587,6 +1601,7 @@ class HeatBatteryPCM:
 
         # Variables below need to be reset at the end of each timestep.
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
         self.__service_results = []
         self.__energy_charged = 0.0
 

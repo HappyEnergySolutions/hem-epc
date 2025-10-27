@@ -5,10 +5,10 @@ Space cool demand,kWh/m2,0.0
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),1.945500812,1,JAN,1,2.0
+Peak half-hour consumption (electricity),1.938908772,1,JAN,1,2.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
-Consumption,kWh,0.0,0.0,2.52779962,0.7729341463
+Consumption,kWh,0.0,0.0,2.520783627,0.7729341463
 Generation,kWh,0.0,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0,0.0
@@ -16,18 +16,18 @@ Generation to diverter,kWh,0.0,0.0,0.0,0.0
 Generation to grid,kWh,0.0,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0,0.0
-Grid to consumption,kWh,0.0,0.0,2.52779962,0.7729341463
-Total gross import,kWh,0.0,0.0,2.52779962,0.7729341463
+Grid to consumption,kWh,0.0,0.0,2.520783627,0.7729341463
+Total gross import,kWh,0.0,0.0,2.520783627,0.7729341463
 Total gross export,kWh,0.0,0.0,0.0,0.0
-Net import,kWh,0.0,0.0,2.52779962,0.7729341463
+Net import,kWh,0.0,0.0,2.520783627,0.7729341463
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
-total,0.06876528681,0.0,0.05266249209,0.01610279471
+total,0.06861912027,0.0,0.05251632555,0.01610279471
 cooking,0.00875,0,0.00875,0
 lighting,0.001625,0,0.001625,0
-Boiler_auxiliary: boiler,0.0005920665151,0,0.0005920665151,0
+Boiler_auxiliary: boiler,0.0004458999747,0,0.0004458999747,0
 shower2,0.02083333333,0,0.02083333333,0
 main,0.02086209225,0,0.02086209225,0
 cooling system 1,0.0,0,0.0,0
