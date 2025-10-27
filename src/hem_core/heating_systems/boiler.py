@@ -983,18 +983,18 @@ class Boiler:
         # TODO: add remaining fuels
         if self.__fuel_code == FuelType.MAINS_GAS:
             if return_temp < mains_gas_dewpoint:
-                theoretical_eff = -0.00007 * (return_temp) ** 2 + 0.0017 * return_temp + 0.979
+                theoretical_eff = -0.0000686 * (return_temp) ** 2 + 0.00175 * return_temp + 0.97845
             else:
-                theoretical_eff = -0.0006 * return_temp + 0.9129
+                theoretical_eff = -0.000619 * return_temp + 0.91250229
         elif self.__fuel_code in (
             FuelType.LPG_BULK,
             FuelType.LPG_BOTTLED,
             FuelType.LPG_CONDITION_11_F,
         ):
             if return_temp < lpg_dewpoint:
-                theoretical_eff = -0.00006 * (return_temp) ** 2 + 0.0013 * return_temp + 0.9859
+                theoretical_eff = -0.00006118 * (return_temp) ** 2 + 0.00126 * return_temp + 0.98586
             else:
-                theoretical_eff = -0.0006 * return_temp + 0.933
+                theoretical_eff = -0.00062 * return_temp + 0.9332
         else:
             raise ValueError("Fuel code does not exist")
         blr_theoretical_eff = theoretical_eff - offset
