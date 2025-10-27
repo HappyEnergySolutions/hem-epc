@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),1.861324748,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,bulk LPG
-Consumption,kWh,0.2533064833,0.0,3.303379483,19.4031569
+Consumption,kWh,0.2533064833,0.0,3.303379483,19.40034842
 Generation,kWh,0.0,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0,0.0
@@ -16,23 +16,23 @@ Generation to diverter,kWh,0.0,0.0,0.0,0.0
 Generation to grid,kWh,0.0,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0,0.0
-Grid to consumption,kWh,0.2533064833,0.0,3.303379483,19.4031569
-Total gross import,kWh,0.2533064833,0.0,3.303379483,19.4031569
+Grid to consumption,kWh,0.2533064833,0.0,3.303379483,19.40034842
+Total gross import,kWh,0.2533064833,0.0,3.303379483,19.40034842
 Total gross export,kWh,0.0,0.0,0.0,0.0
-Net import,kWh,0.2533064833,0.0,3.303379483,19.4031569
+Net import,kWh,0.2533064833,0.0,3.303379483,19.40034842
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,bulk LPG
-total,0.4730528413,0.0,0.06882040589,0.4042324354
+total,0.4729943314,0.0,0.06882040589,0.4041739255
 mechvent1,0.006111111111,0,0.006111111111,0
 Boiler_auxiliary: boiler,0.006459294779,0,0.006459294779,0
 IES,0.05625,0,0.05625,0
-boiler_water_heating,0.07999587388,0,0,0.07999587388
+boiler_water_heating,0.07993736398,0,0,0.07993736398
 boiler_space_heating: main,0.3242365615,0,0,0.3242365615
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,0.8894088165,3.108663573,N/A
+hw cylinder,0.8900598165,3.108663573,N/A
 
 Space heating system,Overall CoP
 main,0.8184186358
