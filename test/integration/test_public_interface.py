@@ -209,13 +209,14 @@ def _get_class_interface(
 def _signature_string(obj: Callable[..., Any]) -> str:
     signature = inspect.signature(obj)
     signature_str = str(signature)
-    # typing_extensions.deprecated constructs a unique object which gets stringified with a unique identifier.
+    # Objects and functions get stringified with unique identifiers.
     # Strip that out.
-    signature_str = re.sub(
-        r"\<typing_extensions\.deprecated object at 0x\w+\>",
-        "typing_extensions.deprecated",
-        signature_str,
-    )
+    substitutions = {
+        r"\<([\w.]+) object at 0x\w+\>": r"<object \1>",
+        r"\<function ([\w.]+) at 0x\w+\>": r"<function \1>",
+    }
+    for pattern, subtitute in substitutions.items():
+        signature_str = re.sub(pattern, subtitute, signature_str)
     return signature_str
 
 
