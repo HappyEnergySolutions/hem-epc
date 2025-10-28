@@ -540,9 +540,9 @@ class Boiler:
         # SAP model properties
         self.__room_temp = 19.5  # TODO use actual room temp instead of hard coding
 
-        # 30 is the nominal temperature difference between boiler and test room
+        # Nominal temperature difference between boiler and test room
         # during standby loss test (EN15502-1 or EN15034)
-        self.__temp_rise_standby_loss = 30.0
+        self.__temp_rise_standby_loss = 50.0
         # boiler standby heat loss power law index
         self.__sby_loss_idx = 1.25
 

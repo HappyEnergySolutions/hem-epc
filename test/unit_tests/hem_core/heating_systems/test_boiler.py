@@ -882,7 +882,7 @@ class TestBoiler(unittest.TestCase):
                 prop_of_timestep_at_min_rate=0.5,
                 temp_boiler_loc=20,
             ),
-            0.030120066786994828,
+            0.015905414575341014,
         )
 
     def test_location_adjustment(self):
@@ -948,7 +948,7 @@ class TestBoiler(unittest.TestCase):
                         energy_output_required=3,
                         time_elapsed_hp=0,
                     ),
-                    [0.8619648380446757, 0.8619648380446757][t_idx],
+                    [0.8642616521182549, 0.8642616521182549][t_idx],
                 )
 
         # Check with location 'external'
@@ -984,7 +984,7 @@ class TestBoiler(unittest.TestCase):
                         energy_output_required=3,
                         time_elapsed_hp=0,
                     ),
-                    [0.8545088068138385, 0.8555283757048464][t_idx],
+                    [0.8602871806539498, 0.8608325827786303][t_idx],
                 )
 
     def test_calc_boiler_eff_with_invalid_location(self):
