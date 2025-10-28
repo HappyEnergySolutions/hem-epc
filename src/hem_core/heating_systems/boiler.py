@@ -670,6 +670,10 @@ class Boiler:
         if temp_boiler_loc >= temp_return_feed:
             return 0.0
 
+        # If return feed is below room temperature, no location adjustment needed
+        if temp_return_feed <= self.__room_temp:
+            return 0.0
+
         location_adjustment = max(
             (
                 standing_loss * (temp_return_feed - self.__room_temp) ** self.__sby_loss_idx
