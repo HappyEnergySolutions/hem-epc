@@ -191,6 +191,41 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             simulation_time=self.simtime,
         )
 
+    def test_init_separate_DHW_tests_ms(self):
+        boiler_data = {
+            "separate_DHW_tests": "M&S",
+            "fuel_energy_1": 7.099,
+            "rejected_energy_1": 0.0004,
+            "storage_loss_factor_1": 0.98328,
+            "fuel_energy_2": 13.078,
+            "rejected_energy_2": 0.0008,
+            "storage_loss_factor_2": 0.91574,
+            "rejected_factor_3": 0,
+            "daily_HW_usage": 132.5802,
+        }
+
+        self.boiler_service_water = BoilerServiceWaterCombi(
+            boiler=self.boiler,
+            boiler_data=boiler_data,
+            service_name="boiler_test",
+            temp_hot_water=20,
+            cold_feed=self.coldfeed,
+            simulation_time=self.simtime,
+        )
+
+        self.assertAlmostEqual(
+            self.boiler_service_water._BoilerServiceWaterCombi__rejected_energy_1,
+            boiler_data["rejected_energy_1"],
+        )
+        self.assertAlmostEqual(
+            self.boiler_service_water._BoilerServiceWaterCombi__storage_loss_factor_2,
+            boiler_data["storage_loss_factor_2"],
+        )
+        self.assertAlmostEqual(
+            self.boiler_service_water._BoilerServiceWaterCombi__rejected_factor_3,
+            boiler_data["rejected_factor_3"],
+        )
+
     def test_init_separate_DHW_tests_ml(self):
         boiler_data = {
             "separate_DHW_tests": "M&L",
