@@ -291,7 +291,9 @@ class DHWDemand:
 
                 if isinstance(tapping_point, InstantElecShower):
                     hot_water_source_name = ELECTRIC_SHOWERS_HWS_NAME
-                    hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(event=event)
+                    hw_demand_i, hw_demand_target_i, event_duration_i = (
+                        tapping_point.hot_water_demand(event=event)
+                    )
                 else:
                     hot_water_source_name = self.__source_supplying_outlet[
                         (tapping_point_type, tapping_point_name)
@@ -305,8 +307,10 @@ class DHWDemand:
                         hot_water_source,
                         hw_demand_volume[hot_water_source_name],
                     )
-                    hw_demand_i, hw_demand_target_i = tapping_point.hot_water_demand(
-                        event=event, func_temp_hot_water=func_temperature_hot_water
+                    hw_demand_i, hw_demand_target_i, event_duration_i = (
+                        tapping_point.hot_water_demand(
+                            event=event, func_temp_hot_water=func_temperature_hot_water
+                        )
                     )
 
                 cold_water_temperature = tapping_point.get_cold_water_source()
@@ -351,6 +355,7 @@ class DHWDemand:
                     temperature_warm=temperature_event,
                     volume_warm=hw_demand_target_i,
                     volume_hot=hw_demand_i,
+                    event_duration=event_duration_i,
                 )
 
                 usage_events_with_flushes[hot_water_source_name].append(event_result)
@@ -371,6 +376,7 @@ class DHWDemand:
                             temperature_warm=temperature_pipe_flush,
                             volume_warm=volume_hot_water_left_in_pipework[hot_water_source_name],
                             volume_hot=volume_hot_water_left_in_pipework[hot_water_source_name],
+                            event_duration=0.0,
                         )
                     )
                     hw_demand_volume[hot_water_source_name] += volume_hot_water_left_in_pipework[

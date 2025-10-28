@@ -182,24 +182,28 @@ class TestHeatBatteryPCMServiceWaterDirect(unittest.TestCase):
                 temperature_warm=30.0,
                 volume_warm=100.0,
                 volume_hot=30.0,
+                event_duration=0.0,
             ),
             WaterEventResult(
                 type="Other",
                 temperature_warm=20.0,
                 volume_warm=90.0,
                 volume_hot=30.0,
+                event_duration=0.0,
             ),
             WaterEventResult(
                 type="Other",
                 temperature_warm=40.0,
                 volume_warm=80.0,
                 volume_hot=30.0,
+                event_duration=0.0,
             ),
             WaterEventResult(
                 type="Other",
                 temperature_warm=40.0,
                 volume_warm=0.0,
                 volume_hot=0.0,
+                event_duration=0.0,
             ),
         ]
 
@@ -1017,12 +1021,14 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 temperature_warm=40.0,
                 volume_warm=50.0,
                 volume_hot=8.0,
+                event_duration=0.0,
             ),
             WaterEventResult(
                 type="Other",
                 temperature_warm=35.0,
                 volume_warm=0.0,
                 volume_hot=0.0,
+                event_duration=0.0,
             ),
         ]
 
@@ -2357,18 +2363,21 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 temperature_warm=35.0,
                 volume_warm=5.0,
                 volume_hot=5.0,  # Small - should get 15°C
+                event_duration=0.0,
             ),
             WaterEventResult(
                 type="Shower",
                 temperature_warm=38.0,
                 volume_warm=40.0,
                 volume_hot=25.0,  # Medium - should get mix (15°C and 8°C)
+                event_duration=0.0,
             ),
             WaterEventResult(
                 type="Bath",
                 temperature_warm=40.0,
                 volume_warm=80.0,
                 volume_hot=50.0,  # Large - should get mix of all three temps
+                event_duration=0.0,
             ),
         ]
 
@@ -2398,6 +2407,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 temperature_warm=40.0,
                 volume_warm=80.0,
                 volume_hot=40.0,
+                event_duration=0.0,
             ),
         ]
 
@@ -2412,11 +2422,41 @@ class TestHeatBatteryPCM(unittest.TestCase):
         self.mock_cold_feed.draw_off_water.side_effect = varying_temp_by_volume
 
         multiple_small_events = [
-            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
-            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
-            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
-            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
-            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+            WaterEventResult(
+                type="Small",
+                temperature_warm=40.0,
+                volume_warm=10.0,
+                volume_hot=8.0,
+                event_duration=0.0,
+            ),
+            WaterEventResult(
+                type="Small",
+                temperature_warm=40.0,
+                volume_warm=10.0,
+                volume_hot=8.0,
+                event_duration=0.0,
+            ),
+            WaterEventResult(
+                type="Small",
+                temperature_warm=40.0,
+                volume_warm=10.0,
+                volume_hot=8.0,
+                event_duration=0.0,
+            ),
+            WaterEventResult(
+                type="Small",
+                temperature_warm=40.0,
+                volume_warm=10.0,
+                volume_hot=8.0,
+                event_duration=0.0,
+            ),
+            WaterEventResult(
+                type="Small",
+                temperature_warm=40.0,
+                volume_warm=10.0,
+                volume_hot=8.0,
+                event_duration=0.0,
+            ),
         ]  # Total: 40L in small batches
 
         energy_small_batches = service.demand_hot_water(multiple_small_events)
@@ -2443,6 +2483,7 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 temperature_warm=45.0,
                 volume_warm=10.0,
                 volume_hot=0.0,  # Zero volume - should hit math.isclose continue
+                event_duration=0.0,
             ),
         ]
 

@@ -50,7 +50,7 @@ class MixerShower:
 
     def hot_water_demand(
         self, event: Event, func_temp_hot_water: CallableGetHotWaterTemperature
-    ) -> tuple[float | None, float]:
+    ) -> tuple[float | None, float, float]:
         """Calculate volume of hot water required
 
         (and volume of warm water draining to WWHRS, if applicable)
@@ -77,7 +77,7 @@ class MixerShower:
 
         if volume_hot_water is None:
             # Unmet demand
-            return None, volume_warm_water
+            return None, volume_warm_water, total_shower_duration
 
         volume_cold_water = volume_warm_water - volume_hot_water
 
@@ -116,7 +116,7 @@ class MixerShower:
         else:
             self.__cold_water_source.draw_off_water(volume_needed=volume_cold_water)
 
-        return volume_hot_water, volume_warm_water
+        return volume_hot_water, volume_warm_water, total_shower_duration
 
 
 class InstantElecShower:
@@ -153,7 +153,7 @@ class InstantElecShower:
 
     def hot_water_demand(
         self, event: Event, func_temp_hot_water: CallableGetHotWaterTemperature | None = None
-    ) -> tuple[float, float]:
+    ) -> tuple[float, float, float]:
         """Calculate electrical energy required
 
         (and volume of warm water draining to WWHRS, if applicable)
@@ -187,7 +187,7 @@ class InstantElecShower:
 
         # Instantaneous electric shower heats its own water, so no demand on
         # the water heating system.
-        return 0.0, volume_warm_water
+        return 0.0, volume_warm_water, total_shower_duration
         # TODO Should this return hot water demand or send message to HW system?
         #      The latter would allow for different showers to be connected to
         #      different HW systems, but complicates the implementation of the

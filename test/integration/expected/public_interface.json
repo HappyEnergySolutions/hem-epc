@@ -790,7 +790,7 @@
      "methods": {}
     },
     "HotWaterSourceCombiBoiler": {
-     "init": "(*, type: Literal[<HotWaterSourceType.COMBI_BOILER: 'CombiBoiler'>], ColdWaterSource: str, HeatSourceWet: str, daily_HW_usage: Annotated[float, Ge(ge=0)], rejected_energy_1: Annotated[float | None, Ge(ge=0)] = None, rejected_factor_3: Annotated[float | None, Ge(ge=0)] = None, separate_DHW_tests: hem_core.input_output.enums.BoilerHotWaterTest, setpoint_temp: Annotated[float, Ge(ge=-273.15)], storage_loss_factor_2: Annotated[float | None, Ge(ge=0)] = None) -> None",
+     "init": "(*, type: Literal[<HotWaterSourceType.COMBI_BOILER: 'CombiBoiler'>], ColdWaterSource: str, HeatSourceWet: str, daily_HW_usage: Annotated[float, Ge(ge=0)], rejected_energy_1: Annotated[float | None, Ge(ge=0)] = None, rejected_factor_3: float | None = None, separate_DHW_tests: hem_core.input_output.enums.BoilerHotWaterTest, setpoint_temp: Annotated[float, Ge(ge=-273.15)], storage_loss_factor_2: Annotated[float | None, Ge(ge=0)] = None, storage_loss_factor_1: Annotated[float | None, Ge(ge=0)] = None) -> None",
      "methods": {}
     },
     "HotWaterSourceHUI": {
@@ -1206,7 +1206,7 @@
   "water_heat_demand_utilities": {
    "classes": {
     "WaterEventResult": {
-     "init": "(type: str, temperature_warm: float, volume_warm: float, volume_hot: float) -> None",
+     "init": "(type: str, temperature_warm: float, volume_warm: float, volume_hot: float, event_duration: float) -> None",
      "methods": {
       "format_event": "(self) -> str"
      }

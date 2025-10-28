@@ -417,12 +417,14 @@ class TestHeatBatteryDryCore(unittest.TestCase):
                 temperature_warm=40.0,
                 volume_warm=50.0,
                 volume_hot=8.0,
+                event_duration=0.0,
             ),
             WaterEventResult(
                 type="Other",
                 temperature_warm=35.0,
                 volume_warm=0.0,
                 volume_hot=0.0,
+                event_duration=0.0,
             ),
         ]
 
@@ -570,6 +572,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
                 temperature_warm=80.0,  # Higher than what can be achieved at low SOC
                 volume_warm=20.0,
                 volume_hot=20.0,
+                event_duration=0.0,
             ),
         ]
         self.mock_cold_feed.get_temp_cold_water.return_value = [(10.0, 20.0)]
@@ -650,6 +653,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
                     temperature_warm=40.0,
                     volume_warm=30.0,
                     volume_hot=20.0,
+                    event_duration=0.0,
                 ),
             ]
             dhw_energy = dhw_service.demand_hot_water(usage_events=usage_events)
@@ -1185,9 +1189,27 @@ class TestHeatBatteryDryCore(unittest.TestCase):
 
         # Test with multiple valid events of different temperatures
         complex_events = [
-            WaterEventResult(type="Other", temperature_warm=40.0, volume_warm=7.5, volume_hot=5.0),
-            WaterEventResult(type="Other", temperature_warm=55.0, volume_warm=7.5, volume_hot=10.0),
-            WaterEventResult(type="Other", temperature_warm=65.0, volume_warm=7.5, volume_hot=3.0),
+            WaterEventResult(
+                type="Other",
+                temperature_warm=40.0,
+                volume_warm=7.5,
+                volume_hot=5.0,
+                event_duration=0.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temperature_warm=55.0,
+                volume_warm=7.5,
+                volume_hot=10.0,
+                event_duration=0.0,
+            ),
+            WaterEventResult(
+                type="Other",
+                temperature_warm=65.0,
+                volume_warm=7.5,
+                volume_hot=3.0,
+                event_duration=0.0,
+            ),
         ]
 
         # Mock cold feed to return different temperatures for each draw
@@ -1262,10 +1284,18 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         # Create test usage events
         usage_events = [
             WaterEventResult(
-                type="Shower", temperature_warm=40.0, volume_warm=50.0, volume_hot=30.0
+                type="Shower",
+                temperature_warm=40.0,
+                volume_warm=50.0,
+                volume_hot=30.0,
+                event_duration=0.0,
             ),
             WaterEventResult(
-                type="Bath", temperature_warm=38.0, volume_warm=100.0, volume_hot=60.0
+                type="Bath",
+                temperature_warm=38.0,
+                volume_warm=100.0,
+                volume_hot=60.0,
+                event_duration=0.0,
             ),
         ]
 
@@ -1335,18 +1365,21 @@ class TestHeatBatteryDryCore(unittest.TestCase):
                 temperature_warm=35.0,
                 volume_warm=5.0,
                 volume_hot=5.0,  # Small - should get 15°C
+                event_duration=0.0,
             ),
             WaterEventResult(
                 type="Shower",
                 temperature_warm=38.0,
                 volume_warm=40.0,
                 volume_hot=25.0,  # Medium - should get mix (15°C and 8°C)
+                event_duration=0.0,
             ),
             WaterEventResult(
                 type="Bath",
                 temperature_warm=40.0,
                 volume_warm=80.0,
                 volume_hot=50.0,  # Large - should get mix of all three temps
+                event_duration=0.0,
             ),
         ]
 
@@ -1376,6 +1409,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
                 temperature_warm=40.0,
                 volume_warm=80.0,
                 volume_hot=40.0,
+                event_duration=0.0,
             ),
         ]
 
@@ -1390,11 +1424,41 @@ class TestHeatBatteryDryCore(unittest.TestCase):
         self.mock_cold_feed.draw_off_water.side_effect = varying_temp_by_volume
 
         multiple_small_events = [
-            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
-            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
-            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
-            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
-            WaterEventResult(type="Small", temperature_warm=40.0, volume_warm=10.0, volume_hot=8.0),
+            WaterEventResult(
+                type="Small",
+                temperature_warm=40.0,
+                volume_warm=10.0,
+                volume_hot=8.0,
+                event_duration=0.0,
+            ),
+            WaterEventResult(
+                type="Small",
+                temperature_warm=40.0,
+                volume_warm=10.0,
+                volume_hot=8.0,
+                event_duration=0.0,
+            ),
+            WaterEventResult(
+                type="Small",
+                temperature_warm=40.0,
+                volume_warm=10.0,
+                volume_hot=8.0,
+                event_duration=0.0,
+            ),
+            WaterEventResult(
+                type="Small",
+                temperature_warm=40.0,
+                volume_warm=10.0,
+                volume_hot=8.0,
+                event_duration=0.0,
+            ),
+            WaterEventResult(
+                type="Small",
+                temperature_warm=40.0,
+                volume_warm=10.0,
+                volume_hot=8.0,
+                event_duration=0.0,
+            ),
         ]  # Total: 40L in small batches
 
         energy_small_batches = service.demand_hot_water(multiple_small_events)
@@ -1421,6 +1485,7 @@ class TestHeatBatteryDryCore(unittest.TestCase):
                 temperature_warm=45.0,
                 volume_warm=10.0,
                 volume_hot=0.0,  # Zero volume - should hit math.isclose continue
+                event_duration=0.0,
             ),
         ]
 

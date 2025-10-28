@@ -4538,7 +4538,6 @@
         "rejected_factor_3": {
           "anyOf": [
             {
-              "minimum": 0,
               "type": "number"
             },
             {
@@ -4570,8 +4569,22 @@
             }
           ],
           "default": null,
-          "description": "Storage loss factor 2 for combi boiler efficiency calculations (dimensionless)",
+          "description": "Storage loss factor 2 for combi boiler efficiency calculations (unit: kWh/day)",
           "title": "Storage Loss Factor 2"
+        },
+        "storage_loss_factor_1": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Storage loss factor 1 for combi boiler efficiency calculations (unit: kWh/day)",
+          "title": "Storage Loss Factor 1"
         }
       },
       "required": [

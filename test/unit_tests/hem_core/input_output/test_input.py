@@ -1318,7 +1318,7 @@ class TestHotWaterSourceCombiBoiler:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"rejected_factor_3": -1},
+                {"storage_loss_factor_1": -1},
                 "Input should be greater than or equal to 0",
             ),
             (
