@@ -13,6 +13,7 @@ from hem_core.controls.time_control import ControlSetPoint, ControlSimple
 
 # Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
+from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.simulation_time import SimulationTime
 from hem_core.units import W_per_kW, hours_per_day
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
@@ -114,6 +115,7 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
             )
         return self._heat_network.demand_energy(
             service_name=self.__service_name,
+            service_type=HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT,
             energy_output_required=energy_demand,
         )
 
@@ -162,6 +164,7 @@ class HeatNetworkServiceWaterStorage(HeatNetworkService):
         # Calculate energy needed to cover losses
         return self._heat_network.demand_energy(
             service_name=self.__service_name,
+            service_type=HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
             energy_output_required=energy_demand,
         )
 
@@ -207,6 +210,7 @@ class HeatNetworkServiceSpace(HeatNetworkService):
 
         return self._heat_network.demand_energy(
             service_name=self.__service_name,
+            service_type=HeatingServiceType.SPACE,
             energy_output_required=energy_demand,
             time_start=time_start,
             update_heat_source_state=update_heat_source_state,
@@ -280,6 +284,7 @@ class HeatNetwork:
             )
         )
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
 
     def __create_service_connection(self, service_name: str) -> None:
         """Create an EnergySupplyConnection for the service name given"""
@@ -368,6 +373,7 @@ class HeatNetwork:
     def demand_energy(
         self,
         service_name: str,
+        service_type: HeatingServiceType,
         energy_output_required: float,
         time_start: float = 0.0,
         update_heat_source_state: bool = True,
@@ -384,9 +390,19 @@ class HeatNetwork:
             time_start=time_start, timestep=self.__simulation_time.timestep()
         )
         if update_heat_source_state:
-            self.__total_time_running_current_timestep += (
-                energy_output_provided / energy_output_max
-            ) * time_available
+            time_running = (energy_output_provided / energy_output_max) * time_available
+            self.__total_time_running_current_timestep += time_running
+            # Track pump running time (only for storage DHW and space heating)
+            # Direct DHW services don't use circulation pumps
+            if service_type in (
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                HeatingServiceType.SPACE,
+            ):
+                self.__pump_running_time_current_timestep += time_running
+            elif service_type == HeatingServiceType.DOMESTIC_HOT_WATER_DIRECT:
+                pass  # Direct DHW doesn't use circulation pump
+            else:
+                raise ValueError(f"Unexpected service type: {service_type}")  # pragma: no cover
 
         return energy_output_provided
 
@@ -407,6 +423,7 @@ class HeatNetwork:
 
         # Variables below need to be reset at the end of each timestep
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
 
     def HIU_loss(self) -> float:
         """Standing heat loss from the HIU (heat interface unit) in kWh"""
@@ -423,7 +440,7 @@ class HeatNetwork:
         self, timestep: float, time_remaining_current_timestep: float
     ) -> None:
         """Calculation of energy from pump"""
-        energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
+        energy_aux = self.__pump_running_time_current_timestep * self.__power_circ_pump
 
         energy_aux += timestep * self.__power_aux
 

@@ -522,6 +522,7 @@ class Boiler:
         self.__power_full_load = boiler_dict["electricity_full_load"]
         self.__power_standby = boiler_dict["electricity_standby"]
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
 
         # high value correction
         net_to_gross = self.net_to_gross()
@@ -866,6 +867,18 @@ class Boiler:
         if update_heat_source_state:
             self.__total_time_running_current_timestep += time_running_current_service
 
+            # Track pump running time (only for regular DHW and space heating)
+            # Combi services don't use circulation pumps
+            if service_type in (
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                HeatingServiceType.SPACE,
+            ):
+                self.__pump_running_time_current_timestep += time_running_current_service
+            elif service_type == HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
+                pass  # Direct DHW doesn't use circulation pump
+            else:
+                raise ValueError(f"Unexpected service type: {service_type}")  # pragma: no cover
+
             # Save results that are needed later (in the timestep_end function)
             self.__service_results.append(
                 {
@@ -947,8 +960,8 @@ class Boiler:
     ) -> None:
         """Calculation of boiler electrical consumption"""
 
-        # Energy used by circulation pump
-        energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
+        # Energy used by circulation pump (for regular hot water and space heating services)
+        energy_aux = self.__pump_running_time_current_timestep * self.__power_circ_pump
 
         # Energy used in standby mode
         energy_aux += self.__power_standby * time_remaining_current_timestep
@@ -1024,6 +1037,7 @@ class Boiler:
 
         # Variabales below need to be reset at the end of each timestep
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
         self.__service_results = []
 
     def _energy_output_max(
@@ -1039,18 +1053,18 @@ class Boiler:
         # TODO: add remaining fuels
         if self.__fuel_code == FuelType.MAINS_GAS:
             if return_temp < mains_gas_dewpoint:
-                theoretical_eff = -0.00007 * (return_temp) ** 2 + 0.0017 * return_temp + 0.979
+                theoretical_eff = -0.0000686 * (return_temp) ** 2 + 0.00175 * return_temp + 0.97845
             else:
-                theoretical_eff = -0.0006 * return_temp + 0.9129
+                theoretical_eff = -0.000619 * return_temp + 0.91250229
         elif self.__fuel_code in (
             FuelType.LPG_BULK,
             FuelType.LPG_BOTTLED,
             FuelType.LPG_CONDITION_11_F,
         ):
             if return_temp < lpg_dewpoint:
-                theoretical_eff = -0.00006 * (return_temp) ** 2 + 0.0013 * return_temp + 0.9859
+                theoretical_eff = -0.00006118 * (return_temp) ** 2 + 0.00126 * return_temp + 0.98586
             else:
-                theoretical_eff = -0.0006 * return_temp + 0.933
+                theoretical_eff = -0.00062 * return_temp + 0.9332
         else:
             raise ValueError("Fuel code does not exist")
         blr_theoretical_eff = theoretical_eff - offset

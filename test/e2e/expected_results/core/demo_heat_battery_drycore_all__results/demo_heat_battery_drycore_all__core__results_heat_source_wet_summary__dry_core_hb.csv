@@ -10,7 +10,7 @@ energy_for_fans,kWh,0.005587821068
 energy_lost,kWh,0.0862314841
 
 auxiliary
-energy_aux,kWh,0.5942874144
+energy_aux,kWh,0.570743732
 non_service_energy_lost,kWh,8.971484979
 non_service_charge,kWh,29.09493769
 
