@@ -666,6 +666,10 @@ class Boiler:
     def location_adjustment(
         self, temp_return_feed: float, standing_loss: float, temp_boiler_loc: float
     ) -> float:
+        # If boiler location is hotter than return feed, no location adjustment needed
+        if temp_boiler_loc >= temp_return_feed:
+            return 0.0
+
         location_adjustment = max(
             (
                 standing_loss * (temp_return_feed - self.__room_temp) ** self.__sby_loss_idx
