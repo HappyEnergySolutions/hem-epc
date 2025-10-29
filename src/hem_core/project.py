@@ -3143,6 +3143,7 @@ class Project:
             for _, supply in self.__energy_supplies.items():
                 supply.calc_energy_import_export_betafactor()
                 supply.calc_energy_import_from_grid_to_battery()
+                supply.timestep_end()
 
             for diverter in self.__diverters:
                 diverter.timestep_end()

@@ -509,6 +509,7 @@ class TestEnergySupply(unittest.TestCase):
                     self.energysupply.is_charging_from_grid(), expected_charging_state[t_idx]
                 )
                 self.energysupply.calc_energy_import_from_grid_to_battery()
+                self.energysupply.timestep_end()
 
                 # Test for calc_energy_import_export_betafactor when "ElectricBattery" in priority
                 self.energysupply.calc_energy_import_export_betafactor()
@@ -592,6 +593,7 @@ class TestEnergySupply(unittest.TestCase):
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.energysupply.calc_energy_import_from_grid_to_battery()
+                self.energysupply.timestep_end()
 
         self.assertEqual(
             self.energysupply.get_energy_to_from_battery(),
