@@ -1268,7 +1268,8 @@
     "is_charging_from_grid": "(self) -> tuple[bool, float, bool] | tuple[bool, float | None, bool]",
     "results_by_end_user": "(self) -> dict[str, list[float]]",
     "results_by_end_user_single_step": "(self, t_idx: int) -> dict[str, float]",
-    "results_total": "(self) -> list[float]"
+    "results_total": "(self) -> list[float]",
+    "timestep_end": "(self) -> None"
    }
   },
   "EnergySupplyConnection": {
