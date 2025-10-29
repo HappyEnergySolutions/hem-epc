@@ -921,7 +921,7 @@ class TestBoiler(unittest.TestCase):
             ),
             31.530735570835994,
         )
-        
+
     def test_location_adjustment_when_boiler_hotter_than_return(self):
         """Test location_adjustment returns 0 when boiler location is hotter than return feed"""
         # This can occur on a hot summer day
@@ -931,7 +931,7 @@ class TestBoiler(unittest.TestCase):
             ),
             0.0,
         )
-    
+
     def test_location_adjustment_when_return_below_room_temp(self):
         """Test location_adjustment returns 0 when return feed is below room temperature"""
         # Return feed at 15°C, below room temp of 19.5°C
@@ -941,7 +941,7 @@ class TestBoiler(unittest.TestCase):
             ),
             0.0,
         )
-    
+
     def test_location_adjustment_when_return_equals_room_temp(self):
         """Test location_adjustment returns 0 when return feed equals room temperature"""
         self.assertAlmostEqual(
@@ -950,7 +950,7 @@ class TestBoiler(unittest.TestCase):
             ),
             0.0,
         )
-    
+
     def test_location_adjustment_when_boiler_equals_return_temp(self):
         """Test location_adjustment returns 0 when boiler location equals return feed"""
         self.assertAlmostEqual(
@@ -959,7 +959,7 @@ class TestBoiler(unittest.TestCase):
             ),
             0.0,
         )
-    
+
     def test_calc_current_boiler_power(self):
         self.assertAlmostEqual(
             self.boiler._Boiler__calc_current_boiler_power(
