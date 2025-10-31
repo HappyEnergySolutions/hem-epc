@@ -7,8 +7,9 @@ from hem_core.hem import safe_path
 
 PATH_ROOT = safe_path(Path(__file__).parent.parent.parent)
 PATH_TEST = safe_path(PATH_ROOT / "test")
-PATH_DEMO_FILES = safe_path(PATH_TEST / "demo_files")
 PATH_TEST_E2E = safe_path(PATH_TEST / "e2e")
+PATH_DEMO_FILES = safe_path(PATH_TEST_E2E / "demo_files")
+PATH_EXPECTED_RESULTS = safe_path(PATH_TEST_E2E / "expected_results")
 
 
 class Tolerance(pydantic.BaseModel):
@@ -19,9 +20,9 @@ class Tolerance(pydantic.BaseModel):
 class DemoFileConfig(pydantic.BaseModel):
     hem_arguments: list[str] = [
         "--CIBSE-weather-file",
-        "test/demo_files/London_weather_CIBSE_format.csv",
+        "test/e2e/demo_files/London_weather_CIBSE_format.csv",
         "--tariff-file",
-        "test/demo_files/tariff_data_25-06-2024.csv",
+        "test/e2e/demo_files/tariff_data_25-06-2024.csv",
         "--detailed-output-heating-cooling",
         "--heat-balance",
     ]

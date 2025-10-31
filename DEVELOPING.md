@@ -67,7 +67,7 @@ The results in the expected_results folder were generated using:
 
 * Python 3.12
 * The library versions specified in `requirements_3-12.txt`
-* The `London_weather_CIBSE_format.csv` weather file in the `test/demo_files/` folder
+* The `London_weather_CIBSE_format.csv` weather file in the `test/e2e/demo_files/` folder
 
 Make sure that the number of tests that ran is greater than zero. If any of the tests failed, the
 output from running the pytest module should indicate the issue(s) that need to be resolved.
@@ -170,7 +170,7 @@ python setup.py build_ext --inplace
 2. Then you can run HEM with a similar command, but looking at the build_directory/ rather than src/:
 
 ```shell
-python3 build_directory/hem.py test/demo_files/core/demo.json --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
+python3 build_directory/hem.py test/e2e/demo_files/core/demo.json --epw-file /path/to/weather_files/GBR_ENG_Leeds.Wea.Ctr.033470_TMYx.epw
 ```
 
 ## Windows:

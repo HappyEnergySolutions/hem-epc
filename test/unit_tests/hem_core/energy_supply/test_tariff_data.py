@@ -12,14 +12,17 @@ import pytest
 # Local imports
 from hem_core.energy_supply.tariff_data import TariffData
 
+from test.conftest import PATH_DEMO_FILES
+
+TARIFF_PATH = PATH_DEMO_FILES / "tariff_data_25-06-2024.csv"
+
 
 class TestEnergySupply:
     """Unit tests for TariffData class"""
 
     @pytest.fixture(autouse=True)
     def setup_tariff_data(self):
-        demo_file = Path(__file__).parent / "../../../demo_files/tariff_data_25-06-2024.csv"
-        self.tariff_data = TariffData(demo_file)
+        self.tariff_data = TariffData(TARIFF_PATH)
 
     @pytest.mark.parametrize(
         "tariff_name, t_idx, expected_price",

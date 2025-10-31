@@ -6,15 +6,19 @@ import pytest
 
 from hem_core.hem import safe_path
 
-PATH_ROOT = Path(__file__).parent.parent
-PATH_TEST = PATH_ROOT / "test"
-PATH_TEST_E2E = PATH_TEST / "e2e"
-PATH_DEMO_FILES = PATH_TEST / "demo_files"
+from .e2e.config import PATH_DEMO_FILES
+
+PATH_ROOT = safe_path(Path(__file__).parent.parent)
 
 
 @pytest.fixture(scope="session")
 def path_root() -> Path:
     return PATH_ROOT
+
+
+@pytest.fixture(scope="session")
+def path_demo_files() -> Path:
+    return PATH_DEMO_FILES
 
 
 @pytest.fixture(scope="session")
@@ -64,11 +68,11 @@ def demo_name(demo_file: Path) -> str:
 
 
 @pytest.fixture(scope="session")
-def baseline_demo_file() -> Path:
+def baseline_demo_file(path_demo_files: Path) -> Path:
     """
     Returns a single, consistent demo file for use as a baseline in tests.
     """
-    return PATH_DEMO_FILES / "short" / "demo.json"
+    return path_demo_files / "short" / "demo.json"
 
 
 @pytest.fixture(scope="session")

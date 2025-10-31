@@ -9,7 +9,8 @@ logger = logging.getLogger(__name__)
 
 PATH_ROOT = Path(__file__).parent.parent
 PATH_TEST = PATH_ROOT / "test"
-PATH_DEMO_FILES = PATH_TEST / "demo_files"
+PATH_TEST_E2E = PATH_TEST / "e2e"
+PATH_DEMO_FILES = PATH_TEST_E2E / "demo_files"
 
 
 def _update_all_demo_files_metadata(version: str):
