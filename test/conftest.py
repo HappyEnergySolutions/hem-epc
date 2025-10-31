@@ -44,9 +44,8 @@ def _demo_file_label(demo_file: Path) -> str:
 @pytest.fixture(
     scope="function",
     params=_demo_file_parameters(
-        PATH_DEMO_FILES / "core",
-        PATH_DEMO_FILES / "sap11",
-        PATH_DEMO_FILES / "fhs",
+        PATH_DEMO_FILES / "short",
+        PATH_DEMO_FILES / "long",
     ),
     ids=_demo_file_label,
 )
@@ -69,7 +68,7 @@ def baseline_demo_file() -> Path:
     """
     Returns a single, consistent demo file for use as a baseline in tests.
     """
-    return PATH_DEMO_FILES / "core" / "demo.json"
+    return PATH_DEMO_FILES / "short" / "demo.json"
 
 
 @pytest.fixture(scope="session")

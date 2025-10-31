@@ -21,7 +21,7 @@ class DemoFileConfig(pydantic.BaseModel):
         "--CIBSE-weather-file",
         "test/demo_files/London_weather_CIBSE_format.csv",
         "--tariff-file",
-        "test/demo_files/tariff_data_demo_files_24timesteps.csv",
+        "test/demo_files/tariff_data_25-06-2024.csv",
         "--detailed-output-heating-cooling",
         "--heat-balance",
     ]

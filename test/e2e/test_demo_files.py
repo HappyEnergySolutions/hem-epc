@@ -27,7 +27,7 @@ PATH_ROOT = safe_path(Path(__file__).parent.parent.parent)
 PATH_TEST = safe_path(PATH_ROOT / "test")
 PATH_E2E_TEST = safe_path(PATH_TEST / "e2e")
 PATH_DEMO_FILES = safe_path(PATH_TEST / "demo_files")
-PATH_DEMO_FILES_CORE = safe_path(PATH_DEMO_FILES / "core")
+PATH_DEMO_FILES_SHORT = safe_path(PATH_DEMO_FILES / "short")
 PATH_EXPECTED_RESULTS = safe_path(PATH_E2E_TEST / "expected_results")
 PATH_EXPECTED_RESULTS_CORE = safe_path(PATH_EXPECTED_RESULTS / "core")
 PATH_SRC = safe_path(PATH_ROOT / "src")
@@ -158,7 +158,7 @@ def parallel_demo_files() -> list[Path]:
     Returns a list of isolated demo files and their isolated results directories, to be tested in parallel.
     Isolate the demo files into the tmp_path so they don't interfere with the main test_demo_file() runs.
     """
-    demo_files = list(PATH_DEMO_FILES_CORE.glob("demo_24hrs_August_WWHRS*.json"))
+    demo_files = list(PATH_DEMO_FILES_SHORT.glob("demo_24hrs_August_WWHRS*.json"))
     assert len(demo_files) == 4, "Expected there to be 4 WWHRS demo files"
     return demo_files
 

@@ -80,11 +80,11 @@ file with the `--tariff-file` parameter, e.g.:
 
 Ubuntu:
 ```shell
-uv run hem-core test/demo_files/core/demo_elec_battery.json --tariff-file test/demo_files/tariff_data_demo_files_24timesteps.csv --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
+uv run hem-core test/demo_files/core/demo_elec_battery.json --tariff-file test/demo_files/tariff_data_25-06-2024.csv --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
 ```
 Windows:
 ```shell
-uv run hem-core test\demo_files\core\demo_elec_battery.json --tariff-file test\demo_files\tariff_data_demo_files_24timesteps.csv --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
+uv run hem-core test\demo_files\core\demo_elec_battery.json --tariff-file test\demo_files\tariff_data_25-06-2024.csv --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
 ```
 
 The tariff file can provide data for more than one tariff, with the name of the tariff specified at
