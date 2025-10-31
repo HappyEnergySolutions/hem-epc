@@ -21,15 +21,10 @@ import pytest
 from hem_core import hem
 from hem_core.hem import safe_path
 
-from .config import DemoFileConfig, Tolerance
+from .config import PATH_DEMO_FILES, PATH_EXPECTED_RESULTS, DemoFileConfig, Tolerance
 
 PATH_ROOT = safe_path(Path(__file__).parent.parent.parent)
-PATH_TEST = safe_path(PATH_ROOT / "test")
-PATH_E2E_TEST = safe_path(PATH_TEST / "e2e")
-PATH_DEMO_FILES = safe_path(PATH_TEST / "demo_files")
 PATH_DEMO_FILES_SHORT = safe_path(PATH_DEMO_FILES / "short")
-PATH_EXPECTED_RESULTS = safe_path(PATH_E2E_TEST / "expected_results")
-PATH_EXPECTED_RESULTS_CORE = safe_path(PATH_EXPECTED_RESULTS / "core")
 PATH_SRC = safe_path(PATH_ROOT / "src")
 PATH_BUILD = safe_path(PATH_ROOT / "build_directory")
 

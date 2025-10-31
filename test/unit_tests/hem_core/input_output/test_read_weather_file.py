@@ -7,19 +7,15 @@ import pytest
 
 from hem_core.input_output import read_weather_file
 
-PATH_ROOT = Path(__file__).parent.parent.parent.parent.parent
-PATH_TEST = PATH_ROOT / "test"
-PATH_DEMO_FILES = PATH_TEST / "demo_files"
+
+@pytest.fixture(scope="session")
+def cibse_weather_file(path_demo_files: Path) -> Path:
+    return path_demo_files / "London_weather_CIBSE_format.csv"
 
 
 @pytest.fixture(scope="session")
-def cibse_weather_file() -> Path:
-    return PATH_DEMO_FILES / "London_weather_CIBSE_format.csv"
-
-
-@pytest.fixture(scope="session")
-def epw_weather_file() -> Path:
-    return PATH_DEMO_FILES / "London_weather_EnergyPlus_format.epw"
+def epw_weather_file(path_demo_files: Path) -> Path:
+    return path_demo_files / "London_weather_EnergyPlus_format.epw"
 
 
 def test_cibse_weather_data_to_dict(cibse_weather_file: Path):

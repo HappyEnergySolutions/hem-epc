@@ -60,11 +60,11 @@ Alternatively, you can also use either:
 
 Ubuntu:
 ```shell
-uv run hem-core test/demo_files/core/demo.json --CIBSE-weather-file test/demo_files/London_weather_CIBSE_format.csv
+uv run hem-core test/e2e/demo_files/core/demo.json --CIBSE-weather-file test/e2e/demo_files/London_weather_CIBSE_format.csv
 ```
 Windows:
 ```shell
-uv run hem-core test\demo_files\core\demo.json --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
+uv run hem-core test\e2e\demo_files\core\demo.json --CIBSE-weather-file test\e2e\demo_files\London_weather_CIBSE_format.csv
 ```
 
 Note that the above requires an entire year's weather data to be provided in a weather file.
@@ -80,11 +80,11 @@ file with the `--tariff-file` parameter, e.g.:
 
 Ubuntu:
 ```shell
-uv run hem-core test/demo_files/core/demo_elec_battery.json --tariff-file test/demo_files/tariff_data_25-06-2024.csv --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
+uv run hem-core test/e2e/demo_files/core/demo_elec_battery.json --tariff-file test/e2e/demo_files/tariff_data_25-06-2024.csv --CIBSE-weather-file test/e2e/demo_files/London_weather_CIBSE_format.csv
 ```
 Windows:
 ```shell
-uv run hem-core test\demo_files\core\demo_elec_battery.json --tariff-file test\demo_files\tariff_data_25-06-2024.csv --CIBSE-weather-file test\demo_files\London_weather_CIBSE_format.csv
+uv run hem-core test\e2e\demo_files\core\demo_elec_battery.json --tariff-file test\e2e\demo_files\tariff_data_25-06-2024.csv --CIBSE-weather-file test\e2e\demo_files\London_weather_CIBSE_format.csv
 ```
 
 The tariff file can provide data for more than one tariff, with the name of the tariff specified at
@@ -109,8 +109,8 @@ uv run hem-core --help
 For each input file, HEM creates a results directory in the same directory as the input file, and saves
 output files to this directory. The name of the output directory is based on the name of the input
 file, with the file extension removed and "\_\_results" added to the end, so for example if the input
-file is `test/demo_files/core/demo.json` then the outputs will be written to the folder
-`test/demo_files/core/demo__results/` along with a copy of the input file that produced those
+file is `test/e2e/demo_files/core/demo.json` then the outputs will be written to the folder
+`test/e2e/demo_files/core/demo__results/` along with a copy of the input file that produced those
 results.
 
 When running the core model directly, the names of the output files all start with the name of the input file

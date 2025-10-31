@@ -6,7 +6,6 @@ This module contains unit tests for the energy_supply module
 
 # Standard library imports
 import unittest
-from pathlib import Path
 from unittest.mock import MagicMock
 
 from hem_core.energy_supply.elec_battery import ElectricBattery
@@ -17,8 +16,9 @@ from hem_core.input_output.enums import BatteryLocation, FuelType
 
 # Local imports
 from hem_core.simulation_time import SimulationTime
+from test.conftest import PATH_DEMO_FILES
 
-TARIFF_DATA = Path(__file__).parent / "../../../demo_files/tariff_data_25-06-2024.csv"
+TARIFF_DATA = PATH_DEMO_FILES / "tariff_data_25-06-2024.csv"
 
 
 class TestFuelCode(unittest.TestCase):

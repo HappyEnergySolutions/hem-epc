@@ -18,14 +18,11 @@ PATH_ROOT = Path(__file__).parent.parent
 sys.path.append(str(PATH_ROOT))
 
 from test.e2e.config import (  # noqa: E402  # Needs sys path altering
+    PATH_DEMO_FILES,
+    PATH_EXPECTED_RESULTS,
     E2EConfig,
     get_e2e_config,
 )
-
-PATH_TEST = PATH_ROOT / "test"
-PATH_DEMO_FILES = PATH_TEST / "demo_files"
-PATH_TEST_END_TO_END = PATH_TEST / "e2e"
-PATH_EXPECTED_RESULTS = PATH_TEST_END_TO_END / "expected_results"
 
 IGNORE_RESULTS_FILES = [
     "*results_static.csv",
@@ -159,7 +156,7 @@ def main(
 
 \b
 This glob must be relative to: {PATH_DEMO_FILES.relative_to(PATH_ROOT)}
-Example: --glob=test/demo_files/core/*24hrs*.json
+Example: --glob=test/e2e/demo_files/core/*24hrs*.json
 """,
         ),
     ] = None,

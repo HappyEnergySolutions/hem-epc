@@ -41,9 +41,9 @@ def hem_arguments_epw(hem_arguments: list[str]) -> list[str]:
         match argument:
             case "--CIBSE-weather-file":
                 modified_hem_arguments.append("--epw-file")
-            case "test/demo_files/London_weather_CIBSE_format.csv":
+            case "test/e2e/demo_files/London_weather_CIBSE_format.csv":
                 modified_hem_arguments.append(
-                    "test/demo_files/London_weather_EnergyPlus_format.epw"
+                    "test/e2e/demo_files/London_weather_EnergyPlus_format.epw"
                 )
             case _:
                 modified_hem_arguments.append(argument)
