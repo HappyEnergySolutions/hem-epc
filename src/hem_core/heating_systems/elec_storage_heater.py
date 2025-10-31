@@ -9,6 +9,7 @@ This module provides the class for Electric Storage Heaters.
 # Local imports
 from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.heating_systems import SpaceHeatSystem
 from hem_core.heating_systems.heat_battery_drycore import HeatStorageDryCore, OutputMode
 from hem_core.input_output.enums import (
     AirFlowType,
@@ -18,7 +19,7 @@ from hem_core.simulation_time import SimulationTime
 from hem_core.space_heat_demand.zone import Zone
 
 
-class ElecStorageHeater(HeatStorageDryCore):
+class ElecStorageHeater(HeatStorageDryCore, SpaceHeatSystem):
     """Class to represent electric storage heaters"""
 
     def __init__(

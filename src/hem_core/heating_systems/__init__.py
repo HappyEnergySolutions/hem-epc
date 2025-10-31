@@ -1,3 +1,3 @@
-from ._base import HeatSourceBase, WaterSupplyBase
+from ._base import HeatSourceBase, SpaceHeatSystem, WaterSupplyBase
 
-__all__ = ["HeatSourceBase", "WaterSupplyBase"]
+__all__ = ["HeatSourceBase", "SpaceHeatSystem", "WaterSupplyBase"]

@@ -26,3 +26,20 @@ class WaterSupplyBase(ABC):
     def get_temp_cold_water(self, volume_needed: float) -> list[tuple[float, float]]:
         """Return the cold water temperature for the current timestep and the volume drawn."""
         ...
+
+
+class SpaceHeatSystem(ABC):
+    @abstractmethod
+    def temp_setpnt(self) -> float | None: ...
+
+    @abstractmethod
+    def in_required_period(self) -> bool | None: ...
+
+    @abstractmethod
+    def frac_convective(self) -> float: ...
+
+    @abstractmethod
+    def energy_output_min(self) -> float: ...
+
+    @abstractmethod
+    def demand_energy(self, energy_demand: float) -> float: ...
