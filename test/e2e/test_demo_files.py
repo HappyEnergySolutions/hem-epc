@@ -27,7 +27,7 @@ PATH_ROOT = safe_path(Path(__file__).parent.parent.parent)
 PATH_TEST = safe_path(PATH_ROOT / "test")
 PATH_E2E_TEST = safe_path(PATH_TEST / "e2e")
 PATH_DEMO_FILES = safe_path(PATH_TEST / "demo_files")
-PATH_DEMO_FILES_CORE = safe_path(PATH_DEMO_FILES / "core")
+PATH_DEMO_FILES_SHORT = safe_path(PATH_DEMO_FILES / "short")
 PATH_EXPECTED_RESULTS = safe_path(PATH_E2E_TEST / "expected_results")
 PATH_EXPECTED_RESULTS_CORE = safe_path(PATH_EXPECTED_RESULTS / "core")
 PATH_SRC = safe_path(PATH_ROOT / "src")
@@ -63,8 +63,9 @@ def test_demo_file(
 
 
 def test_demo_files_in_parallel(
-    parallel_demo_files: list[tuple[Path, Path]],
+    parallel_demo_files: list[Path],
     is_pdb_enabled: bool,
+    tmp_path: Path,
 ) -> None:
     """
     Run HEM for several demo files in parallel mode, and check their results against the expected results.
@@ -73,18 +74,27 @@ def test_demo_files_in_parallel(
     default_demo_config = DemoFileConfig()
     arguments = default_demo_config.hem_arguments
     arguments += ["--parallel", "2"]
+
+    # Copy the demo files to the tmp_path
+    tmp_demo_files: list[Path] = []
+    for demo_file in parallel_demo_files:
+        tmp_file = tmp_path / demo_file.name
+        shutil.copyfile(demo_file, tmp_file)
+        tmp_demo_files.append(tmp_file)
+
     _run_hem(
-        demo_files=[x[0] for x in parallel_demo_files],
+        demo_files=tmp_demo_files,
         arguments=arguments,
         # Enables debugging into hem.py, but not into the inner multiprocessing job for each demo file.
         use_subprocess=not is_pdb_enabled,
     )
-    for demo_file, isolated_results_directory in parallel_demo_files:
+    for index, demo_file in enumerate(parallel_demo_files):
         demo_name = demo_file.stem
+        isolated_results_directory = safe_path(_actual_results_directory(tmp_demo_files[index]))
         _compare_results(
             demo_name=demo_name,
-            actual_results_directory=safe_path(isolated_results_directory),
-            expected_results_directory=_expected_results_directory(demo_name),
+            actual_results_directory=isolated_results_directory,
+            expected_results_directory=_expected_results_directory(demo_file),
             tolerance=Tolerance(),
         )
 
@@ -124,37 +134,33 @@ def test_demo_file_with_epw_weather_file(
 
 
 @pytest.fixture
-def actual_results_directory(demo_name: str) -> Path:
-    return _actual_results_directory(demo_name=demo_name)
+def actual_results_directory(demo_file: Path) -> Path:
+    return _actual_results_directory(demo_file)
 
 
-def _actual_results_directory(demo_name: str) -> Path:
-    return PATH_DEMO_FILES_CORE / f"{demo_name}__results"
-
-
-@pytest.fixture
-def expected_results_directory(demo_name: str) -> Path:
-    return _expected_results_directory(demo_name=demo_name)
-
-
-def _expected_results_directory(demo_name: str) -> Path:
-    return PATH_EXPECTED_RESULTS_CORE / f"{demo_name}__results"
+def _actual_results_directory(demo_file: Path) -> Path:
+    return safe_path(demo_file.parent / f"{demo_file.stem}__results")
 
 
 @pytest.fixture
-def parallel_demo_files(tmp_path: Path) -> list[tuple[Path, Path]]:
+def expected_results_directory(demo_file: Path) -> Path:
+    return _expected_results_directory(demo_file)
+
+
+def _expected_results_directory(demo_file: Path) -> Path:
+    relative_parent_path = demo_file.parent.relative_to(PATH_DEMO_FILES)
+    return safe_path(PATH_EXPECTED_RESULTS / relative_parent_path / f"{demo_file.stem}__results")
+
+
+@pytest.fixture
+def parallel_demo_files() -> list[Path]:
     """
     Returns a list of isolated demo files and their isolated results directories, to be tested in parallel.
-    Isolate the demo files into the tmp_path so they don't interfere with the main test_demo_file() runs
+    Isolate the demo files into the tmp_path so they don't interfere with the main test_demo_file() runs.
     """
-    demo_files = list(PATH_DEMO_FILES_CORE.glob("demo_24hrs_August_WWHRS*.json"))
+    demo_files = list(PATH_DEMO_FILES_SHORT.glob("demo_24hrs_August_WWHRS*.json"))
     assert len(demo_files) == 4, "Expected there to be 4 WWHRS demo files"
-    tmp_files = []
-    for demo_file in demo_files:
-        tmp_file = tmp_path / demo_file.name
-        shutil.copyfile(demo_file, tmp_file)
-        tmp_files.append((tmp_file, tmp_path / f"{demo_file.stem}__results"))
-    return tmp_files
+    return demo_files
 
 
 def _run_hem(
@@ -323,6 +329,8 @@ def _compare_structured_csv(
     tolerance: Tolerance,
     read_csv_config: dict[str, Any] | None = None,
 ) -> None:
+    actual = safe_path(actual)
+    expected = safe_path(expected)
     assert expected.exists(), f"Expected results file not found:\n{expected}"
     assert actual.exists(), f"Actual results file not found:\n{actual}"
     assert expected.is_relative_to(PATH_EXPECTED_RESULTS)
@@ -347,9 +355,17 @@ def _compare_structured_csv(
         ex.add_note(f"Expected results file: {expected}")
         raise ex
 
+    # Re-order the columns. The column order is not guaranteed, and this reduces diffs if demo files change slightly
+    # (e.g. the order of inputs changes)
+    actual_df_reordered = actual_df.reindex(columns=expected_df.columns)
+
     try:
         pandas.testing.assert_frame_equal(
-            actual_df, expected_df, atol=tolerance.atol, rtol=tolerance.rtol
+            actual_df_reordered,
+            expected_df,
+            atol=tolerance.atol,
+            rtol=tolerance.rtol,
+            check_like=True,  # Ignore column/index order in the dataframes, but assert the corresponding values for each colum and row match.
         )
     except AssertionError as ex:
         ex.add_note(f"Actual file: {actual.relative_to(PATH_ROOT)}")

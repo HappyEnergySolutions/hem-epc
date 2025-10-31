@@ -6,6 +6,7 @@ from typing import Annotated, Literal, Self, Union, get_args, get_origin
 import annotated_types
 import numpy as np
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -78,6 +79,22 @@ FloatGreaterThan0UpTo1 = Annotated[float, annotated_types.Interval(gt=0, le=1)]
 RValue = Annotated[float, annotated_types.Gt(0)]
 
 UValue = Annotated[float, annotated_types.Gt(0)]
+
+
+def _validator_unique_list(value: list) -> list:
+    """Validates that a list contains only unique items"""
+    if len(set(value)) != len(value):
+        raise ValueError("List must only contain unique items.")
+    return value
+
+
+UniqueStringList = Annotated[
+    list[str],
+    Field(json_schema_extra={"uniqueItems": True}),
+    AfterValidator(_validator_unique_list),
+]
+"""An ordered list, containing only unique items."""
+# We can't just use set[], because that is un-ordered, and some fields require both order and uniqueness.
 
 
 # Domain errors
@@ -3412,14 +3429,14 @@ class Zone(StrictBaseModel):
         ),
     ]
     space_cool_system: Annotated[
-        str | set[str] | None,
+        str | UniqueStringList | None,
         Field(
             alias="SpaceCoolSystem",
             description="Cooling system details of the zone. References a key in $.SpaceCoolSystem",
         ),
     ] = None
     space_heat_system: Annotated[
-        str | set[str] | None,
+        str | UniqueStringList | None,
         Field(
             alias="SpaceHeatSystem",
             description="Heating system details of the zone. References a key in $.SpaceHeatSystem",

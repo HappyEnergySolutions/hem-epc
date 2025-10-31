@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from hem_core.input_output.enums import (
     AirFlowType,
@@ -109,6 +109,7 @@ from hem_core.input_output.input import (
     StorageTank,
     ThermalBridgingLinear,
     TimeSeriesBase,
+    UniqueStringList,
     Vent,
     VentilationLeaks,
     WasteWaterHeatRecoverySystem,
@@ -5496,3 +5497,33 @@ class TestInternalGains:
         )
         result = internal_gains.total_internal_gains_1
         assert isinstance(result, InternalGainsDetails)
+
+
+class TestUniqueStringList:
+    class ExampleModel(BaseModel):
+        a: UniqueStringList
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            ["a"],
+            ["a", "b"],
+            ["a", "b", "c"],
+        ],
+    )
+    def test_valid(self, value: list[str]):
+        model = TestUniqueStringList.ExampleModel.model_validate({"a": value})
+        assert isinstance(model.a, list)
+        assert model.a == value
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            ["a", "a"],
+            ["b", "a", "b"],
+            ["a", "b", "c", "b"],
+        ],
+    )
+    def test_invalid(self, value: list[str]):
+        with pytest.raises(ValidationError, match="List must only contain unique items."):
+            TestUniqueStringList.ExampleModel.model_validate({"a": value})

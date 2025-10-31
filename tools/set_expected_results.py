@@ -5,7 +5,6 @@ import subprocess
 import sys
 from datetime import datetime, timedelta
 from functools import cache
-from glob import glob
 from pathlib import Path
 from typing import Annotated
 
@@ -19,18 +18,19 @@ PATH_ROOT = Path(__file__).parent.parent
 sys.path.append(str(PATH_ROOT))
 
 from test.e2e.config import (  # noqa: E402  # Needs sys path altering
-    DemoFileConfig,
     E2EConfig,
     get_e2e_config,
 )
 
 PATH_TEST = PATH_ROOT / "test"
 PATH_DEMO_FILES = PATH_TEST / "demo_files"
-PATH_CORE_DEMO_FILES = PATH_DEMO_FILES / "core"
-PATH_CORE_DEMO_FILES_RELATIVE = PATH_CORE_DEMO_FILES.relative_to(PATH_ROOT)
 PATH_TEST_END_TO_END = PATH_TEST / "e2e"
 PATH_EXPECTED_RESULTS = PATH_TEST_END_TO_END / "expected_results"
 
+IGNORE_RESULTS_FILES = [
+    "*results_static.csv",
+    "*results_summary.csv",
+]
 
 verbose = False  # Global state, set from arguments in main()
 
@@ -55,23 +55,23 @@ class Demo:
         return self.path.stem
 
     @property
-    def results_dir(self) -> Path:
-        return PATH_CORE_DEMO_FILES / f"{self.name}__results"
-
-    @property
-    def expected_results_dir(self) -> Path:
-        return PATH_EXPECTED_RESULTS / "core" / f"{self.name}__results"
-
-    @property
     def relative_path(self) -> Path:
         return self.path.relative_to(PATH_ROOT)
 
     @property
+    def results_dir(self) -> Path:
+        return self.path.parent / f"{self.name}__results"
+
+    @property
+    def expected_results_dir(self) -> Path:
+        subdir = self.path.parent.name
+        return PATH_EXPECTED_RESULTS / subdir / f"{self.name}__results"
+
+    @property
     def hem_arguments(self) -> list[str]:
         e2e_config = _get_e2e_config()
-        if self.relative_path in e2e_config.per_file:
-            return e2e_config.per_file[self.relative_path].hem_arguments
-        return DemoFileConfig().hem_arguments  # Default config
+        demo_file_config = e2e_config.get_config_for_demo_file(self.path)
+        return demo_file_config.hem_arguments
 
 
 def _run_demo(demo: Demo):
@@ -80,12 +80,13 @@ def _run_demo(demo: Demo):
     """
 
     if verbose:
-        print(f"Running: {demo.path}")
+        print(f"[blue]Running[/blue]: {demo.path.relative_to(PATH_ROOT)}")
     if demo.results_dir.exists():
         # Delete existing results, in case the names or number of files output have changed.
         shutil.rmtree(demo.results_dir)
     start = datetime.now()
     command_args = ["hem-core", str(demo.relative_path)] + demo.hem_arguments
+
     process = subprocess.Popen(
         args=command_args,
         stdout=subprocess.PIPE,
@@ -106,7 +107,7 @@ def _run_demo(demo: Demo):
     run_time = end - start
     if verbose and run_time > timedelta(seconds=10):
         print(
-            f"Run time for file: {demo.path}\n"  # fmt: skip
+            f"Run time for file: {demo.path.relative_to(PATH_ROOT)}\n"  # fmt: skip
             f"                         {run_time}"
         )
     return demo
@@ -136,8 +137,10 @@ def _run(demos: list[Demo], processes: int):
         for demo in pool.imap_unordered(func=_run_demo, iterable=demos):
             _copy_results_files(demo)
             progress.advance(task_id)
+            if verbose:
+                print(f"[green]Completed[/green]: {demo.path.relative_to(PATH_ROOT)}")
 
-    print("[green]Done")
+    print("[green]Finished.")
 
 
 def main(
@@ -155,7 +158,7 @@ def main(
             help=f"""Run for any demo files matching a file glob.
 
 \b
-This glob must be relative to: {PATH_CORE_DEMO_FILES_RELATIVE}
+This glob must be relative to: {PATH_DEMO_FILES.relative_to(PATH_ROOT)}
 Example: --glob=test/demo_files/core/*24hrs*.json
 """,
         ),
@@ -193,13 +196,13 @@ Example: --glob=test/demo_files/core/*24hrs*.json
         verbose = True
 
     if all_demo_files:
-        demos = [Demo(path=path) for path in PATH_CORE_DEMO_FILES.glob("*.json")]
+        demos = [Demo(path=path) for path in PATH_DEMO_FILES.glob("*/*.json")]
     elif file_glob is not None:
         paths = _validate_file_glob(file_glob)
         demos = [Demo(path=path) for path in paths]
     elif files is not None:
         files = _validate_file_list(files)
-        demos = [Demo(path=path) for path in files]
+        demos = [Demo(path=PATH_ROOT / path) for path in files]
     else:
         print("[red]Either --all, --glob or --file must be used")
         raise typer.Exit(code=1)
@@ -220,7 +223,7 @@ def _validate_file_list(files: list[Path]) -> list[Path]:
 
 
 def _validate_file_glob(file_glob: str) -> list[Path]:
-    paths = [Path(match) for match in glob(file_glob, root_dir=PATH_ROOT)]
+    paths = list(PATH_ROOT.glob(file_glob))
     # Check glob matches are all valid
     glob_valid = True
     if not paths:
@@ -228,7 +231,7 @@ def _validate_file_glob(file_glob: str) -> list[Path]:
         glob_valid = False
     for path in paths:
         # Glob produces paths relative to CWD so not relative to PATH_DEMO_FILES which is absolute.
-        if not path.is_relative_to(PATH_CORE_DEMO_FILES_RELATIVE):
+        if not path.is_relative_to(PATH_DEMO_FILES):
             print(f"[red]glob matches file not relative to demo_files directory:[/red] {path}")
             glob_valid = False
             continue

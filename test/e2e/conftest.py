@@ -24,10 +24,7 @@ def e2e_config() -> E2EConfig:
 
 @pytest.fixture
 def demo_file_config(demo_file: Path, e2e_config: E2EConfig) -> DemoFileConfig:
-    relative_path = demo_file.relative_to(PATH_ROOT)
-    if relative_path in e2e_config.per_file:
-        return e2e_config.per_file[relative_path]
-    return DemoFileConfig()  # Default
+    return e2e_config.get_config_for_demo_file(demo_file)
 
 
 @pytest.fixture
