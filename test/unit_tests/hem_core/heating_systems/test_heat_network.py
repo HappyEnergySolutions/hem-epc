@@ -12,6 +12,7 @@ import pytest
 # Local imports
 from hem_core.controls.time_control import SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
+from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.heating_systems.heat_network import (
     HeatNetwork,
     HeatNetworkService,
@@ -115,18 +116,21 @@ class TestHeatNetworkServiceWaterDirect:
                     temperature_warm=60.0,
                     volume_warm=34.93868988826640,
                     volume_hot=34.93868988826640,
+                    event_duration=0.0,
                 ),
                 WaterEventResult(
                     type="Other",
                     temperature_warm=60.0,
                     volume_warm=75.65325966014560,
                     volume_hot=75.65325966014560,
+                    event_duration=0.0,
                 ),
                 WaterEventResult(
                     type="Other",
                     temperature_warm=60.0,
                     volume_warm=0.0,
                     volume_hot=0.0,
+                    event_duration=0.0,
                 ),
             ],
             [
@@ -135,6 +139,7 @@ class TestHeatNetworkServiceWaterDirect:
                     temperature_warm=60.0,
                     volume_warm=32.60190808710678,
                     volume_hot=32.60190808710678,
+                    event_duration=0.0,
                 ),
             ],
         ]
@@ -367,7 +372,9 @@ class TestHeatNetwork:
         expected_aux = [0.07666, 0.13]
         for t_idx, _, _ in self.simtime:
             provided = self.heat_network.demand_energy(
-                service_name="heat_network_test", energy_output_required=required[t_idx]
+                service_name="heat_network_test",
+                service_type=HeatingServiceType.SPACE,
+                energy_output_required=required[t_idx],
             )
             assert provided == pytest.approx(expected_provided[t_idx])
             self.heat_network.timestep_end()
@@ -437,7 +444,7 @@ class TestHeatNetwork:
 
         assert self.heat_network._HeatNetwork__total_time_running_current_timestep == 0.0  # type: ignore -> we need to use _HeatNetwork__ to access private attributes
         mock_aux_conn.demand_energy.assert_has_calls(
-            [call(amount_demanded=10), call(amount_demanded=0.06)]
+            [call(amount_demanded=10), call(amount_demanded=0.04)]
         )
         mock_dist_loss_conn.demand_energy.assert_called_once_with(amount_demanded=20)
 
@@ -470,4 +477,11 @@ class TestHeatNetwork:
 
         heat_network.create_service_space_heating(service_name="name", control=MagicMock())
 
-        assert heat_network.demand_energy(service_name="name", energy_output_required=10) == 0
+        assert (
+            heat_network.demand_energy(
+                service_name="name",
+                service_type=HeatingServiceType.SPACE,
+                energy_output_required=10,
+            )
+            == 0
+        )

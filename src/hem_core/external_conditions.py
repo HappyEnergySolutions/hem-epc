@@ -1289,7 +1289,7 @@ class ExternalConditions:
                     previous_segment_end is not None
                     and previous_segment_end.angle != segment["start360"].angle
                 ):
-                    raise ValueError("Gaps between segments not allowed.")
+                    raise ValueError("Gaps or overlaps between segments not allowed.")
                 previous_segment_end = segment["end360"]
                 if segment["end360"].angle < segment["start360"].angle:
                     raise ValueError(

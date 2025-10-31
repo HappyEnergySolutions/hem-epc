@@ -48,7 +48,7 @@ class TestBath(unittest.TestCase):
                 event={"volume": 75.0, "temperature": 40.0},
                 func_temp_hot_water=func_temp_hot_water_fixed,
             ),
-            (57.0, 75.0),
+            (57.0, 75.0, 16.666666666666668),
             "incorrect hot water demand returned",
         )
         self.assertEqual(
@@ -56,7 +56,7 @@ class TestBath(unittest.TestCase):
                 event={"volume": 200.0, "temperature": 40.0},
                 func_temp_hot_water=func_temp_hot_water_fixed,
             ),
-            (76.0, 100.0),
+            (76.0, 100.0, 44.44444444444444),
             "incorrect hot water demand returned for bath fill volume > bath tub volume",
         )
         self.assertEqual(
@@ -64,7 +64,7 @@ class TestBath(unittest.TestCase):
                 event={"duration": 16.666666666666667, "temperature": 40.0},
                 func_temp_hot_water=func_temp_hot_water_fixed,
             ),
-            (57.0, 75.0),
+            (57.0, 75.0, 16.666666666666668),
             "incorrect hot water demand returned",
         )
         with self.assertRaises(ValueError):

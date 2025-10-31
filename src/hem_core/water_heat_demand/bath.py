@@ -36,7 +36,7 @@ class Bath:
 
     def hot_water_demand(
         self, event: dict, func_temp_hot_water: CallableGetHotWaterTemperature
-    ) -> tuple[Any | None, float]:
+    ) -> tuple[Any | None, float, float]:
         """Calculate volume of hot water required
 
         (and volume of warm water draining to WWHRS, if applicable)
@@ -69,4 +69,4 @@ class Bath:
             vol_cold_water = vol_warm_water - vol_hot_water
             self.__cold_water_source.draw_off_water(volume_needed=vol_cold_water)
 
-        return vol_hot_water, vol_warm_water  # litres
+        return vol_hot_water, vol_warm_water, bath_duration  # litres and minutes

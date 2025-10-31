@@ -787,7 +787,6 @@ class HotWaterSourceCombiBoiler(StrictBaseModel):
         float | None,
         Field(
             description="Rejected energy factor 3 for combi boiler efficiency calculations (dimensionless)",
-            ge=0,
         ),
     ] = None
     separate_dhw_tests: Annotated[
@@ -804,7 +803,14 @@ class HotWaterSourceCombiBoiler(StrictBaseModel):
     storage_loss_factor_2: Annotated[
         float | None,
         Field(
-            description="Storage loss factor 2 for combi boiler efficiency calculations (dimensionless)",
+            description="Storage loss factor 2 for combi boiler efficiency calculations (unit: kWh/day)",
+            ge=0,
+        ),
+    ] = None
+    storage_loss_factor_1: Annotated[
+        float | None,
+        Field(
+            description="Storage loss factor 1 for combi boiler efficiency calculations (unit: kWh/day)",
             ge=0,
         ),
     ] = None

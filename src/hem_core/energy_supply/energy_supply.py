@@ -351,11 +351,6 @@ class EnergySupply:
                     # Informing EnergyImport of imported electricity
                     self.__demand_not_met[t_idx] += energy_accepted
 
-                # this function is called at the end of the timestep so
-                # reset time charging, etc:
-                self.__elec_battery.timestep_end()
-                self.__battery_state_of_charge[t_idx] = self.__elec_battery.get_state_of_charge()
-            self.__elec_battery.timestep_end()
             self.__battery_state_of_charge[t_idx] = self.__elec_battery.get_state_of_charge()
 
     def calc_energy_import_export_betafactor(self):
@@ -499,6 +494,10 @@ class EnergySupply:
         beta_factor = min(beta_factor, 1 / demand_ratio)
 
         return beta_factor
+
+    def timestep_end(self) -> None:
+        if self.__elec_battery is not None:
+            self.__elec_battery.timestep_end()
 
     def fuel_type(self) -> FuelType:
         return self.__fuel_type

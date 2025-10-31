@@ -102,8 +102,26 @@ class BoilerServiceWaterCombi(BoilerService):
         self.__service_name = service_name
         self.__simulation_time = simulation_time
 
+        # TODO daily hot water use is currently a single value user input.
+        # It is an average of the daily use as provided in the
+        # hot water events in the same input file.
+        # Ideally, we should be processing the hot water events provided
+        # and repeatedly recalculating this value. TBD if this should be
+        # once for each calendar day, or on a rolling basis centred at each
+        # hot water event.
+        self.__daily_HW_usage = boiler_data["daily_HW_usage"]
+
         hw_tests = boiler_data["separate_DHW_tests"]
         self.__separate_DHW_tests = BoilerHotWaterTest(hw_tests)
+
+        # values derived from tapping profiles in BS EN 13203-2:2018
+        M_energy = 5.845
+        M_num_continuous_events = 20
+        M_average_temp_rise = 18
+        M_average_HW_flowrate = 1.26
+        S_num_events = 11
+        M_num_events = 23
+        L_num_events = 24
 
         if (self.__separate_DHW_tests == BoilerHotWaterTest.M_L) or (
             self.__separate_DHW_tests == BoilerHotWaterTest.M_S
@@ -113,59 +131,44 @@ class BoilerServiceWaterCombi(BoilerService):
             self.__storage_loss_factor_2 = boiler_data["storage_loss_factor_2"]
             self.__rejected_factor_3 = boiler_data["rejected_factor_3"]
 
+            # create adjusted loss factors for use with instantaeous type combis.
+            # currently we can do this just once, during boiler init.
+            # if, in the future, daily_HW_usage is repeatedly recalculated from HW events
+            # instead of being a user input of average daily HW usage, then adjustments
+            # to loss factors for some combis tested to two profiles will also need to be
+            # repeated.
+            daily_vol_factor = self.get_daily_vol_factor()
+            # r1 is adjusted to give us a value per event, per degree temp rise,
+            # per l/min flow rate.
+            self.__rejected_energy_1_adj = (
+                (self.__rejected_energy_1 + daily_vol_factor * self.__rejected_factor_3) * M_energy
+            ) / (M_num_continuous_events * M_average_temp_rise * M_average_HW_flowrate)
+
+            # the daily loss factors from the PCDB are divided by the number of HW
+            # events in the relevant testing profile to give us loss factors per event
+            if self.__separate_DHW_tests == BoilerHotWaterTest.M_S:
+                self.__storage_loss_factor_2_adj = self.__storage_loss_factor_2 / S_num_events
+            elif self.__separate_DHW_tests == BoilerHotWaterTest.M_L:
+                self.__storage_loss_factor_2_adj = self.__storage_loss_factor_2 / L_num_events
+
         elif self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY:
             # tapping cycle M only test results
             self.__rejected_energy_1 = boiler_data["rejected_energy_1"]
-            self.__storage_loss_factor_2 = boiler_data["storage_loss_factor_2"]
+            self.__storage_loss_factor_1 = boiler_data["storage_loss_factor_1"]
 
-        # TODO feed in actual daily HW usage
-        self.__daily_HW_usage = boiler_data["daily_HW_usage"]
-
-    def get_cold_water_source(self) -> ColdWaterSource:
-        return self.__cold_feed
-
-    def get_temp_hot_water(
-        self, volume_req: float, volume_req_already: float = 0.0
-    ) -> list[tuple[float, float]]:
-        # Always supplies the whole volume at the same temperature, so list has a single element
-        return [(self.__temp_hot_water, volume_req)]
-
-    def demand_hot_water(self, usage_events: list[WaterEventResult]) -> float | tuple[float, float]:
-        """Demand volume from boiler. Currently combi only"""
-        timestep = self.__simulation_time.timestep()
-        return_temperature = 60
-
-        energy_demand = 0.0
-        for event in usage_events:
-            if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
-                continue
-            list_temp_vol = self.__cold_feed.draw_off_water(volume_needed=event.volume_hot)
-            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
-                v for _, v in list_temp_vol
+            # create adjusted loss factors for use with instantaeous type combis
+            # r1 is adjusted to give us a value per event, per degree temp rise,
+            # per l/min flow rate.
+            self.__rejected_energy_1_adj = (self.__rejected_energy_1 * M_energy) / (
+                M_num_continuous_events * M_average_temp_rise * M_average_HW_flowrate
             )
 
-            energy_demand += misc.water_demand_to_kWh(
-                litres_demand=event.volume_hot,
-                demand_temperature=self.__temp_hot_water,
-                cold_temperature=temp_cold_water,
-            )
+            # daily loss factor 1 divided by 23 (events in test profile M)
+            self.__storage_loss_factor_1_adj = self.__storage_loss_factor_1 / M_num_events
 
-        combi_loss = self.boiler_combi_loss(energy_demand=energy_demand, timestep=timestep)
-        energy_demand = energy_demand + combi_loss
-
-        return self._boiler._demand_energy(
-            service_name=self.__service_name,
-            service_type=HeatingServiceType.DOMESTIC_HOT_WATER_COMBI,
-            energy_output_required=energy_demand,
-            temp_return_feed=return_temperature,
-        )
-
-    def boiler_combi_loss(self, energy_demand: float, timestep: float) -> float:
-        # daily hot water usage factor
-        fu = 1.0
-        threshold_volume = 100  # litres/day
-        if self.__daily_HW_usage < threshold_volume:
-            fu = self.__daily_HW_usage / threshold_volume
+    def get_daily_vol_factor(self):
+        """The daily volume factor (DVF) is used in loss factor adjustments for combi boilers
+        tested to two tapping profiles."""
 
         # Equivalent hot water litres at 60C for HW load profiles
         hw_litres_S_profile = 36.0
@@ -192,26 +195,79 @@ class BoilerServiceWaterCombi(BoilerService):
         ):
             daily_vol_factor = -99.6
 
+        return daily_vol_factor
+
+    def get_cold_water_source(self) -> ColdWaterSource:
+        return self.__cold_feed
+
+    def get_temp_hot_water(
+        self, volume_req: float, volume_req_already: float = 0.0
+    ) -> list[tuple[float, float]]:
+        # Always supplies the whole volume at the same temperature, so list has a single element
+        return [(self.__temp_hot_water, volume_req)]
+
+    def demand_hot_water(self, usage_events: list[WaterEventResult]) -> float | tuple[float, float]:
+        """Demand volume from boiler. Currently combi only"""
+
+        # TODO hot water temperature should not be hard coded here.
+        # get from combi boiler set point in input file
+        return_temperature = 60
+        energy_demand = 0.0
+        self.__combi_loss = 0.0
+        for event in usage_events:
+            if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
+                continue
+            list_temp_vol = self.__cold_feed.draw_off_water(volume_needed=event.volume_hot)
+            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
+                v for _, v in list_temp_vol
+            )
+
+            energy_demand += misc.water_demand_to_kWh(
+                litres_demand=event.volume_hot,
+                demand_temperature=self.__temp_hot_water,
+                cold_temperature=temp_cold_water,
+            )
+
+            # skip the combi loss calculation for pipeflush events as these
+            # are part of the preceeding event and do not cause additional losses
+            if event.type != "PipeFlush":
+                # get the required temperature rise and the hot water
+                # flow rate through the combi boiler for calculating combi losses
+                deltaT = event.temperature_warm - temp_cold_water
+                flowrate_hot = event.volume_hot / event.event_duration
+
+                combi_loss = self.boiler_combi_loss(deltaT=deltaT, flowrate=flowrate_hot)
+                energy_demand = energy_demand + combi_loss
+                self.__combi_loss += combi_loss
+
+        return self._boiler._demand_energy(
+            service_name=self.__service_name,
+            service_type=HeatingServiceType.DOMESTIC_HOT_WATER_COMBI,
+            energy_output_required=energy_demand,
+            temp_return_feed=return_temperature,
+        )
+
+    def boiler_combi_loss(self, deltaT: float, flowrate: float) -> float:
         combi_loss = 0.0
         if (self.__separate_DHW_tests == BoilerHotWaterTest.M_L) or (
             self.__separate_DHW_tests == BoilerHotWaterTest.M_S
         ):
             # combi loss calculation with tapping cycle M and S, or M and L
             combi_loss = (
-                energy_demand
-                * (self.__rejected_energy_1 + daily_vol_factor * self.__rejected_factor_3)
-            ) * fu + self.__storage_loss_factor_2 * (timestep / units.hours_per_day)
+                self.__rejected_energy_1_adj * deltaT * flowrate
+            ) + self.__storage_loss_factor_2_adj
 
         elif self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY:
             # combi loss calculation with tapping cycle M only test results
             combi_loss = (
-                energy_demand * (self.__rejected_energy_1)
-            ) * fu + self.__storage_loss_factor_2 * (timestep / units.hours_per_day)
+                self.__rejected_energy_1_adj * deltaT * flowrate
+            ) + self.__storage_loss_factor_1_adj
 
         elif self.__separate_DHW_tests == BoilerHotWaterTest.NO_ADDITIONAL_TESTS:
             # when no additional hot water test has been done
             default_combi_loss = 600  # annual default (kWh/day)
-            combi_loss = default_combi_loss / units.days_per_year * (timestep / units.hours_per_day)
+            M_num_events = 23
+            combi_loss = default_combi_loss / units.days_per_year / M_num_events
 
         else:
             raise ValueError("Invalid hot water test option")
@@ -466,6 +522,7 @@ class Boiler:
         self.__power_full_load = boiler_dict["electricity_full_load"]
         self.__power_standby = boiler_dict["electricity_standby"]
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
 
         # high value correction
         net_to_gross = self.net_to_gross()
@@ -810,6 +867,18 @@ class Boiler:
         if update_heat_source_state:
             self.__total_time_running_current_timestep += time_running_current_service
 
+            # Track pump running time (only for regular DHW and space heating)
+            # Combi services don't use circulation pumps
+            if service_type in (
+                HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR,
+                HeatingServiceType.SPACE,
+            ):
+                self.__pump_running_time_current_timestep += time_running_current_service
+            elif service_type == HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
+                pass  # Direct DHW doesn't use circulation pump
+            else:
+                raise ValueError(f"Unexpected service type: {service_type}")  # pragma: no cover
+
             # Save results that are needed later (in the timestep_end function)
             self.__service_results.append(
                 {
@@ -891,8 +960,8 @@ class Boiler:
     ) -> None:
         """Calculation of boiler electrical consumption"""
 
-        # Energy used by circulation pump
-        energy_aux = self.__total_time_running_current_timestep * self.__power_circ_pump
+        # Energy used by circulation pump (for regular hot water and space heating services)
+        energy_aux = self.__pump_running_time_current_timestep * self.__power_circ_pump
 
         # Energy used in standby mode
         energy_aux += self.__power_standby * time_remaining_current_timestep
@@ -968,6 +1037,7 @@ class Boiler:
 
         # Variabales below need to be reset at the end of each timestep
         self.__total_time_running_current_timestep = 0.0
+        self.__pump_running_time_current_timestep = 0.0
         self.__service_results = []
 
     def _energy_output_max(
@@ -983,18 +1053,18 @@ class Boiler:
         # TODO: add remaining fuels
         if self.__fuel_code == FuelType.MAINS_GAS:
             if return_temp < mains_gas_dewpoint:
-                theoretical_eff = -0.00007 * (return_temp) ** 2 + 0.0017 * return_temp + 0.979
+                theoretical_eff = -0.0000686 * (return_temp) ** 2 + 0.00175 * return_temp + 0.97845
             else:
-                theoretical_eff = -0.0006 * return_temp + 0.9129
+                theoretical_eff = -0.000619 * return_temp + 0.91250229
         elif self.__fuel_code in (
             FuelType.LPG_BULK,
             FuelType.LPG_BOTTLED,
             FuelType.LPG_CONDITION_11_F,
         ):
             if return_temp < lpg_dewpoint:
-                theoretical_eff = -0.00006 * (return_temp) ** 2 + 0.0013 * return_temp + 0.9859
+                theoretical_eff = -0.00006118 * (return_temp) ** 2 + 0.00126 * return_temp + 0.98586
             else:
-                theoretical_eff = -0.0006 * return_temp + 0.933
+                theoretical_eff = -0.00062 * return_temp + 0.9332
         else:
             raise ValueError("Fuel code does not exist")
         blr_theoretical_eff = theoretical_eff - offset
