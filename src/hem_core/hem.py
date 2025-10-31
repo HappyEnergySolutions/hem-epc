@@ -121,6 +121,7 @@ def run_project_from_input_file(
     try:
         project_input, output = run_project(
             project_dict=project_dict,
+            permissive_validation=skip_validation,
             external_conditions_dict=external_conditions_dict,
             heat_balance=heat_balance,
             detailed_output_heating_cooling=detailed_output_heating_cooling,
