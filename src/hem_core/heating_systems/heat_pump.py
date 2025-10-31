@@ -2364,9 +2364,9 @@ class HeatPump:
                 energy_max = max(power_max_HP * time_available, energy_max_backup)
 
         if self.__buffer_tank is not None and emitters_data_for_buffer_tank is not None:
-            return energy_max - heat_loss_buffer_kWh, emitters_data_for_buffer_tank
+            return max(energy_max - heat_loss_buffer_kWh, 0.0), emitters_data_for_buffer_tank
         else:
-            return energy_max - heat_loss_buffer_kWh
+            return max(energy_max - heat_loss_buffer_kWh, 0.0)
 
     def __cop_op_cond(
         self,
