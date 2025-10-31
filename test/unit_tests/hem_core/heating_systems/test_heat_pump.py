@@ -22,9 +22,9 @@ from hem_core.heating_systems.heat_pump import (
     HeatPumpEmitterType,
     HeatPumpService,
     HeatPumpServiceSpace,
-    HeatPumpServiceSpaceWarmAir,
     HeatPumpServiceWater,
     HeatPumpTestData,
+    HeatPumpWarmAir,
     HWHeatPumpData,
     SourceType,
     interpolate_exhaust_air_heat_pump_test_data,
@@ -1802,14 +1802,23 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
                 )
 
     def test_control_errors(self):
-        simtime = SimulationTime(start_time=0, end_time=1, step=1)
-        self.heatPumpServiceSpace._HeatPumpService__control = OnOffTimeControl(  # type: ignore[AttributeAccessIssue]
-            schedule=[True], simulation_time=simtime, start_day=0, time_series_step=1
+        on_off_control = OnOffTimeControl(
+            schedule=[True],
+            simulation_time=SimulationTime(start_time=0, end_time=1, step=1),
+            start_day=0,
+            time_series_step=1,
         )
         with self.assertRaises(TypeError):
-            self.heatPumpServiceSpace.temp_setpnt()
-        with self.assertRaises(TypeError):
-            self.heatPumpServiceSpace.in_required_period()
+            HeatPumpServiceSpace(
+                heat_pump=self.heat_pump,
+                service_name=self.service_name,
+                emitter_type=HeatPumpEmitterType.RADIATORS_UFH,
+                temp_limit_upper=50,
+                temp_diff_emit_design=MagicMock(),
+                design_flow_temp_op_cond=self.design_flow_temp_op_cond,
+                control=on_off_control,
+                volume_heated=100,
+            )
 
     def test_energy_output_max(self):
         """Test that energy_output_max returns the correct values from the heat pump service"""
@@ -2023,24 +2032,45 @@ class TestHeatPumpServiceSpace(unittest.TestCase):
                 )
 
 
-class TestHeatPumpServiceSpaceWarmAir(unittest.TestCase):
-    """Unit tests for HeatPumpServiceSpaceWarmAir"""
+class TestHeatPumpWarmAir(unittest.TestCase):
+    """Unit tests for HeatPumpWarmAir"""
 
     def setUp(self):
-        self.heatPumpServiceSpaceWarmAir = HeatPumpServiceSpaceWarmAir(
-            heat_pump=MagicMock(),
+        self.heatPumpWarmAir = HeatPumpWarmAir(
+            heat_pump=MagicMock(HeatPump),
             service_name="new_service",
             temp_diff_emit_design=10,
             design_flow_temp_op_cond=25.0,
-            control=MagicMock(),
+            control=MagicMock(SetpointTimeControl),
             temp_flow=10,
             frac_convective=0.7,
             volume_heated=12,
         )
 
+    def test_temp_setpnt(self):
+        with patch(
+            "hem_core.heating_systems.heat_pump.HeatPumpServiceSpace.temp_setpnt"
+        ) as mock_temp_setpnt:
+            self.assertEqual(self.heatPumpWarmAir.temp_setpnt(), mock_temp_setpnt.return_value)
+            mock_temp_setpnt.assert_called_once()
+
+    def test_in_required_period(self):
+        with patch(
+            "hem_core.heating_systems.heat_pump.HeatPumpServiceSpace.in_required_period"
+        ) as mock_in_required_period:
+            self.assertEqual(
+                self.heatPumpWarmAir.in_required_period(),
+                mock_in_required_period.return_value,
+            )
+            mock_in_required_period.assert_called_once()
+
+    def test_frac_convective(self):
+        """Test that frac_convective returns the correct value"""
+        self.assertEqual(self.heatPumpWarmAir.frac_convective(), 0.7)
+
     def test_energy_output_min(self):
         """Test that energy_output_min returns 0"""
-        self.assertEqual(self.heatPumpServiceSpaceWarmAir.energy_output_min(), 0)
+        self.assertEqual(self.heatPumpWarmAir.energy_output_min(), 0)
 
     def test_demand_energy(self):
         """Test that demand_energy returns the correct values using HeatPumpServiceSpace"""
@@ -2048,34 +2078,15 @@ class TestHeatPumpServiceSpaceWarmAir(unittest.TestCase):
             "hem_core.heating_systems.heat_pump.HeatPumpServiceSpace.demand_energy"
         ) as mock_demand_energy:
             mock_demand_energy.return_value = 4
-            self.assertEqual(self.heatPumpServiceSpaceWarmAir.demand_energy(energy_demand=100), 4)
+            self.assertEqual(self.heatPumpWarmAir.demand_energy(energy_demand=100), 4)
             mock_demand_energy.assert_called_once_with(
-                self.heatPumpServiceSpaceWarmAir, energy_demand=100, temp_flow=10, temp_return=10
+                energy_demand=100, temp_flow=10, temp_return=10
             )
 
-    def test_running_time_throughput_factor(self):
-        """Test that running_time_throughput_factor returns the correct values using HeatPumpServiceSpace"""
-        with patch(
-            "hem_core.heating_systems.heat_pump.HeatPumpServiceSpace.running_time_throughput_factor"
-        ) as mock_running_time_throughput_factor:
-            mock_running_time_throughput_factor.return_value = 4
-            self.assertEqual(
-                self.heatPumpServiceSpaceWarmAir.running_time_throughput_factor(
-                    space_heat_running_time_cumulative=100, energy_demand=10
-                ),
-                4,
-            )
-            mock_running_time_throughput_factor.assert_called_once_with(
-                self.heatPumpServiceSpaceWarmAir,
-                space_heat_running_time_cumulative=100,
-                energy_demand=10,
-                temp_flow=10,
-                temp_return=10,
-            )
-
-    def test_frac_convective(self):
-        """Test that frac_convective returns the correct value"""
-        self.assertEqual(self.heatPumpServiceSpaceWarmAir.frac_convective(), 0.7)
+    def test_control_is_none(self):
+        with patch("hem_core.heating_systems.heat_pump.HeatPumpServiceSpace.control", None):
+            self.assertIsNone(self.heatPumpWarmAir.temp_setpnt())
+            self.assertIsNone(self.heatPumpWarmAir.in_required_period())
 
 
 class TestHeatPump(unittest.TestCase):
@@ -3071,7 +3082,7 @@ class TestHeatPump(unittest.TestCase):
         self.assertAlmostEqual(self.heat_pump_exhaust.volume_heated_all_services, 250.0)
 
     def test_create_service_space_heating_warm_air(self):
-        """Check HeatPumpServiceSpaceWarmAir object is returned"""
+        """Check HeatPumpWarmAir object is returned"""
         self.service_name = "service_space_warmair"
         self.control = None
         self.volume_heated = 250.0
@@ -3104,7 +3115,7 @@ class TestHeatPump(unittest.TestCase):
             )
         )
 
-        self.assertTrue(isinstance(heatpump_servicespace_warmair_obj, HeatPumpServiceSpaceWarmAir))
+        self.assertTrue(isinstance(heatpump_servicespace_warmair_obj, HeatPumpWarmAir))
 
         self.assertIn(self.service_name, self.heat_pump_sink_air.energy_supply_connections)
 

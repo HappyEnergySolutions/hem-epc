@@ -7,10 +7,11 @@ room heaters.
 
 from hem_core.controls.time_control import CombinationTimeControl, SetpointTimeControl
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
+from hem_core.heating_systems import SpaceHeatSystem
 from hem_core.simulation_time import SimulationTime
 
 
-class InstantElecHeater:
+class InstantElecHeater(SpaceHeatSystem):
     """Class to represent instantaneous electric heaters"""
 
     def __init__(

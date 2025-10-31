@@ -18,6 +18,7 @@ from scipy.interpolate import interp1d
 from scipy.optimize import fsolve, root
 
 import hem_core.units as units
+from hem_core.heating_systems import SpaceHeatSystem
 
 # Import enums from the shared enums module
 from hem_core.input_output.enums import (
@@ -42,7 +43,7 @@ def convert_flow_to_return_temp(flow_temp_celsius: float) -> float:
     return (6.0 / 7.0) * flow_temp_celsius
 
 
-class Emitters:
+class Emitters(SpaceHeatSystem):
     def __init__(
         self,
         thermal_mass,

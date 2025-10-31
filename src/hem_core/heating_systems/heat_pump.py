@@ -11,7 +11,15 @@ import logging
 import math
 from copy import deepcopy
 from enum import Enum, auto
-from typing import TYPE_CHECKING, Annotated, Any, Callable, NotRequired, Protocol, TypedDict
+from typing import (
+    TYPE_CHECKING,
+    Annotated,
+    Any,
+    Callable,
+    NotRequired,
+    Protocol,
+    TypedDict,
+)
 
 import numpy as np
 from numpy.polynomial.polynomial import polyfit
@@ -25,6 +33,7 @@ from hem_core.controls.time_control import (
 )
 from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
 from hem_core.external_conditions import ExternalConditions
+from hem_core.heating_systems._base import SpaceHeatSystem
 from hem_core.heating_systems.boiler import (
     Boiler,
     BoilerServiceSpace,
@@ -1431,6 +1440,12 @@ class HeatPumpServiceSpace(HeatPumpService):
         boiler_service_space -- reference to the BoilerServiceWaterSpace
             object that is backing up or supplementing the heat pump service
         """
+        if control is not None and not isinstance(
+            control, SetpointTimeControl | CombinationTimeControl
+        ):
+            raise TypeError(
+                f"control ({type(control)}) must be an instance of either: SetpointTimeControl, CombinationTimeControl"
+            )
         super().__init__(heat_pump=heat_pump, service_name=service_name, control=control)
         self.__emitter_type = emitter_type
         self.__temp_limit_upper = Celcius2Kelvin(temp_C=temp_limit_upper)
@@ -1440,15 +1455,17 @@ class HeatPumpServiceSpace(HeatPumpService):
         self.__volume_heated = volume_heated
 
     def temp_setpnt(self) -> float | None:
-        if not isinstance(self.control, SetpointTimeControl | CombinationTimeControl):
-            raise TypeError(f"control ({type(self.control)}) does not have a set point.")
+        if self.control is None:
+            return None
+        if TYPE_CHECKING:
+            assert isinstance(self.control, SetpointTimeControl | CombinationTimeControl)
         return self.control.setpnt()
 
-    def in_required_period(self) -> bool:
-        if not isinstance(self.control, SetpointTimeControl | CombinationTimeControl):
-            raise TypeError(
-                f"Cannot determine whether control is active with a ({type(self.control)}) type."
-            )
+    def in_required_period(self) -> bool | None:
+        if self.control is None:
+            return None
+        if TYPE_CHECKING:
+            assert isinstance(self.control, SetpointTimeControl | CombinationTimeControl)
         return self.control.in_required_period()
 
     def energy_output_max(
@@ -1584,8 +1601,8 @@ class HeatPumpServiceSpace(HeatPumpService):
         )
 
 
-class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
-    """An object to represent a warm air space heating service provided by a heat pump.
+class HeatPumpWarmAir(SpaceHeatSystem):
+    """An object to represent a warm air space heating system, provided by a heat pump.
 
     This object contains the parts of the heat pump calculation that are
     specific to providing space heating via warm air.
@@ -1593,7 +1610,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
 
     def __init__(
         self,
-        heat_pump,
+        heat_pump: "HeatPump",
         service_name: str,
         temp_diff_emit_design: float,
         design_flow_temp_op_cond: float,
@@ -1602,7 +1619,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
         frac_convective: float,
         volume_heated: float,
     ):
-        """Construct a HeatPumpServiceSpaceWarmAir object
+        """Construct a HeatPumpWarmAir object
 
         Arguments:
         heat_pump -- reference to the HeatPump object providing the service
@@ -1622,7 +1639,7 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
         # Upper operating limit for temperature, in deg C
         temp_limit_upper = temp_flow
 
-        super().__init__(
+        self.__heat_pump_service = HeatPumpServiceSpace(
             heat_pump=heat_pump,
             service_name=service_name,
             emitter_type=HeatPumpEmitterType.WARM_AIR,
@@ -1633,49 +1650,29 @@ class HeatPumpServiceSpaceWarmAir(HeatPumpServiceSpace):
             volume_heated=volume_heated,
         )
 
+    def temp_setpnt(self) -> float | None:
+        return self.__heat_pump_service.temp_setpnt()
+
+    def in_required_period(self) -> bool | None:
+        return self.__heat_pump_service.in_required_period()
+
+    def frac_convective(self) -> float:
+        return self.__frac_convective
+
     def energy_output_min(self) -> float:
         return 0.0
 
-    def demand_energy(  # type: ignore[IncompatibleMethodOverride]
-        self,
-        energy_demand: float,
-    ) -> float:
+    def demand_energy(self, energy_demand: float) -> float:
         """Demand energy (in kWh) from the heat pump
 
         Arguments:
         energy_demand -- space heating energy demand, in kWh
         """
-        return HeatPumpServiceSpace.demand_energy(
-            self,
+        return self.__heat_pump_service.demand_energy(
             energy_demand=energy_demand,
             temp_flow=self.__temp_flow,
             temp_return=self.__temp_return,
         )
-
-    def running_time_throughput_factor(
-        self,
-        space_heat_running_time_cumulative: float,
-        energy_demand: float,
-        temp_flow: float | None = None,
-        temp_return: float | None = None,
-        time_start: float | None = None,
-    ) -> tuple[float, float]:
-        """Return the cumulative running time and throughput factor (exhaust air HPs only)
-
-        Arguments:
-        space_heat_running_time_cumulative -- running time spent on higher-priority space heating services
-        energy_demand -- in kWh
-        """
-        return HeatPumpServiceSpace.running_time_throughput_factor(
-            self,
-            space_heat_running_time_cumulative=space_heat_running_time_cumulative,
-            energy_demand=energy_demand,
-            temp_flow=self.__temp_flow,
-            temp_return=self.__temp_return,
-        )
-
-    def frac_convective(self) -> float:
-        return self.__frac_convective
 
 
 class HeatPump:
@@ -2088,8 +2085,8 @@ class HeatPump:
         control: SetpointTimeControl | CombinationTimeControl | None,
         frac_convective: float,
         volume_heated: float,
-    ) -> HeatPumpServiceSpaceWarmAir:
-        """Return a HeatPumpServiceSpaceWarmAir object and create an EnergySupplyConnection for it
+    ) -> HeatPumpWarmAir:
+        """Return a HeatPumpWarmAir object and create an EnergySupplyConnection for it
 
         Arguments:
         service_name    -- name of the service demanding energy from the heat pump
@@ -2122,7 +2119,7 @@ class HeatPump:
         )
 
         self.__create_service_connection(service_name=service_name)
-        return HeatPumpServiceSpaceWarmAir(
+        return HeatPumpWarmAir(
             heat_pump=self,
             service_name=service_name,
             temp_diff_emit_design=temp_diff_emit_design,
