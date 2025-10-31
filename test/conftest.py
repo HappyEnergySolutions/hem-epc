@@ -8,7 +8,7 @@ from hem_core.hem import safe_path
 
 from .e2e.config import PATH_DEMO_FILES
 
-PATH_ROOT = Path(__file__).parent.parent
+PATH_ROOT = safe_path(Path(__file__).parent.parent)
 
 
 @pytest.fixture(scope="session")
