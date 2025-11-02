@@ -1,6 +1,6 @@
 [project]
 name = "hem-core"
-version = "1.0.0a2"
+version = "1.0.0a3"
 description = """
 The Home Energy Model (HEM) is the UK Government’s proposed National Calculation Methodology
 for assessing the energy performance of dwellings.
