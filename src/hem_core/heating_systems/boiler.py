@@ -209,9 +209,6 @@ class BoilerServiceWaterCombi(BoilerService):
     def demand_hot_water(self, usage_events: list[WaterEventResult]) -> float | tuple[float, float]:
         """Demand volume from boiler. Currently combi only"""
 
-        # TODO hot water temperature should not be hard coded here.
-        # get from combi boiler set point in input file
-        return_temperature = 60
         energy_demand = 0.0
         self.__combi_loss = 0.0
         for event in usage_events:
@@ -244,7 +241,7 @@ class BoilerServiceWaterCombi(BoilerService):
             service_name=self.__service_name,
             service_type=HeatingServiceType.DOMESTIC_HOT_WATER_COMBI,
             energy_output_required=energy_demand,
-            temp_return_feed=return_temperature,
+            temp_return_feed=self.__temp_hot_water,
         )
 
     def boiler_combi_loss(self, deltaT: float, flowrate: float) -> float:
