@@ -233,7 +233,9 @@ class BoilerServiceWaterCombi(BoilerService):
                 deltaT = event.temperature_warm - temp_cold_water
                 flowrate_hot = event.volume_hot / event.event_duration
 
-                combi_loss = self.boiler_combi_loss(deltaT=deltaT, flowrate=flowrate_hot)
+                combi_loss = self.boiler_combi_loss(
+                    deltaT=deltaT, flowrate=flowrate_hot, event_type=event.type
+                )
                 energy_demand = energy_demand + combi_loss
                 self.__combi_loss += combi_loss
 
@@ -244,21 +246,24 @@ class BoilerServiceWaterCombi(BoilerService):
             temp_return_feed=self.__temp_hot_water,
         )
 
-    def boiler_combi_loss(self, deltaT: float, flowrate: float) -> float:
+    def boiler_combi_loss(self, deltaT: float, flowrate: float, event_type: str) -> float:
+        # for basin type events (currently in HEM this is only Bath events)
+        # all heated water is useful so there is no loss due to rejected energy
+        if event_type == "Bath":
+            rejected_energy = 0.0
+        else:
+            rejected_energy = self.__rejected_energy_1_adj
+
         combi_loss = 0.0
         if (self.__separate_DHW_tests == BoilerHotWaterTest.M_L) or (
             self.__separate_DHW_tests == BoilerHotWaterTest.M_S
         ):
             # combi loss calculation with tapping cycle M and S, or M and L
-            combi_loss = (
-                self.__rejected_energy_1_adj * deltaT * flowrate
-            ) + self.__storage_loss_factor_2_adj
+            combi_loss = (rejected_energy * deltaT * flowrate) + self.__storage_loss_factor_2_adj
 
         elif self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY:
             # combi loss calculation with tapping cycle M only test results
-            combi_loss = (
-                self.__rejected_energy_1_adj * deltaT * flowrate
-            ) + self.__storage_loss_factor_1_adj
+            combi_loss = (rejected_energy * deltaT * flowrate) + self.__storage_loss_factor_1_adj
 
         elif self.__separate_DHW_tests == BoilerHotWaterTest.NO_ADDITIONAL_TESTS:
             # when no additional hot water test has been done
