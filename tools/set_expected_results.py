@@ -12,7 +12,9 @@ import rich.progress
 import typer
 from rich import print
 
-PATH_ROOT = Path(__file__).parent.parent
+from hem_core.hem import safe_path
+
+PATH_ROOT = safe_path(Path(__file__).parent.parent)
 
 # Need to add the test directory to the path for importing the e2e config
 sys.path.append(str(PATH_ROOT))
