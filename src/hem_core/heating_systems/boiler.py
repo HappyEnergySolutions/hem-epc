@@ -209,9 +209,6 @@ class BoilerServiceWaterCombi(BoilerService):
     def demand_hot_water(self, usage_events: list[WaterEventResult]) -> float | tuple[float, float]:
         """Demand volume from boiler. Currently combi only"""
 
-        # TODO hot water temperature should not be hard coded here.
-        # get from combi boiler set point in input file
-        return_temperature = 60
         energy_demand = 0.0
         self.__combi_loss = 0.0
         for event in usage_events:
@@ -236,7 +233,9 @@ class BoilerServiceWaterCombi(BoilerService):
                 deltaT = event.temperature_warm - temp_cold_water
                 flowrate_hot = event.volume_hot / event.event_duration
 
-                combi_loss = self.boiler_combi_loss(deltaT=deltaT, flowrate=flowrate_hot)
+                combi_loss = self.boiler_combi_loss(
+                    deltaT=deltaT, flowrate=flowrate_hot, event_type=event.type
+                )
                 energy_demand = energy_demand + combi_loss
                 self.__combi_loss += combi_loss
 
@@ -244,24 +243,28 @@ class BoilerServiceWaterCombi(BoilerService):
             service_name=self.__service_name,
             service_type=HeatingServiceType.DOMESTIC_HOT_WATER_COMBI,
             energy_output_required=energy_demand,
-            temp_return_feed=return_temperature,
+            temp_return_feed=self.__temp_hot_water,
+            combi_loss=self.__combi_loss,
         )
 
-    def boiler_combi_loss(self, deltaT: float, flowrate: float) -> float:
+    def boiler_combi_loss(self, deltaT: float, flowrate: float, event_type: str) -> float:
+        # for basin type events (currently in HEM this is only Bath events)
+        # all heated water is useful so there is no loss due to rejected energy
+        if event_type == "Bath":
+            rejected_energy = 0.0
+        else:
+            rejected_energy = self.__rejected_energy_1_adj
+
         combi_loss = 0.0
         if (self.__separate_DHW_tests == BoilerHotWaterTest.M_L) or (
             self.__separate_DHW_tests == BoilerHotWaterTest.M_S
         ):
             # combi loss calculation with tapping cycle M and S, or M and L
-            combi_loss = (
-                self.__rejected_energy_1_adj * deltaT * flowrate
-            ) + self.__storage_loss_factor_2_adj
+            combi_loss = (rejected_energy * deltaT * flowrate) + self.__storage_loss_factor_2_adj
 
         elif self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY:
             # combi loss calculation with tapping cycle M only test results
-            combi_loss = (
-                self.__rejected_energy_1_adj * deltaT * flowrate
-            ) + self.__storage_loss_factor_1_adj
+            combi_loss = (rejected_energy * deltaT * flowrate) + self.__storage_loss_factor_1_adj
 
         elif self.__separate_DHW_tests == BoilerHotWaterTest.NO_ADDITIONAL_TESTS:
             # when no additional hot water test has been done
@@ -844,6 +847,7 @@ class Boiler:
         time_start: float = 0.0,
         time_elapsed_hp: (float | None) = None,
         update_heat_source_state: (bool | None) = True,
+        combi_loss: float = 0.0,
     ) -> float | tuple[float, float]:
         """Calculate energy required by boiler to satisfy demand for the service indicated."""
         # Account for time control where present. If no control present, assume
@@ -901,6 +905,10 @@ class Boiler:
                 }
             )
 
+            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
+                last_index = len(self.__service_results) - 1
+                self.__service_results[last_index]["combi_loss"] = combi_loss
+
         if hybrid_service:
             return energy_output_provided, time_running_current_service
         else:
@@ -922,6 +930,10 @@ class Boiler:
             service_type = service_data["service_type"]
             temp_return_feed = service_data["temp_return_feed"]
             energy_output_provided = service_data["energy_output_provided"]
+            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
+                combi_loss = service_data["combi_loss"]
+            else:
+                combi_loss = 0
 
             # Aggregate space heating services
             # TODO This is only necessary because the model cannot handle an
@@ -956,7 +968,13 @@ class Boiler:
                     energy_output_required=combined_energy_output_required,
                     time_available=time_available,
                 )
-                fuel_demand = energy_output_provided / blr_eff_final
+
+                # combi losses already include efficiency adjustments so we do not want to
+                # apply that again here
+                energy_output_provided_no_combi_loss = energy_output_provided - combi_loss
+                fuel_demand_no_combi_loss = energy_output_provided_no_combi_loss / blr_eff_final
+                fuel_demand = fuel_demand_no_combi_loss + combi_loss
+
             else:
                 fuel_demand = 0.0
             self.__energy_supply_connections[service_name].demand_energy(

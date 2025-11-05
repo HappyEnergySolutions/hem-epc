@@ -384,36 +384,34 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
             BoilerHotWaterTest.M_S
         )
         self.assertAlmostEqual(
-            self.boiler_service_water.boiler_combi_loss(20, 1.5), 0.14250000000000002
+            self.boiler_service_water.boiler_combi_loss(20, 1.5, "Other"), 0.14250000000000002
         )
 
         # Tested to M and L
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
             BoilerHotWaterTest.M_S
         )
-        self.assertAlmostEqual(
-            self.boiler_service_water.boiler_combi_loss(20, 1.5), 0.14250000000000002
-        )
+        self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(20, 1.5, "Bath"), 0.1125)
 
         # M only
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
             BoilerHotWaterTest.M_ONLY
         )
-        self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(20, 1.5), 0.139)
+        self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(20, 1.5, "Other"), 0.139)
 
         # No additional tests
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
             BoilerHotWaterTest.NO_ADDITIONAL_TESTS
         )
         self.assertAlmostEqual(
-            self.boiler_service_water.boiler_combi_loss(20, 1.5), 0.07147111375818939
+            self.boiler_service_water.boiler_combi_loss(20, 1.5, "Other"), 0.07147111375818939
         )
 
     def test_boiler_combi_loss_invalid_separate_dhw_tests(self):
         """Test that boiler_combi_loss throws on an invalid __separate_DHW_tests value"""
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = None
         with self.assertRaises(ValueError):
-            self.boiler_service_water.boiler_combi_loss(20, 1.5)
+            self.boiler_service_water.boiler_combi_loss(20, 1.5, "Other")
 
 
 class TestBoilerServiceWaterRegular(unittest.TestCase):
