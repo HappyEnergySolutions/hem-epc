@@ -2754,7 +2754,7 @@
         },
         "fuel": {
           "$ref": "#/$defs/FuelType",
-          "description": "Type of combustion fuel"
+          "description": "Type of fuel"
         },
         "is_export_capable": {
           "description": "Denotes that this energy supply can export its surplus supply",
