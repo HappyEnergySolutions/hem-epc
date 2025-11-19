@@ -244,7 +244,6 @@ class BoilerServiceWaterCombi(BoilerService):
             service_type=HeatingServiceType.DOMESTIC_HOT_WATER_COMBI,
             energy_output_required=energy_demand,
             temp_return_feed=self.__temp_hot_water,
-            combi_loss=self.__combi_loss,
         )
 
     def boiler_combi_loss(self, deltaT: float, flowrate: float, event_type: str) -> float:
@@ -847,7 +846,6 @@ class Boiler:
         time_start: float = 0.0,
         time_elapsed_hp: (float | None) = None,
         update_heat_source_state: (bool | None) = True,
-        combi_loss: float = 0.0,
     ) -> float | tuple[float, float]:
         """Calculate energy required by boiler to satisfy demand for the service indicated."""
         # Account for time control where present. If no control present, assume
@@ -905,10 +903,6 @@ class Boiler:
                 }
             )
 
-            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
-                last_index = len(self.__service_results) - 1
-                self.__service_results[last_index]["combi_loss"] = combi_loss
-
         if hybrid_service:
             return energy_output_provided, time_running_current_service
         else:
@@ -930,10 +924,6 @@ class Boiler:
             service_type = service_data["service_type"]
             temp_return_feed = service_data["temp_return_feed"]
             energy_output_provided = service_data["energy_output_provided"]
-            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
-                combi_loss = service_data["combi_loss"]
-            else:
-                combi_loss = 0
 
             # Aggregate space heating services
             # TODO This is only necessary because the model cannot handle an
@@ -969,11 +959,7 @@ class Boiler:
                     time_available=time_available,
                 )
 
-                # combi losses already include efficiency adjustments so we do not want to
-                # apply that again here
-                energy_output_provided_no_combi_loss = energy_output_provided - combi_loss
-                fuel_demand_no_combi_loss = energy_output_provided_no_combi_loss / blr_eff_final
-                fuel_demand = fuel_demand_no_combi_loss + combi_loss
+                fuel_demand = energy_output_provided / blr_eff_final
 
             else:
                 fuel_demand = 0.0
