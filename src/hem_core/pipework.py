@@ -285,7 +285,6 @@ class Pipework(PipeworkSimple):
         thermal_mass = self.volume * WATER.specific_heat_capacity() / units.J_per_kWh
 
         # TODO: Add thermal mass of pipe itself
-        print(dop, self.length, c, n)
         return c, n, thermal_mass
 
     def calculate_steady_state_heat_loss(self, inside_temp: float, outside_temp: float) -> float:
