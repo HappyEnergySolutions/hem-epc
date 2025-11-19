@@ -3259,9 +3259,9 @@ class HeatSourceWetHeatPump(StrictBaseModel):
         float, Field(description="Power consumption of crankcase heater (unit: kW)", ge=0)
     ]
     power_heating_circ_pump: Annotated[
-        float | None,
+        float,
         Field(description="Power consumption of heating circuit pump (unit: kW)", ge=0),
-    ] = None
+    ] = 0.0
     power_heating_warm_air_fan: Annotated[
         float | None, Field(description="Power consumption of warm air fan (unit: kW)", ge=0)
     ] = None

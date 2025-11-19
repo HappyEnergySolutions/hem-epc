@@ -4158,18 +4158,11 @@
           "type": "number"
         },
         "power_heating_circ_pump": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
+          "default": 0.0,
           "description": "Power consumption of heating circuit pump (unit: kW)",
-          "title": "Power Heating Circ Pump"
+          "minimum": 0,
+          "title": "Power Heating Circ Pump",
+          "type": "number"
         },
         "power_heating_warm_air_fan": {
           "anyOf": [
