@@ -273,9 +273,9 @@ class Pipework(PipeworkSimple):
         # using equations 3.101, 3.107 and 3.108. The following equations give a good fit through
         # the data over the realistic working range of temperatures and pipework thicknesses used
         # in dwellings derived from the more detailed CIBSE equations,
-        # outputting in the c and n format needed here. 
+        # outputting in the c and n format needed here.
         # The derived equation expects pipework diameter in mm (so unit conversion is required)
-        # and outputs c and n coefficients which provide output in W (so conversion to kW required) 
+        # and outputs c and n coefficients which provide output in W (so conversion to kW required)
 
         dop = self.__external_diameter * units.mm_per_m
         c_Watts = self.length * C_N_CALCULATION_FACTOR * (dop**C_N_EXPONENT)
