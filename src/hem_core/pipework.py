@@ -19,7 +19,7 @@ EXTERNAL_NONREFLECTIVE_HTC = (
     10.0  # high emissivity non-reflective surface, CIBSE Guide C, Table 3.25
 )
 
-C_N_CALCULATION_FACTOR = 0.02716  # CIBSE Guide C empirical factor
+C_N_CALCULATION_FACTOR = 0.02761  # CIBSE Guide C empirical factor
 C_N_EXPONENT = 0.8254  # CIBSE Guide C empirical exponent
 N_CALCULATION_FACTOR = -0.001793  # CIBSE Guide C empirical factor
 N_OFFSET = 1.245135  # CIBSE Guide C empirical offset
@@ -274,15 +274,17 @@ class Pipework(PipeworkSimple):
         # the data over the realistic working range of temperatures and pipework thicknesses used
         # in dwellings derived from the more detailed CIBSE equations,
         # outputting in the c and n format needed here.
+        # The derived equation expects pipework diameter in mm (so unit conversion is required)
+        # and outputs c and n coefficients which provide output in W (so conversion to kW required)
 
-        c = self.length * C_N_CALCULATION_FACTOR * (self.__external_diameter**C_N_EXPONENT)
-
-        n = N_CALCULATION_FACTOR * log(self.__external_diameter) + N_OFFSET
+        dop = self.__external_diameter * units.mm_per_m
+        c_Watts = self.length * C_N_CALCULATION_FACTOR * (dop**C_N_EXPONENT)
+        c = c_Watts / units.W_per_kW
+        n = N_CALCULATION_FACTOR * log(dop) + N_OFFSET
 
         thermal_mass = self.volume * WATER.specific_heat_capacity() / units.J_per_kWh
 
         # TODO: Add thermal mass of pipe itself
-
         return c, n, thermal_mass
 
     def calculate_steady_state_heat_loss(self, inside_temp: float, outside_temp: float) -> float:

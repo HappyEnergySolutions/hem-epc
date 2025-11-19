@@ -251,12 +251,12 @@ class TestPipework:
         c, n, thermal_mass = self.pipework.c_n_equivalence()
 
         # Expected calculations based on the formula in the code:
-        # c = length * 0.02716 * (external_diameter ** 0.8254)
+        # c = length * 0.02761 * (external_diameter ** 0.8254)
         # n = -0.001793 * log(external_diameter) + 1.245135
         # thermal_mass = volume_litres * WATER.specific_heat_capacity() / units.J_per_kWh
 
-        expected_c = 1.0 * 0.02716 * (0.027**0.8254)
-        expected_n = -0.001793 * log(0.027) + 1.245135
+        expected_c = 1.0 * 0.02761 * (27.0**0.8254) / units.W_per_kW
+        expected_n = -0.001793 * log(27.0) + 1.245135
         # Volume calculation: pi * (internal_diameter/2)^2 * length * litres_per_cubic_metre
         volume_litres = pi * (0.025 / 2) * (0.025 / 2) * 1.0 * units.litres_per_cubic_metre
         expected_thermal_mass = (
@@ -280,8 +280,8 @@ class TestPipework:
         )
         c2, n2, thermal_mass2 = pipework2.c_n_equivalence()
 
-        expected_c2 = 2.0 * 0.02716 * (0.055**0.8254)
-        expected_n2 = -0.001793 * log(0.055) + 1.245135
+        expected_c2 = 2.0 * 0.02761 * (55.0**0.8254) / units.W_per_kW
+        expected_n2 = -0.001793 * log(55.0) + 1.245135
         volume_litres2 = pi * (0.050 / 2) * (0.050 / 2) * 2.0 * units.litres_per_cubic_metre
         expected_thermal_mass2 = (
             volume_litres2 * material_properties.WATER.specific_heat_capacity() / units.J_per_kWh
