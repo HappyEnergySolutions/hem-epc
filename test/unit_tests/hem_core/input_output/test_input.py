@@ -1305,6 +1305,8 @@ class TestHotWaterSourceCombiBoiler:
             daily_HW_usage=120,
             separate_DHW_tests="M_only",
             setpoint_temp=10,
+            rejected_energy_1=0.0004,
+            storage_loss_factor_1=1.35,
         )
 
     @pytest.mark.parametrize(

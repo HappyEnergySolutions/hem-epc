@@ -791,7 +791,9 @@
     },
     "HotWaterSourceCombiBoiler": {
      "init": "(*, type: Literal[<HotWaterSourceType.COMBI_BOILER: 'CombiBoiler'>], ColdWaterSource: str, HeatSourceWet: str, daily_HW_usage: Annotated[float, Ge(ge=0)], rejected_energy_1: Annotated[float | None, Ge(ge=0)] = None, rejected_factor_3: float | None = None, separate_DHW_tests: hem_core.input_output.enums.BoilerHotWaterTest, setpoint_temp: Annotated[float, Ge(ge=-273.15)], storage_loss_factor_2: Annotated[float | None, Ge(ge=0)] = None, storage_loss_factor_1: Annotated[float | None, Ge(ge=0)] = None) -> None",
-     "methods": {}
+     "methods": {
+      "validate_dhw_tests_inputs": "(self)"
+     }
     },
     "HotWaterSourceHUI": {
      "init": "(*, type: Literal[<HotWaterSourceType.HIU: 'HIU'>], ColdWaterSource: str, HeatSourceWet: str, setpoint_temp: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None) -> None",

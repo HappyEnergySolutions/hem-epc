@@ -151,7 +151,9 @@ class BoilerServiceWaterCombi(BoilerService):
             elif self.__separate_DHW_tests == BoilerHotWaterTest.M_L:
                 self.__storage_loss_factor_2_adj = self.__storage_loss_factor_2 / L_num_events
 
-        elif self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY:
+        elif (self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY) or (
+            self.__separate_DHW_tests == BoilerHotWaterTest.NO_ADDITIONAL_TESTS
+        ):
             # tapping cycle M only test results
             self.__rejected_energy_1 = boiler_data["rejected_energy_1"]
             self.__storage_loss_factor_1 = boiler_data["storage_loss_factor_1"]
@@ -165,6 +167,9 @@ class BoilerServiceWaterCombi(BoilerService):
 
             # daily loss factor 1 divided by 23 (events in test profile M)
             self.__storage_loss_factor_1_adj = self.__storage_loss_factor_1 / M_num_events
+
+        else:
+            raise ValueError("Invalid hot water test option")  # PRAGMA: nocover
 
     def get_daily_vol_factor(self):
         """The daily volume factor (DVF) is used in loss factor adjustments for combi boilers
@@ -261,15 +266,11 @@ class BoilerServiceWaterCombi(BoilerService):
             # combi loss calculation with tapping cycle M and S, or M and L
             combi_loss = (rejected_energy * deltaT * flowrate) + self.__storage_loss_factor_2_adj
 
-        elif self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY:
+        elif (self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY) or (
+            self.__separate_DHW_tests == BoilerHotWaterTest.NO_ADDITIONAL_TESTS
+        ):
             # combi loss calculation with tapping cycle M only test results
             combi_loss = (rejected_energy * deltaT * flowrate) + self.__storage_loss_factor_1_adj
-
-        elif self.__separate_DHW_tests == BoilerHotWaterTest.NO_ADDITIONAL_TESTS:
-            # when no additional hot water test has been done
-            default_combi_loss = 600  # annual default (kWh/day)
-            M_num_events = 23
-            combi_loss = default_combi_loss / units.days_per_year / M_num_events
 
         else:
             raise ValueError("Invalid hot water test option")
