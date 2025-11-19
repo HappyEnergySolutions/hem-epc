@@ -173,6 +173,7 @@ class Emitters(SpaceHeatSystem):
 
         # Set initial values
         self.__temp_emitter_prev = initial_temp
+        self.__target_flow_temp = None
 
         # Create instance variable for emitter detailed output
         if self.__output_detailed_results:
@@ -827,7 +828,7 @@ class Emitters(SpaceHeatSystem):
 
                 energy_provided_by_heat_source_max_min, emitters_data_for_buffer_tank = (
                     self.__heat_source.energy_output_max(
-                        temp_emitter_max,
+                        self.__target_flow_temp,
                         temp_return,
                         time_start=time_heating_start,
                         emitters_data_for_buffer_tank=emitters_data_for_buffer_tank,
@@ -835,7 +836,7 @@ class Emitters(SpaceHeatSystem):
                 )
             else:
                 energy_provided_by_heat_source_max_min = self.__heat_source.energy_output_max(
-                    temp_emitter_max,
+                    self.__target_flow_temp,
                     temp_return,
                     time_start=time_heating_start,
                 )
