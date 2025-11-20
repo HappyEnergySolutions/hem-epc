@@ -1603,7 +1603,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 ("hb_zone_temperatures6", "degC"): [40.00003563483504, 39.99999999978927],
                 ("hb_zone_temperatures7", "degC"): [40.000735381503034, 39.9999999992717],
                 ("current_hb_power", "kW"): [10.509408477594047, -0.09999181091672799],
-                ("energy_delivered_H4", "kWh"): [100],
             },
         }
 
@@ -1615,7 +1614,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 ("energy_delivered_backup", "kWh"): 0.0,
                 ("energy_delivered_total", "kWh"): 10.409416666677318,
                 ("energy_charged_during_service", "kWh"): 0.0,
-                ("energy_delivered_H4", "kWh"): 100.0,
             },
             "auxiliary": {
                 ("energy_aux", "kWh"): 0.12,
@@ -1630,7 +1628,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 ("energy_delivered_backup", "kWh"): 0.0,
                 ("energy_delivered_total", "kWh"): 10.409416666677318,
                 ("energy_charged_during_service", "kWh"): 0,
-                ("energy_delivered_H4", "kWh"): 100,
             },
         }
 
@@ -1681,10 +1678,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 )
 
         # === Test case where hot water source is not in hot water energy source data ===
-
-        expected_results_per_timestep["new_service"][("energy_delivered_H4", "kWh")] = [None, None]
-        expected_results_annual["new_service"][("energy_delivered_H4", "kWh")] = None
-        expected_results_annual["Overall"][("energy_delivered_H4", "kWh")] = None
 
         results_per_timestep, results_annual = self.heatbattery.output_detailed_results(
             {"hwsname": [100.0]}, {service_name: "hwsname_other"}
@@ -1817,7 +1810,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 ("current_hb_power", "kW"): [10.509408477594047, -0.09999181091672799],
                 ("energy_charged_during_service", "kWh"): [0, 0],
                 ("energy_delivered_backup", "kWh"): [0.0, 0.0],
-                ("energy_delivered_H4", "kWh"): [10.509408477594047, -0.09999181091672799],
                 ("energy_delivered_HB", "kWh"): [10.509408477594047, -0.09999181091672799],
                 ("energy_delivered_total", "kWh"): [10.509408477594047, -0.09999181091672799],
                 ("energy_output_required", "kWh"): [100, 100],
@@ -1841,7 +1833,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
         expected_results_annual = {
             "Overall": {
                 ("energy_charged_during_service", "kWh"): 0.0,
-                ("energy_delivered_H4", "kWh"): 10.409416666677318,
                 ("energy_delivered_HB", "kWh"): 10.409416666677318,
                 ("energy_delivered_backup", "kWh"): 0.0,
                 ("energy_delivered_total", "kWh"): 10.409416666677318,
@@ -1856,7 +1847,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
             },
             "new_service": {
                 ("energy_charged_during_service", "kWh"): 0,
-                ("energy_delivered_H4", "kWh"): 10.409416666677318,
                 ("energy_delivered_HB", "kWh"): 10.409416666677318,
                 ("energy_delivered_backup", "kWh"): 0.0,
                 ("energy_delivered_total", "kWh"): 10.409416666677318,

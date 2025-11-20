@@ -1699,32 +1699,6 @@ class HeatBatteryPCM:
                     else:
                         result = service_results[service_idx][parameter]
                         results_per_timestep[service_name][(parameter, param_unit)].append(result)
-            # For water heating service, record hot water energy delivered from tank
-            if (
-                self.__detailed_results[0][service_idx]["service_type"]
-                == HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
-            ):
-                # For DHW, need to include storage and primary circuit losses.
-                # Can do this by replacing H4 numerator with total energy
-                # draw-off from hot water cylinder.
-                # TODO Need to default to None here because HeatingServiceType.DOMESTIC_HOT_WATER_REGULAR
-                #      is being used for direct hot water service as well. This is a bug that is
-                #      being addressed on another branch.
-                hws_name = hotwatersource_name_for_heatbatt_service.get(service_name, None)
-                results_per_timestep[service_name][("energy_delivered_H4", "kWh")] = (
-                    [None]
-                    * len(results_per_timestep[service_name][("energy_delivered_total", "kWh")])
-                    if hws_name not in hot_water_energy_output
-                    else hot_water_energy_output[hws_name]
-                )
-            else:
-                # TODO Note that the below assumes there is no buffer tank for
-                #      space heating, which is not currently included in the
-                #      model. If this is included in future, this code will need
-                #      to be revised.
-                results_per_timestep[service_name][("energy_delivered_H4", "kWh")] = (
-                    results_per_timestep[service_name][("energy_delivered_total", "kWh")]
-                )
 
         results_annual = {
             "Overall": {
@@ -1734,7 +1708,6 @@ class HeatBatteryPCM:
             },
             "auxiliary": {},
         }
-        results_annual["Overall"][("energy_delivered_H4", "kWh")] = 0.0
         # Report auxiliary parameters (not specific to a service)
         for parameter, param_unit, incl_in_annual in aux_parameters:
             if incl_in_annual:
@@ -1751,17 +1724,5 @@ class HeatBatteryPCM:
                     )
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
                     results_annual["Overall"][(parameter, param_unit)] += parameter_annual_total
-
-            if None in results_per_timestep[service_name][("energy_delivered_H4", "kWh")]:
-                results_annual[service_name][("energy_delivered_H4", "kWh")] = None
-                results_annual["Overall"][("energy_delivered_H4", "kWh")] = None
-            else:
-                results_annual[service_name][("energy_delivered_H4", "kWh")] = math.fsum(
-                    results_per_timestep[service_name][("energy_delivered_H4", "kWh")]
-                )
-                if results_annual["Overall"][("energy_delivered_H4", "kWh")] is not None:
-                    results_annual["Overall"][("energy_delivered_H4", "kWh")] += results_annual[
-                        service_name
-                    ][("energy_delivered_H4", "kWh")]
 
         return results_per_timestep, results_annual
