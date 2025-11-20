@@ -1861,7 +1861,7 @@ class EnergySupply(StrictBaseModel):
     diverter: Annotated[
         EnergyDiverter | None, Field(description="Indicates that the supply has a diverter")
     ] = None
-    fuel: Annotated[FuelType, Field(description="Type of combustion fuel")]
+    fuel: Annotated[FuelType, Field(description="Type of fuel")]
     is_export_capable: Annotated[
         bool,
         Field(description="Denotes that this energy supply can export its surplus supply"),
