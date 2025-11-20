@@ -5,7 +5,6 @@ energy_delivered_HB,kWh,5.195651582
 energy_delivered_backup,kWh,0.0
 energy_delivered_total,kWh,5.195651582
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,2.559281746
 
 auxiliary
 energy_aux,kWh,0.6136303809
@@ -20,7 +19,6 @@ energy_delivered_HB,kWh,5.195651582
 energy_delivered_backup,kWh,0.0
 energy_delivered_total,kWh,5.195651582
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,2.559281746
 
 hb1_space_heating: space_heat_system_livingroom
 energy_output_required,kWh,0.0
@@ -29,7 +27,6 @@ energy_delivered_HB,kWh,0.0
 energy_delivered_backup,kWh,0.0
 energy_delivered_total,kWh,0.0
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,0.0
 
 hb1_space_heating: space_heat_system_restofdwelling
 energy_output_required,kWh,0.0
@@ -38,5 +35,4 @@ energy_delivered_HB,kWh,0.0
 energy_delivered_backup,kWh,0.0
 energy_delivered_total,kWh,0.0
 energy_charged_during_service,kWh,0.0
-energy_delivered_H4,kWh,0.0
 
