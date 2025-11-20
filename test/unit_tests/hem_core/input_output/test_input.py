@@ -851,11 +851,11 @@ class TestApplianceGainsEvent:
         [
             (
                 {"demand_W": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"duration": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"start": -1},

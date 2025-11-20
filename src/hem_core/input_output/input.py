@@ -295,11 +295,11 @@ class ApplianceGainsEvent(StrictBaseModel):
             alias="demand_W",
             title="Demand",
             description="Electrical power consumption during the appliance event (unit: W)",
-            ge=0,
+            gt=0,
         ),
     ]
     duration: Annotated[
-        float, Field(description="Duration of the appliance event (unit: hours)", ge=0)
+        float, Field(description="Duration of the appliance event (unit: hours)", gt=0)
     ]
     start: Annotated[
         float,
