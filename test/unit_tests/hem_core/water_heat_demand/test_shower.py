@@ -51,8 +51,7 @@ class TestMixerShower(unittest.TestCase):
                     },
                     func_temp_hot_water=func_temp_hot_water_fixed,
                 )[0]
-                if result is None:
-                    raise AssertionError("hot_water_demand returned None when a float was expected")
+                assert result is not None
                 self.assertAlmostEqual(
                     result,
                     [24.7, 24.54081632653061, 24.375][t_idx],
@@ -173,8 +172,9 @@ class TestMixerShower(unittest.TestCase):
                     },
                     func_temp_hot_water=func_temp_hot_water_fixed,
                 )[0]
-                if result is None:
-                    raise AssertionError("hot_water_demand returned None when a float was expected")
+                assert result is not None, (
+                    "hot_water_demand returned None when a float was expected"
+                )
                 self.assertAlmostEqual(
                     result,
                     [24.7, 24.54081632653061, 24.375][t_idx],

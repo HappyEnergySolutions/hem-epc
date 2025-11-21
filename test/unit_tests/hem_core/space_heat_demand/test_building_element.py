@@ -70,7 +70,7 @@ class TestHeatTransferInternal(unittest.TestCase):
     def setUp(self):
         class HeatTransferInternalConcrete(HeatTransferInternal):
             def r_se(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
         self.be_a = HeatTransferInternalConcrete()
         self.be_a._pitch = 0
@@ -144,10 +144,10 @@ class TestHeatTransferThrough5Nodes(unittest.TestCase):
 
         class HeatTransferThrough5NodesConcrete(HeatTransferThrough5Nodes):
             def r_se(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
             def r_si(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
         with self.assertRaises(ValueError):
             HeatTransferThrough5NodesConcrete(
@@ -161,10 +161,10 @@ class TestHeatTransferThrough3Plus2Nodes(unittest.TestCase):
     def test_init_invalid_mass_distribution_class(self):
         class HeatTransferThrough3Plus2NodesConcrete(HeatTransferThrough3Plus2Nodes):
             def r_se(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
             def r_si(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
         """Test that the constructor throws on an invalid mass_distribution_class"""
         with self.assertRaises(ValueError):
@@ -186,7 +186,7 @@ class TestHeatTransferOtherSide(unittest.TestCase):
                 super().__init__(f_sky)
 
             def r_si(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
         self.be_a = HeatTransferOtherSideConcrete(f_sky=0)
         self.be_b = HeatTransferOtherSideConcrete(f_sky=0.5)
@@ -1246,10 +1246,10 @@ class TestSolarRadiationInteraction(unittest.TestCase):
     def setUp(self):
         class SolarRadiationInteractionConcrete(SolarRadiationInteraction):
             def r_se(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
             def r_si(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
         self.solarRadiationInteraction = SolarRadiationInteractionConcrete(
             pitch=0.0,
@@ -1278,10 +1278,10 @@ class TestSolarRadiationInteractionAbsorbed(unittest.TestCase):
     def test_orientation_none(self):
         class SolarRadiationInteractionAbsorbedTest(SolarRadiationInteractionAbsorbed):
             def r_se(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
             def r_si(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
         solarRadiationInteractionAbsorbed = SolarRadiationInteractionAbsorbedTest(
             pitch=30,
@@ -1308,10 +1308,10 @@ class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
 
         class SolarRadiationInteractionTransmittedConcrete(SolarRadiationInteractionTransmitted):
             def r_se(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
             def r_si(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
         s = SolarRadiationInteractionTransmittedConcrete(
             simtime=simtime,
@@ -1335,10 +1335,10 @@ class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
 
         class SolarRadiationInteractionTransmittedConcrete(SolarRadiationInteractionTransmitted):
             def r_se(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
             def r_si(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
         s = SolarRadiationInteractionTransmittedConcrete(
             simtime=simtime,
@@ -1363,10 +1363,10 @@ class TestSolarRadiationInteractionTransmitted(unittest.TestCase):
 
         class SolarRadiationInteractionTransmittedConcrete(SolarRadiationInteractionTransmitted):
             def r_se(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
             def r_si(self) -> float:
-                raise NotImplementedError
+                raise NotImplementedError  # pragma: no cover
 
         s_test1 = SolarRadiationInteractionTransmittedConcrete(
             simtime=simtime,

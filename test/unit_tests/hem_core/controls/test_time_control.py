@@ -1163,12 +1163,10 @@ class Test_ChargeControl(unittest.TestCase):
         for t_idx, _, _ in self.simtime1:
             with self.subTest(i=t_idx):
                 result = self.charge_control1.temp_charge_cut_corr()
-                if result:
-                    self.assertAlmostEqual(result, 15.5 + t_idx)
-                else:
-                    raise AssertionError(
-                        "temp_charge_cut_corr should return a value when temp_charge_cut is set"
-                    )
+                assert result is not None, (
+                    "temp_charge_cut_corr should return a value when temp_charge_cut is set"
+                )
+                self.assertAlmostEqual(result, 15.5 + t_idx)
 
     def test_temp_charge_cut_delta_length(self):
         """Test it raises an error if temp_charge_cut_delta does not provide enough values for the simulation"""
