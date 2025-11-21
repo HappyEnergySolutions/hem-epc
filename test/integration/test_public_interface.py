@@ -19,6 +19,7 @@ from typing import Any, Callable, Literal
 
 import pydantic
 import pytest
+from pydantic import BaseModel
 
 import hem_core
 
@@ -51,6 +52,7 @@ __PUBLIC_FUNCTION_NAMES = [
     "run_project",
     "write_project_outputs",
 ]
+T_SIGNATURE = dict[str, list[str] | str]
 
 
 class EnumInterface(pydantic.BaseModel):
@@ -59,8 +61,8 @@ class EnumInterface(pydantic.BaseModel):
 
 
 class ClassPublicInterface(pydantic.BaseModel):
-    init: str
-    methods: dict[str, str]
+    init: T_SIGNATURE
+    methods: dict[str, T_SIGNATURE]
 
 
 T_CLASS_INTERFACES = ClassPublicInterface | EnumInterface | None
@@ -68,13 +70,13 @@ T_CLASS_INTERFACES = ClassPublicInterface | EnumInterface | None
 
 class ModulePublicInterface(pydantic.BaseModel):
     classes: dict[str, T_CLASS_INTERFACES] = {}
-    functions: dict[str, str] = {}
+    functions: dict[str, T_SIGNATURE] = {}
 
 
 class ExpectedInterfaces(pydantic.BaseModel):
     modules: dict[str, ModulePublicInterface] = {}
     classes: dict[str, T_CLASS_INTERFACES] = {}
-    functions: dict[str, str] = {}
+    functions: dict[str, T_SIGNATURE] = {}
 
 
 @pytest.fixture(scope="session")
@@ -96,9 +98,9 @@ def __update_expected_interface(request: pytest.FixtureRequest, path_public_inte
     for class_name in __PUBLIC_CLASS_NAMES:
         data.classes[class_name] = _get_class_interface(getattr(hem_core, class_name))
     for function_name in __PUBLIC_FUNCTION_NAMES:
-        data.functions[function_name] = str(inspect.signature(getattr(hem_core, function_name)))
+        data.functions[function_name] = _signature_list(getattr(hem_core, function_name))
     with open(path_public_interface, mode="w+", encoding="utf-8") as file:
-        file.write(data.model_dump_json(indent=True))
+        file.write(data.model_dump_json(indent=2))
 
 
 @pytest.fixture(scope="session")
@@ -137,7 +139,9 @@ def expected_class_interface(
 
 
 @pytest.fixture()
-def expected_function_signature(function_name: str, expected_interfaces: ExpectedInterfaces) -> str:
+def expected_function_signature(
+    function_name: str, expected_interfaces: ExpectedInterfaces
+) -> T_SIGNATURE:
     return expected_interfaces.functions[function_name]
 
 
@@ -165,7 +169,7 @@ def test_public_functions(function_name: str, expected_function_signature: inspe
     assert hasattr(hem_core, function_name)
     func = getattr(hem_core, function_name)
     assert inspect.isfunction(func)
-    assert str(inspect.signature(func)) == expected_function_signature
+    assert _signature_list(func) == expected_function_signature
 
 
 def test_unexpected_classes():
@@ -191,9 +195,9 @@ def _get_class_interface(
     try:
         class_module = inspect.getmodule(target_class)
         return ClassPublicInterface(
-            init=_signature_string(target_class),
+            init=_signature_list(target_class, True),
             methods={
-                function_name: _signature_string(function)
+                function_name: _signature_list(function)
                 for function_name, function in inspect.getmembers(
                     target_class, predicate=inspect.isfunction
                 )
@@ -209,15 +213,44 @@ def _get_class_interface(
 def _signature_string(obj: Callable[..., Any]) -> str:
     signature = inspect.signature(obj)
     signature_str = str(signature)
+    return _clean_up_signature(signature_str)
+
+
+def _clean_up_signature(value: str) -> str:
     # Objects and functions get stringified with unique identifiers.
     # Strip that out.
     substitutions = {
         r"\<([\w.]+) object at 0x\w+\>": r"<object \1>",
         r"\<function ([\w.]+) at 0x\w+\>": r"<function \1>",
     }
-    for pattern, subtitute in substitutions.items():
-        signature_str = re.sub(pattern, subtitute, signature_str)
-    return signature_str
+    for pattern, substitute in substitutions.items():
+        value = re.sub(pattern, substitute, value)
+    return value
+
+
+def _signature_list(obj: Callable[..., Any], is_constructor: bool = False) -> T_SIGNATURE:
+    data: T_SIGNATURE = {}
+    signature = inspect.signature(obj)
+    is_pydantic_model = isinstance(obj, type) and issubclass(obj, BaseModel)
+
+    data["parameters"] = [
+        _clean_up_signature(str(param)) for param in signature.parameters.values()
+    ]
+    if is_pydantic_model and is_constructor:
+        data["parameters"].insert(0, "*")
+    ret = signature.return_annotation
+    if ret is inspect.Signature.empty:
+        ret_str = "None"
+    elif isinstance(ret, type):
+        if ret.__module__ == "builtins":
+            ret_str = ret.__name__
+        else:
+            ret_str = f"{ret.__module__}.{ret.__name__}"
+    else:
+        ret_str = str(ret)
+    data["return"] = ret_str
+
+    return data
 
 
 def _get_module_interface(module: types.ModuleType) -> ModulePublicInterface:
@@ -228,7 +261,7 @@ def _get_module_interface(module: types.ModuleType) -> ModulePublicInterface:
             if class_name[0] != "_" and inspect.getmodule(class_obj) == module
         },
         functions={
-            function_name: _signature_string(getattr(module, function_name))
+            function_name: _signature_list(getattr(module, function_name))
             for function_name, function in inspect.getmembers(module, predicate=inspect.isfunction)
             if function_name[0] != "_" and inspect.getmodule(function) == module
         },
