@@ -911,32 +911,6 @@
           "title": "Thickness Walls",
           "type": "number"
         },
-        "height_upper_surface": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Height of the floor upper surface (unit: m) - average value is used if h varies",
-          "title": "Height Upper Surface"
-        },
-        "shield_fact_location": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WindShieldLocation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Wind shielding factor"
-        },
         "floor_type": {
           "const": "Heated_basement",
           "title": "Floor Type",
@@ -953,48 +927,6 @@
           "exclusiveMinimum": 0,
           "title": "Thermal Resist Walls Base",
           "type": "number"
-        },
-        "height_basement_walls": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Height of the basement walls above ground level (unit: m)",
-          "title": "Height Basement Walls"
-        },
-        "thermal_transm_envi_base": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal transmittance of floor above basement (unit: W/m\u00b2.K)",
-          "title": "Thermal Transm Envi Base"
-        },
-        "thermal_transm_walls": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal transmittance of walls above ground (unit: W/m\u00b2.K)",
-          "title": "Thermal Transm Walls"
         },
         "edge_insulation": {
           "anyOf": [
@@ -1110,32 +1042,6 @@
           "exclusiveMinimum": 0,
           "title": "Thickness Walls",
           "type": "number"
-        },
-        "height_upper_surface": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Height of the floor upper surface (unit: m) - average value is used if h varies",
-          "title": "Height Upper Surface"
-        },
-        "shield_fact_location": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WindShieldLocation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Wind shielding factor"
         },
         "floor_type": {
           "const": "Slab_edge_insulation",
@@ -1255,32 +1161,6 @@
           "title": "Thickness Walls",
           "type": "number"
         },
-        "height_upper_surface": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Height of the floor upper surface (unit: m) - average value is used if h varies",
-          "title": "Height Upper Surface"
-        },
-        "shield_fact_location": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WindShieldLocation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Wind shielding factor"
-        },
         "floor_type": {
           "const": "Slab_no_edge_insulation",
           "title": "Floor Type",
@@ -1399,78 +1279,38 @@
           "title": "Thickness Walls",
           "type": "number"
         },
-        "height_upper_surface": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Height of the floor upper surface (unit: m) - average value is used if h varies",
-          "title": "Height Upper Surface"
-        },
-        "shield_fact_location": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WindShieldLocation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Wind shielding factor"
-        },
         "floor_type": {
           "const": "Suspended_floor",
           "title": "Floor Type",
           "type": "string"
         },
         "area_per_perimeter_vent": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
           "description": "Area of ventilation openings per perimeter (unit: m\u00b2/m)",
-          "title": "Area Per Perimeter Vent"
+          "exclusiveMinimum": 0,
+          "title": "Area Per Perimeter Vent",
+          "type": "number"
         },
         "thermal_resist_insul": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
           "description": "Thermal resistance of insulation on base of underfloor space (unit: m\u00b2.K/W)",
-          "title": "Thermal Resist Insul"
+          "exclusiveMinimum": 0,
+          "title": "Thermal Resist Insul",
+          "type": "number"
         },
         "thermal_transm_walls": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
           "description": "Thermal transmittance of walls above ground (unit: W/m\u00b2.K)",
-          "title": "Thermal Transm Walls"
+          "exclusiveMinimum": 0,
+          "title": "Thermal Transm Walls",
+          "type": "number"
+        },
+        "height_upper_surface": {
+          "description": "Height of the floor upper surface (unit: m) - average value is used if h varies",
+          "exclusiveMinimum": 0,
+          "title": "Height Upper Surface",
+          "type": "number"
+        },
+        "shield_fact_location": {
+          "$ref": "#/$defs/WindShieldLocation",
+          "description": "Wind shielding factor"
         },
         "edge_insulation": {
           "anyOf": [
@@ -1514,7 +1354,12 @@
         "mass_distribution_class",
         "pitch",
         "thickness_walls",
-        "floor_type"
+        "floor_type",
+        "area_per_perimeter_vent",
+        "thermal_resist_insul",
+        "thermal_transm_walls",
+        "height_upper_surface",
+        "shield_fact_location"
       ],
       "title": "BuildingElementGroundSuspendedFloor",
       "type": "object"
@@ -1584,32 +1429,6 @@
           "exclusiveMinimum": 0,
           "title": "Thickness Walls",
           "type": "number"
-        },
-        "height_upper_surface": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Height of the floor upper surface (unit: m) - average value is used if h varies",
-          "title": "Height Upper Surface"
-        },
-        "shield_fact_location": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WindShieldLocation"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Wind shielding factor"
         },
         "floor_type": {
           "const": "Unheated_basement",

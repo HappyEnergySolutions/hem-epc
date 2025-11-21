@@ -1642,18 +1642,6 @@ class BuildingElementGroundBase(StrictBaseModel):
     pitch: PitchAngle
     thickness_walls: Annotated[float, Field(description="Thickness of the walls (unit: m)", gt=0)]
 
-    # Optional common fields
-    height_upper_surface: Annotated[
-        float | None,
-        Field(
-            description="Height of the floor upper surface (unit: m) - average value is used if h varies",
-            gt=0,
-        ),
-    ] = None
-    shield_fact_location: Annotated[
-        WindShieldLocation | None, Field(description="Wind shielding factor")
-    ] = None
-
     @model_validator(mode="after")
     def validate_u_value_and_thermal_resistance_floor_construction(self):
         # Raise a ValueError if u_value and thermal_resistance_floor_construction are incompatible
@@ -1690,24 +1678,30 @@ class BuildingElementGroundSuspendedFloor(BuildingElementGroundBase):
     # Fields used specifically in suspended floor calculations
     # Using the actual Pydantic field names from the original schema
     area_per_perimeter_vent: Annotated[
-        float | None,
+        float,
         Field(description="Area of ventilation openings per perimeter (unit: m²/m)", gt=0),
-    ] = None
+    ]
     thermal_resist_insul: Annotated[
-        RValue | None,
+        RValue,
         Field(
             description="Thermal resistance of insulation on base of underfloor space (unit: m².K/W)",
         ),
-    ] = None
+    ]
     # thermal_transm_walls and height_upper_surface are used in suspended floor calculations
     thermal_transm_walls: Annotated[
-        UValue | None,
+        UValue,
         Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
-    ] = None
+    ]
 
-    # height_upper_surface is inherited from base class (moved from here)
+    height_upper_surface: Annotated[
+        float,
+        Field(
+            description="Height of the floor upper surface (unit: m) - average value is used if h varies",
+            gt=0,
+        ),
+    ]
 
-    # shield_fact_location is used in wind_shield_fact() - inherited from base
+    shield_fact_location: Annotated[WindShieldLocation, Field(description="Wind shielding factor")]
 
     # Edge insulation not typically used for suspended floors
     edge_insulation: list[EdgeInsulation] | None = None
@@ -1727,21 +1721,6 @@ class BuildingElementGroundHeatedBasement(BuildingElementGroundBase):
         RValue,
         Field(description="Thermal resistance of walls of the basement (unit: m².K/W)"),
     ]
-
-    # These fields are passed to constructor but NOT used in init_heated_basement()
-    # Making them optional for heated basements
-    height_basement_walls: Annotated[
-        float | None,
-        Field(description="Height of the basement walls above ground level (unit: m)", gt=0),
-    ] = None
-    thermal_transm_envi_base: Annotated[
-        UValue | None,
-        Field(description="Thermal transmittance of floor above basement (unit: W/m².K)"),
-    ] = None
-    thermal_transm_walls: Annotated[
-        UValue | None,
-        Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
-    ] = None
 
     # Optional - edge insulation can be used with basements
     edge_insulation: list[EdgeInsulation] | None = None
