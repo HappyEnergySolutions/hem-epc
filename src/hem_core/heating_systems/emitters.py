@@ -173,7 +173,6 @@ class Emitters(SpaceHeatSystem):
 
         # Set initial values
         self.__temp_emitter_prev = initial_temp
-        self.__target_flow_temp = None
 
         # Create instance variable for emitter detailed output
         if self.__output_detailed_results:
@@ -770,6 +769,7 @@ class Emitters(SpaceHeatSystem):
         temp_emitter_req,
         temp_emitter_max,
         temp_return,
+        temp_flow_target: float,
     ):
         # When there is some demand, calculate max. emitter temperature
         # achievable and emitter temperature required, and base calculation
@@ -818,7 +818,7 @@ class Emitters(SpaceHeatSystem):
                     "temp_emitter_req": temp_emitter_req,
                     "power_req_from_buffer_tank": power_req_from_buffer_tank,
                     "design_flow_temp": self.__design_flow_temp,
-                    "target_flow_temp": self.__target_flow_temp,
+                    "target_flow_temp": temp_flow_target,
                     "temp_rm_prev": temp_rm_prev,
                     "variable_flow": self.__variable_flow,
                     "min_flow_rate": self.__min_flow_rate,
@@ -828,7 +828,7 @@ class Emitters(SpaceHeatSystem):
 
                 energy_provided_by_heat_source_max_min, emitters_data_for_buffer_tank = (
                     self.__heat_source.energy_output_max(
-                        self.__target_flow_temp,
+                        temp_flow_target,
                         temp_return,
                         time_start=time_heating_start,
                         emitters_data_for_buffer_tank=emitters_data_for_buffer_tank,
@@ -836,7 +836,7 @@ class Emitters(SpaceHeatSystem):
                 )
             else:
                 energy_provided_by_heat_source_max_min = self.__heat_source.energy_output_max(
-                    self.__target_flow_temp,
+                    temp_flow_target,
                     temp_return,
                     time_start=time_heating_start,
                 )
@@ -1011,8 +1011,6 @@ class Emitters(SpaceHeatSystem):
         else:
             temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
 
-        self.__target_flow_temp = temp_flow_target
-
         emitters_data_for_buffer_tank = None
 
         if energy_demand < 0 or math.isclose(energy_demand, 0.0, abs_tol=1e-10):
@@ -1091,6 +1089,7 @@ class Emitters(SpaceHeatSystem):
                 temp_emitter_req,
                 temp_emitter_max,
                 temp_return_target,
+                temp_flow_target,
             )
 
         # Get energy output of heat source (i.e. energy input to emitters)
