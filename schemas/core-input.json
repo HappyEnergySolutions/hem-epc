@@ -674,20 +674,22 @@
     },
     "BuildingElementAdjacentConditionedSpace": {
       "additionalProperties": false,
+      "description": "Adjacent conditioned space building elements",
       "properties": {
         "area": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Area of the building element (m\u00b2), must be positive if provided",
-          "title": "Area"
+          "description": "Area of the building element (m\u00b2), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Area",
+          "type": "number"
+        },
+        "areal_heat_capacity": {
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Areal Heat Capacity",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -695,34 +697,6 @@
           "minimum": 0,
           "title": "Pitch",
           "type": "number"
-        },
-        "areal_heat_capacity": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
-          "title": "Areal Heat Capacity"
-        },
-        "thermal_resistance_construction": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal resistance (unit: m\u00b2.K/W)",
-          "title": "Thermal Resistance Construction"
         },
         "u_value": {
           "anyOf": [
@@ -738,39 +712,54 @@
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
           "title": "U-Value"
         },
+        "thermal_resistance_construction": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal resistance (m\u00b2.K/W), must be positive if provided",
+          "title": "Thermal Resistance Construction"
+        },
         "type": {
           "const": "BuildingElementAdjacentConditionedSpace",
           "title": "Type",
           "type": "string"
-        },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
         }
       },
       "required": [
+        "area",
+        "areal_heat_capacity",
+        "mass_distribution_class",
         "pitch",
-        "type",
-        "mass_distribution_class"
+        "type"
       ],
       "title": "BuildingElementAdjacentConditionedSpace",
       "type": "object"
     },
     "BuildingElementAdjacentUnconditionedSpaceSimple": {
       "additionalProperties": false,
+      "description": "Adjacent unconditioned space building elements",
       "properties": {
         "area": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Area of the building element (m\u00b2), must be positive if provided",
-          "title": "Area"
+          "description": "Area of the building element (m\u00b2), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Area",
+          "type": "number"
+        },
+        "areal_heat_capacity": {
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Areal Heat Capacity",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -778,34 +767,6 @@
           "minimum": 0,
           "title": "Pitch",
           "type": "number"
-        },
-        "areal_heat_capacity": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
-          "title": "Areal Heat Capacity"
-        },
-        "thermal_resistance_construction": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal resistance (unit: m2.K/W)",
-          "title": "Thermal Resistance Construction"
         },
         "u_value": {
           "anyOf": [
@@ -820,6 +781,20 @@
           "default": null,
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
           "title": "U-Value"
+        },
+        "thermal_resistance_construction": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal resistance (m\u00b2.K/W), must be positive if provided",
+          "title": "Thermal Resistance Construction"
         },
         "type": {
           "const": "BuildingElementAdjacentUnconditionedSpace_Simple",
@@ -831,16 +806,15 @@
           "exclusiveMinimum": 0,
           "title": "Thermal Resistance Unconditioned Space",
           "type": "number"
-        },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
         }
       },
       "required": [
+        "area",
+        "areal_heat_capacity",
+        "mass_distribution_class",
         "pitch",
         "type",
-        "thermal_resistance_unconditioned_space",
-        "mass_distribution_class"
+        "thermal_resistance_unconditioned_space"
       ],
       "title": "BuildingElementAdjacentUnconditionedSpaceSimple",
       "type": "object"
@@ -849,50 +823,16 @@
       "additionalProperties": false,
       "description": "Heated basement - uses init_heated_basement()",
       "properties": {
-        "type": {
-          "const": "BuildingElementGround",
-          "title": "Type",
-          "type": "string"
-        },
         "area": {
-          "description": "Area of this building element within the zone (unit: m\u00b2)",
+          "description": "Area of the building element (m\u00b2), must be positive",
           "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
-        "total_area": {
-          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
-          "exclusiveMinimum": 0,
-          "title": "Total Area",
-          "type": "number"
-        },
-        "perimeter": {
-          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
-          "exclusiveMinimum": 0,
-          "title": "Perimeter",
-          "type": "number"
-        },
         "areal_heat_capacity": {
-          "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive",
           "exclusiveMinimum": 0,
           "title": "Areal Heat Capacity",
-          "type": "number"
-        },
-        "thermal_resistance_floor_construction": {
-          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
-          "exclusiveMinimum": 0,
-          "title": "Thermal Resistance Floor Construction",
-          "type": "number"
-        },
-        "u_value": {
-          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
-          "exclusiveMinimum": 0,
-          "title": "U-Value",
-          "type": "number"
-        },
-        "psi_wall_floor_junc": {
-          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "mass_distribution_class": {
@@ -903,6 +843,40 @@
           "maximum": 180,
           "minimum": 0,
           "title": "Pitch",
+          "type": "number"
+        },
+        "u_value": {
+          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (unit: W/m2.K)",
+          "exclusiveMinimum": 0,
+          "title": "U-Value",
+          "type": "number"
+        },
+        "type": {
+          "const": "BuildingElementGround",
+          "title": "Type",
+          "type": "string"
+        },
+        "thermal_resistance_floor_construction": {
+          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
+          "title": "Thermal Resistance Floor Construction",
+          "type": "number"
+        },
+        "total_area": {
+          "description": "Total area of the building element across entire dwelling (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
+          "title": "Total Area",
+          "type": "number"
+        },
+        "perimeter": {
+          "description": "Perimeter of the floor (unit: m)",
+          "exclusiveMinimum": 0,
+          "title": "Perimeter",
+          "type": "number"
+        },
+        "psi_wall_floor_junc": {
+          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "thickness_walls": {
@@ -959,16 +933,16 @@
         }
       },
       "required": [
-        "type",
         "area",
-        "total_area",
-        "perimeter",
         "areal_heat_capacity",
-        "thermal_resistance_floor_construction",
-        "u_value",
-        "psi_wall_floor_junc",
         "mass_distribution_class",
         "pitch",
+        "u_value",
+        "type",
+        "thermal_resistance_floor_construction",
+        "total_area",
+        "perimeter",
+        "psi_wall_floor_junc",
         "thickness_walls",
         "floor_type",
         "depth_basement_floor",
@@ -981,50 +955,16 @@
       "additionalProperties": false,
       "description": "Slab floor with edge insulation - uses init_slab_on_ground_floor_edge_insulated()",
       "properties": {
-        "type": {
-          "const": "BuildingElementGround",
-          "title": "Type",
-          "type": "string"
-        },
         "area": {
-          "description": "Area of this building element within the zone (unit: m\u00b2)",
+          "description": "Area of the building element (m\u00b2), must be positive",
           "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
-        "total_area": {
-          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
-          "exclusiveMinimum": 0,
-          "title": "Total Area",
-          "type": "number"
-        },
-        "perimeter": {
-          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
-          "exclusiveMinimum": 0,
-          "title": "Perimeter",
-          "type": "number"
-        },
         "areal_heat_capacity": {
-          "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive",
           "exclusiveMinimum": 0,
           "title": "Areal Heat Capacity",
-          "type": "number"
-        },
-        "thermal_resistance_floor_construction": {
-          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
-          "exclusiveMinimum": 0,
-          "title": "Thermal Resistance Floor Construction",
-          "type": "number"
-        },
-        "u_value": {
-          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
-          "exclusiveMinimum": 0,
-          "title": "U-Value",
-          "type": "number"
-        },
-        "psi_wall_floor_junc": {
-          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "mass_distribution_class": {
@@ -1035,6 +975,40 @@
           "maximum": 180,
           "minimum": 0,
           "title": "Pitch",
+          "type": "number"
+        },
+        "u_value": {
+          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (unit: W/m2.K)",
+          "exclusiveMinimum": 0,
+          "title": "U-Value",
+          "type": "number"
+        },
+        "type": {
+          "const": "BuildingElementGround",
+          "title": "Type",
+          "type": "string"
+        },
+        "thermal_resistance_floor_construction": {
+          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
+          "title": "Thermal Resistance Floor Construction",
+          "type": "number"
+        },
+        "total_area": {
+          "description": "Total area of the building element across entire dwelling (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
+          "title": "Total Area",
+          "type": "number"
+        },
+        "perimeter": {
+          "description": "Perimeter of the floor (unit: m)",
+          "exclusiveMinimum": 0,
+          "title": "Perimeter",
+          "type": "number"
+        },
+        "psi_wall_floor_junc": {
+          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "thickness_walls": {
@@ -1079,16 +1053,16 @@
         }
       },
       "required": [
-        "type",
         "area",
-        "total_area",
-        "perimeter",
         "areal_heat_capacity",
-        "thermal_resistance_floor_construction",
-        "u_value",
-        "psi_wall_floor_junc",
         "mass_distribution_class",
         "pitch",
+        "u_value",
+        "type",
+        "thermal_resistance_floor_construction",
+        "total_area",
+        "perimeter",
+        "psi_wall_floor_junc",
         "thickness_walls",
         "floor_type"
       ],
@@ -1099,50 +1073,16 @@
       "additionalProperties": false,
       "description": "Slab floor with no edge insulation - uses init_slab_on_ground_floor_uninsulated_or_all_insulation()",
       "properties": {
-        "type": {
-          "const": "BuildingElementGround",
-          "title": "Type",
-          "type": "string"
-        },
         "area": {
-          "description": "Area of this building element within the zone (unit: m\u00b2)",
+          "description": "Area of the building element (m\u00b2), must be positive",
           "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
-        "total_area": {
-          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
-          "exclusiveMinimum": 0,
-          "title": "Total Area",
-          "type": "number"
-        },
-        "perimeter": {
-          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
-          "exclusiveMinimum": 0,
-          "title": "Perimeter",
-          "type": "number"
-        },
         "areal_heat_capacity": {
-          "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive",
           "exclusiveMinimum": 0,
           "title": "Areal Heat Capacity",
-          "type": "number"
-        },
-        "thermal_resistance_floor_construction": {
-          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
-          "exclusiveMinimum": 0,
-          "title": "Thermal Resistance Floor Construction",
-          "type": "number"
-        },
-        "u_value": {
-          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
-          "exclusiveMinimum": 0,
-          "title": "U-Value",
-          "type": "number"
-        },
-        "psi_wall_floor_junc": {
-          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "mass_distribution_class": {
@@ -1153,6 +1093,40 @@
           "maximum": 180,
           "minimum": 0,
           "title": "Pitch",
+          "type": "number"
+        },
+        "u_value": {
+          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (unit: W/m2.K)",
+          "exclusiveMinimum": 0,
+          "title": "U-Value",
+          "type": "number"
+        },
+        "type": {
+          "const": "BuildingElementGround",
+          "title": "Type",
+          "type": "string"
+        },
+        "thermal_resistance_floor_construction": {
+          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
+          "title": "Thermal Resistance Floor Construction",
+          "type": "number"
+        },
+        "total_area": {
+          "description": "Total area of the building element across entire dwelling (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
+          "title": "Total Area",
+          "type": "number"
+        },
+        "perimeter": {
+          "description": "Perimeter of the floor (unit: m)",
+          "exclusiveMinimum": 0,
+          "title": "Perimeter",
+          "type": "number"
+        },
+        "psi_wall_floor_junc": {
+          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "thickness_walls": {
@@ -1197,16 +1171,16 @@
         }
       },
       "required": [
-        "type",
         "area",
-        "total_area",
-        "perimeter",
         "areal_heat_capacity",
-        "thermal_resistance_floor_construction",
-        "u_value",
-        "psi_wall_floor_junc",
         "mass_distribution_class",
         "pitch",
+        "u_value",
+        "type",
+        "thermal_resistance_floor_construction",
+        "total_area",
+        "perimeter",
+        "psi_wall_floor_junc",
         "thickness_walls",
         "floor_type"
       ],
@@ -1217,50 +1191,16 @@
       "additionalProperties": false,
       "description": "Suspended floor - uses init_suspended_floor()",
       "properties": {
-        "type": {
-          "const": "BuildingElementGround",
-          "title": "Type",
-          "type": "string"
-        },
         "area": {
-          "description": "Area of this building element within the zone (unit: m\u00b2)",
+          "description": "Area of the building element (m\u00b2), must be positive",
           "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
-        "total_area": {
-          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
-          "exclusiveMinimum": 0,
-          "title": "Total Area",
-          "type": "number"
-        },
-        "perimeter": {
-          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
-          "exclusiveMinimum": 0,
-          "title": "Perimeter",
-          "type": "number"
-        },
         "areal_heat_capacity": {
-          "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive",
           "exclusiveMinimum": 0,
           "title": "Areal Heat Capacity",
-          "type": "number"
-        },
-        "thermal_resistance_floor_construction": {
-          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
-          "exclusiveMinimum": 0,
-          "title": "Thermal Resistance Floor Construction",
-          "type": "number"
-        },
-        "u_value": {
-          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
-          "exclusiveMinimum": 0,
-          "title": "U-Value",
-          "type": "number"
-        },
-        "psi_wall_floor_junc": {
-          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "mass_distribution_class": {
@@ -1271,6 +1211,40 @@
           "maximum": 180,
           "minimum": 0,
           "title": "Pitch",
+          "type": "number"
+        },
+        "u_value": {
+          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (unit: W/m2.K)",
+          "exclusiveMinimum": 0,
+          "title": "U-Value",
+          "type": "number"
+        },
+        "type": {
+          "const": "BuildingElementGround",
+          "title": "Type",
+          "type": "string"
+        },
+        "thermal_resistance_floor_construction": {
+          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
+          "title": "Thermal Resistance Floor Construction",
+          "type": "number"
+        },
+        "total_area": {
+          "description": "Total area of the building element across entire dwelling (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
+          "title": "Total Area",
+          "type": "number"
+        },
+        "perimeter": {
+          "description": "Perimeter of the floor (unit: m)",
+          "exclusiveMinimum": 0,
+          "title": "Perimeter",
+          "type": "number"
+        },
+        "psi_wall_floor_junc": {
+          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "thickness_walls": {
@@ -1343,16 +1317,16 @@
         }
       },
       "required": [
-        "type",
         "area",
-        "total_area",
-        "perimeter",
         "areal_heat_capacity",
-        "thermal_resistance_floor_construction",
-        "u_value",
-        "psi_wall_floor_junc",
         "mass_distribution_class",
         "pitch",
+        "u_value",
+        "type",
+        "thermal_resistance_floor_construction",
+        "total_area",
+        "perimeter",
+        "psi_wall_floor_junc",
         "thickness_walls",
         "floor_type",
         "area_per_perimeter_vent",
@@ -1368,50 +1342,16 @@
       "additionalProperties": false,
       "description": "Unheated basement - uses init_unheated_basement()",
       "properties": {
-        "type": {
-          "const": "BuildingElementGround",
-          "title": "Type",
-          "type": "string"
-        },
         "area": {
-          "description": "Area of this building element within the zone (unit: m\u00b2)",
+          "description": "Area of the building element (m\u00b2), must be positive",
           "exclusiveMinimum": 0,
           "title": "Area",
           "type": "number"
         },
-        "total_area": {
-          "description": "Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m\u00b2)",
-          "exclusiveMinimum": 0,
-          "title": "Total Area",
-          "type": "number"
-        },
-        "perimeter": {
-          "description": "Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
-          "exclusiveMinimum": 0,
-          "title": "Perimeter",
-          "type": "number"
-        },
         "areal_heat_capacity": {
-          "description": "Areal heat capacity of the ground floor element (unit: J/m2.K)",
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive",
           "exclusiveMinimum": 0,
           "title": "Areal Heat Capacity",
-          "type": "number"
-        },
-        "thermal_resistance_floor_construction": {
-          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
-          "exclusiveMinimum": 0,
-          "title": "Thermal Resistance Floor Construction",
-          "type": "number"
-        },
-        "u_value": {
-          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
-          "exclusiveMinimum": 0,
-          "title": "U-Value",
-          "type": "number"
-        },
-        "psi_wall_floor_junc": {
-          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
-          "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "mass_distribution_class": {
@@ -1422,6 +1362,40 @@
           "maximum": 180,
           "minimum": 0,
           "title": "Pitch",
+          "type": "number"
+        },
+        "u_value": {
+          "description": "Steady-state thermal transmittance of floor, including the effect of the ground (unit: W/m2.K)",
+          "exclusiveMinimum": 0,
+          "title": "U-Value",
+          "type": "number"
+        },
+        "type": {
+          "const": "BuildingElementGround",
+          "title": "Type",
+          "type": "string"
+        },
+        "thermal_resistance_floor_construction": {
+          "description": "Total thermal resistance of all layers in the floor construction (unit: m\u00b2.K/W)",
+          "exclusiveMinimum": 0,
+          "title": "Thermal Resistance Floor Construction",
+          "type": "number"
+        },
+        "total_area": {
+          "description": "Total area of the building element across entire dwelling (unit: m\u00b2)",
+          "exclusiveMinimum": 0,
+          "title": "Total Area",
+          "type": "number"
+        },
+        "perimeter": {
+          "description": "Perimeter of the floor (unit: m)",
+          "exclusiveMinimum": 0,
+          "title": "Perimeter",
+          "type": "number"
+        },
+        "psi_wall_floor_junc": {
+          "description": "Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
+          "title": "Psi Wall Floor Junc",
           "type": "number"
         },
         "thickness_walls": {
@@ -1496,16 +1470,16 @@
         }
       },
       "required": [
-        "type",
         "area",
-        "total_area",
-        "perimeter",
         "areal_heat_capacity",
-        "thermal_resistance_floor_construction",
-        "u_value",
-        "psi_wall_floor_junc",
         "mass_distribution_class",
         "pitch",
+        "u_value",
+        "type",
+        "thermal_resistance_floor_construction",
+        "total_area",
+        "perimeter",
+        "psi_wall_floor_junc",
         "thickness_walls",
         "floor_type",
         "depth_basement_floor",
@@ -1519,20 +1493,47 @@
     },
     "BuildingElementOpaque": {
       "additionalProperties": false,
+      "description": "Opaque building elements (walls, roofs, etc.)",
       "properties": {
+        "orientation360": {
+          "description": "Orientation of the building element (degrees from North)",
+          "maximum": 360,
+          "minimum": 0,
+          "title": "Orientation360",
+          "type": "number"
+        },
+        "base_height": {
+          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
+          "minimum": 0,
+          "title": "Base Height",
+          "type": "number"
+        },
+        "height": {
+          "description": "Height of the building element (m), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "number"
+        },
+        "width": {
+          "description": "Width of the building element (m), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "number"
+        },
         "area": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Area of the building element (m\u00b2), must be positive if provided",
-          "title": "Area"
+          "description": "Area of the building element (m\u00b2), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Area",
+          "type": "number"
+        },
+        "areal_heat_capacity": {
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Areal Heat Capacity",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -1540,34 +1541,6 @@
           "minimum": 0,
           "title": "Pitch",
           "type": "number"
-        },
-        "areal_heat_capacity": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
-          "title": "Areal Heat Capacity"
-        },
-        "thermal_resistance_construction": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal resistance (unit: m\u00b2.K/W)",
-          "title": "Thermal Resistance Construction"
         },
         "u_value": {
           "anyOf": [
@@ -1583,23 +1556,7 @@
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
           "title": "U-Value"
         },
-        "orientation360": {
-          "anyOf": [
-            {
-              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
-              "maximum": 360,
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Orientation of the building element (degrees from North)",
-          "title": "Orientation360"
-        },
-        "height": {
+        "thermal_resistance_construction": {
           "anyOf": [
             {
               "exclusiveMinimum": 0,
@@ -1610,33 +1567,13 @@
             }
           ],
           "default": null,
-          "description": "Height of the building element (m), must be positive if provided",
-          "title": "Height"
-        },
-        "width": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Width of the building element (m), must be positive if provided",
-          "title": "Width"
+          "description": "Thermal resistance (m\u00b2.K/W), must be positive if provided",
+          "title": "Thermal Resistance Construction"
         },
         "type": {
           "const": "BuildingElementOpaque",
           "title": "Type",
           "type": "string"
-        },
-        "base_height": {
-          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
-          "minimum": 0,
-          "title": "Base Height",
-          "type": "number"
         },
         "is_unheated_pitched_roof": {
           "anyOf": [
@@ -1656,37 +1593,51 @@
           "minimum": 0,
           "title": "Solar Absorption Coeff",
           "type": "number"
-        },
-        "mass_distribution_class": {
-          "$ref": "#/$defs/MassDistributionClass"
         }
       },
       "required": [
+        "orientation360",
+        "base_height",
+        "height",
+        "width",
+        "area",
+        "areal_heat_capacity",
+        "mass_distribution_class",
         "pitch",
         "type",
-        "base_height",
-        "solar_absorption_coeff",
-        "mass_distribution_class"
+        "solar_absorption_coeff"
       ],
       "title": "BuildingElementOpaque",
       "type": "object"
     },
     "BuildingElementTransparent": {
       "additionalProperties": false,
+      "description": "Transparent building elements (windows, glazing)",
       "properties": {
-        "area": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Area of the building element (m\u00b2), must be positive if provided",
-          "title": "Area"
+        "orientation360": {
+          "description": "Orientation of the building element (degrees from North)",
+          "maximum": 360,
+          "minimum": 0,
+          "title": "Orientation360",
+          "type": "number"
+        },
+        "base_height": {
+          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
+          "minimum": 0,
+          "title": "Base Height",
+          "type": "number"
+        },
+        "height": {
+          "description": "Height of the building element (m), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "number"
+        },
+        "width": {
+          "description": "Width of the building element (m), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "number"
         },
         "pitch": {
           "description": "Tilt angle of the surface from horizontal, between 0 and 180, where 0 means the external surface is facing up, 90 means the external surface is vertical and 180 means the external surface is facing down (unit: \u02da)",
@@ -1694,34 +1645,6 @@
           "minimum": 0,
           "title": "Pitch",
           "type": "number"
-        },
-        "areal_heat_capacity": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Areal heat capacity (J/m\u00b2.K), must be positive if provided",
-          "title": "Areal Heat Capacity"
-        },
-        "thermal_resistance_construction": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Thermal resistance (unit: m\u00b2.K/W)",
-          "title": "Thermal Resistance Construction"
         },
         "u_value": {
           "anyOf": [
@@ -1737,23 +1660,7 @@
           "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
           "title": "U-Value"
         },
-        "orientation360": {
-          "anyOf": [
-            {
-              "description": "The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: \u02da)",
-              "maximum": 360,
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Orientation of the building element (degrees from North)",
-          "title": "Orientation360"
-        },
-        "height": {
+        "thermal_resistance_construction": {
           "anyOf": [
             {
               "exclusiveMinimum": 0,
@@ -1764,22 +1671,8 @@
             }
           ],
           "default": null,
-          "description": "Height of the building element (m), must be positive if provided",
-          "title": "Height"
-        },
-        "width": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Width of the building element (m), must be positive if provided",
-          "title": "Width"
+          "description": "Thermal resistance (m\u00b2.K/W), must be positive if provided",
+          "title": "Thermal Resistance Construction"
         },
         "type": {
           "const": "BuildingElementTransparent",
@@ -1802,12 +1695,6 @@
           ],
           "default": null,
           "title": "Control Windowopenable"
-        },
-        "base_height": {
-          "description": "The distance between the ground and the lowest edge of the element (unit: m)",
-          "minimum": 0,
-          "title": "Base Height",
-          "type": "number"
         },
         "frame_area_fraction": {
           "description": "The frame area fraction of window, ratio of the projected frame area to the overall projected area of the glazed element of the window",
@@ -1873,23 +1760,15 @@
           },
           "title": "Window Part List",
           "type": "array"
-        },
-        "mass_distribution_class": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/MassDistributionClass"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
         }
       },
       "required": [
+        "orientation360",
+        "base_height",
+        "height",
+        "width",
         "pitch",
         "type",
-        "base_height",
         "frame_area_fraction",
         "free_area_height",
         "g_value",

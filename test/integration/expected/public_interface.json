@@ -917,18 +917,18 @@
           "init": {
             "parameters": [
               "*",
-              "area: Annotated[float | None, Gt(gt=0)] = None",
+              "area: Annotated[float, Gt(gt=0)]",
+              "areal_heat_capacity: Annotated[float, Gt(gt=0)]",
+              "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass",
               "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
-              "areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None",
-              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
               "u_value: Optional[Annotated[float, Gt(gt=0)]] = None",
-              "type: Literal[<BuildingElementType.ADJACENT_CONDITIONED: 'BuildingElementAdjacentConditionedSpace'>]",
-              "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass"
+              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
+              "type: Literal[<BuildingElementType.ADJACENT_CONDITIONED: 'BuildingElementAdjacentConditionedSpace'>]"
             ],
             "return": "None"
           },
           "methods": {
-            "validate_required_fields": {
+            "validate_thermal_properties": {
               "parameters": [
                 "self"
               ],
@@ -940,19 +940,19 @@
           "init": {
             "parameters": [
               "*",
-              "area: Annotated[float | None, Gt(gt=0)] = None",
+              "area: Annotated[float, Gt(gt=0)]",
+              "areal_heat_capacity: Annotated[float, Gt(gt=0)]",
+              "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass",
               "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
-              "areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None",
-              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
               "u_value: Optional[Annotated[float, Gt(gt=0)]] = None",
+              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
               "type: Literal[<BuildingElementType.ADJACENT_UNCONDITIONED_SPACE_SIMPLE: 'BuildingElementAdjacentUnconditionedSpace_Simple'>]",
-              "thermal_resistance_unconditioned_space: Annotated[float, Gt(gt=0)]",
-              "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass"
+              "thermal_resistance_unconditioned_space: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
           "methods": {
-            "validate_required_fields": {
+            "validate_thermal_properties": {
               "parameters": [
                 "self"
               ],
@@ -960,12 +960,44 @@
             }
           }
         },
-        "BuildingElementGeometricBase": {
+        "BuildingElementCommonBase": {
           "init": {
             "parameters": [
               "*",
-              "area: Annotated[float | None, Gt(gt=0)] = None",
-              "pitch: Annotated[float, Ge(ge=0), Le(le=180)]"
+              "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
+              "u_value: Optional[Annotated[float, Gt(gt=0)]] = None"
+            ],
+            "return": "None"
+          },
+          "methods": {}
+        },
+        "BuildingElementCommonBaseNotGround": {
+          "init": {
+            "parameters": [
+              "*",
+              "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
+              "u_value: Optional[Annotated[float, Gt(gt=0)]] = None",
+              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None"
+            ],
+            "return": "None"
+          },
+          "methods": {
+            "validate_thermal_properties": {
+              "parameters": [
+                "self"
+              ],
+              "return": "None"
+            }
+          }
+        },
+        "BuildingElementExposedToSolarRadiation": {
+          "init": {
+            "parameters": [
+              "*",
+              "orientation360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)]",
+              "base_height: Annotated[float, Ge(ge=0)]",
+              "height: Annotated[float, Gt(gt=0)]",
+              "width: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -975,16 +1007,16 @@
           "init": {
             "parameters": [
               "*",
-              "type: Literal['BuildingElementGround']",
               "area: Annotated[float, Gt(gt=0)]",
-              "total_area: Annotated[float, Gt(gt=0)]",
-              "perimeter: Annotated[float, Gt(gt=0)]",
               "areal_heat_capacity: Annotated[float, Gt(gt=0)]",
-              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
-              "u_value: Annotated[float, Gt(gt=0)]",
-              "psi_wall_floor_junc: float",
               "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass",
               "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
+              "u_value: Annotated[float, Gt(gt=0)]",
+              "type: Literal['BuildingElementGround']",
+              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
+              "total_area: Annotated[float, Gt(gt=0)]",
+              "perimeter: Annotated[float, Gt(gt=0)]",
+              "psi_wall_floor_junc: float",
               "thickness_walls: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
@@ -1002,16 +1034,16 @@
           "init": {
             "parameters": [
               "*",
-              "type: Literal['BuildingElementGround']",
               "area: Annotated[float, Gt(gt=0)]",
-              "total_area: Annotated[float, Gt(gt=0)]",
-              "perimeter: Annotated[float, Gt(gt=0)]",
               "areal_heat_capacity: Annotated[float, Gt(gt=0)]",
-              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
-              "u_value: Annotated[float, Gt(gt=0)]",
-              "psi_wall_floor_junc: float",
               "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass",
               "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
+              "u_value: Annotated[float, Gt(gt=0)]",
+              "type: Literal['BuildingElementGround']",
+              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
+              "total_area: Annotated[float, Gt(gt=0)]",
+              "perimeter: Annotated[float, Gt(gt=0)]",
+              "psi_wall_floor_junc: float",
               "thickness_walls: Annotated[float, Gt(gt=0)]",
               "floor_type: Literal[<FloorType.HEATED_BASEMENT: 'Heated_basement'>]",
               "depth_basement_floor: Annotated[float, Ge(ge=0)]",
@@ -1033,16 +1065,16 @@
           "init": {
             "parameters": [
               "*",
-              "type: Literal['BuildingElementGround']",
               "area: Annotated[float, Gt(gt=0)]",
-              "total_area: Annotated[float, Gt(gt=0)]",
-              "perimeter: Annotated[float, Gt(gt=0)]",
               "areal_heat_capacity: Annotated[float, Gt(gt=0)]",
-              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
-              "u_value: Annotated[float, Gt(gt=0)]",
-              "psi_wall_floor_junc: float",
               "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass",
               "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
+              "u_value: Annotated[float, Gt(gt=0)]",
+              "type: Literal['BuildingElementGround']",
+              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
+              "total_area: Annotated[float, Gt(gt=0)]",
+              "perimeter: Annotated[float, Gt(gt=0)]",
+              "psi_wall_floor_junc: float",
               "thickness_walls: Annotated[float, Gt(gt=0)]",
               "floor_type: Literal[<FloorType.SLAB_EDGE_INSULATION: 'Slab_edge_insulation'>]",
               "edge_insulation: list[typing.Annotated[hem_core.input_output.input.EdgeInsulationHorizontal | hem_core.input_output.input.EdgeInsulationVertical, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None"
@@ -1062,16 +1094,16 @@
           "init": {
             "parameters": [
               "*",
-              "type: Literal['BuildingElementGround']",
               "area: Annotated[float, Gt(gt=0)]",
-              "total_area: Annotated[float, Gt(gt=0)]",
-              "perimeter: Annotated[float, Gt(gt=0)]",
               "areal_heat_capacity: Annotated[float, Gt(gt=0)]",
-              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
-              "u_value: Annotated[float, Gt(gt=0)]",
-              "psi_wall_floor_junc: float",
               "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass",
               "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
+              "u_value: Annotated[float, Gt(gt=0)]",
+              "type: Literal['BuildingElementGround']",
+              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
+              "total_area: Annotated[float, Gt(gt=0)]",
+              "perimeter: Annotated[float, Gt(gt=0)]",
+              "psi_wall_floor_junc: float",
               "thickness_walls: Annotated[float, Gt(gt=0)]",
               "floor_type: Literal[<FloorType.SLAB_NO_EDGE_INSULATION: 'Slab_no_edge_insulation'>]",
               "edge_insulation: list[typing.Annotated[hem_core.input_output.input.EdgeInsulationHorizontal | hem_core.input_output.input.EdgeInsulationVertical, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None"
@@ -1091,16 +1123,16 @@
           "init": {
             "parameters": [
               "*",
-              "type: Literal['BuildingElementGround']",
               "area: Annotated[float, Gt(gt=0)]",
-              "total_area: Annotated[float, Gt(gt=0)]",
-              "perimeter: Annotated[float, Gt(gt=0)]",
               "areal_heat_capacity: Annotated[float, Gt(gt=0)]",
-              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
-              "u_value: Annotated[float, Gt(gt=0)]",
-              "psi_wall_floor_junc: float",
               "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass",
               "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
+              "u_value: Annotated[float, Gt(gt=0)]",
+              "type: Literal['BuildingElementGround']",
+              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
+              "total_area: Annotated[float, Gt(gt=0)]",
+              "perimeter: Annotated[float, Gt(gt=0)]",
+              "psi_wall_floor_junc: float",
               "thickness_walls: Annotated[float, Gt(gt=0)]",
               "floor_type: Literal[<FloorType.SUSPENDED_FLOOR: 'Suspended_floor'>]",
               "area_per_perimeter_vent: Annotated[float, Gt(gt=0)]",
@@ -1125,16 +1157,16 @@
           "init": {
             "parameters": [
               "*",
-              "type: Literal['BuildingElementGround']",
               "area: Annotated[float, Gt(gt=0)]",
-              "total_area: Annotated[float, Gt(gt=0)]",
-              "perimeter: Annotated[float, Gt(gt=0)]",
               "areal_heat_capacity: Annotated[float, Gt(gt=0)]",
-              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
-              "u_value: Annotated[float, Gt(gt=0)]",
-              "psi_wall_floor_junc: float",
               "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass",
               "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
+              "u_value: Annotated[float, Gt(gt=0)]",
+              "type: Literal['BuildingElementGround']",
+              "thermal_resistance_floor_construction: Annotated[float, Gt(gt=0)]",
+              "total_area: Annotated[float, Gt(gt=0)]",
+              "perimeter: Annotated[float, Gt(gt=0)]",
+              "psi_wall_floor_junc: float",
               "thickness_walls: Annotated[float, Gt(gt=0)]",
               "floor_type: Literal[<FloorType.UNHEATED_BASEMENT: 'Unheated_basement'>]",
               "depth_basement_floor: Annotated[float, Ge(ge=0)]",
@@ -1155,28 +1187,40 @@
             }
           }
         },
-        "BuildingElementOpaque": {
+        "BuildingElementNotTransparent": {
           "init": {
             "parameters": [
               "*",
-              "area: Annotated[float | None, Gt(gt=0)] = None",
-              "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
-              "areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None",
-              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
-              "u_value: Optional[Annotated[float, Gt(gt=0)]] = None",
-              "orientation360: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=360), FieldInfo(annotation=NoneType, required=True, description='The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)')]] = None",
-              "height: Annotated[float | None, Gt(gt=0)] = None",
-              "width: Annotated[float | None, Gt(gt=0)] = None",
-              "type: Literal[<BuildingElementType.OPAQUE: 'BuildingElementOpaque'>]",
-              "base_height: Annotated[float, Ge(ge=0)]",
-              "is_unheated_pitched_roof: bool | None = None",
-              "solar_absorption_coeff: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
+              "area: Annotated[float, Gt(gt=0)]",
+              "areal_heat_capacity: Annotated[float, Gt(gt=0)]",
               "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass"
             ],
             "return": "None"
           },
+          "methods": {}
+        },
+        "BuildingElementOpaque": {
+          "init": {
+            "parameters": [
+              "*",
+              "orientation360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)]",
+              "base_height: Annotated[float, Ge(ge=0)]",
+              "height: Annotated[float, Gt(gt=0)]",
+              "width: Annotated[float, Gt(gt=0)]",
+              "area: Annotated[float, Gt(gt=0)]",
+              "areal_heat_capacity: Annotated[float, Gt(gt=0)]",
+              "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass",
+              "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
+              "u_value: Optional[Annotated[float, Gt(gt=0)]] = None",
+              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
+              "type: Literal[<BuildingElementType.OPAQUE: 'BuildingElementOpaque'>]",
+              "is_unheated_pitched_roof: bool | None = None",
+              "solar_absorption_coeff: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]"
+            ],
+            "return": "None"
+          },
           "methods": {
-            "validate_required_fields": {
+            "validate_thermal_properties": {
               "parameters": [
                 "self"
               ],
@@ -1188,17 +1232,15 @@
           "init": {
             "parameters": [
               "*",
-              "area: Annotated[float | None, Gt(gt=0)] = None",
+              "orientation360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)]",
+              "base_height: Annotated[float, Ge(ge=0)]",
+              "height: Annotated[float, Gt(gt=0)]",
+              "width: Annotated[float, Gt(gt=0)]",
               "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
-              "areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None",
-              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
               "u_value: Optional[Annotated[float, Gt(gt=0)]] = None",
-              "orientation360: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=360), FieldInfo(annotation=NoneType, required=True, description='The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)')]] = None",
-              "height: Annotated[float | None, Gt(gt=0)] = None",
-              "width: Annotated[float | None, Gt(gt=0)] = None",
+              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
               "type: Literal[<BuildingElementType.TRANSPARENT: 'BuildingElementTransparent'>]",
               "Control_WindowOpenable: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None",
-              "base_height: Annotated[float, Ge(ge=0)]",
               "frame_area_fraction: float",
               "free_area_height: Annotated[float, Ge(ge=0)]",
               "g_value: Annotated[float, Ge(ge=0)]",
@@ -1206,70 +1248,18 @@
               "mid_height: Annotated[float, Gt(gt=0)]",
               "shading: list[hem_core.input_output.input.WindowShadingObject | hem_core.input_output.input.WindowShadingObstacle]",
               "treatment: list[hem_core.input_output.input.WindowTreatment] | None = None",
-              "window_part_list: list[hem_core.input_output.input.WindowPart]",
-              "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass | None = None"
+              "window_part_list: list[hem_core.input_output.input.WindowPart]"
             ],
             "return": "None"
           },
           "methods": {
-            "validate_area_height_width": {
-              "parameters": [
-                "self"
-              ],
-              "return": "None"
-            },
             "validate_max_window_open_area": {
               "parameters": [
                 "self"
               ],
               "return": "None"
             },
-            "validate_required_fields": {
-              "parameters": [
-                "self"
-              ],
-              "return": "None"
-            }
-          }
-        },
-        "BuildingElementWithSpatialPropertiesBase": {
-          "init": {
-            "parameters": [
-              "*",
-              "area: Annotated[float | None, Gt(gt=0)] = None",
-              "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
-              "areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None",
-              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
-              "u_value: Optional[Annotated[float, Gt(gt=0)]] = None",
-              "orientation360: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=360), FieldInfo(annotation=NoneType, required=True, description='The orientation angle of the inclined surface, expressed as the geographical azimuth angle of the horizontal projection of the inclined surface normal, 0 to 360 (unit: ˚)')]] = None",
-              "height: Annotated[float | None, Gt(gt=0)] = None",
-              "width: Annotated[float | None, Gt(gt=0)] = None"
-            ],
-            "return": "None"
-          },
-          "methods": {
-            "validate_required_fields": {
-              "parameters": [
-                "self"
-              ],
-              "return": "None"
-            }
-          }
-        },
-        "BuildingElementWithThermalPropertiesBase": {
-          "init": {
-            "parameters": [
-              "*",
-              "area: Annotated[float | None, Gt(gt=0)] = None",
-              "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
-              "areal_heat_capacity: Annotated[float | None, Gt(gt=0)] = None",
-              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
-              "u_value: Optional[Annotated[float, Gt(gt=0)]] = None"
-            ],
-            "return": "None"
-          },
-          "methods": {
-            "validate_required_fields": {
+            "validate_thermal_properties": {
               "parameters": [
                 "self"
               ],
