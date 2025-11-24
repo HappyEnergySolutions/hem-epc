@@ -55,10 +55,9 @@ class TestOtherHotWater(unittest.TestCase):
                     },
                     func_temp_hot_water=func_temp_hot_water_fixed,
                 )[0]
-                if result is None:
-                    raise AssertionError(
-                        "hot_water_demand() returned None when a float was expected"
-                    )
+                assert result is not None, (
+                    "hot_water_demand() returned None when a float was expected"
+                )
                 self.assertAlmostEqual(
                     result,
                     [15.2, 15.102, 15.0][t_idx],

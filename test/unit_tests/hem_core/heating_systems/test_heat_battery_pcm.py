@@ -1697,41 +1697,28 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 actual_values = results_per_timestep[key][metric_key]
 
                 # Check if we're dealing with lists
-                if isinstance(expected_values, list):
-                    self.assertEqual(
-                        len(actual_values),
-                        len(expected_values),
-                        f"Length mismatch for {key}[{metric_key}]",
-                    )
+                assert isinstance(actual_values, list)
+                self.assertEqual(
+                    len(actual_values),
+                    len(expected_values),
+                    f"Length mismatch for {key}[{metric_key}]",
+                )
 
-                    for i, (expected_val, actual_val) in enumerate(
-                        zip(expected_values, actual_values, strict=False)
-                    ):
-                        # Check if values are numeric (not strings or booleans)
-                        if isinstance(expected_val, (int, float)):
-                            self.assertAlmostEqual(
-                                actual_val,
-                                expected_val,
-                                places=7,
-                                msg=f"Mismatch at {key}[{metric_key}][{i}]",
-                            )
-                        else:
-                            # For non-numeric values, use regular assertEqual
-                            self.assertEqual(
-                                actual_val, expected_val, f"Mismatch at {key}[{metric_key}][{i}]"
-                            )
-                else:
-                    # Single value comparison
-                    if isinstance(expected_values, (int, float)):
+                for i, (expected_val, actual_val) in enumerate(
+                    zip(expected_values, actual_values, strict=False)
+                ):
+                    # Check if values are numeric (not strings or booleans)
+                    if isinstance(expected_val, (int, float)):
                         self.assertAlmostEqual(
-                            actual_values,
-                            expected_values,
+                            actual_val,
+                            expected_val,
                             places=7,
-                            msg=f"Mismatch at {key}[{metric_key}]",
+                            msg=f"Mismatch at {key}[{metric_key}][{i}]",
                         )
                     else:
+                        # For non-numeric values, use regular assertEqual
                         self.assertEqual(
-                            actual_values, expected_values, f"Mismatch at {key}[{metric_key}]"
+                            actual_val, expected_val, f"Mismatch at {key}[{metric_key}][{i}]"
                         )
 
         # Check results_annual values with proper handling of floats
@@ -1742,12 +1729,10 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 actual_val = results_annual[key][metric_key]
 
                 # Check if value is numeric
-                if isinstance(expected_val, (int, float)):
-                    self.assertAlmostEqual(
-                        actual_val, expected_val, places=7, msg=f"Mismatch at {key}[{metric_key}]"
-                    )
-                else:
-                    self.assertEqual(actual_val, expected_val, f"Mismatch at {key}[{metric_key}]")
+                assert isinstance(actual_val, (int, float))
+                self.assertAlmostEqual(
+                    actual_val, expected_val, places=7, msg=f"Mismatch at {key}[{metric_key}]"
+                )
 
     def test_output_detailed_results_space(self):
         """Test that output_detailed_results returns the correct value with a space service type"""
@@ -1893,41 +1878,28 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 actual_values = results_per_timestep[key][metric_key]
 
                 # Check if we're dealing with lists
-                if isinstance(expected_values, list):
-                    self.assertEqual(
-                        len(actual_values),
-                        len(expected_values),
-                        f"Length mismatch for {key}[{metric_key}]",
-                    )
+                assert isinstance(actual_values, list)
+                self.assertEqual(
+                    len(actual_values),
+                    len(expected_values),
+                    f"Length mismatch for {key}[{metric_key}]",
+                )
 
-                    for i, (expected_val, actual_val) in enumerate(
-                        zip(expected_values, actual_values, strict=False)
-                    ):
-                        # Check if values are numeric (not strings or booleans)
-                        if isinstance(expected_val, (int, float)):
-                            self.assertAlmostEqual(
-                                actual_val,
-                                expected_val,
-                                places=7,
-                                msg=f"Mismatch at {key}[{metric_key}][{i}]",
-                            )
-                        else:
-                            # For non-numeric values, use regular assertEqual
-                            self.assertEqual(
-                                actual_val, expected_val, f"Mismatch at {key}[{metric_key}][{i}]"
-                            )
-                else:
-                    # Single value comparison
-                    if isinstance(expected_values, (int, float)):
+                for i, (expected_val, actual_val) in enumerate(
+                    zip(expected_values, actual_values, strict=False)
+                ):
+                    # Check if values are numeric (not strings or booleans)
+                    if isinstance(expected_val, (int, float)):
                         self.assertAlmostEqual(
-                            actual_values,
-                            expected_values,
+                            actual_val,
+                            expected_val,
                             places=7,
-                            msg=f"Mismatch at {key}[{metric_key}]",
+                            msg=f"Mismatch at {key}[{metric_key}][{i}]",
                         )
                     else:
+                        # For non-numeric values, use regular assertEqual
                         self.assertEqual(
-                            actual_values, expected_values, f"Mismatch at {key}[{metric_key}]"
+                            actual_val, expected_val, f"Mismatch at {key}[{metric_key}][{i}]"
                         )
 
         # Check results_annual values with proper handling of floats
@@ -1938,12 +1910,10 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 actual_val = results_annual[key][metric_key]
 
                 # Check if value is numeric
-                if isinstance(expected_val, (int, float)):
-                    self.assertAlmostEqual(
-                        actual_val, expected_val, places=7, msg=f"Mismatch at {key}[{metric_key}]"
-                    )
-                else:
-                    self.assertEqual(actual_val, expected_val, f"Mismatch at {key}[{metric_key}]")
+                assert isinstance(actual_val, (int, float))
+                self.assertAlmostEqual(
+                    actual_val, expected_val, places=7, msg=f"Mismatch at {key}[{metric_key}]"
+                )
 
     def test_output_detailed_results_none(self):
         """Test that calling output_detailed_results without detailed results throws"""

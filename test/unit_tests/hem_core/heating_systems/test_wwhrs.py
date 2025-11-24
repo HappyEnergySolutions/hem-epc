@@ -729,7 +729,3 @@ class TestWWHRS_IntegrationScenarios(unittest.TestCase):
         )
         # Should still calculate but effect will be minimal
         self.assertAlmostEqual(result_low_diff["T_cyl_feed"], 33.70675, delta=0.5)
-
-
-if __name__ == "__main__":
-    unittest.main()

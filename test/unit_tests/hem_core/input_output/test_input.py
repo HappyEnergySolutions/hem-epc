@@ -507,8 +507,8 @@ class TestInput:
                             error["msg"]
                             == 'Provided HeatSourceWetHeatPump.mechanical_ventilation key ("incorrect") does not exist in Input.infiltration_ventilation.mechanical_ventilation'
                         )
-                    case _:
-                        pytest.fail("An error occurred: no match found for loc")
+                    case _:  # pragma: no cover
+                        pytest.fail("An error occurred: no match found for loc")  # pragma: no cover
 
     def _create_valid_input(self, baseline_demo_file_dict: dict) -> dict:
         modified_input = baseline_demo_file_dict
