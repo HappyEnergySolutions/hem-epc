@@ -1432,6 +1432,16 @@ class HeatBatteryPCM:
                 diameter_m=self.__capillary_diameter_m,
             )
 
+            #  We assume the heat battery controls would stop the pump if the HB is absorbing energy from the emitters loop instead of contributing to it
+            if math.fsum(energy_transf_delivered) < 0:
+                # Break prevents negative energy output by stopping before the current sub-timestep's result
+                # is added to energy_delivered_HB. This occurs when the heat battery zones have cooled to the
+                # point where they would absorb heat from the inlet flow rather than deliver it. By breaking
+                # here, energy_delivered_HB retains only the positive contributions from previous sub-timesteps
+                # where the battery was actively heating the flow, ensuring the function never returns negative
+                # energy delivery values.
+                break
+
             energy_delivered_ts = math.fsum(energy_transf_delivered) / units.kJ_per_kWh
 
             energy_delivered_HB += energy_delivered_ts  # demand_per_time_step_kwh
