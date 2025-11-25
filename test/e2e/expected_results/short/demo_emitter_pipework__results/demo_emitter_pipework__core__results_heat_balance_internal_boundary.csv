@@ -1,6 +1,6 @@
 ,zone1_livingroom: total fabric_int_air_convective,zone1_livingroom: total fabric_int_sol,zone1_livingroom: total fabric_int_int_gains,zone1_livingroom: total fabric_int_heat_cool,zone2_restofdwelling: total fabric_int_air_convective,zone2_restofdwelling: total fabric_int_sol,zone2_restofdwelling: total fabric_int_int_gains,zone2_restofdwelling: total fabric_int_heat_cool
 ,[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh]
-,0.4391431995,0.0,1.896416339,0.3676736837,1.874968751,0.0,4.070870763,3.270970162
+,0.4390638875,0.0,1.896168131,0.3676736837,1.874758815,0.0,4.070337958,3.270970162
 ""
 Timestep,zone1_livingroom: fabric_int_air_convective,zone1_livingroom: fabric_int_sol,zone1_livingroom: fabric_int_int_gains,zone1_livingroom: fabric_int_heat_cool,zone2_restofdwelling: fabric_int_air_convective,zone2_restofdwelling: fabric_int_sol,zone2_restofdwelling: fabric_int_int_gains,zone2_restofdwelling: fabric_int_heat_cool
 index,[W],[W],[W],[W],[W],[W],[W],[W]
@@ -12,4 +12,4 @@ index,[W],[W],[W],[W],[W],[W],[W],[W]
 4,77.5165984,0.0,325.9388549,47.26920621,263.783565,0.0,699.6643763,354.0027697
 5,12.75139835,0.0,184.0884626,22.3036897,91.00774329,0.0,395.1665702,236.1041236
 6,65.65957374,0.0,360.7055031,22.8711471,214.4966418,0.0,774.2948934,224.7345634
-7,56.89648745,0.0,367.1782751,9.360118682,204.2228002,0.0,788.1894258,124.8246974
+7,56.81717544,0.0,366.9300679,9.360118682,204.0128644,0.0,787.656621,124.8246974
