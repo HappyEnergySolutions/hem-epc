@@ -388,6 +388,35 @@ class StorageTank(WaterSupplyBase):
                 self._rho * self._Cp * required_vol * (layer_temp - temp_cold)
             )
 
+        # Handle case where demand exceeds tank capacity
+        # Draw remaining volume from cold feed (which may be a pre-heat tank)
+        if remaining_demanded_volume > 0:
+            # Get water from cold feed for the remaining demand
+            # This triggers draw-off from pre-heat tank if cold_feed is a StorageTank
+            list_temp_vol_drawn = self._cold_feed.draw_off_water(
+                volume_needed=remaining_demanded_volume
+            )
+
+            # Find the ultimate cold water source temperature (ignoring pre-heat tanks)
+            # This ensures consistent energy accounting for water drawn from cold feed
+            cold_water_source: WaterSupplyBase = self._cold_feed
+            while isinstance(cold_water_source, StorageTank):
+                cold_water_source = cold_water_source.get_cold_water_source()
+
+            list_temp_vol = cold_water_source.get_temp_cold_water(
+                volume_needed=remaining_demanded_volume
+            )
+            temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+
+            # Calculate volume-weighted temperature contribution from cold feed
+            for temp_feed, vol_feed in list_temp_vol_drawn:
+                self._temp_average_drawoff_volweighted += vol_feed * temp_feed
+                self._total_volume_drawoff += vol_feed
+
+                # Energy content is the difference between the drawn water temperature
+                # and the ultimate cold water temperature reference
+                energy_withdrawn += self._rho * self._Cp * vol_feed * (temp_feed - temp_cold)
+
         # Calculate the remaining total volume
         remaining_total_volume = sum(remaining_vols)
 
@@ -1112,9 +1141,7 @@ class StorageTank(WaterSupplyBase):
                 break
 
         if remaining_demanded_volume > 0:
-            list_temp_vol = self._cold_feed.get_temp_cold_water(
-                volume_needed=remaining_demanded_volume
-            )
+            list_temp_vol = self._cold_feed.draw_off_water(volume_needed=remaining_demanded_volume)
             temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
                 v for _, v in list_temp_vol
             )

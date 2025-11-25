@@ -1497,6 +1497,113 @@ class Test_StorageTank(unittest.TestCase):
             3,
         )
 
+    def test_extract_hot_water_demand_exceeds_tank_capacity(self):
+        """Test that when hot water demand exceeds tank capacity,
+        remaining volume is drawn from cold feed (e.g. pre-heat tank)."""
+        # Reset draw-off tracking variables
+        self.storagetank._temp_average_drawoff_volweighted = 0.0
+        self.storagetank._total_volume_drawoff = 0.0
+
+        # Create an event that demands more hot water than the tank can provide
+        # Tank volume is 150 litres (4 layers of 37.5 litres each at 55°C)
+        # Request 200 litres of hot water - this exceeds tank capacity
+        event = WaterEventResult(
+            type="Bath",
+            temperature_warm=41.0,
+            volume_warm=200.0,
+            volume_hot=200.0,  # Demand exceeds tank capacity of 150 litres
+            event_duration=0.0,
+        )
+
+        # Mock the cold feed's draw_off_water method to verify it's called correctly
+        with patch.object(self.storagetank._cold_feed, "draw_off_water") as mock_draw_off:
+            # Configure mock to return realistic values (cold water at source temp)
+            mock_draw_off.return_value = [(10.0, 50.0)]  # 50 litres at 10°C
+
+            volume_used, energy_withdrawn, remaining_vols = self.storagetank.extract_hot_water(
+                event=event
+            )
+
+            # Verify cold feed's draw_off_water was called once with 50 litres
+            # (200 litres demanded - 150 litres from tank = 50 litres from cold feed)
+            mock_draw_off.assert_called_once_with(volume_needed=50.0)
+
+        # Volume used from tank should be entire tank capacity
+        self.assertAlmostEqual(
+            first=volume_used,
+            second=150.0,
+            msg="Volume used from tank should equal total tank capacity",
+        )
+
+        # All tank layers should be depleted
+        for i, vol in enumerate(remaining_vols):
+            self.assertAlmostEqual(
+                first=vol,
+                second=0.0,
+                msg=f"Layer {i} should be fully depleted",
+            )
+
+        # Total draw-off should include both tank water and cold feed water
+        # 150 litres from tank + 50 litres from cold feed = 200 litres total
+        self.assertAlmostEqual(
+            first=self.storagetank._total_volume_drawoff,
+            second=200.0,
+            msg="Total volume draw-off should include water from cold feed",
+        )
+
+        # Energy withdrawn should be positive (hot water from tank + any pre-heated water)
+        self.assertAlmostEqual(
+            energy_withdrawn,
+            7.845,
+            msg="Energy withdrawn should be positive",
+        )
+
+    def test_extract_hot_water_demand_exceeds_capacity_with_preheat_tank(self):
+        """Test that when demand exceeds tank capacity, water is properly drawn
+        from a pre-heat tank configured as the cold feed."""
+        # Use storagetank3 which has a pre-heated storage tank as its cold feed
+        # storagetank3: 210 litres, init_temp=52°C
+        # preheatfeed: 80 litres, init_temp=30°C
+        self.storagetank3._temp_average_drawoff_volweighted = 0.0
+        self.storagetank3._total_volume_drawoff = 0.0
+
+        # Create an event that demands more than storagetank3 capacity (210 litres)
+        # but less than storagetank3 + preheatfeed combined (290 litres)
+        event = WaterEventResult(
+            type="Bath",
+            temperature_warm=41.0,
+            volume_warm=250.0,
+            volume_hot=250.0,  # Exceeds 210 litre tank, needs 40 litres from pre-heat
+            event_duration=0.0,
+        )
+
+        volume_used, energy_withdrawn, remaining_vols = self.storagetank3.extract_hot_water(
+            event=event
+        )
+
+        # Volume used from main tank should be entire tank capacity
+        self.assertAlmostEqual(
+            first=volume_used,
+            second=210.0,
+            msg="Volume used from main tank should equal its total capacity",
+        )
+
+        # Total draw-off should include water from pre-heat tank
+        # 210 litres from main tank + 40 litres from pre-heat tank = 250 litres
+        self.assertAlmostEqual(
+            first=self.storagetank3._total_volume_drawoff,
+            second=250.0,
+            msg="Total volume draw-off should include water drawn from pre-heat tank",
+        )
+
+        # Verify energy calculation accounts for pre-heated water
+        # Energy should be greater than zero since we're drawing hot/warm water
+        self.assertGreater(
+            energy_withdrawn,
+            0.0,
+            msg="Energy withdrawn should account for both tank and pre-heat water",
+        )
+
 
 class Test_ImmersionHeater(unittest.TestCase):
     """Unit tests for ImmersionHeater class"""
