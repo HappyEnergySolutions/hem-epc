@@ -1629,10 +1629,6 @@ class BuildingElementGroundSlabNoEdgeInsulation(BuildingElementGroundBase):
 
     floor_type: Literal[FloorType.SLAB_NO_EDGE_INSULATION]
 
-    # No additional required fields - this is the simplest case
-    # Edge insulation not used but could be present (ignored)
-    edge_insulation: list[EdgeInsulation] | None = None
-
 
 class BuildingElementGroundSlabEdgeInsulation(BuildingElementGroundBase):
     """Slab floor with edge insulation - uses init_slab_on_ground_floor_edge_insulated()"""

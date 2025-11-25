@@ -1105,8 +1105,7 @@
               "perimeter: Annotated[float, Gt(gt=0)]",
               "psi_wall_floor_junc: float",
               "thickness_walls: Annotated[float, Gt(gt=0)]",
-              "floor_type: Literal[<FloorType.SLAB_NO_EDGE_INSULATION: 'Slab_no_edge_insulation'>]",
-              "edge_insulation: list[typing.Annotated[hem_core.input_output.input.EdgeInsulationHorizontal | hem_core.input_output.input.EdgeInsulationVertical, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None"
+              "floor_type: Literal[<FloorType.SLAB_NO_EDGE_INSULATION: 'Slab_no_edge_insulation'>]"
             ],
             "return": "None"
           },
