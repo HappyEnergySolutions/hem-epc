@@ -1333,6 +1333,43 @@ class TestHotWaterSourceCombiBoiler:
                 {"setpoint_temp": -9999},
                 "Input should be greater than or equal to -273.15",
             ),
+            (
+                {"storage_loss_factor_2": 2.3},
+                "storage_loss_factor_2 invalid input for combis tested to one profile, or not tested.",
+            ),
+            (
+                {"rejected_factor_3": 0.0001},
+                "rejected_factor_3 invalid input for combis tested to one profile, or not tested.",
+            ),
+            (
+                {"storage_loss_factor_1": None},
+                "Loss factors r1, and F1, are required when a combi boiler is tested to profile M, or not tested.",
+            ),
+            (
+                {
+                    "separate_DHW_tests": "M&L",
+                    "rejected_factor_3": 0.0002,
+                    "storage_loss_factor_1": None,
+                    "storage_loss_factor_2": -1,
+                },
+                "Input should be greater than or equal to 0",
+            ),
+            (
+                {
+                    "separate_DHW_tests": "M&L",
+                    "rejected_factor_3": 0.0002,
+                    "storage_loss_factor_2": 1.67,
+                },
+                "storage_loss_factor_1 invalid input for combis tested to two profiles.",
+            ),
+            (
+                {
+                    "separate_DHW_tests": "M&L",
+                    "rejected_factor_3": 0.0002,
+                    "storage_loss_factor_1": None,
+                },
+                "Loss factors r1, F2, and F3 are required when a combi boiler is tested to two profiles.",
+            ),
         ],
     )
     def test_validate_range_constraints(
