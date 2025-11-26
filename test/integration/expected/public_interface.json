@@ -1839,7 +1839,14 @@
             ],
             "return": "None"
           },
-          "methods": {}
+          "methods": {
+            "validate_dhw_tests_inputs": {
+              "parameters": [
+                "self"
+              ],
+              "return": "None"
+            }
+          }
         },
         "HotWaterSourceHUI": {
           "init": {
