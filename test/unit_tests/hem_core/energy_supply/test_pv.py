@@ -499,6 +499,5 @@ class TestPhotovoltaicSystem(unittest.TestCase):
                         t_idx
                     ],
                     expected_results[t_idx],
-                    places=6,
                     msg=f"incorrect electricity produced from weighted shading pv at timestep {t_idx}",
                 )
