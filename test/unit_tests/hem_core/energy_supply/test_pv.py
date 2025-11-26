@@ -424,3 +424,81 @@ class TestPhotovoltaicSystem(unittest.TestCase):
             inverter=self.pv_inverter,
         )
         self.assertEqual(self.pv_system.produce_energy(), (0, 0))
+
+    def test_produce_energy_weighted_shading_multiple_panels(self):
+        """Test that PhotovoltaicSystem with multiple panels uses weighted average shading factor
+        rather than individual panel shading factors.
+
+        This test uses two panels with different shading to verify that the weighted average
+        shading factor is calculated and applied correctly to both panels.
+        """
+        self.energysupply = EnergySupply(
+            fuel_type=FuelType.ELECTRICITY, simulation_time=self.simtime
+        )
+        self.energysupplyconn = self.energysupply.connection(
+            end_user_name="pv generation with weighted shading"
+        )
+        self.pv_inverter = Inverter(
+            energy_supply_conn=self.energysupplyconn,
+            simulation_time=self.simtime,
+            inverter_peak_power_dc=5.0,
+            inverter_peak_power_ac=0.05,
+            inverter_is_inside=False,
+            inverter_type=InverterType.OPTIMISED_INVERTER,
+        )
+        # Create system with two panels: one with heavy shading, one with no shading
+        self.pv_system = PhotovoltaicSystem(
+            ext_cond=self.__external_conditions,
+            simulation_time=self.simtime,
+            panels=[
+                PhotovoltaicPanel(
+                    peak_power=2.5,
+                    ventilation_strategy="moderately_ventilated",
+                    pitch=30,
+                    orientation=Orientation360.create_from_180(0),
+                    base_height=10,
+                    height=2,
+                    width=3,
+                    shading=[
+                        {"type": "overhang", "depth": 1.5, "distance": 0.5},
+                    ],
+                ),
+                PhotovoltaicPanel(
+                    peak_power=2.5,
+                    ventilation_strategy="moderately_ventilated",
+                    pitch=30,
+                    orientation=Orientation360.create_from_180(0),
+                    base_height=10,
+                    height=2,
+                    width=3,
+                    shading=[],  # No shading on second panel
+                ),
+            ],
+            inverter=self.pv_inverter,
+        )
+
+        # These expected results reflect the weighted average shading being applied
+        # If the bug were present, results would differ because each panel would use
+        # its own shading factor instead of the weighted average
+        expected_results = [
+            -0.005487138157454144,
+            -0.030091653956970398,
+            -0.05,
+            -0.05,
+            -0.05,
+            -0.05,
+            -0.03798231211493309,
+            -0.02867743809548659,
+        ]
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.pv_system.produce_energy()
+                self.assertAlmostEqual(
+                    self.energysupply.results_by_end_user()["pv generation with weighted shading"][
+                        t_idx
+                    ],
+                    expected_results[t_idx],
+                    places=6,
+                    msg=f"incorrect electricity produced from weighted shading pv at timestep {t_idx}",
+                )
