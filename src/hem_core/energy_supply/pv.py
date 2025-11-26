@@ -293,9 +293,6 @@ class PhotovoltaicSystem(OnSiteGenerationBase):
 
         total_energy_produced = 0
         for panel in self.__panels:
-            weighted_f_sh_dir = panel.shading_factors_direct(
-                external_conditions=self.__external_conditions
-            )
             energy_produced = panel.produce_energy(
                 self, self.__external_conditions, self.__simulation_time, weighted_f_sh_dir
             )

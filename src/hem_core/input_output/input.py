@@ -815,6 +815,41 @@ class HotWaterSourceCombiBoiler(StrictBaseModel):
         ),
     ] = None
 
+    @model_validator(mode="after")
+    def validate_dhw_tests_inputs(self):
+        # check test data provided matches the DHW tests carried out
+        if self.separate_dhw_tests == "M&L" or self.separate_dhw_tests == "M&S":
+            if (
+                self.rejected_energy_1 is None
+                or self.rejected_factor_3 is None
+                or self.storage_loss_factor_2 is None
+            ):
+                raise ValueError(
+                    "Loss factors r1, F2, and F3 are required when a combi boiler is tested to two profiles."
+                )
+            elif self.storage_loss_factor_1 is not None:
+                raise ValueError(
+                    "storage_loss_factor_1 invalid input for combis tested to two profiles."
+                )
+
+        elif (
+            self.separate_dhw_tests == "M_only" or self.separate_dhw_tests == "No_additional_tests"
+        ):
+            if self.rejected_energy_1 is None or self.storage_loss_factor_1 is None:
+                raise ValueError(
+                    "Loss factors r1, and F1, are required when a combi boiler is tested to profile M, or not tested."
+                )
+            elif self.storage_loss_factor_2 is not None:
+                raise ValueError(
+                    "storage_loss_factor_2 invalid input for combis tested to one profile, or not tested."
+                )
+            elif self.rejected_factor_3 is not None:
+                raise ValueError(
+                    "rejected_factor_3 invalid input for combis tested to one profile, or not tested."
+                )
+
+        return self
+
 
 class HotWaterSourceHUI(StrictBaseModel):
     type: Literal[HotWaterSourceType.HIU]
@@ -1628,10 +1663,6 @@ class BuildingElementGroundSlabNoEdgeInsulation(BuildingElementGroundBase):
     """Slab floor with no edge insulation - uses init_slab_on_ground_floor_uninsulated_or_all_insulation()"""
 
     floor_type: Literal[FloorType.SLAB_NO_EDGE_INSULATION]
-
-    # No additional required fields - this is the simplest case
-    # Edge insulation not used but could be present (ignored)
-    edge_insulation: list[EdgeInsulation] | None = None
 
 
 class BuildingElementGroundSlabEdgeInsulation(BuildingElementGroundBase):

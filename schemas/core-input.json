@@ -1139,35 +1139,6 @@
           "const": "Slab_no_edge_insulation",
           "title": "Floor Type",
           "type": "string"
-        },
-        "edge_insulation": {
-          "anyOf": [
-            {
-              "items": {
-                "discriminator": {
-                  "mapping": {
-                    "horizontal": "#/$defs/EdgeInsulationHorizontal",
-                    "vertical": "#/$defs/EdgeInsulationVertical"
-                  },
-                  "propertyName": "type"
-                },
-                "oneOf": [
-                  {
-                    "$ref": "#/$defs/EdgeInsulationHorizontal"
-                  },
-                  {
-                    "$ref": "#/$defs/EdgeInsulationVertical"
-                  }
-                ]
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Edge Insulation"
         }
       },
       "required": [

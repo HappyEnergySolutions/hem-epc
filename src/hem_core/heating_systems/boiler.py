@@ -151,7 +151,9 @@ class BoilerServiceWaterCombi(BoilerService):
             elif self.__separate_DHW_tests == BoilerHotWaterTest.M_L:
                 self.__storage_loss_factor_2_adj = self.__storage_loss_factor_2 / L_num_events
 
-        elif self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY:
+        elif (self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY) or (
+            self.__separate_DHW_tests == BoilerHotWaterTest.NO_ADDITIONAL_TESTS
+        ):
             # tapping cycle M only test results
             self.__rejected_energy_1 = boiler_data["rejected_energy_1"]
             self.__storage_loss_factor_1 = boiler_data["storage_loss_factor_1"]
@@ -165,6 +167,9 @@ class BoilerServiceWaterCombi(BoilerService):
 
             # daily loss factor 1 divided by 23 (events in test profile M)
             self.__storage_loss_factor_1_adj = self.__storage_loss_factor_1 / M_num_events
+
+        else:
+            raise ValueError("Invalid hot water test option")  # PRAGMA: nocover
 
     def get_daily_vol_factor(self):
         """The daily volume factor (DVF) is used in loss factor adjustments for combi boilers
@@ -244,7 +249,6 @@ class BoilerServiceWaterCombi(BoilerService):
             service_type=HeatingServiceType.DOMESTIC_HOT_WATER_COMBI,
             energy_output_required=energy_demand,
             temp_return_feed=self.__temp_hot_water,
-            combi_loss=self.__combi_loss,
         )
 
     def boiler_combi_loss(self, deltaT: float, flowrate: float, event_type: str) -> float:
@@ -262,15 +266,11 @@ class BoilerServiceWaterCombi(BoilerService):
             # combi loss calculation with tapping cycle M and S, or M and L
             combi_loss = (rejected_energy * deltaT * flowrate) + self.__storage_loss_factor_2_adj
 
-        elif self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY:
+        elif (self.__separate_DHW_tests == BoilerHotWaterTest.M_ONLY) or (
+            self.__separate_DHW_tests == BoilerHotWaterTest.NO_ADDITIONAL_TESTS
+        ):
             # combi loss calculation with tapping cycle M only test results
             combi_loss = (rejected_energy * deltaT * flowrate) + self.__storage_loss_factor_1_adj
-
-        elif self.__separate_DHW_tests == BoilerHotWaterTest.NO_ADDITIONAL_TESTS:
-            # when no additional hot water test has been done
-            default_combi_loss = 600  # annual default (kWh/day)
-            M_num_events = 23
-            combi_loss = default_combi_loss / units.days_per_year / M_num_events
 
         else:
             raise ValueError("Invalid hot water test option")
@@ -847,7 +847,6 @@ class Boiler:
         time_start: float = 0.0,
         time_elapsed_hp: (float | None) = None,
         update_heat_source_state: (bool | None) = True,
-        combi_loss: float = 0.0,
     ) -> float | tuple[float, float]:
         """Calculate energy required by boiler to satisfy demand for the service indicated."""
         # Account for time control where present. If no control present, assume
@@ -905,10 +904,6 @@ class Boiler:
                 }
             )
 
-            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
-                last_index = len(self.__service_results) - 1
-                self.__service_results[last_index]["combi_loss"] = combi_loss
-
         if hybrid_service:
             return energy_output_provided, time_running_current_service
         else:
@@ -930,10 +925,6 @@ class Boiler:
             service_type = service_data["service_type"]
             temp_return_feed = service_data["temp_return_feed"]
             energy_output_provided = service_data["energy_output_provided"]
-            if service_type == HeatingServiceType.DOMESTIC_HOT_WATER_COMBI:
-                combi_loss = service_data["combi_loss"]
-            else:
-                combi_loss = 0
 
             # Aggregate space heating services
             # TODO This is only necessary because the model cannot handle an
@@ -969,11 +960,7 @@ class Boiler:
                     time_available=time_available,
                 )
 
-                # combi losses already include efficiency adjustments so we do not want to
-                # apply that again here
-                energy_output_provided_no_combi_loss = energy_output_provided - combi_loss
-                fuel_demand_no_combi_loss = energy_output_provided_no_combi_loss / blr_eff_final
-                fuel_demand = fuel_demand_no_combi_loss + combi_loss
+                fuel_demand = energy_output_provided / blr_eff_final
 
             else:
                 fuel_demand = 0.0
