@@ -887,7 +887,7 @@ class TestBoiler(unittest.TestCase):
             self.boiler.location_adjustment(
                 temp_return_feed=30, standing_loss=5, temp_boiler_loc=20
             ),
-            76.72260667117162,
+            0.0,
         )
         # External boiler settings
         self.boiler_dict_external = {
@@ -915,7 +915,7 @@ class TestBoiler(unittest.TestCase):
             self.boiler_external.location_adjustment(
                 temp_return_feed=30, standing_loss=5, temp_boiler_loc=2.5
             ),
-            31.530735570835994,
+            1.6574326024894575,
         )
 
     def test_location_adjustment_when_boiler_hotter_than_return(self):
@@ -972,7 +972,7 @@ class TestBoiler(unittest.TestCase):
         )
 
     def test_calc_boiler_eff(self):
-        # Check with loaction 'internal'
+        # Check with location 'internal'
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 self.assertAlmostEqual(
@@ -1018,7 +1018,7 @@ class TestBoiler(unittest.TestCase):
                         energy_output_required=3,
                         time_elapsed_hp=0,
                     ),
-                    [0.8602871806539498, 0.8608325827786303][t_idx],
+                    [0.8537436763973477, 0.855177537866697][t_idx],
                 )
 
     def test_calc_boiler_eff_with_invalid_location(self):

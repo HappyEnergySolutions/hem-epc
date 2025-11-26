@@ -679,8 +679,12 @@ class Boiler:
 
         location_adjustment = max(
             (
-                standing_loss * (temp_return_feed - self.__room_temp) ** self.__sby_loss_idx
-                - (temp_return_feed - temp_boiler_loc) ** self.__sby_loss_idx
+                standing_loss
+                / self.__temp_rise_standby_loss**self.__sby_loss_idx
+                * (
+                    (temp_return_feed - temp_boiler_loc) ** self.__sby_loss_idx
+                    - (temp_return_feed - self.__room_temp) ** self.__sby_loss_idx
+                )
             ),
             0.0,
         )
