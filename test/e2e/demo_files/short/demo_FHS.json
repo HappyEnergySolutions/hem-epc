@@ -196905,9 +196905,7 @@
           "mass_distribution_class": "I"
         },
         "window 0": {
-          "area": 5.0,
           "pitch": 90.0,
-          "areal_heat_capacity": 1000.0,
           "thermal_resistance_construction": 0.4,
           "orientation360": 90.0,
           "height": 1.25,
@@ -196944,9 +196942,7 @@
           ]
         },
         "window 1": {
-          "area": 5.0,
           "pitch": 90.0,
-          "areal_heat_capacity": 1000.0,
           "thermal_resistance_construction": 0.4,
           "orientation360": 270.0,
           "height": 1.25,
@@ -197021,9 +197017,7 @@
           "mass_distribution_class": "IE"
         },
         "window 0": {
-          "area": 5.0,
           "pitch": 90.0,
-          "areal_heat_capacity": 1000.0,
           "thermal_resistance_construction": 0.4,
           "orientation360": 90.0,
           "height": 1.25,
@@ -197060,9 +197054,7 @@
           ]
         },
         "window 1": {
-          "area": 5.0,
           "pitch": 90.0,
-          "areal_heat_capacity": 1000.0,
           "thermal_resistance_construction": 0.4,
           "orientation360": 270.0,
           "height": 1.25,

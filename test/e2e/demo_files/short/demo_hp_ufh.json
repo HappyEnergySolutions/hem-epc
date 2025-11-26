@@ -618,7 +618,6 @@
                 },
                 "Z1_win_N_GF_1": {
                     "Control_WindowOpenable": "_window_opening_closedsleeping",
-                    "area": 4.284,
                     "base_height": 0,
                     "frame_area_fraction": 0.15,
                     "free_area_height": 1.05,
@@ -656,7 +655,6 @@
                 },
                 "Z1_win_W_GF_2": {
                     "Control_WindowOpenable": "_window_opening_closedsleeping",
-                    "area": 4.284,
                     "base_height": 0,
                     "frame_area_fraction": 0.15,
                     "free_area_height": 1.05,
@@ -694,7 +692,6 @@
                 },
                 "Z1_win_W_GF_3": {
                     "Control_WindowOpenable": "_window_opening_closedsleeping",
-                    "area": 1.701,
                     "base_height": 0,
                     "frame_area_fraction": 0.26,
                     "free_area_height": 1.05,
@@ -929,7 +926,6 @@
                 },
                 "Z2_win_N_GF_4": {
                     "Control_WindowOpenable": "_window_opening_closedsleeping",
-                    "area": 1.701,
                     "base_height": 0,
                     "frame_area_fraction": 0.26,
                     "free_area_height": 1.05,
@@ -967,7 +963,6 @@
                 },
                 "Z2_win_N_GF_5": {
                     "Control_WindowOpenable": "_window_opening_closedsleeping",
-                    "area": 2.037,
                     "base_height": 0,
                     "frame_area_fraction": 0.23,
                     "free_area_height": 1.05,

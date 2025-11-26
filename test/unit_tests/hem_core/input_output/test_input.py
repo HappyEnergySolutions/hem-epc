@@ -28,6 +28,7 @@ from hem_core.input_output.enums import (
     ThermalBridgingType,
     VentilationShieldClass,
     WaterPipeworkLocation,
+    WindShieldLocation,
 )
 from hem_core.input_output.input import (
     AirTerminalDevice,
@@ -39,15 +40,15 @@ from hem_core.input_output.input import (
     BoilerCostScheduleHybrid,
     BuildingElementAdjacentConditionedSpace,
     BuildingElementAdjacentUnconditionedSpaceSimple,
-    BuildingElementGeometricBase,
-    BuildingElementGroundBase,
+    BuildingElementCommonBase,
+    BuildingElementCommonBaseNotGround,
+    BuildingElementExposedToSolarRadiation,
     BuildingElementGroundHeatedBasement,
     BuildingElementGroundSuspendedFloor,
     BuildingElementGroundUnheatedBasement,
+    BuildingElementNotTransparent,
     BuildingElementOpaque,
     BuildingElementTransparent,
-    BuildingElementWithSpatialPropertiesBase,
-    BuildingElementWithThermalPropertiesBase,
     ColdWaterSource,
     ControlChargeTarget,
     ControlCombination,
@@ -507,8 +508,8 @@ class TestInput:
                             error["msg"]
                             == 'Provided HeatSourceWetHeatPump.mechanical_ventilation key ("incorrect") does not exist in Input.infiltration_ventilation.mechanical_ventilation'
                         )
-                    case _:
-                        pytest.fail("An error occurred: no match found for loc")
+                    case _:  # pragma: no cover
+                        pytest.fail("An error occurred: no match found for loc")  # pragma: no cover
 
     def _create_valid_input(self, baseline_demo_file_dict: dict) -> dict:
         modified_input = baseline_demo_file_dict
@@ -3694,11 +3695,158 @@ class TestWasteWaterHeatRecoverySystem:
         assert wwhrs.system_c_utilisation_factor == 0.88
 
 
-class TestBuildingElementGeometricBase:
+class TestBuildingElementCommonBase:
+    """Test the base building element class with minimal properties."""
+
     @pytest.fixture
-    def valid_example(self) -> BuildingElementGeometricBase:
-        return BuildingElementGeometricBase(
-            pitch=90,
+    def valid_example(self) -> BuildingElementCommonBase:
+        return BuildingElementCommonBase(
+            pitch=45.0,
+            u_value=0.3,  # Optional field
+        )
+
+    @pytest.fixture
+    def minimal_example(self) -> BuildingElementCommonBase:
+        return BuildingElementCommonBase(
+            pitch=90.0,
+            # u_value is optional, can be None
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"pitch": -1},
+                "Input should be greater than or equal to 0",
+            ),
+            (
+                {"pitch": 181},
+                "Input should be less than or equal to 180",
+            ),
+            (
+                {"u_value": 0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"u_value": -0.5},
+                "Input should be greater than 0",
+            ),
+        ],
+    )
+    def test_validate_range_constraints(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example: BuildingElementCommonBase,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            BuildingElementCommonBase(
+                **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+    def test_u_value_optional(self, minimal_example: BuildingElementCommonBase):
+        """Test that u_value is optional in the base class."""
+        assert minimal_example.u_value is None
+        assert minimal_example.pitch == 90.0
+
+
+class TestBuildingElementCommonBaseNotGround:
+    """Test building elements that require thermal properties."""
+
+    @pytest.fixture
+    def valid_example_with_u_value(self) -> BuildingElementCommonBaseNotGround:
+        return BuildingElementCommonBaseNotGround(
+            pitch=60.0,
+            u_value=0.25,
+            # thermal_resistance_construction not provided
+        )
+
+    @pytest.fixture
+    def valid_example_with_thermal_resistance(self) -> BuildingElementCommonBaseNotGround:
+        return BuildingElementCommonBaseNotGround(
+            pitch=60.0,
+            thermal_resistance_construction=4.0,  # 1/0.25
+            # u_value not provided
+        )
+
+    @pytest.fixture
+    def valid_example_with_both(self) -> BuildingElementCommonBaseNotGround:
+        return BuildingElementCommonBaseNotGround(
+            pitch=60.0,
+            u_value=0.25,
+            thermal_resistance_construction=4.0,
+        )
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"u_value": None, "thermal_resistance_construction": None},
+                "Must specify either 'thermal_resistance_construction' or 'u_value'",
+            ),
+        ],
+    )
+    def test_validate_thermal_properties(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+    ):
+        """Test that at least one thermal property must be provided."""
+        with pytest.raises(ValidationError, match=expected_message):
+            BuildingElementCommonBaseNotGround(
+                pitch=60.0,
+                **inputs,
+            )
+
+    def test_valid_with_u_value_only(self, valid_example_with_u_value):
+        """Test valid instance with only u_value provided."""
+        assert valid_example_with_u_value.u_value == 0.25
+        assert valid_example_with_u_value.thermal_resistance_construction is None
+
+    def test_valid_with_thermal_resistance_only(self, valid_example_with_thermal_resistance):
+        """Test valid instance with only thermal_resistance_construction provided."""
+        assert valid_example_with_thermal_resistance.u_value is None
+        assert valid_example_with_thermal_resistance.thermal_resistance_construction == 4.0
+
+    def test_valid_with_both_properties(self, valid_example_with_both):
+        """Test valid instance with both thermal properties provided."""
+        assert valid_example_with_both.u_value == 0.25
+        assert valid_example_with_both.thermal_resistance_construction == 4.0
+
+    @pytest.mark.parametrize(
+        "inputs, expected_message",
+        [
+            (
+                {"thermal_resistance_construction": 0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"thermal_resistance_construction": -1.0},
+                "Input should be greater than 0",
+            ),
+        ],
+    )
+    def test_validate_thermal_resistance_range(
+        self,
+        inputs: dict[str, Any],
+        expected_message: str,
+        valid_example_with_thermal_resistance: BuildingElementCommonBaseNotGround,
+    ):
+        with pytest.raises(ValidationError, match=expected_message):
+            BuildingElementCommonBaseNotGround(
+                **(valid_example_with_thermal_resistance.model_dump(by_alias=True) | inputs),
+            )
+
+
+class TestBuildingElementNotTransparent:
+    """Test mixin for non-transparent building elements."""
+
+    @pytest.fixture
+    def valid_example(self) -> BuildingElementNotTransparent:
+        return BuildingElementNotTransparent(
+            area=25.0,
+            areal_heat_capacity=15000.0,
+            mass_distribution_class=MassDistributionClass.I,
         )
 
     @pytest.mark.parametrize(
@@ -3709,48 +3857,15 @@ class TestBuildingElementGeometricBase:
                 "Input should be greater than 0",
             ),
             (
-                {"pitch": -1},
-                "Input should be greater than or equal to 0",
+                {"area": -5.0},
+                "Input should be greater than 0",
             ),
-            (
-                {"pitch": 181},
-                "Input should be less than or equal to 180",
-            ),
-        ],
-    )
-    def test_validate_range_constraints(
-        self,
-        inputs: dict[str, Any],
-        expected_message: str,
-        valid_example: BuildingElementGeometricBase,
-    ):
-        with pytest.raises(ValidationError, match=expected_message):
-            BuildingElementGeometricBase(
-                **(valid_example.model_dump(by_alias=True) | inputs),
-            )
-
-
-class TestBuildingElementWithThermalPropertiesBase:
-    @pytest.fixture
-    def valid_example(self) -> BuildingElementWithThermalPropertiesBase:
-        return BuildingElementWithThermalPropertiesBase(
-            pitch=80,
-            u_value=0.3,
-        )
-
-    @pytest.mark.parametrize(
-        "inputs, expected_message",
-        [
             (
                 {"areal_heat_capacity": 0},
                 "Input should be greater than 0",
             ),
             (
-                {"thermal_resistance_construction": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"u_value": 0},
+                {"areal_heat_capacity": -1000},
                 "Input should be greater than 0",
             ),
         ],
@@ -3759,53 +3874,71 @@ class TestBuildingElementWithThermalPropertiesBase:
         self,
         inputs: dict[str, Any],
         expected_message: str,
-        valid_example: BuildingElementWithThermalPropertiesBase,
+        valid_example: BuildingElementNotTransparent,
     ):
         with pytest.raises(ValidationError, match=expected_message):
-            BuildingElementWithThermalPropertiesBase(
+            BuildingElementNotTransparent(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
 
-    @pytest.mark.parametrize(
-        "inputs, expected_message",
-        [
-            (
-                {"thermal_resistance_construction": None, "u_value": None},
-                "Must specify either 'thermal_resistance_construction' or 'u_value'",
-            ),
-        ],
-    )
-    def test_validate_required_fields(
-        self,
-        inputs: dict[str, Any],
-        expected_message: str,
-        valid_example: BuildingElementWithThermalPropertiesBase,
-    ):
-        with pytest.raises(ValidationError, match=expected_message):
-            BuildingElementWithThermalPropertiesBase(
-                **(valid_example.model_dump(by_alias=True) | inputs),
+    def test_all_fields_required(self):
+        """Test that all fields are required for non-transparent elements."""
+        # Missing area
+        with pytest.raises(ValidationError, match="Field required"):
+            BuildingElementNotTransparent(
+                areal_heat_capacity=15000.0,
+                mass_distribution_class=MassDistributionClass.I,
             )
 
+        # Missing areal_heat_capacity
+        with pytest.raises(ValidationError, match="Field required"):
+            BuildingElementNotTransparent(
+                area=25.0,
+                mass_distribution_class=MassDistributionClass.I,
+            )
 
-class TestBuildingElementWithSpatialPropertiesBase:
+        # Missing mass_distribution_class
+        with pytest.raises(ValidationError, match="Field required"):
+            BuildingElementNotTransparent(
+                area=25.0,
+                areal_heat_capacity=15000.0,
+            )
+
+    def test_mass_distribution_class_enum(self, valid_example):
+        """Test that mass_distribution_class uses the enum."""
+        assert valid_example.mass_distribution_class == MassDistributionClass.I
+
+        # Test other valid enum values
+        element_class_m = BuildingElementNotTransparent(
+            area=25.0,
+            areal_heat_capacity=15000.0,
+            mass_distribution_class=MassDistributionClass.M,
+        )
+        assert element_class_m.mass_distribution_class == MassDistributionClass.M
+
+        element_class_e = BuildingElementNotTransparent(
+            area=25.0,
+            areal_heat_capacity=15000.0,
+            mass_distribution_class=MassDistributionClass.E,
+        )
+        assert element_class_e.mass_distribution_class == MassDistributionClass.E
+
+
+class TestBuildingElementExposedToSolarRadiation:
+    """Test mixin for elements exposed to solar radiation."""
+
     @pytest.fixture
-    def valid_example(self) -> BuildingElementWithSpatialPropertiesBase:
-        return BuildingElementWithSpatialPropertiesBase(
-            pitch=80,
-            u_value=0.3,
+    def valid_example(self) -> BuildingElementExposedToSolarRadiation:
+        return BuildingElementExposedToSolarRadiation(
+            orientation360=180.0,
+            base_height=0.5,
+            height=3.0,
+            width=8.0,
         )
 
     @pytest.mark.parametrize(
         "inputs, expected_message",
         [
-            (
-                {"height": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"width": 0},
-                "Input should be greater than 0",
-            ),
             (
                 {"orientation360": -1},
                 "Input should be greater than or equal to 0",
@@ -3814,101 +3947,25 @@ class TestBuildingElementWithSpatialPropertiesBase:
                 {"orientation360": 361},
                 "Input should be less than or equal to 360",
             ),
-        ],
-    )
-    def test_validate_range_constraints(
-        self,
-        inputs: dict[str, Any],
-        expected_message: str,
-        valid_example: BuildingElementWithSpatialPropertiesBase,
-    ):
-        with pytest.raises(ValidationError, match=expected_message):
-            BuildingElementWithSpatialPropertiesBase(
-                **(valid_example.model_dump(by_alias=True) | inputs),
-            )
-
-
-class TestBuildingElementGroundBase:
-    @pytest.fixture
-    def valid_example(self) -> BuildingElementGroundBase:
-        return BuildingElementGroundBase(
-            area=20.0,
-            total_area=15.0,
-            perimeter=16.0,
-            areal_heat_capacity=19200,
-            u_value=1.4,
-            psi_wall_floor_junc=0.5,
-            mass_distribution_class=MassDistributionClass.I,
-            pitch=90,
-            thickness_walls=0.2,
-            height_upper_surface=None,
-            shield_fact_location=None,
-            thermal_resistance_floor_construction=0.2,
-            type="BuildingElementGround",
-        )
-
-    @pytest.mark.parametrize(
-        "inputs, expected_message",
-        [
             (
-                {"u_value": 1, "thermal_resistance_floor_construction": 1},
-                "r_vi should be greater than zero. check u-value and thermal_resistance_floor_construction inputs for floors",
-            ),
-        ],
-    )
-    def test_validate_u_value_and_thermal_resistance_floor_construction(
-        self,
-        inputs: dict[str, Any],
-        expected_message: str,
-        valid_example: BuildingElementGroundBase,
-    ):
-        with pytest.raises(ValidationError, match=expected_message):
-            BuildingElementGroundBase(
-                **(valid_example.model_dump(by_alias=True) | inputs),
-            )
-
-    @pytest.mark.parametrize(
-        "inputs, expected_message",
-        [
-            (
-                {"area": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"thickness_walls": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"total_area": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"perimeter": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"areal_heat_capacity": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"thermal_resistance_floor_construction": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"u_value": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"height_upper_surface": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"pitch": -1},
+                {"base_height": -0.5},
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"pitch": 181},
-                "Input should be less than or equal to 180",
+                {"height": 0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"height": -1.0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"width": 0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"width": -2.0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -3916,24 +3973,95 @@ class TestBuildingElementGroundBase:
         self,
         inputs: dict[str, Any],
         expected_message: str,
-        valid_example: BuildingElementGroundBase,
+        valid_example: BuildingElementExposedToSolarRadiation,
     ):
         with pytest.raises(ValidationError, match=expected_message):
-            BuildingElementGroundBase(
+            BuildingElementExposedToSolarRadiation(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
+
+    def test_all_fields_required(self):
+        """Test that all solar exposure fields are required."""
+        # Missing orientation360
+        with pytest.raises(ValidationError, match="Field required"):
+            BuildingElementExposedToSolarRadiation(
+                base_height=0.5,
+                height=3.0,
+                width=8.0,
+            )
+
+        # Missing base_height
+        with pytest.raises(ValidationError, match="Field required"):
+            BuildingElementExposedToSolarRadiation(
+                orientation360=180.0,
+                height=3.0,
+                width=8.0,
+            )
+
+        # Missing height
+        with pytest.raises(ValidationError, match="Field required"):
+            BuildingElementExposedToSolarRadiation(
+                orientation360=180.0,
+                base_height=0.5,
+                width=8.0,
+            )
+
+        # Missing width
+        with pytest.raises(ValidationError, match="Field required"):
+            BuildingElementExposedToSolarRadiation(
+                orientation360=180.0,
+                base_height=0.5,
+                height=3.0,
+            )
+
+    def test_base_height_can_be_zero(self):
+        """Test that base_height can be zero (ground level)."""
+        ground_level = BuildingElementExposedToSolarRadiation(
+            orientation360=90.0,
+            base_height=0.0,  # Element starts at ground
+            height=2.5,
+            width=4.0,
+        )
+        assert ground_level.base_height == 0.0
+
+    def test_orientation_boundary_values(self):
+        """Test orientation at boundary values."""
+        # North (0 degrees)
+        north = BuildingElementExposedToSolarRadiation(
+            orientation360=0.0,
+            base_height=1.0,
+            height=3.0,
+            width=5.0,
+        )
+        assert north.orientation360 == 0.0
+
+        # Full circle (360 degrees)
+        full_circle = BuildingElementExposedToSolarRadiation(
+            orientation360=360.0,
+            base_height=1.0,
+            height=3.0,
+            width=5.0,
+        )
+        assert full_circle.orientation360 == 360.0
+
+        # East (90 degrees)
+        east = BuildingElementExposedToSolarRadiation(
+            orientation360=90.0,
+            base_height=1.0,
+            height=3.0,
+            width=5.0,
+        )
+        assert east.orientation360 == 90.0
 
 
 class TestBuildingElementTransparent:
     @pytest.fixture
     def valid_example(self) -> BuildingElementTransparent:
         return BuildingElementTransparent(
-            mass_distribution_class=MassDistributionClass.I,
-            areal_heat_capacity=None,
             u_value=None,
             pitch=45,
-            area=None,
             max_window_open_area=3,
+            orientation360=180.0,
             height=10,
             width=5,
             window_part_list=[],
@@ -3957,34 +4085,6 @@ class TestBuildingElementTransparent:
         ],
     )
     def test_validate_max_window_open_area(
-        self,
-        inputs: dict[str, Any],
-        expected_message: str,
-        valid_example: BuildingElementTransparent,
-    ):
-        with pytest.raises(ValidationError, match=expected_message):
-            BuildingElementTransparent(
-                **(valid_example.model_dump(by_alias=True) | inputs),
-            )
-
-    @pytest.mark.parametrize(
-        "inputs, expected_message",
-        [
-            (
-                {"area": None, "height": None, "width": 12},
-                "For transparent elements, either 'area' must be provided or both 'height' and 'width' must be provided.",
-            ),
-            (
-                {"area": None, "height": 12, "width": None},
-                "For transparent elements, either 'area' must be provided or both 'height' and 'width' must be provided.",
-            ),
-            (
-                {"area": 12, "height": 12, "width": 12},
-                r"For transparent elements, area must equal height \* width",
-            ),
-        ],
-    )
-    def test_validate_area_height_width(
         self,
         inputs: dict[str, Any],
         expected_message: str,
@@ -4041,7 +4141,12 @@ class TestBuildingElementOpaque:
     def valid_example(self) -> BuildingElementOpaque:
         return BuildingElementOpaque(
             pitch=1.2,
-            type="BuildingElementOpaque",
+            type=BuildingElementType.OPAQUE,
+            orientation360=180.0,
+            height=3.0,
+            width=8.0,
+            area=24.0,
+            areal_heat_capacity=15000.0,
             base_height=10,
             solar_absorption_coeff=0.8,
             mass_distribution_class=MassDistributionClass.I,
@@ -4086,7 +4191,9 @@ class TestBuildingElementAdjacentConditionedSpace:
     def valid_example(self) -> BuildingElementAdjacentConditionedSpace:
         return BuildingElementAdjacentConditionedSpace(
             pitch=1.2,
-            type="BuildingElementAdjacentConditionedSpace",
+            type=BuildingElementType.ADJACENT_CONDITIONED,
+            area=20.0,
+            areal_heat_capacity=15000.0,
             mass_distribution_class=MassDistributionClass.I,
             u_value=1.2,
         )
@@ -4117,7 +4224,9 @@ class TestBuildingElementAdjacentUnconditionedSpaceSimple:
     def valid_example(self) -> BuildingElementAdjacentUnconditionedSpaceSimple:
         return BuildingElementAdjacentUnconditionedSpaceSimple(
             pitch=1.2,
-            type="BuildingElementAdjacentUnconditionedSpace_Simple",
+            type=BuildingElementType.ADJACENT_UNCONDITIONED_SPACE_SIMPLE,
+            area=20.0,
+            areal_heat_capacity=15000.0,
             mass_distribution_class=MassDistributionClass.I,
             u_value=0.7,
             thermal_resistance_unconditioned_space=1.3,
@@ -4164,6 +4273,11 @@ class TestBuildingElementGroundSuspendedFloor:
             floor_type=FloorType.SUSPENDED_FLOOR,
             areal_heat_capacity=1.2,
             thermal_resistance_floor_construction=0.2,
+            height_upper_surface=0.5,
+            shield_fact_location=WindShieldLocation.AVERAGE,
+            area_per_perimeter_vent=0.0015,
+            thermal_resist_insul=0.5,
+            thermal_transm_walls=1.5,
         )
 
     @pytest.mark.parametrize(
@@ -4181,6 +4295,15 @@ class TestBuildingElementGroundSuspendedFloor:
                 {"thermal_resist_insul": 0},
                 "Input should be greater than 0",
             ),
+            # Common base class field validations (from deleted BuildingElementGroundBase tests)
+            ({"area": 0}, "Input should be greater than 0"),
+            ({"total_area": 0}, "Input should be greater than 0"),
+            ({"perimeter": 0}, "Input should be greater than 0"),
+            ({"areal_heat_capacity": 0}, "Input should be greater than 0"),
+            ({"thermal_resistance_floor_construction": 0}, "Input should be greater than 0"),
+            ({"thickness_walls": 0}, "Input should be greater than 0"),
+            ({"pitch": -1}, "Input should be greater than or equal to 0"),
+            ({"pitch": 181}, "Input should be less than or equal to 180"),
         ],
     )
     def test_validate_range_constraints(
@@ -4192,6 +4315,16 @@ class TestBuildingElementGroundSuspendedFloor:
         with pytest.raises(ValidationError, match=expected_message):
             BuildingElementGroundSuspendedFloor(
                 **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+    def test_base_class_u_value_validation(self, valid_example):
+        """Test inherited base class u_value validator."""
+        with pytest.raises(ValidationError, match="r_vi should be greater than zero"):
+            BuildingElementGroundSuspendedFloor(
+                **(
+                    valid_example.model_dump(by_alias=True)
+                    | {"u_value": 1, "thermal_resistance_floor_construction": 1}
+                ),
             )
 
 
@@ -4212,7 +4345,6 @@ class TestBuildingElementGroundHeatedBasement:
             areal_heat_capacity=1.2,
             thermal_resistance_floor_construction=0.2,
             depth_basement_floor=10,
-            thermal_transm_walls=0.15,
             thermal_resist_walls_base=0.15,
         )
 
@@ -4220,19 +4352,7 @@ class TestBuildingElementGroundHeatedBasement:
         "inputs, expected_message",
         [
             (
-                {"height_basement_walls": 0},
-                "Input should be greater than 0",
-            ),
-            (
                 {"thermal_resist_walls_base": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"thermal_transm_envi_base": 0},
-                "Input should be greater than 0",
-            ),
-            (
-                {"thermal_transm_walls": 0},
                 "Input should be greater than 0",
             ),
             (
@@ -4250,6 +4370,16 @@ class TestBuildingElementGroundHeatedBasement:
         with pytest.raises(ValidationError, match=expected_message):
             BuildingElementGroundHeatedBasement(
                 **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+    def test_base_class_u_value_validation(self, valid_example):
+        """Test inherited base class u_value validator."""
+        with pytest.raises(ValidationError, match="r_vi should be greater than zero"):
+            BuildingElementGroundHeatedBasement(
+                **(
+                    valid_example.model_dump(by_alias=True)
+                    | {"u_value": 1, "thermal_resistance_floor_construction": 1}
+                ),
             )
 
 
@@ -4310,6 +4440,16 @@ class TestBuildingElementGroundUnheatedBasement:
         with pytest.raises(ValidationError, match=expected_message):
             BuildingElementGroundUnheatedBasement(
                 **(valid_example.model_dump(by_alias=True) | inputs),
+            )
+
+    def test_base_class_u_value_validation(self, valid_example):
+        """Test inherited base class u_value validator."""
+        with pytest.raises(ValidationError, match="r_vi should be greater than zero"):
+            BuildingElementGroundUnheatedBasement(
+                **(
+                    valid_example.model_dump(by_alias=True)
+                    | {"u_value": 1, "thermal_resistance_floor_construction": 1}
+                ),
             )
 
 

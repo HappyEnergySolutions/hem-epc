@@ -1398,55 +1398,68 @@ class Bath(StrictBaseModel):
     size: Annotated[float, Field(description="Volume held by bath (unit: litre)", gt=0)]
 
 
-class BuildingElementGeometricBase(StrictBaseModel):
-    """Base class with geometric properties only"""
+class BuildingElementCommonBase(StrictBaseModel):
+    """Base class for all building elements with minimal common properties"""
 
-    area: Annotated[
-        float | None,
-        Field(gt=0, description="Area of the building element (m²), must be positive if provided"),
-    ] = None
     pitch: PitchAngle
-
-
-class BuildingElementWithThermalPropertiesBase(BuildingElementGeometricBase):
-    """Base class with geometric and thermal properties"""
-
-    areal_heat_capacity: Annotated[
-        float | None,
-        Field(gt=0, description="Areal heat capacity (J/m².K), must be positive if provided"),
-    ] = None
-    thermal_resistance_construction: Annotated[
-        RValue | None,
-        Field(description="Thermal resistance (m².K/W), must be positive if provided"),
-    ] = None
     u_value: Annotated[
         UValue | None,
         Field(description="U-value (W/m²·K), must be positive if provided", title="U-Value"),
     ] = None
 
+
+class BuildingElementCommonBaseNotGround(BuildingElementCommonBase):
+    """Base class for non-ground elements that require thermal properties"""
+
+    thermal_resistance_construction: Annotated[
+        RValue | None,
+        Field(description="Thermal resistance (m².K/W), must be positive if provided"),
+    ] = None
+
     @model_validator(mode="after")
-    def validate_required_fields(self):
-        # At least one of u_value or thermal_resistance_construction must be provided
+    def validate_thermal_properties(self):
+        """At least one of u_value or thermal_resistance_construction must be provided"""
         if self.u_value is None and self.thermal_resistance_construction is None:
             raise ValueError("Must specify either 'thermal_resistance_construction' or 'u_value'")
         return self
 
 
-class BuildingElementWithSpatialPropertiesBase(BuildingElementWithThermalPropertiesBase):
-    """Base class with geometric, thermal and spatial properties"""
+class BuildingElementNotTransparent(StrictBaseModel):
+    """Mixin for elements that are not transparent (need area and thermal mass)"""
+
+    area: Annotated[
+        float,
+        Field(gt=0, description="Area of the building element (m²), must be positive"),
+    ]
+    areal_heat_capacity: Annotated[
+        float,
+        Field(gt=0, description="Areal heat capacity (J/m².K), must be positive"),
+    ]
+    mass_distribution_class: MassDistributionClass
+
+
+class BuildingElementExposedToSolarRadiation(StrictBaseModel):
+    """Mixin for elements exposed to solar radiation (need orientation and dimensions)"""
 
     orientation360: Annotated[
-        Orientation360 | None,
+        Orientation360,
         Field(description="Orientation of the building element (degrees from North)"),
-    ] = None
+    ]
+    base_height: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="The distance between the ground and the lowest edge of the element (unit: m)",
+        ),
+    ]
     height: Annotated[
-        float | None,
-        Field(gt=0, description="Height of the building element (m), must be positive if provided"),
-    ] = None
+        float,
+        Field(gt=0, description="Height of the building element (m), must be positive"),
+    ]
     width: Annotated[
-        float | None,
-        Field(gt=0, description="Width of the building element (m), must be positive if provided"),
-    ] = None
+        float,
+        Field(gt=0, description="Width of the building element (m), must be positive"),
+    ]
 
 
 class WindowTreatment(StrictBaseModel):
@@ -1498,18 +1511,15 @@ class WindowTreatment(StrictBaseModel):
     type: WindowTreatmentType
 
 
-class BuildingElementTransparent(BuildingElementWithSpatialPropertiesBase):
+class BuildingElementTransparent(
+    BuildingElementCommonBaseNotGround, BuildingElementExposedToSolarRadiation
+):
+    """Transparent building elements (windows, glazing)"""
+
     type: Literal[BuildingElementType.TRANSPARENT]
     control_window_openable: Annotated[
         ControlReference | None, Field(alias="Control_WindowOpenable")
     ] = None
-    base_height: Annotated[
-        float,
-        Field(
-            ge=0,
-            description="The distance between the ground and the lowest edge of the element (unit: m)",
-        ),
-    ]
     frame_area_fraction: Annotated[
         float,
         Field(
@@ -1546,152 +1556,103 @@ class BuildingElementTransparent(BuildingElementWithSpatialPropertiesBase):
         ),
     ]
     shading: list[WindowShading]
-    thermal_resistance_construction: Annotated[
-        RValue | None, Field(description="Thermal resistance (unit: m².K/W)")
-    ] = None
     treatment: list[WindowTreatment] | None = None
     window_part_list: list[WindowPart]
-    mass_distribution_class: MassDistributionClass | None = None
-
-    @model_validator(mode="after")
-    def validate_area_height_width(self):
-        # If area is not provided, calculate it from height and width
-        if self.area is None:
-            if self.height is None or self.width is None:
-                raise ValueError(
-                    "For transparent elements, either 'area' must be provided or both 'height' and 'width' must be provided."
-                )
-            self.area = self.height * self.width
-        else:
-            # If area is provided, validate it matches height * width if both are provided
-            if self.height is not None and self.width is not None:
-                if abs(self.area - self.height * self.width) > 1e-6:
-                    raise ValueError("For transparent elements, area must equal height * width")
-
-        # Set default areal_heat_capacity for transparent elements if not provided
-        if self.areal_heat_capacity is None:
-            # Windows have much lower thermal mass than walls
-            self.areal_heat_capacity = 1000.0  # J/m².K for typical glazing
-
-        return self
 
     @model_validator(mode="after")
     def validate_max_window_open_area(self):
-        if self.area is not None and self.max_window_open_area > self.area:
+        # Area is calculated from height * width for transparent elements
+        area = self.height * self.width
+        if self.max_window_open_area > area:
             raise ValueError("max_window_open_area must be less than or equal to the area")
         return self
 
 
-class BuildingElementOpaque(BuildingElementWithSpatialPropertiesBase):
+class BuildingElementOpaque(
+    BuildingElementCommonBaseNotGround,
+    BuildingElementNotTransparent,
+    BuildingElementExposedToSolarRadiation,
+):
+    """Opaque building elements (walls, roofs, etc.)"""
+
     type: Literal[BuildingElementType.OPAQUE]
-    base_height: Annotated[
-        float,
-        Field(
-            ge=0,
-            description="The distance between the ground and the lowest edge of the element (unit: m)",
-        ),
-    ]
     is_unheated_pitched_roof: bool | None = None
     solar_absorption_coeff: Annotated[
         FloatBetween0and1,
         Field(description="Solar absorption coefficient at the external surface (dimensionless)"),
     ]
-    thermal_resistance_construction: Annotated[
-        RValue | None, Field(description="Thermal resistance (unit: m².K/W)")
-    ] = None
-    mass_distribution_class: MassDistributionClass
 
 
-class BuildingElementAdjacentConditionedSpace(BuildingElementWithThermalPropertiesBase):
+class BuildingElementAdjacentConditionedSpace(
+    BuildingElementCommonBaseNotGround, BuildingElementNotTransparent
+):
+    """Adjacent conditioned space building elements"""
+
     type: Literal[BuildingElementType.ADJACENT_CONDITIONED]
-    thermal_resistance_construction: Annotated[
-        RValue | None, Field(description="Thermal resistance (unit: m².K/W)")
-    ] = None
-    mass_distribution_class: MassDistributionClass
 
 
-class BuildingElementAdjacentUnconditionedSpaceSimple(BuildingElementWithThermalPropertiesBase):
+class BuildingElementAdjacentUnconditionedSpaceSimple(
+    BuildingElementCommonBaseNotGround, BuildingElementNotTransparent
+):
+    """Adjacent unconditioned space building elements"""
+
     type: Literal[BuildingElementType.ADJACENT_UNCONDITIONED_SPACE_SIMPLE]
-    thermal_resistance_construction: Annotated[
-        RValue | None, Field(description="Thermal resistance (unit: m2.K/W)")
-    ] = None
     thermal_resistance_unconditioned_space: Annotated[
         RValue, Field(description="Effective thermal resistance of unheated space (unit: m².K/W)")
     ]
-    mass_distribution_class: MassDistributionClass
 
 
-class BuildingElementGroundBase(StrictBaseModel):
-    """Base class with fields common to ALL ground building elements"""
+class BuildingElementGroundBase(BuildingElementCommonBase, BuildingElementNotTransparent):
+    """Base class for all ground building elements"""
 
     type: Literal["BuildingElementGround"]
 
-    # Geometric properties (used by all types)
-    area: Annotated[
-        float, Field(description="Area of this building element within the zone (unit: m²)", gt=0)
-    ]
-    total_area: Annotated[
-        float,
+    # Override u_value to make it required for ground elements
+    # Using type: ignore comment to suppress pyright warnings about intentional type narrowing
+    u_value: Annotated[  # type: ignore[assignment]
+        UValue,
         Field(
-            description="Total area of the building element across entire dwelling; if the Floor is divided among several zones, this is the total area across all zones (unit: m²)",
-            gt=0,
-        ),
-    ]
-    perimeter: Annotated[
-        float,
-        Field(
-            description="Perimeter of the floor; calculated for the entire ground floor, even if it is distributed among several zones (unit: m)",
-            gt=0,
+            description="Steady-state thermal transmittance of floor, including the effect of the ground (unit: W/m2.K)",
+            title="U-Value",
         ),
     ]
 
-    # Thermal properties (used by all types)
-    areal_heat_capacity: Annotated[
-        float,
-        Field(description="Areal heat capacity of the ground floor element (unit: J/m2.K)", gt=0),
-    ]
+    # Ground-specific thermal properties
     thermal_resistance_floor_construction: Annotated[
         RValue,
         Field(
             description="Total thermal resistance of all layers in the floor construction (unit: m².K/W)",
         ),
     ]
-    u_value: Annotated[
-        UValue,
+
+    # Ground-specific geometric properties
+    total_area: Annotated[
+        float,
         Field(
-            description="Steady-state thermal transmittance of floor, including the effect of the ground (calculated for the entire ground floor, even if it is distributed among several zones) (unit: W/m2.K)",
-            title="U-Value",
+            description="Total area of the building element across entire dwelling (unit: m²)",
+            gt=0,
+        ),
+    ]
+    perimeter: Annotated[
+        float,
+        Field(
+            description="Perimeter of the floor (unit: m)",
+            gt=0,
         ),
     ]
 
-    # Junction properties (used by all types)
+    # Junction and wall properties
     psi_wall_floor_junc: Annotated[
         float,
         Field(
             description="Linear thermal transmittance of the junction between the floor and the walls (unit: W/m.K)",
         ),
     ]
-
-    # Surface properties (used by all types)
-    mass_distribution_class: MassDistributionClass
-    pitch: PitchAngle
     thickness_walls: Annotated[float, Field(description="Thickness of the walls (unit: m)", gt=0)]
-
-    # Optional common fields
-    height_upper_surface: Annotated[
-        float | None,
-        Field(
-            description="Height of the floor upper surface (unit: m) - average value is used if h varies",
-            gt=0,
-        ),
-    ] = None
-    shield_fact_location: Annotated[
-        WindShieldLocation | None, Field(description="Wind shielding factor")
-    ] = None
 
     @model_validator(mode="after")
     def validate_u_value_and_thermal_resistance_floor_construction(self):
-        # Raise a ValueError if u_value and thermal_resistance_floor_construction are incompatible
+        """Validate compatibility between u_value and thermal_resistance_floor_construction"""
         calculate_thermal_resistance_of_virtual_layer(
             self.u_value, self.thermal_resistance_floor_construction
         )
@@ -1702,10 +1663,6 @@ class BuildingElementGroundSlabNoEdgeInsulation(BuildingElementGroundBase):
     """Slab floor with no edge insulation - uses init_slab_on_ground_floor_uninsulated_or_all_insulation()"""
 
     floor_type: Literal[FloorType.SLAB_NO_EDGE_INSULATION]
-
-    # No additional required fields - this is the simplest case
-    # Edge insulation not used but could be present (ignored)
-    edge_insulation: list[EdgeInsulation] | None = None
 
 
 class BuildingElementGroundSlabEdgeInsulation(BuildingElementGroundBase):
@@ -1725,24 +1682,30 @@ class BuildingElementGroundSuspendedFloor(BuildingElementGroundBase):
     # Fields used specifically in suspended floor calculations
     # Using the actual Pydantic field names from the original schema
     area_per_perimeter_vent: Annotated[
-        float | None,
+        float,
         Field(description="Area of ventilation openings per perimeter (unit: m²/m)", gt=0),
-    ] = None
+    ]
     thermal_resist_insul: Annotated[
-        RValue | None,
+        RValue,
         Field(
             description="Thermal resistance of insulation on base of underfloor space (unit: m².K/W)",
         ),
-    ] = None
+    ]
     # thermal_transm_walls and height_upper_surface are used in suspended floor calculations
     thermal_transm_walls: Annotated[
-        UValue | None,
+        UValue,
         Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
-    ] = None
+    ]
 
-    # height_upper_surface is inherited from base class (moved from here)
+    height_upper_surface: Annotated[
+        float,
+        Field(
+            description="Height of the floor upper surface (unit: m) - average value is used if h varies",
+            gt=0,
+        ),
+    ]
 
-    # shield_fact_location is used in wind_shield_fact() - inherited from base
+    shield_fact_location: Annotated[WindShieldLocation, Field(description="Wind shielding factor")]
 
     # Edge insulation not typically used for suspended floors
     edge_insulation: list[EdgeInsulation] | None = None
@@ -1762,21 +1725,6 @@ class BuildingElementGroundHeatedBasement(BuildingElementGroundBase):
         RValue,
         Field(description="Thermal resistance of walls of the basement (unit: m².K/W)"),
     ]
-
-    # These fields are passed to constructor but NOT used in init_heated_basement()
-    # Making them optional for heated basements
-    height_basement_walls: Annotated[
-        float | None,
-        Field(description="Height of the basement walls above ground level (unit: m)", gt=0),
-    ] = None
-    thermal_transm_envi_base: Annotated[
-        UValue | None,
-        Field(description="Thermal transmittance of floor above basement (unit: W/m².K)"),
-    ] = None
-    thermal_transm_walls: Annotated[
-        UValue | None,
-        Field(description="Thermal transmittance of walls above ground (unit: W/m².K)"),
-    ] = None
 
     # Optional - edge insulation can be used with basements
     edge_insulation: list[EdgeInsulation] | None = None
@@ -1896,7 +1844,7 @@ class EnergySupply(StrictBaseModel):
     diverter: Annotated[
         EnergyDiverter | None, Field(description="Indicates that the supply has a diverter")
     ] = None
-    fuel: Annotated[FuelType, Field(description="Type of combustion fuel")]
+    fuel: Annotated[FuelType, Field(description="Type of fuel")]
     is_export_capable: Annotated[
         bool,
         Field(description="Denotes that this energy supply can export its surplus supply"),
@@ -3294,9 +3242,9 @@ class HeatSourceWetHeatPump(StrictBaseModel):
         float, Field(description="Power consumption of crankcase heater (unit: kW)", ge=0)
     ]
     power_heating_circ_pump: Annotated[
-        float | None,
+        float,
         Field(description="Power consumption of heating circuit pump (unit: kW)", ge=0),
-    ] = None
+    ] = 0.0
     power_heating_warm_air_fan: Annotated[
         float | None, Field(description="Power consumption of warm air fan (unit: kW)", ge=0)
     ] = None

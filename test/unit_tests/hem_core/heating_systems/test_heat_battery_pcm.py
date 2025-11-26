@@ -1546,37 +1546,43 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         expected_results_per_timestep = {
             "auxiliary": {
-                ("energy_aux", "kWh"): [0.06, 0.06],
+                ("energy_aux", "kWh"): [0.06, 0.02440988888888889],
                 ("battery_losses", "kWh"): [0.1, 0.1],
-                ("Temps_after_losses0", "degC"): [38.82044560943649, 38.82044560943607],
-                ("Temps_after_losses1", "degC"): [38.820445609439716, 38.82044560943589],
-                ("Temps_after_losses2", "degC"): [38.82044560954896, 38.8204456094357],
-                ("Temps_after_losses3", "degC"): [38.82044561251537, 38.820445609433904],
-                ("Temps_after_losses4", "degC"): [38.82044568377406, 38.82044560942411],
-                ("Temps_after_losses5", "degC"): [38.82044727208915, 38.820445609382055],
-                ("Temps_after_losses6", "degC"): [38.82048124427147, 38.8204456092257],
-                ("Temps_after_losses7", "degC"): [38.82118099093947, 38.820445608708134],
+                ("Temps_after_losses0", "degC"): [38.82044560943649, 37.65151999372197],
+                ("Temps_after_losses1", "degC"): [38.82044560943972, 37.646280340318285],
+                ("Temps_after_losses2", "degC"): [38.82044560954897, 37.643623672190984],
+                ("Temps_after_losses3", "degC"): [38.82044561251537, 37.64227666120374],
+                ("Temps_after_losses4", "degC"): [38.82044568377407, 37.64159375362204],
+                ("Temps_after_losses5", "degC"): [38.82044727208915, 37.64124903662344],
+                ("Temps_after_losses6", "degC"): [38.82048124427148, 37.641107129369395],
+                ("Temps_after_losses7", "degC"): [38.821180990939474, 37.64171170047278],
                 ("total_charge", "kWh"): [0.0, 0.0],
                 ("end_of_timestep_charge", "kWh"): [0.0, 0.0],
-                ("hb_after_only_charge_zone_temp0", "degC"): [38.82044560943649, 38.82044560943607],
+                ("hb_after_only_charge_zone_temp0", "degC"): [38.82044560943649, 37.65151999372197],
                 ("hb_after_only_charge_zone_temp1", "degC"): [
-                    38.820445609439716,
-                    38.82044560943589,
+                    38.82044560943972,
+                    37.646280340318285,
                 ],
-                ("hb_after_only_charge_zone_temp2", "degC"): [38.82044560954896, 38.8204456094357],
+                ("hb_after_only_charge_zone_temp2", "degC"): [
+                    38.82044560954897,
+                    37.643623672190984,
+                ],
                 ("hb_after_only_charge_zone_temp3", "degC"): [
                     38.82044561251537,
-                    38.820445609433904,
+                    37.64227666120374,
                 ],
-                ("hb_after_only_charge_zone_temp4", "degC"): [38.82044568377406, 38.82044560942411],
+                ("hb_after_only_charge_zone_temp4", "degC"): [38.82044568377407, 37.64159375362204],
                 ("hb_after_only_charge_zone_temp5", "degC"): [
                     38.82044727208915,
-                    38.820445609382055,
+                    37.64124903662344,
                 ],
-                ("hb_after_only_charge_zone_temp6", "degC"): [38.82048124427147, 38.8204456092257],
+                ("hb_after_only_charge_zone_temp6", "degC"): [
+                    38.82048124427148,
+                    37.641107129369395,
+                ],
                 ("hb_after_only_charge_zone_temp7", "degC"): [
-                    38.82118099093947,
-                    38.820445608708134,
+                    38.821180990939474,
+                    37.64171170047278,
                 ],
             },
             "new_service": {
@@ -1587,50 +1593,47 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 ],
                 ("service_on", None): [True, True],
                 ("energy_output_required", "kWh"): [100, 100],
-                ("temp_output", "degC"): [40.000471231805946, 39.99999999956042],
+                ("temp_output", "degC"): [40.000471231805946, 38.82596949192907],
                 ("temp_inlet", "degC"): [40, 40],
-                ("time_running", "secs"): [3600.0, 3600],
-                ("energy_delivered_HB", "kWh"): [10.509408477594047, -0.09999181091672799],
+                ("time_running", "secs"): [3600, 1],
+                ("energy_delivered_HB", "kWh"): [10.509408477594043, 0.0],
                 ("energy_delivered_backup", "kWh"): [0.0, 0.0],
-                ("energy_delivered_total", "kWh"): [10.509408477594047, -0.09999181091672799],
+                ("energy_delivered_total", "kWh"): [10.509408477594043, 0.0],
                 ("energy_charged_during_service", "kWh"): [0, 0],
-                ("hb_zone_temperatures0", "degC"): [40.00000000000006, 39.99999999999964],
-                ("hb_zone_temperatures1", "degC"): [40.00000000000328, 39.99999999999946],
-                ("hb_zone_temperatures2", "degC"): [40.00000000011253, 39.99999999999927],
-                ("hb_zone_temperatures3", "degC"): [40.00000000307894, 39.99999999999747],
-                ("hb_zone_temperatures4", "degC"): [40.00000007433763, 39.99999999998768],
-                ("hb_zone_temperatures5", "degC"): [40.000001662652714, 39.99999999994562],
-                ("hb_zone_temperatures6", "degC"): [40.00003563483504, 39.99999999978927],
-                ("hb_zone_temperatures7", "degC"): [40.000735381503034, 39.9999999992717],
-                ("current_hb_power", "kW"): [10.509408477594047, -0.09999181091672799],
-                ("energy_delivered_H4", "kWh"): [100],
+                ("hb_zone_temperatures0", "degC"): [40.00000000000006, 38.831074384285536],
+                ("hb_zone_temperatures1", "degC"): [40.00000000000329, 38.82583473088185],
+                ("hb_zone_temperatures2", "degC"): [40.000000000112536, 38.82317806275455],
+                ("hb_zone_temperatures3", "degC"): [40.00000000307894, 38.821831051767305],
+                ("hb_zone_temperatures4", "degC"): [40.000000074337635, 38.82114814418561],
+                ("hb_zone_temperatures5", "degC"): [40.000001662652714, 38.82080342718701],
+                ("hb_zone_temperatures6", "degC"): [40.000035634835044, 38.82066151993296],
+                ("hb_zone_temperatures7", "degC"): [40.00073538150304, 38.82126609103635],
+                ("current_hb_power", "kW"): [10.509408477594043, 0.0],
             },
         }
 
         expected_results_annual = {
             "Overall": {
                 ("energy_output_required", "kWh"): 200.0,
-                ("time_running", "secs"): 7200.0,
-                ("energy_delivered_HB", "kWh"): 10.409416666677318,
+                ("time_running", "secs"): 3601.0,
+                ("energy_delivered_HB", "kWh"): 10.509408477594043,
                 ("energy_delivered_backup", "kWh"): 0.0,
-                ("energy_delivered_total", "kWh"): 10.409416666677318,
+                ("energy_delivered_total", "kWh"): 10.509408477594043,
                 ("energy_charged_during_service", "kWh"): 0.0,
-                ("energy_delivered_H4", "kWh"): 100.0,
             },
             "auxiliary": {
-                ("energy_aux", "kWh"): 0.12,
+                ("energy_aux", "kWh"): 0.0844098888888889,
                 ("battery_losses", "kWh"): 0.2,
                 ("total_charge", "kWh"): 0.0,
                 ("end_of_timestep_charge", "kWh"): 0.0,
             },
             "new_service": {
                 ("energy_output_required", "kWh"): 200,
-                ("time_running", "secs"): 7200,
-                ("energy_delivered_HB", "kWh"): 10.409416666677318,
+                ("time_running", "secs"): 3601,
+                ("energy_delivered_HB", "kWh"): 10.509408477594043,
                 ("energy_delivered_backup", "kWh"): 0.0,
-                ("energy_delivered_total", "kWh"): 10.409416666677318,
+                ("energy_delivered_total", "kWh"): 10.509408477594043,
                 ("energy_charged_during_service", "kWh"): 0,
-                ("energy_delivered_H4", "kWh"): 100,
             },
         }
 
@@ -1682,10 +1685,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         # === Test case where hot water source is not in hot water energy source data ===
 
-        expected_results_per_timestep["new_service"][("energy_delivered_H4", "kWh")] = [None, None]
-        expected_results_annual["new_service"][("energy_delivered_H4", "kWh")] = None
-        expected_results_annual["Overall"][("energy_delivered_H4", "kWh")] = None
-
         results_per_timestep, results_annual = self.heatbattery.output_detailed_results(
             {"hwsname": [100.0]}, {service_name: "hwsname_other"}
         )
@@ -1704,41 +1703,28 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 actual_values = results_per_timestep[key][metric_key]
 
                 # Check if we're dealing with lists
-                if isinstance(expected_values, list):
-                    self.assertEqual(
-                        len(actual_values),
-                        len(expected_values),
-                        f"Length mismatch for {key}[{metric_key}]",
-                    )
+                assert isinstance(actual_values, list)
+                self.assertEqual(
+                    len(actual_values),
+                    len(expected_values),
+                    f"Length mismatch for {key}[{metric_key}]",
+                )
 
-                    for i, (expected_val, actual_val) in enumerate(
-                        zip(expected_values, actual_values, strict=False)
-                    ):
-                        # Check if values are numeric (not strings or booleans)
-                        if isinstance(expected_val, (int, float)):
-                            self.assertAlmostEqual(
-                                actual_val,
-                                expected_val,
-                                places=7,
-                                msg=f"Mismatch at {key}[{metric_key}][{i}]",
-                            )
-                        else:
-                            # For non-numeric values, use regular assertEqual
-                            self.assertEqual(
-                                actual_val, expected_val, f"Mismatch at {key}[{metric_key}][{i}]"
-                            )
-                else:
-                    # Single value comparison
-                    if isinstance(expected_values, (int, float)):
+                for i, (expected_val, actual_val) in enumerate(
+                    zip(expected_values, actual_values, strict=False)
+                ):
+                    # Check if values are numeric (not strings or booleans)
+                    if isinstance(expected_val, (int, float)):
                         self.assertAlmostEqual(
-                            actual_values,
-                            expected_values,
+                            actual_val,
+                            expected_val,
                             places=7,
-                            msg=f"Mismatch at {key}[{metric_key}]",
+                            msg=f"Mismatch at {key}[{metric_key}][{i}]",
                         )
                     else:
+                        # For non-numeric values, use regular assertEqual
                         self.assertEqual(
-                            actual_values, expected_values, f"Mismatch at {key}[{metric_key}]"
+                            actual_val, expected_val, f"Mismatch at {key}[{metric_key}][{i}]"
                         )
 
         # Check results_annual values with proper handling of floats
@@ -1749,12 +1735,10 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 actual_val = results_annual[key][metric_key]
 
                 # Check if value is numeric
-                if isinstance(expected_val, (int, float)):
-                    self.assertAlmostEqual(
-                        actual_val, expected_val, places=7, msg=f"Mismatch at {key}[{metric_key}]"
-                    )
-                else:
-                    self.assertEqual(actual_val, expected_val, f"Mismatch at {key}[{metric_key}]")
+                assert isinstance(actual_val, (int, float))
+                self.assertAlmostEqual(
+                    actual_val, expected_val, places=7, msg=f"Mismatch at {key}[{metric_key}]"
+                )
 
     def test_output_detailed_results_space(self):
         """Test that output_detailed_results returns the correct value with a space service type"""
@@ -1780,88 +1764,94 @@ class TestHeatBatteryPCM(unittest.TestCase):
 
         expected_results_per_timestep = {
             "auxiliary": {
-                ("energy_aux", "kWh"): [0.06, 0.06],
+                ("energy_aux", "kWh"): [0.06, 0.02440988888888889],
                 ("battery_losses", "kWh"): [0.1, 0.1],
-                ("Temps_after_losses0", "degC"): [38.82044560943649, 38.82044560943607],
-                ("Temps_after_losses1", "degC"): [38.820445609439716, 38.82044560943589],
-                ("Temps_after_losses2", "degC"): [38.82044560954896, 38.8204456094357],
-                ("Temps_after_losses3", "degC"): [38.82044561251537, 38.820445609433904],
-                ("Temps_after_losses4", "degC"): [38.82044568377406, 38.82044560942411],
-                ("Temps_after_losses5", "degC"): [38.82044727208915, 38.820445609382055],
-                ("Temps_after_losses6", "degC"): [38.82048124427147, 38.8204456092257],
-                ("Temps_after_losses7", "degC"): [38.82118099093947, 38.820445608708134],
+                ("Temps_after_losses0", "degC"): [38.82044560943649, 37.65151999372197],
+                ("Temps_after_losses1", "degC"): [38.82044560943972, 37.646280340318285],
+                ("Temps_after_losses2", "degC"): [38.82044560954897, 37.643623672190984],
+                ("Temps_after_losses3", "degC"): [38.82044561251537, 37.64227666120374],
+                ("Temps_after_losses4", "degC"): [38.82044568377407, 37.64159375362204],
+                ("Temps_after_losses5", "degC"): [38.82044727208915, 37.64124903662344],
+                ("Temps_after_losses6", "degC"): [38.82048124427148, 37.641107129369395],
+                ("Temps_after_losses7", "degC"): [38.821180990939474, 37.64171170047278],
                 ("total_charge", "kWh"): [0.0, 0.0],
                 ("end_of_timestep_charge", "kWh"): [0.0, 0.0],
-                ("hb_after_only_charge_zone_temp0", "degC"): [38.82044560943649, 38.82044560943607],
+                ("hb_after_only_charge_zone_temp0", "degC"): [38.82044560943649, 37.65151999372197],
                 ("hb_after_only_charge_zone_temp1", "degC"): [
-                    38.820445609439716,
-                    38.82044560943589,
+                    38.82044560943972,
+                    37.646280340318285,
                 ],
-                ("hb_after_only_charge_zone_temp2", "degC"): [38.82044560954896, 38.8204456094357],
+                ("hb_after_only_charge_zone_temp2", "degC"): [
+                    38.82044560954897,
+                    37.643623672190984,
+                ],
                 ("hb_after_only_charge_zone_temp3", "degC"): [
                     38.82044561251537,
-                    38.820445609433904,
+                    37.64227666120374,
                 ],
-                ("hb_after_only_charge_zone_temp4", "degC"): [38.82044568377406, 38.82044560942411],
+                ("hb_after_only_charge_zone_temp4", "degC"): [38.82044568377407, 37.64159375362204],
                 ("hb_after_only_charge_zone_temp5", "degC"): [
                     38.82044727208915,
-                    38.820445609382055,
+                    37.64124903662344,
                 ],
-                ("hb_after_only_charge_zone_temp6", "degC"): [38.82048124427147, 38.8204456092257],
+                ("hb_after_only_charge_zone_temp6", "degC"): [
+                    38.82048124427148,
+                    37.641107129369395,
+                ],
                 ("hb_after_only_charge_zone_temp7", "degC"): [
-                    38.82118099093947,
-                    38.820445608708134,
+                    38.821180990939474,
+                    37.64171170047278,
                 ],
             },
             "new_service": {
-                ("current_hb_power", "kW"): [10.509408477594047, -0.09999181091672799],
-                ("energy_charged_during_service", "kWh"): [0, 0],
-                ("energy_delivered_backup", "kWh"): [0.0, 0.0],
-                ("energy_delivered_H4", "kWh"): [10.509408477594047, -0.09999181091672799],
-                ("energy_delivered_HB", "kWh"): [10.509408477594047, -0.09999181091672799],
-                ("energy_delivered_total", "kWh"): [10.509408477594047, -0.09999181091672799],
-                ("energy_output_required", "kWh"): [100, 100],
-                ("hb_zone_temperatures0", "degC"): [40.00000000000006, 39.99999999999964],
-                ("hb_zone_temperatures1", "degC"): [40.00000000000328, 39.99999999999946],
-                ("hb_zone_temperatures2", "degC"): [40.00000000011253, 39.99999999999927],
-                ("hb_zone_temperatures3", "degC"): [40.00000000307894, 39.99999999999747],
-                ("hb_zone_temperatures4", "degC"): [40.00000007433763, 39.99999999998768],
-                ("hb_zone_temperatures5", "degC"): [40.000001662652714, 39.99999999994562],
-                ("hb_zone_temperatures6", "degC"): [40.00003563483504, 39.99999999978927],
-                ("hb_zone_temperatures7", "degC"): [40.000735381503034, 39.9999999992717],
                 ("service_name", None): ["new_service", "new_service"],
+                ("service_type", None): [
+                    HeatingServiceType.SPACE,
+                    HeatingServiceType.SPACE,
+                ],
                 ("service_on", None): [True, True],
-                ("service_type", None): [HeatingServiceType.SPACE, HeatingServiceType.SPACE],
+                ("energy_output_required", "kWh"): [100, 100],
+                ("temp_output", "degC"): [40.000471231805946, 38.82596949192907],
                 ("temp_inlet", "degC"): [40, 40],
-                ("temp_output", "degC"): [40.000471231805946, 39.99999999956042],
-                ("time_running", "secs"): [3600.0, 3600],
+                ("time_running", "secs"): [3600, 1],
+                ("energy_delivered_HB", "kWh"): [10.509408477594043, 0.0],
+                ("energy_delivered_backup", "kWh"): [0.0, 0.0],
+                ("energy_delivered_total", "kWh"): [10.509408477594043, 0.0],
+                ("energy_charged_during_service", "kWh"): [0, 0],
+                ("hb_zone_temperatures0", "degC"): [40.00000000000006, 38.831074384285536],
+                ("hb_zone_temperatures1", "degC"): [40.00000000000329, 38.82583473088185],
+                ("hb_zone_temperatures2", "degC"): [40.000000000112536, 38.82317806275455],
+                ("hb_zone_temperatures3", "degC"): [40.00000000307894, 38.821831051767305],
+                ("hb_zone_temperatures4", "degC"): [40.000000074337635, 38.82114814418561],
+                ("hb_zone_temperatures5", "degC"): [40.000001662652714, 38.82080342718701],
+                ("hb_zone_temperatures6", "degC"): [40.000035634835044, 38.82066151993296],
+                ("hb_zone_temperatures7", "degC"): [40.00073538150304, 38.82126609103635],
+                ("current_hb_power", "kW"): [10.509408477594043, 0.0],
             },
         }
 
         expected_results_annual = {
             "Overall": {
-                ("energy_charged_during_service", "kWh"): 0.0,
-                ("energy_delivered_H4", "kWh"): 10.409416666677318,
-                ("energy_delivered_HB", "kWh"): 10.409416666677318,
-                ("energy_delivered_backup", "kWh"): 0.0,
-                ("energy_delivered_total", "kWh"): 10.409416666677318,
                 ("energy_output_required", "kWh"): 200.0,
-                ("time_running", "secs"): 7200.0,
+                ("time_running", "secs"): 3601.0,
+                ("energy_delivered_HB", "kWh"): 10.509408477594043,
+                ("energy_delivered_backup", "kWh"): 0.0,
+                ("energy_delivered_total", "kWh"): 10.509408477594043,
+                ("energy_charged_during_service", "kWh"): 0.0,
             },
             "auxiliary": {
+                ("energy_aux", "kWh"): 0.0844098888888889,
                 ("battery_losses", "kWh"): 0.2,
-                ("end_of_timestep_charge", "kWh"): 0.0,
-                ("energy_aux", "kWh"): 0.12,
                 ("total_charge", "kWh"): 0.0,
+                ("end_of_timestep_charge", "kWh"): 0.0,
             },
             "new_service": {
-                ("energy_charged_during_service", "kWh"): 0,
-                ("energy_delivered_H4", "kWh"): 10.409416666677318,
-                ("energy_delivered_HB", "kWh"): 10.409416666677318,
-                ("energy_delivered_backup", "kWh"): 0.0,
-                ("energy_delivered_total", "kWh"): 10.409416666677318,
                 ("energy_output_required", "kWh"): 200,
-                ("time_running", "secs"): 7200,
+                ("time_running", "secs"): 3601,
+                ("energy_delivered_HB", "kWh"): 10.509408477594043,
+                ("energy_delivered_backup", "kWh"): 0.0,
+                ("energy_delivered_total", "kWh"): 10.509408477594043,
+                ("energy_charged_during_service", "kWh"): 0,
             },
         }
 
@@ -1888,7 +1878,6 @@ class TestHeatBatteryPCM(unittest.TestCase):
         results_per_timestep, results_annual = self.heatbattery.output_detailed_results(
             hot_water_energy_output={}, hotwatersource_name_for_heatbatt_service={}
         )
-
         # Check keys match
         self.assertEqual(results_per_timestep.keys(), expected_results_per_timestep.keys())
         self.assertEqual(results_annual.keys(), expected_results_annual.keys())
@@ -1903,41 +1892,28 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 actual_values = results_per_timestep[key][metric_key]
 
                 # Check if we're dealing with lists
-                if isinstance(expected_values, list):
-                    self.assertEqual(
-                        len(actual_values),
-                        len(expected_values),
-                        f"Length mismatch for {key}[{metric_key}]",
-                    )
+                assert isinstance(actual_values, list)
+                self.assertEqual(
+                    len(actual_values),
+                    len(expected_values),
+                    f"Length mismatch for {key}[{metric_key}]",
+                )
 
-                    for i, (expected_val, actual_val) in enumerate(
-                        zip(expected_values, actual_values, strict=False)
-                    ):
-                        # Check if values are numeric (not strings or booleans)
-                        if isinstance(expected_val, (int, float)):
-                            self.assertAlmostEqual(
-                                actual_val,
-                                expected_val,
-                                places=7,
-                                msg=f"Mismatch at {key}[{metric_key}][{i}]",
-                            )
-                        else:
-                            # For non-numeric values, use regular assertEqual
-                            self.assertEqual(
-                                actual_val, expected_val, f"Mismatch at {key}[{metric_key}][{i}]"
-                            )
-                else:
-                    # Single value comparison
-                    if isinstance(expected_values, (int, float)):
+                for i, (expected_val, actual_val) in enumerate(
+                    zip(expected_values, actual_values, strict=False)
+                ):
+                    # Check if values are numeric (not strings or booleans)
+                    if isinstance(expected_val, (int, float)):
                         self.assertAlmostEqual(
-                            actual_values,
-                            expected_values,
+                            actual_val,
+                            expected_val,
                             places=7,
-                            msg=f"Mismatch at {key}[{metric_key}]",
+                            msg=f"Mismatch at {key}[{metric_key}][{i}]",
                         )
                     else:
+                        # For non-numeric values, use regular assertEqual
                         self.assertEqual(
-                            actual_values, expected_values, f"Mismatch at {key}[{metric_key}]"
+                            actual_val, expected_val, f"Mismatch at {key}[{metric_key}][{i}]"
                         )
 
         # Check results_annual values with proper handling of floats
@@ -1948,12 +1924,10 @@ class TestHeatBatteryPCM(unittest.TestCase):
                 actual_val = results_annual[key][metric_key]
 
                 # Check if value is numeric
-                if isinstance(expected_val, (int, float)):
-                    self.assertAlmostEqual(
-                        actual_val, expected_val, places=7, msg=f"Mismatch at {key}[{metric_key}]"
-                    )
-                else:
-                    self.assertEqual(actual_val, expected_val, f"Mismatch at {key}[{metric_key}]")
+                assert isinstance(actual_val, (int, float))
+                self.assertAlmostEqual(
+                    actual_val, expected_val, places=7, msg=f"Mismatch at {key}[{metric_key}]"
+                )
 
     def test_output_detailed_results_none(self):
         """Test that calling output_detailed_results without detailed results throws"""

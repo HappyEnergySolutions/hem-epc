@@ -1376,11 +1376,9 @@ class TestElecStorageHeater(unittest.TestCase):
             heater.demand_energy(energy_demand=5.0)
 
         results = heater.output_esh_results()
-
-        if results is None:
-            raise AssertionError(
-                "heater.output_esh_results() returned None when a dict was expected"
-            )
+        assert results is not None, (
+            "heater.output_esh_results() returned None when a dict was expected"
+        )
 
         for t_idx in range(24):
             for v_idx in range(len(expected_results[t_idx])):
