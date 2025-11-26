@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),2.023214445,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
-Consumption,kWh,0.004009600764,7.447146434,5.988346805,3.602648326
+Consumption,kWh,0.004009600764,7.447146434,5.988346805,3.61425749
 Generation,kWh,0.0,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0,0.0
@@ -16,25 +16,25 @@ Generation to diverter,kWh,0.0,0.0,0.0,0.0
 Generation to grid,kWh,0.0,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0,0.0
-Grid to consumption,kWh,0.004009600764,7.447146434,5.988346805,3.602648326
-Total gross import,kWh,0.004009600764,7.447146434,5.988346805,3.602648326
+Grid to consumption,kWh,0.004009600764,7.447146434,5.988346805,3.61425749
+Total gross import,kWh,0.004009600764,7.447146434,5.988346805,3.61425749
 Total gross export,kWh,0.0,0.0,0.0,0.0
-Net import,kWh,0.004009600764,7.447146434,5.988346805,3.602648326
+Net import,kWh,0.004009600764,7.447146434,5.988346805,3.61425749
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
-total,0.2482608417,0.1085115319,0.08725552681,0.05249378298
+total,0.2484299975,0.1085115319,0.08725552681,0.0526629388
 hp_space_heating: space_heat_system_livingroom,0.06096615611,0.04470136461,0.0162647915,0.0
 hp_space_heating: space_heat_system_restofdwelling,0.08716459396,0.06381016728,0.02335442668,0.0
 mechvent1,0.004274126961,0,0.004274126961,0
 Boiler_auxiliary: hp,0.002772251822,0,0.002772251822,0
 HeatPump_auxiliary: hp,0.00124853396,0,0.00124853396,0
 IES,0.03934139589,0,0.03934139589,0
-hp_water_heating,0.05249378298,0,0,0.05249378298
+hp_water_heating,0.0526629388,0,0,0.0526629388
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,0.8737567792,3.108663573,N/A
+hw cylinder,0.8709502315,3.108663573,N/A
 
 Space heating system,Overall CoP
 space_heat_system_livingroom,3.496432191

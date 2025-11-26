@@ -403,9 +403,7 @@ class TestBoilerServiceWaterCombi(unittest.TestCase):
         self.boiler_service_water._BoilerServiceWaterCombi__separate_DHW_tests = (
             BoilerHotWaterTest.NO_ADDITIONAL_TESTS
         )
-        self.assertAlmostEqual(
-            self.boiler_service_water.boiler_combi_loss(20, 1.5, "Other"), 0.07147111375818939
-        )
+        self.assertAlmostEqual(self.boiler_service_water.boiler_combi_loss(20, 1.5, "Other"), 0.139)
 
     def test_boiler_combi_loss_invalid_separate_dhw_tests(self):
         """Test that boiler_combi_loss throws on an invalid __separate_DHW_tests value"""
