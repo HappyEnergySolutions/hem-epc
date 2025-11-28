@@ -84,7 +84,9 @@ from hem_core.space_heat_demand.building_element import (
     BuildingElementAdjacentUnconditionedSpace_Simple,
     BuildingElementGround,
     BuildingElementOpaque,
+    BuildingElementPartyWall,
     BuildingElementTransparent,
+    calculate_cavity_resistance,
 )
 from hem_core.space_heat_demand.internal_gains import (
     ApplianceGains,
@@ -390,6 +392,16 @@ def calc_HTC_HLP(proj_dict: dict):
 
         elif building_element_type == "BuildingElementAdjacentUnconditionedSpace_Simple":
             U_value = 1.0 / (data["thermal_resistance_construction"] + data["r_se"] + data["r_si"])
+            fabric_heat_loss = data["area"] * U_value
+
+        elif building_element_type == "BuildingElementPartyWall":
+            # Party wall calculations follow same approach as adjacent unconditioned space
+            r_se = calculate_cavity_resistance(
+                data["party_wall_cavity_type"],
+                data.get("party_wall_lining_type"),
+                data.get("thermal_resistance_construction"),
+            )
+            U_value = 1.0 / (data["thermal_resistance_construction"] + r_se + data["r_si"])
             fabric_heat_loss = data["area"] * U_value
         else:
             raise ValueError(
@@ -854,6 +866,19 @@ class Project:
                     data["pitch"],
                     data["thermal_resistance_construction"],
                     data["thermal_resistance_unconditioned_space"],
+                    data["areal_heat_capacity"],
+                    enums.MassDistributionClass(data["mass_distribution_class"]),
+                    self.__external_conditions,
+                )
+            elif building_element_type == "BuildingElementPartyWall":
+                # Handle party wall with automatic or manual cavity resistance
+                building_element = BuildingElementPartyWall(
+                    data["area"],
+                    data["pitch"],
+                    data["thermal_resistance_construction"],
+                    data["party_wall_cavity_type"],
+                    data.get("party_wall_lining_type"),
+                    data.get("thermal_resistance_cavity"),
                     data["areal_heat_capacity"],
                     enums.MassDistributionClass(data["mass_distribution_class"]),
                     self.__external_conditions,

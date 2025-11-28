@@ -25,6 +25,7 @@ from hem_core.space_heat_demand.building_element import (
     BuildingElementAdjacentUnconditionedSpace_Simple,
     BuildingElementGround,
     BuildingElementOpaque,
+    BuildingElementPartyWall,
     BuildingElementTransparent,
     HeatTransferInternal,
     HeatTransferOtherSide,
@@ -2088,3 +2089,567 @@ class TestBuildingElementAdjacentUnconditionedSpace_Simple(unittest.TestCase):
         for i, be in enumerate(self.test_be_objs):
             with self.subTest(i=i):
                 self.assertEqual(be.heat_capacity(), results[i], "incorrect heat capacity returned")
+
+
+class TestBuildingElementPartyWall(unittest.TestCase):
+    """Tests to cover functionality in BuildingElementPartyWall"""
+
+    def setUp(self):
+        """Set up test fixtures"""
+        self.simtime = SimulationTime(start_time=0, end_time=4, step=1)
+        self.external_conditions = MagicMock(ExternalConditions)
+        self.external_conditions.air_temp.return_value = 10.0
+
+        # Standard test parameters
+        self.area = 10.0
+        self.pitch = 90
+        self.thermal_resistance_construction = 0.5
+        self.areal_heat_capacity = 10000
+        self.mass_distribution_class = MassDistributionClass.D
+
+    def test_calculate_cavity_resistance_defined_resistance_with_value(self):
+        """Test cavity resistance with defined_resistance type"""
+        thermal_resistance_cavity = 3.0
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="defined_resistance",
+            party_wall_lining_type=None,
+            thermal_resistance_cavity=thermal_resistance_cavity,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # Check that h_ce reflects the custom resistance value
+        # h_ce = 1 / (R_se + R_cavity) where R_se = 1/(H_CE + H_RE) = 1/24.14 ≈ 0.0414
+        # h_ce = 1 / (0.0414 + 3.0) = 1 / 3.0414 ≈ 0.3287932443475892
+        self.assertAlmostEqual(party_wall.h_ce(), 0.3287932443475892)
+
+    def test_calculate_cavity_resistance_invalid_type_raises_error(self):
+        """Test that invalid cavity type raises ValueError"""
+        with self.assertRaises(ValueError) as context:
+            BuildingElementPartyWall(
+                area=self.area,
+                pitch=self.pitch,
+                thermal_resistance_construction=self.thermal_resistance_construction,
+                party_wall_cavity_type="invalid_type",
+                party_wall_lining_type=None,
+                thermal_resistance_cavity=None,
+                areal_heat_capacity=self.areal_heat_capacity,
+                mass_distribution_class=self.mass_distribution_class,
+                ext_cond=self.external_conditions,
+            )
+        self.assertIn("'invalid_type' is not a valid PartyWallCavityType", str(context.exception))
+
+    def test_calculate_cavity_resistance_invalid_lining_type_raises_error(self):
+        """Test that invalid cavity type raises ValueError"""
+        with self.assertRaises(ValueError) as context:
+            BuildingElementPartyWall(
+                area=self.area,
+                pitch=self.pitch,
+                thermal_resistance_construction=self.thermal_resistance_construction,
+                party_wall_cavity_type="unfilled_unsealed",
+                party_wall_lining_type="invalid_type",
+                thermal_resistance_cavity=None,
+                areal_heat_capacity=self.areal_heat_capacity,
+                mass_distribution_class=self.mass_distribution_class,
+                ext_cond=self.external_conditions,
+            )
+        self.assertIn("party_wall_lining_type not recognised", str(context.exception))
+
+    def test_calculate_cavity_resistance_incompatible_lining_type_raises_error(self):
+        """Test that invalid cavity type raises ValueError"""
+        with self.assertRaises(ValueError) as context:
+            BuildingElementPartyWall(
+                area=self.area,
+                pitch=self.pitch,
+                thermal_resistance_construction=self.thermal_resistance_construction,
+                party_wall_cavity_type="solid",
+                party_wall_lining_type="wet_plaster",
+                thermal_resistance_cavity=None,
+                areal_heat_capacity=self.areal_heat_capacity,
+                mass_distribution_class=self.mass_distribution_class,
+                ext_cond=self.external_conditions,
+            )
+        self.assertIn(
+            "invalid combination of party wall cavity type and party wall lining type",
+            str(context.exception),
+        )
+
+    def test_calculate_cavity_resistance_solid_type(self):
+        """Test cavity resistance with solid type (effectively infinite resistance)"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="solid",
+            party_wall_lining_type=None,
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # For solid type, cavity resistance should be 999999, making h_ce effectively zero
+        self.assertEqual(party_wall.h_ce(), 0.0)
+
+        # Fabric heat loss should be zero (no heat loss through party wall)
+        self.assertAlmostEqual(party_wall.fabric_heat_loss(), 0.0)
+
+    def test_calculate_cavity_resistance_unfilled_unsealed_dry_lined(self):
+        """Test cavity resistance with unfilled_unsealed dry_lined type (R_cavity ≈ 1.5)"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_unsealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # Check h_ce value for unsealed cavity (R_cavity = 1.2)
+        # h_ce = 1 / (R_se + R_cavity) = 1 / (0.0414 + 1.2) ≈ 0.805542
+        self.assertAlmostEqual(party_wall.h_ce(), 0.8055258942872398)
+
+        # Check fabric heat loss calculation
+        expected_heat_loss = 5.340492100175494
+        self.assertAlmostEqual(party_wall.fabric_heat_loss(), expected_heat_loss)
+
+    def test_calculate_cavity_resistance_unfilled_sealed_dry_lined(self):
+        """Test cavity resistance with unfilled_sealed dry_lined type (R_cavity ≈ 4.5)"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_sealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # Check h_ce value for sealed cavity (R_cavity = 4.5)
+        self.assertAlmostEqual(party_wall.h_ce(), 0.2201952)
+
+        # Check fabric heat loss calculation
+        expected_heat_loss = 1.933306112766621
+        self.assertAlmostEqual(party_wall.fabric_heat_loss(), expected_heat_loss)
+
+    def test_calculate_cavity_resistance_filled_unsealed_dry_lined(self):
+        """Test cavity resistance with unfilled_sealed dry_lined type (R_cavity ≈ 4.5)"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="filled_unsealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # Check h_ce value for sealed cavity (R_cavity = 4.5)
+        self.assertAlmostEqual(party_wall.h_ce(), 0.2201952)
+
+        # Check fabric heat loss calculation
+        expected_heat_loss = 1.933306112766621
+        self.assertAlmostEqual(party_wall.fabric_heat_loss(), expected_heat_loss)
+
+    def test_calculate_cavity_resistance_unfilled_unsealed_wet_plaster(self):
+        """Test cavity resistance with unfilled_unsealed wet_plaster type (R_cavity ≈ 1.5)"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_unsealed",
+            party_wall_lining_type="wet_plaster",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # Check h_ce value for unsealed cavity (R_cavity = 4.5)
+        self.assertAlmostEqual(party_wall.h_ce(), 0.2201952)
+
+        # Check fabric heat loss calculation
+        expected_heat_loss = 1.933306112766621
+        self.assertAlmostEqual(party_wall.fabric_heat_loss(), expected_heat_loss)
+
+    def test_calculate_cavity_resistance_unfilled_sealed_wet_plaster(self):
+        """Test cavity resistance with unfilled_sealed wet_plaster type (R_cavity ≈ 4.5)"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_sealed",
+            party_wall_lining_type="wet_plaster",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # Check h_ce value for sealed cavity (R_cavity = 4.5)
+        self.assertAlmostEqual(party_wall.h_ce(), 0.2201952)
+
+        # Check fabric heat loss calculation
+        expected_heat_loss = 1.933306112766621
+        self.assertAlmostEqual(party_wall.fabric_heat_loss(), expected_heat_loss)
+
+    def test_calculate_cavity_resistance_filled_unsealed_wet_plaster(self):
+        """Test cavity resistance with filled_unsealed wet_plaster type (R_cavity ≈ 4.5)"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="filled_unsealed",
+            party_wall_lining_type="wet_plaster",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # Check h_ce value for sealed cavity (R_cavity = 4.5)
+        self.assertAlmostEqual(party_wall.h_ce(), 0.2201952)
+
+        # Check fabric heat loss calculation
+        expected_heat_loss = 1.933306112766621
+        self.assertAlmostEqual(party_wall.fabric_heat_loss(), expected_heat_loss)
+
+    def test_calculate_cavity_resistance_filled_sealed(self):
+        """Test cavity resistance with filled_sealed type (effectively infinite resistance)"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="filled_sealed",
+            party_wall_lining_type=None,
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # For filled_sealed type, cavity resistance should be 999999, making h_ce zero
+        self.assertEqual(party_wall.h_ce(), 0.0)
+
+        # Fabric heat loss should be zero (no heat loss through party wall)
+        self.assertAlmostEqual(party_wall.fabric_heat_loss(), 0.0)
+
+    def test_all_party_wall_cavity_types_valid(self):
+        """Test that all valid party wall cavity types can be constructed"""
+        valid_types = [
+            "solid",
+            "unfilled_unsealed",
+            "unfilled_sealed",
+            "filled_sealed",
+            "filled_unsealed",
+            "defined_resistance",
+        ]
+
+        for cavity_type in valid_types:
+            with self.subTest(cavity_type=cavity_type):
+                thermal_resistance = 2.5 if cavity_type == "defined_resistance" else None
+                lining_type = (
+                    "dry_lined"
+                    if (
+                        cavity_type == "unfilled_unsealed"
+                        or cavity_type == "filled_unsealed"
+                        or cavity_type == "unfilled_sealed"
+                    )
+                    else None
+                )
+
+                party_wall = BuildingElementPartyWall(
+                    area=self.area,
+                    pitch=self.pitch,
+                    thermal_resistance_construction=self.thermal_resistance_construction,
+                    party_wall_cavity_type=cavity_type,
+                    party_wall_lining_type=lining_type,
+                    thermal_resistance_cavity=thermal_resistance,
+                    areal_heat_capacity=self.areal_heat_capacity,
+                    mass_distribution_class=self.mass_distribution_class,
+                    ext_cond=self.external_conditions,
+                )
+
+                self.assertIsNotNone(party_wall)
+                self.assertEqual(party_wall.area, self.area)
+                self.assertEqual(party_wall._pitch, self.pitch)
+
+    def test_h_ce_returns_zero_for_solid_type(self):
+        """Test that h_ce returns 0.0 for solid party wall cavity type"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="solid",
+            party_wall_lining_type=None,
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        self.assertEqual(party_wall.h_ce(), 0.0)
+        # Also verify h_re is zero (no radiative transfer)
+        self.assertEqual(party_wall.h_re(), 0.0)
+
+    def test_h_ce_returns_zero_for_filled_sealed_type(self):
+        """Test that h_ce returns 0.0 for filled_sealed party wall cavity type"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="filled_sealed",
+            party_wall_lining_type=None,
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        self.assertEqual(party_wall.h_ce(), 0.0)
+        # Also verify h_re is zero (no radiative transfer)
+        self.assertEqual(party_wall.h_re(), 0.0)
+
+    def test_h_ce_returns_parent_value_for_unfilled_unsealed_type(self):
+        """Test that h_ce uses parent class behaviour for unfilled_unsealed type"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_unsealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        self.assertAlmostEqual(party_wall.h_ce(), 0.8055258942872398)
+        # Verify this is consistent with R_cavity = 1.2
+        expected_h_ce = 0.8055258942872398
+        self.assertAlmostEqual(party_wall.h_ce(), expected_h_ce)
+
+    def test_h_ce_returns_parent_value_for_unfilled_sealed_type(self):
+        """Test that h_ce uses parent class behaviour for unfilled_sealed type"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_sealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        self.assertAlmostEqual(party_wall.h_ce(), 0.22019520204323634)
+        # Verify this is consistent with R_cavity = 4.5
+        expected_h_ce = 0.22019520204323634
+        self.assertAlmostEqual(party_wall.h_ce(), expected_h_ce)
+
+    def test_h_ce_returns_parent_value_for_defined_resistance_type(self):
+        """Test that h_ce uses parent class behaviour for defined_resistance type"""
+        thermal_resistance_cavity = 2.0
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="defined_resistance",
+            party_wall_lining_type=None,
+            thermal_resistance_cavity=thermal_resistance_cavity,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        self.assertAlmostEqual(party_wall.h_ce(), 0.4898538961038961)
+        # Verify this is consistent with the specified R_cavity
+        expected_h_ce = 0.4898538961038961
+        self.assertAlmostEqual(party_wall.h_ce(), expected_h_ce)
+
+    def test_fabric_heat_loss_comparison_across_types(self):
+        """Test that fabric heat loss decreases from unsealed to sealed to solid"""
+        party_wall_unsealed = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_unsealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        party_wall_sealed = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_sealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        party_wall_solid = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="solid",
+            party_wall_lining_type=None,
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        heat_loss_unsealed = party_wall_unsealed.fabric_heat_loss()
+        heat_loss_sealed = party_wall_sealed.fabric_heat_loss()
+        heat_loss_solid = party_wall_solid.fabric_heat_loss()
+
+        # Verify heat loss decreases as cavity resistance increases
+        self.assertGreater(heat_loss_unsealed, heat_loss_sealed)
+        self.assertGreater(heat_loss_sealed, heat_loss_solid)
+        self.assertAlmostEqual(heat_loss_solid, 0.0)
+
+    def test_heat_capacity_calculation(self):
+        """Test that heat capacity is calculated correctly"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_unsealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # Heat capacity = area * (areal_heat_capacity / 1000)
+        # Heat capacity = 10.0 * (10000 / 1000) = 100.0 kJ/K
+        expected_heat_capacity = self.area * (self.areal_heat_capacity / 1000.0)
+        self.assertAlmostEqual(party_wall.heat_capacity(), expected_heat_capacity)
+
+    def test_r_si_calculation(self):
+        """Test that internal surface resistance is calculated correctly for vertical wall"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,  # 90 degrees = vertical
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_unsealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # For vertical walls (60 < pitch < 120), R_si = R_SI_HORIZONTAL
+        # R_SI_HORIZONTAL = 1 / (H_RI + H_CI_HORIZONTAL) = 1 / (5.13 + 2.5) ≈ 0.131
+        expected_r_si = 1.0 / (5.13 + 2.5)
+        self.assertAlmostEqual(party_wall.r_si(), expected_r_si)
+
+    def test_no_of_nodes(self):
+        """Test that party wall uses 5-node model"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_unsealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # 5-node model has 5 nodes total, 3 inside nodes
+        self.assertEqual(party_wall.no_of_nodes(), 5)
+        self.assertEqual(party_wall.no_of_inside_nodes(), 3)
+
+    def test_node_conductances_h_pli(self):
+        """Test that node conductances are calculated correctly"""
+        party_wall = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_unsealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        # For 5-node model:
+        # h_pli[0] = 6 / R_c (outer)
+        # h_pli[1] = 3 / R_c (inner)
+        # h_pli[2] = 3 / R_c (inner)
+        # h_pli[3] = 6 / R_c (outer)
+        h_outer = 6.0 / self.thermal_resistance_construction
+        h_inner = 3.0 / self.thermal_resistance_construction
+
+        self.assertAlmostEqual(party_wall.h_pli(0), h_outer)
+        self.assertAlmostEqual(party_wall.h_pli(1), h_inner)
+        self.assertAlmostEqual(party_wall.h_pli(2), h_inner)
+        self.assertAlmostEqual(party_wall.h_pli(3), h_outer)
+
+    def test_equivalent_u_values_match_sap_guidance(self):
+        """Test that equivalent U-values approximately match SAP 10.2 table 3.10"""
+        # Create party walls with standard construction assumptions
+        # Assume R_c represents typical party wall construction
+
+        # Test unsealed cavity: should give equivalent U ≈ 0.5 W/m²K
+        party_wall_unsealed = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_unsealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        u_unsealed = 0.5340492100175493
+        heat_loss_unsealed = party_wall_unsealed.fabric_heat_loss()
+        calculated_u_unsealed = heat_loss_unsealed / self.area
+
+        # Check U-value is in reasonable range for unsealed cavity
+        self.assertAlmostEqual(calculated_u_unsealed, u_unsealed)
+
+        # Test sealed cavity: should give equivalent U ≈ 0.2 W/m²K
+        party_wall_sealed = BuildingElementPartyWall(
+            area=self.area,
+            pitch=self.pitch,
+            thermal_resistance_construction=self.thermal_resistance_construction,
+            party_wall_cavity_type="unfilled_sealed",
+            party_wall_lining_type="dry_lined",
+            thermal_resistance_cavity=None,
+            areal_heat_capacity=self.areal_heat_capacity,
+            mass_distribution_class=self.mass_distribution_class,
+            ext_cond=self.external_conditions,
+        )
+
+        u_sealed = 0.1933306112766621
+        heat_loss_sealed = party_wall_sealed.fabric_heat_loss()
+        calculated_u_sealed = heat_loss_sealed / self.area
+
+        # Check U-value is in reasonable range for sealed cavity
+        self.assertAlmostEqual(calculated_u_sealed, u_sealed)
