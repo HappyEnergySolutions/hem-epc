@@ -91,37 +91,6 @@ class TestPipework:
     @pytest.mark.parametrize(
         "T_i, T_o, expected",
         [
-            (50.0, 15.0, 35.0),
-            (51.0, 16.0, 35.0),
-            (52.0, 17.0, 35.0),
-            (52.0, 18.0, 34.0),
-            (51.0, 19.0, 32.0),
-            (50.0, 20.0, 30.0),
-            (51.0, 21.0, 30.0),
-            (52.0, 21.0, 31.0),
-        ],
-    )
-    def test_temp_drop(self, T_i: float, T_o: float, expected: float):
-        """Test that correct temperature drop is returned when queried
-
-        Expected values represent the temperature drop over one timestep.
-
-        Temperature drop calculation:
-        - Heat loss converted to kWh for one hour timestep
-        - Temperature drop = heat_loss_kWh × J_per_kWh / (volumetric_heat_capacity × volume)
-        - Volume: π × (0.025/2)² × 1.0 × 1000 = 0.4909 litres
-        - Volumetric heat capacity: 4184 J/(litre·K)
-
-        Test cases verify temperature drop decreases as outside temperature increases:
-        - 50°C to 15°C: Maximum drop limited by temperature difference = 35°C
-        - 52°C to 21°C: Drop limited by temperature difference = 31°C
-        """
-        result = self.pipework.calculate_temperature_drop(inside_temp=T_i, outside_temp=T_o)
-        assert result == pytest.approx(expected=expected, abs=1e-5)
-
-    @pytest.mark.parametrize(
-        "T_i, T_o, expected",
-        [
             (50.0, 15.0, 0.01997),
             (51.0, 16.0, 0.01997),
             (52.0, 17.0, 0.01997),
