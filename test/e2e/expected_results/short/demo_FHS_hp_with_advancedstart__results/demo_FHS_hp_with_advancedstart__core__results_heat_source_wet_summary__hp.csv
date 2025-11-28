@@ -68,15 +68,15 @@ CoP (H5),"Note: For water heating services, only valid when HP is only heat sour
 
 hp_space_heating: zone 2 radiators
 energy_output_required,kWh,571.1802879
-time_running_full_load,hours,58.58457306
+time_running_full_load,hours,58.58457307
 time_running_part_load,hours,105.8419619
 energy_delivered_HP,kWh,570.2588514
 energy_delivered_backup,kWh,0.0
 energy_delivered_total,kWh,570.2588514
 energy_input_HP,kWh,152.9902622
 energy_input_backup,kWh,0.0
-energy_heating_circ_pump,kWh,0.8787685959
-energy_source_circ_pump,kWh,0.5858457306
+energy_heating_circ_pump,kWh,0.878768596
+energy_source_circ_pump,kWh,0.5858457307
 energy_heating_warm_air_fan,kWh,0
 energy_input_total,kWh,154.4548765
 energy_output_delivered_boiler,kWh,0.0

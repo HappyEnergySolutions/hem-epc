@@ -1,21 +1,21 @@
 Overall
-energy_output_required,kWh,9.415728732
-time_running_full_load,hours,0.9802345735
+energy_output_required,kWh,9.415728733
+time_running_full_load,hours,0.9802345736
 time_running_part_load,hours,1.781104281
-energy_delivered_HP,kWh,9.415728732
+energy_delivered_HP,kWh,9.415728733
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,9.323133234
-energy_input_HP,kWh,2.635217423
+energy_delivered_total,kWh,9.323133235
+energy_input_HP,kWh,2.635217424
 energy_input_backup,kWh,0.0
 energy_heating_circ_pump,kWh,0.04188710409
-energy_source_circ_pump,kWh,0.009802345735
+energy_source_circ_pump,kWh,0.009802345736
 energy_heating_warm_air_fan,kWh,0.0
 energy_input_total,kWh,2.686906873
 energy_output_delivered_boiler,kWh,0.0
-energy_delivered_H5,kWh,9.079156952
+energy_delivered_H5,kWh,9.079156953
 CoP (H1),,3.398333757
-CoP (H2),,3.386353272
-CoP (H3),,3.386353272
+CoP (H2),,3.386353273
+CoP (H3),,3.386353273
 CoP (H4),,3.336096196
 CoP (H5),"Note: For water heating services, only valid when HP is only heat source",3.216845114
 
@@ -46,25 +46,25 @@ CoP (H4),,3.380615028
 CoP (H5),"Note: For water heating services, only valid when HP is only heat source",3.084584707
 
 hp_space_heating: space_heat_system_livingroom
-energy_output_required,kWh,0.903151621
-time_running_full_load,hours,0.09052933655
-time_running_part_load,hours,0.2238585537
-energy_delivered_HP,kWh,0.903151621
+energy_output_required,kWh,0.9031516218
+time_running_full_load,hours,0.09052933662
+time_running_part_load,hours,0.2238585539
+energy_delivered_HP,kWh,0.9031516218
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,0.8293824806
-energy_input_HP,kWh,0.2576274793
+energy_delivered_total,kWh,0.8293824809
+energy_input_HP,kWh,0.2576274795
 energy_input_backup,kWh,0.0
-energy_heating_circ_pump,kWh,0.00497911351
-energy_source_circ_pump,kWh,0.0009052933655
+energy_heating_circ_pump,kWh,0.004979113514
+energy_source_circ_pump,kWh,0.0009052933662
 energy_heating_warm_air_fan,kWh,0
-energy_input_total,kWh,0.2635118862
+energy_input_total,kWh,0.2635118864
 energy_output_delivered_boiler,kWh,0.0
-energy_delivered_H5,kWh,0.8293824806
+energy_delivered_H5,kWh,0.8293824809
 CoP (H1),,3.505649411
 CoP (H2),,3.493373825
 CoP (H3),,3.493373825
 CoP (H4),,3.427365779
-CoP (H5),"Note: For water heating services, only valid when HP is only heat source",3.147419619
+CoP (H5),"Note: For water heating services, only valid when HP is only heat source",3.147419618
 
 hp_space_heating: space_heat_system_restofdwelling
 energy_output_required,kWh,5.726410191

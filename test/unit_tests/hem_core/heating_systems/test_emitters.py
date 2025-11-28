@@ -1616,7 +1616,7 @@ class TestEmitters(unittest.TestCase):
         temp_return_target, blended_temp_flow_target, flow_rate_m3s = (
             self.emitters.return_temp_from_flow_rate(3, 50, 30)
         )
-        self.assertAlmostEqual(temp_return_target, 37.316180562019206)
+        self.assertAlmostEqual(temp_return_target, 37.316179275512695)
         self.assertAlmostEqual(blended_temp_flow_target, 50)
         self.assertAlmostEqual(flow_rate_m3s, 0.00002)
 
@@ -1627,7 +1627,7 @@ class TestEmitters(unittest.TestCase):
         temp_return_target, blended_temp_flow_target, flow_rate_m3s = (
             self.emitters.return_temp_from_flow_rate(3, 50, 30)
         )
-        self.assertAlmostEqual(temp_return_target, 37.31618056201921)
+        self.assertAlmostEqual(temp_return_target, 37.316179275512695)
         self.assertAlmostEqual(blended_temp_flow_target, 50)
         self.assertAlmostEqual(flow_rate_m3s, 0.00002)
 
@@ -1648,8 +1648,8 @@ class TestEmitters(unittest.TestCase):
         temp_return_target, blended_temp_flow_target, flow_rate_m3s = (
             self.emitters.return_temp_from_flow_rate(3, 50, 30)
         )
-        self.assertAlmostEqual(temp_return_target, 42.38970833721152)
-        self.assertAlmostEqual(blended_temp_flow_target, 47.46323611240384)
+        self.assertAlmostEqual(temp_return_target, 42.38971339502484)
+        self.assertAlmostEqual(blended_temp_flow_target, 47.46323823928833)
         self.assertAlmostEqual(flow_rate_m3s, 0.00005)
 
     def test_demand_energy_flow_return_no_progress(self):

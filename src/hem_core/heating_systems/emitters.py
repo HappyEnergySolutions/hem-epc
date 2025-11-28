@@ -6,6 +6,7 @@ This module provides objects to represent radiator, underfloor and fancoil emitt
 
 # local imports
 # Standard library inputs
+import math
 import sys
 import warnings
 
@@ -16,6 +17,7 @@ from numpy import ndarray
 from scipy.integrate import solve_ivp
 from scipy.interpolate import interp1d
 from scipy.optimize import fsolve, root
+from scipy.optimize._zeros_py import bisect
 
 import hem_core.units as units
 from hem_core.heating_systems import SpaceHeatSystem
@@ -1365,22 +1367,28 @@ class Emitters(SpaceHeatSystem):
                 * flow_rate_m3s
                 * (temp_flow_target - temp_return[0])
             )
-            return (
-                power_released_from_emitters - calculated_power
-            )  # Should be zero at the correct temp_return
 
-        # Use fsolve to find the return temperature that makes energy_difference zero
-        initial_guess = temp_return_target
-        with warnings.catch_warnings():
-            warnings.filterwarnings("error", category=RuntimeWarning)
-            temp_return_target = fsolve(energy_difference, initial_guess, xtol=1e-2, maxfev=100)[
-                0
-            ]  # Adjusted tolerance
+            # Should be zero at the correct temp_return
+            diff = power_released_from_emitters - calculated_power
+
+            if math.isclose(diff, 0, abs_tol=1e-6):
+                return 0
+
+            return diff
+
+        if energy_difference([temp_flow_target]) < 0:
+            return temp_flow_target  # PRAGMA: nocover
+
+        # Use bisect to find the return temperature that makes energy_difference zero
+        temp_return_target = bisect(
+            lambda t: energy_difference([t]), 0, temp_flow_target, xtol=1e-6
+        )
 
         if (
             temp_return_target > temp_flow_target
         ):  # This happens when energy_released_from_emitters < 0
-            temp_return_target = temp_flow_target
+            temp_return_target = temp_flow_target  # PRAGMA: nocover
+
         return temp_return_target
 
     # TODO: the changes required to this function should be much the same as the ones
