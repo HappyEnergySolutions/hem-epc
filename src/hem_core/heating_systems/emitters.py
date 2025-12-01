@@ -273,7 +273,7 @@ class Emitters(SpaceHeatSystem):
                     external_diameter=pipework["external_diameter_mm"] / units.mm_per_m,
                     length=pipework["length"],
                     insulation_thermal_conductivity=pipework["insulation_thermal_conductivity"],
-                    insulation_thickness=pipework["insulation_thickness_mm"],
+                    insulation_thickness=pipework["insulation_thickness_mm"] / units.mm_per_m,
                     reflective=pipework["surface_reflectivity"],
                     contents=pipework["pipe_contents"],
                 )
