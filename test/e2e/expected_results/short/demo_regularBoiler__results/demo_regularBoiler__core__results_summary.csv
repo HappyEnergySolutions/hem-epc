@@ -8,7 +8,7 @@ Energy Supply Summary
 Peak half-hour consumption (electricity),1.861066667,4,JAN,1,5.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
-Consumption,kWh,0.0,0.0,3.231219343,7.512645394
+Consumption,kWh,0.0,0.0,3.231208101,7.51075564
 Generation,kWh,0.0,0.0,0.0,0.0
 Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,0.0,0.0
 Generation to storage,kWh,0.0,0.0,0.0,0.0
@@ -16,24 +16,24 @@ Generation to diverter,kWh,0.0,0.0,0.0,0.0
 Generation to grid,kWh,0.0,0.0,0.0,0.0
 Storage to consumption,kWh,0.0,0.0,0.0,0.0
 Grid to storage,kWh,0.0,0.0,0.0,0.0
-Grid to consumption,kWh,0.0,0.0,3.231219343,7.512645394
-Total gross import,kWh,0.0,0.0,3.231219343,7.512645394
+Grid to consumption,kWh,0.0,0.0,3.231208101,7.51075564
+Total gross import,kWh,0.0,0.0,3.231208101,7.51075564
 Total gross export,kWh,0.0,0.0,0.0,0.0
-Net import,kWh,0.0,0.0,3.231219343,7.512645394
+Net import,kWh,0.0,0.0,3.231208101,7.51075564
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,DIV/0,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
-total,0.156547643,0.0,0.0470817331,0.1094659099
+total,0.1565199438,0.0,0.04708156929,0.1094383745
 mechvent1,0.004274126961,0,0.004274126961,0
-Boiler_auxiliary: regularBoiler,0.003466210246,0,0.003466210246,0
+Boiler_auxiliary: regularBoiler,0.003466046442,0,0.003466046442,0
 IES,0.03934139589,0,0.03934139589,0
-regularBoiler_water_heating: hw cylinder,0.05857776891,0,0,0.05857776891
+regularBoiler_water_heating: hw cylinder,0.05855023351,0,0,0.05855023351
 regularBoiler_space_heating: space_heat_system_livingroom,0.02656941926,0,0,0.02656941926
 regularBoiler_space_heating: space_heat_system_restofdwelling,0.0243187217,0,0,0.0243187217
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,0.7471131729,3.00353861,80.0
+hw cylinder,0.7474645303,3.00353861,80.0
 
 Space heating system,Overall CoP
 space_heat_system_livingroom,0.7297542836

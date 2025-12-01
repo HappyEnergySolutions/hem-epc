@@ -1,23 +1,23 @@
 Overall
-energy_output_required,kWh,5.195651582
-time_running,secs,2834.532904
-energy_delivered_HB,kWh,5.195651582
+energy_output_required,kWh,5.156200269
+time_running,secs,2813.795286
+energy_delivered_HB,kWh,5.156200268
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,5.195651582
+energy_delivered_total,kWh,5.156200268
 energy_charged_during_service,kWh,0.0
 
 auxiliary
-energy_aux,kWh,0.6136303809
+energy_aux,kWh,0.6134253089
 battery_losses,kWh,2.4
-total_charge,kWh,7.595651582
-end_of_timestep_charge,kWh,7.595651582
+total_charge,kWh,7.556200268
+end_of_timestep_charge,kWh,7.556200268
 
 hb1_water_heating: hw cylinder
-energy_output_required,kWh,5.195651582
-time_running,secs,2834.532904
-energy_delivered_HB,kWh,5.195651582
+energy_output_required,kWh,5.156200269
+time_running,secs,2813.795286
+energy_delivered_HB,kWh,5.156200268
 energy_delivered_backup,kWh,0.0
-energy_delivered_total,kWh,5.195651582
+energy_delivered_total,kWh,5.156200268
 energy_charged_during_service,kWh,0.0
 
 hb1_space_heating: space_heat_system_livingroom
