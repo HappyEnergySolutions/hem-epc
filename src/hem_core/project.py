@@ -98,6 +98,11 @@ from hem_core.units import Kelvin2Celcius
 from hem_core.water_heat_demand.cold_water_source import ColdWaterSource
 from hem_core.water_heat_demand.dhw_demand import ELECTRIC_SHOWERS_HWS_NAME, DHWDemand
 
+from .input_dependency_resolvers import (
+    build_preheated_water_source_dependency_graph,
+    topological_sort_preheated_water_sources,
+)
+
 logger = logging.getLogger(__name__)
 
 # Constants
@@ -1649,13 +1654,30 @@ class Project:
         # Processing Pre-heated sources.
         self.__pre_heated_water_sources = {}
         if "PreHeatedWaterSource" in proj_dict:
-            for name, data in proj_dict["PreHeatedWaterSource"].items():
+            preheated_sources = proj_dict["PreHeatedWaterSource"]
+
+            preheated_water_source_dependency_graph = build_preheated_water_source_dependency_graph(
+                preheated_sources_dict=preheated_sources,
+            )
+
+            try:
+                init_order = topological_sort_preheated_water_sources(
+                    dependency_graph=preheated_water_source_dependency_graph,
+                )
+            except ValueError as err:
+                raise ValueError(
+                    f"PreHeatedWaterSource dependency resolution failed: {err}"
+                ) from err
+
+            for name in init_order:
+                data = preheated_sources[name]
                 (
                     self.__pre_heated_water_sources[name],
                     self.__energy_supply_conn_names_for_hot_water_source[name],
                 ) = dict_to_hot_water_source(name, data)
 
         self.__hot_water_sources = {}
+
         for name, data in proj_dict["HotWaterSource"].items():
             (
                 self.__hot_water_sources[name],
