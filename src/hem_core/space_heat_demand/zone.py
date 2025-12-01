@@ -20,6 +20,7 @@ from hem_core.space_heat_demand.building_element import (
     BuildingElementAdjacentUnconditionedSpace_Simple,
     BuildingElementGround,
     BuildingElementOpaque,
+    BuildingElementPartyWall,
     BuildingElementTransparent,
 )
 
@@ -601,6 +602,9 @@ class Zone:
                     hb_fabric_ext_ZTC += hb_fabric_ext
                 elif type(eli) in (BuildingElementAdjacentUnconditionedSpace_Simple,):
                     hb_fabric_ext_ZTU += hb_fabric_ext
+                elif type(eli) in (BuildingElementPartyWall,):
+                    hb_fabric_ext_ZTU += hb_fabric_ext
+
             heat_balance_dict["external_boundary"] = {
                 "solar gains": gains_solar,
                 "internal gains": gains_internal,
@@ -1250,21 +1254,14 @@ class Zone:
     def total_heat_loss_area(self) -> cython.double:
         """return the total heat loss area, in m2"""
         total_heat_loss_area: cython.double = 0
+
+        # building elements of type BuildingElementAdjacentConditionedSpace
+        # and BuildingElementPartyWall (of type solid or filled_sealed)
+        # will have zero heat loss and not be added to the total heat loss area.
         for be in self.__building_elements:
-            if type(be) in (
-                BuildingElementOpaque,
-                BuildingElementTransparent,
-                BuildingElementGround,
-                BuildingElementAdjacentUnconditionedSpace_Simple,
-            ):
+            if be.h_ce() > 0 or be.h_re() > 0:
                 total_heat_loss_area += be.area
-            elif type(be) in (BuildingElementAdjacentConditionedSpace,):
-                continue
-            else:
-                raise TypeError(
-                    f"Building element {type(be)} is not recognised. "
-                    "Please update the total_heat_loss_area() function in zone.py."
-                )
+
         return total_heat_loss_area
 
     def total_heat_capacity(self) -> cython.double:

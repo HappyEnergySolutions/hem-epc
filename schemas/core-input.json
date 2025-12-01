@@ -1581,6 +1581,107 @@
       "title": "BuildingElementOpaque",
       "type": "object"
     },
+    "BuildingElementPartyWall": {
+      "additionalProperties": false,
+      "description": "Party wall element for all party wall types, with specific handling for cavity air movement heat loss.\n\nFor cavity party walls, this accounts for non-negligible heat loss due to air movement\nwithin the cavity, as identified by research. The thermal resistance of the\nunconditioned space (cavity) is derived from the party wall cavity type and lining type.\nFive cavity types are supported:\nsolid, unfilled_unsealed, unfilled_sealed, filled_sealed, and defined_resistance.\nTwo lining types are supported:\nwet_plaster, and dry_lined",
+      "properties": {
+        "area": {
+          "description": "Area of the building element (m\u00b2), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Area",
+          "type": "number"
+        },
+        "areal_heat_capacity": {
+          "description": "Areal heat capacity (J/m\u00b2.K), must be positive",
+          "exclusiveMinimum": 0,
+          "title": "Areal Heat Capacity",
+          "type": "number"
+        },
+        "mass_distribution_class": {
+          "$ref": "#/$defs/MassDistributionClass"
+        },
+        "pitch": {
+          "description": "Tilt angle of the surface from horizontal, between 60 and 120 degrees (wall range), where 90 means vertical (unit: \u00b0)",
+          "maximum": 120.0,
+          "minimum": 60.0,
+          "title": "Pitch",
+          "type": "number"
+        },
+        "u_value": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "U-value (W/m\u00b2\u00b7K), must be positive if provided",
+          "title": "U-Value"
+        },
+        "thermal_resistance_construction": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal resistance of wall construction before the cavity (unit: m\u00b2.K/W)",
+          "title": "Thermal Resistance Construction"
+        },
+        "type": {
+          "const": "BuildingElementPartyWall",
+          "title": "Type",
+          "type": "string"
+        },
+        "party_wall_cavity_type": {
+          "$ref": "#/$defs/PartyWallCavityType",
+          "description": "Type of party wall cavity construction affecting heat loss through air movement"
+        },
+        "thermal_resistance_cavity": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Effective thermal resistance of the party wall cavity (unit: m\u00b2.K/W). Required only when party_wall_cavity_type is 'defined_resistance'. For other cavity types (solid, unfilled_unsealed, unfilled_sealed, filled_sealed), this is calculated automatically.",
+          "title": "Thermal Resistance Cavity"
+        },
+        "party_wall_lining_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartyWallLiningType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Type of party wall lining. Required only when party_wall_cavity_type is unfilled_unsealed, unfilled_sealed, or filled_sealed"
+        }
+      },
+      "required": [
+        "area",
+        "areal_heat_capacity",
+        "mass_distribution_class",
+        "pitch",
+        "type",
+        "party_wall_cavity_type"
+      ],
+      "title": "BuildingElementPartyWall",
+      "type": "object"
+    },
     "BuildingElementTransparent": {
       "additionalProperties": false,
       "description": "Transparent building elements (windows, glazing)",
@@ -5206,6 +5307,28 @@
       "title": "OtherWaterUse",
       "type": "object"
     },
+    "PartyWallCavityType": {
+      "description": "Types of party wall cavity configurations",
+      "enum": [
+        "solid",
+        "unfilled_unsealed",
+        "unfilled_sealed",
+        "filled_sealed",
+        "filled_unsealed",
+        "defined_resistance"
+      ],
+      "title": "PartyWallCavityType",
+      "type": "string"
+    },
+    "PartyWallLiningType": {
+      "description": "Types of party wall lining",
+      "enum": [
+        "wet_plaster",
+        "dry_lined"
+      ],
+      "title": "PartyWallLiningType",
+      "type": "string"
+    },
     "PhotovoltaicPanel": {
       "additionalProperties": false,
       "properties": {
@@ -7759,6 +7882,7 @@
                   ]
                 },
                 "BuildingElementOpaque": "#/$defs/BuildingElementOpaque",
+                "BuildingElementPartyWall": "#/$defs/BuildingElementPartyWall",
                 "BuildingElementTransparent": "#/$defs/BuildingElementTransparent"
               },
               "propertyName": "type"
@@ -7804,6 +7928,9 @@
               },
               {
                 "$ref": "#/$defs/BuildingElementAdjacentUnconditionedSpaceSimple"
+              },
+              {
+                "$ref": "#/$defs/BuildingElementPartyWall"
               }
             ]
           },

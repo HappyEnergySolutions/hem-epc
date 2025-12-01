@@ -24,6 +24,7 @@ class BuildingElementType(StrEnum):
     GROUND = "BuildingElementGround"
     ADJACENT_CONDITIONED = "BuildingElementAdjacentConditionedSpace"
     ADJACENT_UNCONDITIONED_SPACE_SIMPLE = "BuildingElementAdjacentUnconditionedSpace_Simple"
+    PARTY_WALL = "BuildingElementPartyWall"
 
 
 class ControlCombinationOperation(StrEnum):
@@ -192,6 +193,24 @@ class MassDistributionClass(StrEnum):
     I = "I"  # noqa: E741  # Ambiguous variable name: `I`
     IE = "IE"
     M = "M"
+
+
+class PartyWallCavityType(StrEnum):
+    """Types of party wall cavity configurations"""
+
+    SOLID = "solid"  # Solid wall or structurally insulated panel
+    UNFILLED_UNSEALED = "unfilled_unsealed"  # Unfilled cavity with no effective edge sealing
+    UNFILLED_SEALED = "unfilled_sealed"  # Unfilled cavity with effective sealing
+    FILLED_SEALED = "filled_sealed"  # Fully filled cavity with effective sealing
+    FILLED_UNSEALED = "filled_unsealed"  # Fully filled cavity with no effective edge sealing
+    DEFINED_RESISTANCE = "defined_resistance"  # User-defined thermal resistance
+
+
+class PartyWallLiningType(StrEnum):
+    """Types of party wall lining"""
+
+    WET_PLASTER = "wet_plaster"
+    DRY_LINED = "dry_lined"
 
 
 class PhotovoltaicVentilationStrategy(StrEnum):

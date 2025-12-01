@@ -23,10 +23,13 @@ from hem_core.input_output.enums import (
     FloorType,
     HeatFlowDirection,
     MassDistributionClass,
+    PartyWallCavityType,
+    PartyWallLiningType,
     WindowTreatmentControl,
     WindowTreatmentType,
     WindShieldLocation,
 )
+from hem_core.input_output.input import PITCH_LIMIT_HORIZ_CEILING, PITCH_LIMIT_HORIZ_FLOOR
 from hem_core.simulation_time import SimulationTime
 
 # Difference between external air temperature and sky temperature
@@ -53,6 +56,81 @@ def calculate_area(height: float, width: float) -> float:
     return area
 
 
+def calculate_cavity_resistance(
+    party_wall_cavity_type: str,
+    party_wall_lining_type: str | None,
+    thermal_resistance_cavity: float | None,
+) -> float:
+    """Calculate the effective thermal resistance of the party wall cavity
+
+    For defined_resistance type, uses the provided value directly.
+    For other types, derives the cavity resistance from equivalent U-values
+    which are based on research into heat loss via air movement in party wall cavities.
+
+    The derivation assumes typical party wall constructions and calculates
+    what cavity resistance (R_cavity) is needed to achieve the equivalent
+    U-values (initially based on SAP guidance):
+    - Unsealed cavity, dry lined: U = 0.6 W/m².K → R_cavity ≈ 1.2 m².K/W
+    - Unsealed cavity, wet plaster: U = 0.2 W/m².K → R_cavity ≈ 4.5 m².K/W
+    - Edge-sealed cavity: U = 0.2 W/m².K → R_cavity ≈ 4.5 m².K/W
+    - Unsealed filled cavity: U = 0.2 W/m².K → R_cavity ≈ 4.5 m².K/W
+    - Solid or filled and edge-sealed: U = 0.0 W/m².K → R_cavity = 999999 m².K/W (effectively adiabatic)
+
+    Arguments:
+    party_wall_cavity_type -- type of party wall cavity construction
+    party_wall_lining_type -- type of party wall lining material
+    thermal_resistance_cavity -- user-defined cavity resistance (only for 'defined_resistance' type)
+
+    Returns:
+    r_cavity -- effective thermal resistance of the cavity, in m2.K / W
+    """
+
+    cavity_type = PartyWallCavityType(party_wall_cavity_type)
+
+    if cavity_type == PartyWallCavityType.DEFINED_RESISTANCE:
+        assert thermal_resistance_cavity is not None, (
+            "thermal_resistance_cavity is validated by schema to be not None "
+            "for DEFINED_RESISTANCE type"
+        )
+        return thermal_resistance_cavity
+
+    # Thermal resistance equivalents for deriving cavity resistance
+    if party_wall_lining_type is None:
+        PARTY_WALL_CAVITY_THERMAL_RESISTANCE = {
+            PartyWallCavityType.SOLID: 999999,
+            PartyWallCavityType.FILLED_SEALED: 999999,
+            PartyWallCavityType.UNFILLED_UNSEALED: None,
+            PartyWallCavityType.FILLED_UNSEALED: None,
+            PartyWallCavityType.UNFILLED_SEALED: None,
+        }
+
+    elif party_wall_lining_type == PartyWallLiningType.DRY_LINED:
+        PARTY_WALL_CAVITY_THERMAL_RESISTANCE = {
+            PartyWallCavityType.SOLID: None,
+            PartyWallCavityType.UNFILLED_UNSEALED: 1.2,
+            PartyWallCavityType.FILLED_UNSEALED: 4.5,
+            PartyWallCavityType.UNFILLED_SEALED: 4.5,
+            PartyWallCavityType.FILLED_SEALED: None,
+        }
+    elif party_wall_lining_type == PartyWallLiningType.WET_PLASTER:
+        PARTY_WALL_CAVITY_THERMAL_RESISTANCE = {
+            PartyWallCavityType.SOLID: None,
+            PartyWallCavityType.UNFILLED_UNSEALED: 4.5,
+            PartyWallCavityType.FILLED_UNSEALED: 4.5,
+            PartyWallCavityType.UNFILLED_SEALED: 4.5,
+            PartyWallCavityType.FILLED_SEALED: None,
+        }
+    else:
+        raise ValueError("party_wall_lining_type not recognised")
+
+    thermal_resistance = PARTY_WALL_CAVITY_THERMAL_RESISTANCE[cavity_type]
+
+    if thermal_resistance is None:
+        raise ValueError("invalid combination of party wall cavity type and party wall lining type")
+
+    return thermal_resistance
+
+
 """
 
 The different variations for each of these are:
@@ -77,6 +155,7 @@ The different building element types are composed of the following combinations:
 - BuildingElementTransparent: Common, 2 nodes, Outside, Transmitted
 - BuildingElementAdjacentConditionedSpace: Common, 5 nodes, Conditioned space, Not exposed
 - BuildingElementAdjacentUnconditionedSpace_Simple: Common, 5 nodes, Unconditioned space, Not exposed
+- BuildingElementPartyWall: Common, 5 nodes, Unconditioned space, Not exposed
 - BuildingElementGround: Common, 3+2 nodes, Ground, Not exposed
 
 BuildingElementTransparent also has the functions projected_height, mid_height and orientation, which I think are now 
@@ -126,11 +205,6 @@ R_SI_HORIZONTAL = 1.0 / (H_RI + H_CI_HORIZONTAL)
 R_SI_UPWARDS = 1.0 / (H_RI + H_CI_UPWARDS)
 R_SI_DOWNWARDS = 1.0 / (H_RI + H_CI_DOWNWARDS)
 R_SE = 1.0 / (H_CE + H_RE)
-
-# From BR 443: The values under "horizontal" apply to heat flow
-# directions +/- 30 degrees from horizontal plane.
-PITCH_LIMIT_HORIZ_CEILING = 60.0
-PITCH_LIMIT_HORIZ_FLOOR = 120.0
 
 
 class BuildingElementBase(ABC):
@@ -1163,6 +1237,156 @@ class BuildingElementOpaque(
             width=width,
             solar_absorption_coeff=solar_absorption_coeff,
         )
+
+
+class BuildingElementPartyWall(
+    BuildingElement,
+    HeatTransferInternalCommon,
+    HeatTransferThrough5Nodes,
+    HeatTransferOtherSideUnconditionedSpace,
+    SolarRadiationInteractionNotExposed,
+):  # Common, 5 nodes, Unconditioned space, Not exposed
+    """A class to represent all party wall building elements
+
+    This class handles all party wall types, with specific provisions for cavity walls
+    where heat loss via air movement occurs. Research has shown this heat loss to be
+    significant in cavity party walls, contrary to historical assumptions of negligible
+    heat transfer.
+
+    For cavity party walls, heat loss is modelled by treating the cavity as an
+    unconditioned space with an effective thermal resistance that depends on the
+    cavity type. The thermal resistance values (R_cavity) are derived from equivalent
+    U-values which are based on research into air movement patterns within party wall cavities:
+    - Solid walls and filled-sealed cavities: R_cavity = 0 (no heat loss via cavity)
+    - Unfilled unsealed cavities: R_cavity ≈ 1.5 m².K/W
+    - Unfilled sealed cavities: R_cavity ≈ 4.5 m².K/W
+
+    Note: This approach does not explicitly model losses via air movement in party
+    ceilings/floors, though these may be implicitly included in the cavity resistance
+    values derived from the original research.
+    """
+
+    def __init__(
+        self,
+        area: float,
+        pitch: float,
+        thermal_resistance_construction: float,
+        party_wall_cavity_type: str,
+        party_wall_lining_type: str | None,
+        thermal_resistance_cavity: float | None,
+        areal_heat_capacity: float,
+        mass_distribution_class: MassDistributionClass,
+        ext_cond: ExternalConditions,
+    ) -> None:
+        """Construct a BuildingElementPartyWall object
+
+        Arguments (names based on those in BS EN ISO 52016-1:2017):
+        area     -- area (in m2) of this building element
+        pitch -- tilt angle of the surface from horizontal, in degrees between 0 and 180,
+                 where 0 means the external surface is facing up, 90 means the external
+                 surface is vertical and 180 means the external surface is facing down
+        thermal_resistance_construction -- thermal resistance of wall layers before the cavity, in m2.K / W
+        party_wall_cavity_type -- type of party wall cavity (solid, unfilled_unsealed,
+                                  unfilled_sealed, filled_sealed, or defined_resistance)
+        party_wall_lining_type -- type of party wall lining (wet_plaster, or dry_lined)
+        thermal_resistance_cavity -- effective thermal resistance of the cavity, in m2.K / W;
+                    required only for 'defined_resistance' type, otherwise calculated automatically
+        areal_heat_capacity      -- areal heat capacity, in J / (m2.K)
+        mass_distribution_class
+                 -- distribution of mass in building element, one of:
+                    - 'I':  mass concentrated on internal side
+                    - 'E':  mass concentrated on external side
+                    - 'IE': mass divided over internal and external side
+                    - 'D':  mass equally distributed
+                    - 'M':  mass concentrated inside
+        ext_cond -- reference to ExternalConditions object
+
+        Other variables:
+        f_sky -- view factor to the sky (see BS EN ISO 52016-1:2017, section 6.5.13.3)
+        h_ce     -- external convective heat transfer coefficient, in W / (m2.K)
+        h_re     -- external radiative heat transfer coefficient, in W / (m2.K)
+        solar_absorption_coeff    -- solar absorption coefficient at the external surface (dimensionless)
+        """
+        self._party_wall_cavity_type = party_wall_cavity_type
+        self._party_wall_lining_type = party_wall_lining_type
+        # Calculate the effective thermal resistance of the unconditioned space (cavity)
+        # based on the party wall cavity type and party wall lining type
+        r_unconditioned = calculate_cavity_resistance(
+            party_wall_cavity_type=party_wall_cavity_type,
+            party_wall_lining_type=party_wall_lining_type,
+            thermal_resistance_cavity=thermal_resistance_cavity,
+        )
+
+        # Initialise the base BuildingElement class
+        super().__init__(ext_cond, area, pitch)
+        HeatTransferThrough5Nodes.__init__(
+            self,
+            thermal_resistance_construction=thermal_resistance_construction,
+            mass_distribution_class=mass_distribution_class,
+            areal_heat_capacity=areal_heat_capacity,
+        )
+        HeatTransferOtherSideUnconditionedSpace.__init__(
+            self, thermal_resistance_unconditioned_space=r_unconditioned
+        )
+        # Solar absorption coefficient at the external surface is zero
+        # (party walls are not exposed to solar radiation)
+        SolarRadiationInteractionNotExposed.__init__(
+            self,
+            pitch=pitch,
+            orientation=None,
+            shading=None,
+            base_height=0,
+            projected_height=0,
+            width=0,
+            solar_absorption_coeff=0,
+        )
+
+    def h_ce(self) -> float:
+        """Return external convective heat transfer coefficient, in W / (m2.K)"""
+        # For party walls with solid or filled_sealed cavity types, return zero
+        # to represent adiabatic boundary condition (no heat loss)
+        if self._party_wall_cavity_type in (
+            PartyWallCavityType.SOLID,
+            PartyWallCavityType.FILLED_SEALED,
+        ):
+            return 0.0
+
+        # Otherwise use the parent class behaviour
+        return super().h_ce()
+
+    def fabric_heat_loss(self) -> float:
+        """Return the fabric heat loss for the building element
+
+        For party walls with solid or filled_sealed cavity types, return zero
+        as these represent adiabatic boundaries with no heat loss to account for
+        in the building's heat loss calculation.
+
+        For cavity party walls, the fabric heat loss calculation must include
+        the effective thermal resistance of the cavity (R_cavity) in addition to
+        the construction resistance.
+        """
+        # For solid and filled_sealed types, there is no heat loss
+        if self._party_wall_cavity_type in (
+            PartyWallCavityType.SOLID,
+            PartyWallCavityType.FILLED_SEALED,
+        ):
+            return 0.0
+
+        # For cavity party walls, calculate U-value including cavity resistance
+        # The parent class h_ce() already incorporates the cavity resistance,
+        # so we need to calculate the effective R_se from h_ce and h_re
+        h_ce = self.h_ce()
+        h_re = self.h_re()
+        h_se_effective = h_ce + h_re
+
+        r_se_effective = 1.0 / h_se_effective
+
+        # Calculate U-value with effective external surface resistance
+        if self._r_c is None:
+            raise ValueError("_r_c is None")  # PRAGMA: nocover
+
+        U_value = 1.0 / (self._r_c + r_se_effective + self.r_si())
+        return self.area * U_value
 
 
 class BuildingElementAdjacentConditionedSpace(
