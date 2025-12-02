@@ -21,6 +21,8 @@ from hem_core.input_output.enums import (
     InverterType,
     MassDistributionClass,
     MechVentType,
+    PartyWallCavityType,
+    PartyWallLiningType,
     ShadingObjectType,
     ShowerType,
     SupplyAirTemperatureControlType,
@@ -48,6 +50,7 @@ from hem_core.input_output.input import (
     BuildingElementGroundUnheatedBasement,
     BuildingElementNotTransparent,
     BuildingElementOpaque,
+    BuildingElementPartyWall,
     BuildingElementTransparent,
     ColdWaterSource,
     ControlChargeTarget,
@@ -4292,6 +4295,150 @@ class TestBuildingElementAdjacentUnconditionedSpaceSimple:
             BuildingElementAdjacentUnconditionedSpaceSimple(
                 **(valid_example.model_dump(by_alias=True) | inputs),
             )
+
+
+class TestBuildingElementPartyWallValidation:
+    """Tests for BuildingElementPartyWall thermal_resistance_cavity validation"""
+
+    @pytest.fixture
+    def valid_party_wall_base(self) -> dict:
+        """Base valid party wall configuration"""
+        return {
+            "type": "BuildingElementPartyWall",
+            "pitch": 90,
+            "u_value": 0.3,
+            "mass_distribution_class": MassDistributionClass.D,
+            "area": 15.0,
+            "areal_heat_capacity": 120000,
+        }
+
+    def test_invalid_party_wall_lining_type_raises_error(self, valid_party_wall_base: dict):
+        """Test that party_wall_lining_type provided only for certain party wall types"""
+        invalid_data = valid_party_wall_base | {
+            "party_wall_cavity_type": PartyWallCavityType.SOLID,
+            "party_wall_lining_type": "wet_plaster",  # should be None
+        }
+
+        with pytest.raises(
+            ValidationError,
+            match="party_wall_lining_type should only be provided when "
+            "party_wall_cavity_type is unfilled_unsealed, unfilled_sealed, or filled_unsealed.",
+        ):
+            BuildingElementPartyWall.model_validate(invalid_data)
+
+    def test_party_wall_lining_type_provided(self, valid_party_wall_base: dict):
+        """Test that party_wall_lining_type provided only for certain party wall types"""
+        invalid_data = valid_party_wall_base | {
+            "party_wall_cavity_type": PartyWallCavityType.UNFILLED_UNSEALED,
+            "party_wall_lining_type": None,
+        }
+
+        with pytest.raises(
+            ValidationError,
+            match="party_wall_lining_type must be provided when "
+            "party_wall_cavity_type is unfilled_unsealed, unfilled_sealed, or filled_unsealed.",
+        ):
+            BuildingElementPartyWall.model_validate(invalid_data)
+
+    def test_defined_resistance_without_thermal_resistance_raises_error(
+        self, valid_party_wall_base: dict
+    ):
+        """Test that defined_resistance type requires thermal_resistance_cavity"""
+        invalid_data = valid_party_wall_base | {
+            "party_wall_cavity_type": PartyWallCavityType.DEFINED_RESISTANCE,
+            # Missing thermal_resistance_cavity
+        }
+
+        with pytest.raises(
+            ValidationError,
+            match="thermal_resistance_cavity must be provided when "
+            "party_wall_cavity_type is 'defined_resistance'",
+        ):
+            BuildingElementPartyWall.model_validate(invalid_data)
+
+    def test_defined_resistance_with_thermal_resistance_is_valid(self, valid_party_wall_base: dict):
+        """Test that defined_resistance type works correctly with thermal_resistance_cavity"""
+        valid_data = valid_party_wall_base | {
+            "party_wall_cavity_type": PartyWallCavityType.DEFINED_RESISTANCE,
+            "thermal_resistance_cavity": 2.5,
+        }
+
+        party_wall = BuildingElementPartyWall.model_validate(valid_data)
+        assert party_wall.party_wall_cavity_type == PartyWallCavityType.DEFINED_RESISTANCE
+        assert party_wall.thermal_resistance_cavity == 2.5
+
+    @pytest.mark.parametrize(
+        "cavity_type",
+        [
+            PartyWallCavityType.SOLID,
+            PartyWallCavityType.UNFILLED_UNSEALED,
+            PartyWallCavityType.FILLED_UNSEALED,
+            PartyWallCavityType.UNFILLED_SEALED,
+            PartyWallCavityType.FILLED_SEALED,
+        ],
+    )
+    def test_automatic_cavity_types_reject_thermal_resistance(
+        self, valid_party_wall_base: dict, cavity_type: PartyWallCavityType
+    ):
+        lining_type = (
+            PartyWallLiningType.DRY_LINED
+            if (
+                cavity_type == PartyWallCavityType.UNFILLED_UNSEALED
+                or cavity_type == PartyWallCavityType.FILLED_UNSEALED
+                or cavity_type == PartyWallCavityType.UNFILLED_SEALED
+            )
+            else None
+        )
+
+        """Test that all automatic cavity types reject thermal_resistance_cavity"""
+        invalid_data = valid_party_wall_base | {
+            "party_wall_cavity_type": cavity_type,
+            "party_wall_lining_type": lining_type,
+            "thermal_resistance_cavity": 2.5,  # Should not be provided
+        }
+
+        with pytest.raises(
+            ValidationError,
+            match="thermal_resistance_cavity should only be provided when "
+            "party_wall_cavity_type is 'defined_resistance'",
+        ):
+            BuildingElementPartyWall.model_validate(invalid_data)
+
+    @pytest.mark.parametrize(
+        "cavity_type",
+        [
+            PartyWallCavityType.SOLID,
+            PartyWallCavityType.UNFILLED_UNSEALED,
+            PartyWallCavityType.FILLED_UNSEALED,
+            PartyWallCavityType.UNFILLED_SEALED,
+            PartyWallCavityType.FILLED_SEALED,
+        ],
+    )
+    def test_automatic_cavity_types_valid_without_thermal_resistance(
+        self, valid_party_wall_base: dict, cavity_type: PartyWallCavityType
+    ):
+        """Test that all automatic cavity types work correctly without thermal_resistance_cavity"""
+
+        lining_type = (
+            PartyWallLiningType.DRY_LINED
+            if (
+                cavity_type == PartyWallCavityType.UNFILLED_UNSEALED
+                or cavity_type == PartyWallCavityType.FILLED_UNSEALED
+                or cavity_type == PartyWallCavityType.UNFILLED_SEALED
+            )
+            else None
+        )
+
+        valid_data = valid_party_wall_base | {
+            "party_wall_cavity_type": cavity_type,
+            "party_wall_lining_type": lining_type,
+            # No thermal_resistance_cavity - should be valid
+        }
+
+        party_wall = BuildingElementPartyWall.model_validate(valid_data)
+        assert party_wall.party_wall_cavity_type == cavity_type
+        assert party_wall.party_wall_lining_type == lining_type
+        assert party_wall.thermal_resistance_cavity is None
 
 
 class TestBuildingElementGroundSuspendedFloor:

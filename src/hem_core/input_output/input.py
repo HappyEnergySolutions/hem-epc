@@ -46,6 +46,8 @@ from hem_core.input_output.enums import (
     MassDistributionClass,
     MechVentType,
     MVHRLocation,
+    PartyWallCavityType,
+    PartyWallLiningType,
     PhotovoltaicVentilationStrategy,
     PipeworkContents,
     ShadingObjectType,
@@ -79,6 +81,11 @@ FloatGreaterThan0UpTo1 = Annotated[float, annotated_types.Interval(gt=0, le=1)]
 RValue = Annotated[float, annotated_types.Gt(0)]
 
 UValue = Annotated[float, annotated_types.Gt(0)]
+
+# From BR 443: The values under "horizontal" apply to heat flow
+# directions +/- 30 degrees from horizontal plane.
+PITCH_LIMIT_HORIZ_CEILING = 60.0
+PITCH_LIMIT_HORIZ_FLOOR = 120.0
 
 
 def _validator_unique_list(value: list) -> list:
@@ -1602,6 +1609,93 @@ class BuildingElementAdjacentUnconditionedSpaceSimple(
     ]
 
 
+class BuildingElementPartyWall(BuildingElementCommonBaseNotGround, BuildingElementNotTransparent):
+    """
+    Party wall element for all party wall types, with specific handling for cavity air movement heat loss.
+
+    For cavity party walls, this accounts for non-negligible heat loss due to air movement
+    within the cavity, as identified by research. The thermal resistance of the
+    unconditioned space (cavity) is derived from the party wall cavity type and lining type.
+    Five cavity types are supported:
+    solid, unfilled_unsealed, unfilled_sealed, filled_sealed, and defined_resistance.
+    Two lining types are supported:
+    wet_plaster, and dry_lined
+    """
+
+    type: Literal[BuildingElementType.PARTY_WALL]
+    pitch: Annotated[
+        float,
+        Field(
+            description="Tilt angle of the surface from horizontal, between 60 and 120 degrees (wall range), where 90 means vertical (unit: °)",
+            ge=PITCH_LIMIT_HORIZ_CEILING,
+            le=PITCH_LIMIT_HORIZ_FLOOR,
+        ),
+    ]
+    party_wall_cavity_type: Annotated[
+        PartyWallCavityType,
+        Field(
+            description="Type of party wall cavity construction affecting heat loss through air movement"
+        ),
+    ]
+    thermal_resistance_construction: Annotated[
+        RValue | None,
+        Field(
+            description="Thermal resistance of wall construction before the cavity (unit: m².K/W)"
+        ),
+    ] = None
+    thermal_resistance_cavity: Annotated[
+        RValue | None,
+        Field(
+            description="Effective thermal resistance of the party wall cavity (unit: m².K/W). Required only when party_wall_cavity_type is 'defined_resistance'. For other cavity types (solid, unfilled_unsealed, unfilled_sealed, filled_sealed), this is calculated automatically."
+        ),
+    ] = None
+    party_wall_lining_type: Annotated[
+        PartyWallLiningType | None,
+        Field(
+            description="Type of party wall lining. Required only when party_wall_cavity_type is unfilled_unsealed, unfilled_sealed, or filled_sealed"
+        ),
+    ] = None
+
+    @model_validator(mode="after")
+    def validate_thermal_resistance_cavity(self) -> Self:
+        """Validate that thermal_resistance_cavity is provided only for defined_resistance type."""
+        if self.party_wall_cavity_type == PartyWallCavityType.DEFINED_RESISTANCE:
+            if self.thermal_resistance_cavity is None:
+                raise ValueError(
+                    "thermal_resistance_cavity must be provided when "
+                    "party_wall_cavity_type is 'defined_resistance'"
+                )
+        else:
+            if self.thermal_resistance_cavity is not None:
+                raise ValueError(
+                    "thermal_resistance_cavity should only be provided when "
+                    "party_wall_cavity_type is 'defined_resistance'. For other cavity types, "
+                    "it is calculated automatically."
+                )
+        return self
+
+    @model_validator(mode="after")
+    def validate_party_wall_lining_type(self) -> Self:
+        """Validate that party_wall_lining_type is provided only for unfilled_unsealed, unfilled_sealed, or filled_unsealed types."""
+        if (
+            self.party_wall_cavity_type == PartyWallCavityType.FILLED_UNSEALED
+            or self.party_wall_cavity_type == PartyWallCavityType.UNFILLED_SEALED
+            or self.party_wall_cavity_type == PartyWallCavityType.UNFILLED_UNSEALED
+        ):
+            if self.party_wall_lining_type is None:
+                raise ValueError(
+                    "party_wall_lining_type must be provided when "
+                    "party_wall_cavity_type is unfilled_unsealed, unfilled_sealed, or filled_unsealed."
+                )
+        else:
+            if self.party_wall_lining_type is not None:
+                raise ValueError(
+                    "party_wall_lining_type should only be provided when "
+                    "party_wall_cavity_type is unfilled_unsealed, unfilled_sealed, or filled_unsealed."
+                )
+        return self
+
+
 class BuildingElementGroundBase(BuildingElementCommonBase, BuildingElementNotTransparent):
     """Base class for all ground building elements"""
 
@@ -1778,7 +1872,8 @@ BuildingElement = Annotated[
     | BuildingElementTransparent
     | BuildingElementGround
     | BuildingElementAdjacentConditionedSpace
-    | BuildingElementAdjacentUnconditionedSpaceSimple,
+    | BuildingElementAdjacentUnconditionedSpaceSimple
+    | BuildingElementPartyWall,
     Field(discriminator="type"),
 ]
 
