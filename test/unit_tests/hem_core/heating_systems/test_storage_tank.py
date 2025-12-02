@@ -1474,7 +1474,7 @@ class Test_StorageTank(unittest.TestCase):
         )
         self.assertEqual(
             first=self.storagetank.draw_off_water(volume_needed=165),
-            second=[(55.0, 37.5), (55.0, 37.5), (55.0, 37.5), (28.24, 37.5)],
+            second=[(55.0, 37.5), (55.0, 37.5), (55.0, 37.5), (28.24, 37.5), (10.0, 15.0)],
         )
 
     def test_heat_source_output(self):
