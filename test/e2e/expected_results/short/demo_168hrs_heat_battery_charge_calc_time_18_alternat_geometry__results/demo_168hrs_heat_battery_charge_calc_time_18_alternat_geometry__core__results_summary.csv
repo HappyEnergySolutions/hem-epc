@@ -1,0 +1,50 @@
+Energy Demand Summary
+,,Total
+Space heat demand,kWh/m2,0.3128396829
+Space cool demand,kWh/m2,0.0
+
+Energy Supply Summary
+,kWh,timestep,month,day,hour of day
+Peak half-hour consumption (electricity),3.763698581,214,JAN,5,12.0
+
+,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
+Consumption,kWh,0.6267048617,0.0,187.7999874,2.793601305
+Generation,kWh,0.0,0.0,31.25243931,0.0
+Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,16.90699583,0.0
+Generation to storage,kWh,0.0,0.0,10.73720901,0.0
+Generation to diverter,kWh,0.0,0.0,0.0,0.0
+Generation to grid,kWh,0.0,0.0,3.608234475,0.0
+Storage to consumption,kWh,0.0,0.0,8.589767205,0.0
+Grid to storage,kWh,0.0,0.0,0.0,0.0
+Grid to consumption,kWh,0.6267048617,0.0,162.3032243,2.793601305
+Total gross import,kWh,0.6267048617,0.0,162.3032243,2.793601305
+Total gross export,kWh,0.0,0.0,-3.608234475,0.0
+Net import,kWh,0.6267048617,0.0,158.6949898,2.793601305
+Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.8,DIV/0
+
+Delivered Energy Summary
+Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
+total,2.777117713,0.0,2.736412463,0.04070524996
+mechvent1,2.690925449e-06,0,2.690925449e-06,0
+Microwave,0.00714793904,0,0.00714793904,0
+Kettle,0.012955231,0,0.012955231,0
+Fridge-Freezer,0.06989861515,0,0.06989861515,0
+Otherdevices,0.2659578962,0,0.2659578962,0
+Oven,0.04776695637,0,0.04776695637,0
+Fridge,0.06989861515,0,0.06989861515,0
+Clothes_drying,0.06632014275,0,0.06632014275,0
+Clothes_washing,0.03959174275,0,0.03959174275,0
+Dishwasher,0.02995776231,0,0.02995776231,0
+lighting,0.1526026736,0,0.1526026736,0
+hb1,0.9582665767,0,0.9582665767,0
+immersion,1.016045621,0,1.016045621,0
+hb1_space_heating: space_heat_system_livingroom,0.0,0,0.0,0
+hb1_space_heating: space_heat_system_restofdwelling,0.0,0,0.0,0
+Hobs,0.04070524996,0,0,0.04070524996
+
+Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
+hw cylinder,0.8480298431,9.814544078,80.0
+
+Space heating system,Overall CoP
+space_heat_system_livingroom,DIV/0
+space_heat_system_restofdwelling,DIV/0
