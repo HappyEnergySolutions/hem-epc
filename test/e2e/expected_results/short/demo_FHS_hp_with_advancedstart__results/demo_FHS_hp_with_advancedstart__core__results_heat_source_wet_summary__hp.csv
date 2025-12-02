@@ -67,7 +67,7 @@ CoP (H4),,3.608610596
 CoP (H5),"Note: For water heating services, only valid when HP is only heat source",3.608610596
 
 hp_space_heating: zone 2 radiators
-energy_output_required,kWh,571.2061818
+energy_output_required,kWh,571.2061817
 time_running_full_load,hours,58.58697359
 time_running_part_load,hours,105.8415876
 energy_delivered_HP,kWh,570.2846771

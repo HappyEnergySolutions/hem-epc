@@ -21,7 +21,7 @@ CoP (H5),"Note: For water heating services, only valid when HP is only heat sour
 
 auxiliary
 energy_standby,kWh,5.378103847
-energy_crankcase_heater_mode,kWh,0.1316188299
+energy_crankcase_heater_mode,kWh,0.13161883
 energy_off_mode,kWh,0.0
 
 hp_water_heating: hw cylinder
@@ -67,7 +67,7 @@ CoP (H4),,3.341413587
 CoP (H5),"Note: For water heating services, only valid when HP is only heat source",3.332733039
 
 hp_space_heating: zone 2 radiators
-energy_output_required,kWh,813.3298726
+energy_output_required,kWh,813.3298727
 time_running_full_load,hours,78.28988904
 time_running_part_load,hours,109.4553523
 energy_delivered_HP,kWh,730.6479207

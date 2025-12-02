@@ -7,6 +7,7 @@ and to calculate the temperatures in the zone and associated building elements.
 
 # Third-party imports
 import math
+from math import fsum
 
 import cython
 import numpy as np
@@ -141,7 +142,7 @@ class Zone:
         else:
             self.__tb_heat_trans_coeff = thermal_bridging
 
-        self.__area_el_total = sum([eli.area for eli in self.__building_elements])
+        self.__area_el_total = fsum([eli.area for eli in self.__building_elements])
         self.__c_int = k_m_int * area
 
         # Calculate:
@@ -439,7 +440,7 @@ class Zone:
 
         matrix_a[self.__zone_idx][self.__zone_idx] = (
             (self.__c_int / delta_t)
-            + sum(
+            + fsum(
                 [
                     eli.area
                     * eli.h_ci(
@@ -840,7 +841,7 @@ class Zone:
 
         # Mean radiant temperature is weighted average of internal surface temperatures
         temp_mean_radiant: cython.double = (
-            sum(
+            fsum(
                 [
                     eli.area * temp_vector[self.__element_positions[eli][1]]
                     for eli in self.__building_elements
