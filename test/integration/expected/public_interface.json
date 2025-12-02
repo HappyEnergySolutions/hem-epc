@@ -3093,8 +3093,8 @@
           "init": {
             "parameters": [
               "*",
-              "electricity_generated: float",
-              "electricity_consumed: float",
+              "generation: float",
+              "consumption: float",
               "generation_to_consumption: float",
               "generation_to_grid: float",
               "generation_to_diverter: float",
