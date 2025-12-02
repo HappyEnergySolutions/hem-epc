@@ -6,6 +6,7 @@ This module provides objects to represent radiator, underfloor and fancoil emitt
 
 # local imports
 # Standard library inputs
+import math
 import sys
 import warnings
 
@@ -16,6 +17,7 @@ from numpy import ndarray
 from scipy.integrate import solve_ivp
 from scipy.interpolate import interp1d
 from scipy.optimize import fsolve, root
+from scipy.optimize._zeros_py import bisect
 
 import hem_core.units as units
 from hem_core.heating_systems import SpaceHeatSystem
@@ -720,7 +722,7 @@ class Emitters(SpaceHeatSystem):
             fraction_timestep_running = min(1, actual_output / fancoil_min_output)
 
         # Interpolate/extrapolate fan power value for the actual output
-        if actual_output <= 0:
+        if actual_output < 0 or math.isclose(actual_output, 0.0, abs_tol=1e-10):
             fan_power_value = 0
             actual_output = 0
         else:
@@ -791,13 +793,19 @@ class Emitters(SpaceHeatSystem):
         # === Limit energy to account for maximum emitter temperature ===
         emitters_data_for_buffer_tank = None
 
-        if self.__flag_fancoil or temp_emitter_heating_start <= temp_emitter_max:
+        if (
+            self.__flag_fancoil
+            or temp_emitter_heating_start < temp_emitter_max
+            or math.isclose(temp_emitter_heating_start, temp_emitter_max, abs_tol=1e-10)
+        ):
             # If emitters are below max. temp for this timestep, then max energy
             # required from heat source will depend on maximum warm-up rate,
             # which depends on the maximum energy output from the heat source
             if self.__with_buffer_tank:
                 # Call to HeatSourceServiceSpace with buffer_tank relevant data
-                if (timestep - time_heating_start) <= 0.0:
+                if (timestep - time_heating_start) < 0.0 or math.isclose(
+                    timestep, time_heating_start
+                ):
                     # If there is no time remaining in the timestep, then there
                     # is no power requirement (and we need to avoid div-by-zero)
                     power_req_from_buffer_tank = 0.0
@@ -1006,7 +1014,7 @@ class Emitters(SpaceHeatSystem):
 
         emitters_data_for_buffer_tank = None
 
-        if energy_demand <= 0:
+        if energy_demand < 0 or math.isclose(energy_demand, 0.0, abs_tol=1e-10):
             # Emitters (radiators and ufh) cooling down or (also for fancoils) at steady-state with heating off
             time_heating_start = 0.0
             temp_emitter_heating_start = self.__temp_emitter_prev
@@ -1226,7 +1234,11 @@ class Emitters(SpaceHeatSystem):
                     update_temp_emitter_prev,
                 )
             )
-            if energy_released_from_emitters < 0 or energy_required_from_heat_source <= 0:
+            if (
+                energy_released_from_emitters < 0
+                or energy_required_from_heat_source < 0
+                or math.isclose(energy_required_from_heat_source, 0.0, abs_tol=1e-10)
+            ):
                 temp_return_target = temp_flow_target
                 blended_temp_flow_target = temp_flow_target
                 flow_rate_m3s = 0.0
@@ -1273,7 +1285,9 @@ class Emitters(SpaceHeatSystem):
                     update_temp_emitter_prev,
                 )
             )
-            if energy_required_from_heat_source <= 0:
+            if energy_required_from_heat_source < 0 or math.isclose(
+                energy_required_from_heat_source, 0.0, abs_tol=1e-10
+            ):
                 # There is no flow when heat source is not required.
                 temp_return_target = temp_flow_target
                 blended_temp_flow_target = temp_flow_target
@@ -1365,22 +1379,28 @@ class Emitters(SpaceHeatSystem):
                 * flow_rate_m3s
                 * (temp_flow_target - temp_return[0])
             )
-            return (
-                power_released_from_emitters - calculated_power
-            )  # Should be zero at the correct temp_return
 
-        # Use fsolve to find the return temperature that makes energy_difference zero
-        initial_guess = temp_return_target
-        with warnings.catch_warnings():
-            warnings.filterwarnings("error", category=RuntimeWarning)
-            temp_return_target = fsolve(energy_difference, initial_guess, xtol=1e-2, maxfev=100)[
-                0
-            ]  # Adjusted tolerance
+            # Should be zero at the correct temp_return
+            diff = power_released_from_emitters - calculated_power
+
+            if math.isclose(diff, 0, abs_tol=1e-6):
+                return 0
+
+            return diff
+
+        if energy_difference([temp_flow_target]) < 0:
+            return temp_flow_target  # PRAGMA: nocover
+
+        # Use bisect to find the return temperature that makes energy_difference zero
+        temp_return_target = bisect(
+            lambda t: energy_difference([t]), 0, temp_flow_target, xtol=1e-6
+        )
 
         if (
             temp_return_target > temp_flow_target
         ):  # This happens when energy_released_from_emitters < 0
-            temp_return_target = temp_flow_target
+            temp_return_target = temp_flow_target  # PRAGMA: nocover
+
         return temp_return_target
 
     # TODO: the changes required to this function should be much the same as the ones
@@ -1408,7 +1428,7 @@ class Emitters(SpaceHeatSystem):
     #     power_emitter_req = energy_demand / timestep
     #     temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
     #
-    #     if energy_demand <= 0:
+    #     if energy_demand < 0 or math.isclose(energy_demand, 0.0, abs_tol=1e-10):
     #         # Emitters cooling down or at steady-state with heating off
     #         time_heating_start = 0.0
     #         temp_emitter_heating_start = self.__temp_emitter_prev

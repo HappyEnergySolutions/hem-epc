@@ -5,26 +5,26 @@ Space cool demand,kWh/m2,-0.0008080166251
 
 Energy Supply Summary
 ,kWh,timestep,month,day,hour of day
-Peak half-hour consumption (electricity),6.760018621,214,JAN,5,12.0
+Peak half-hour consumption (electricity),6.760018676,214,JAN,5,12.0
 
 ,Total,_unmet_demand,_energy_from_environment,mains elec,mains gas
-Consumption,kWh,0.1529419621,0.0,223.413474,2.793601305
+Consumption,kWh,0.1529419609,0.0,223.4134741,2.793601305
 Generation,kWh,0.0,0.0,31.25243931,0.0
-Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,17.85611727,0.0
-Generation to storage,kWh,0.0,0.0,10.60475541,0.0
+Generation to consumption (immediate excl. diverter),kWh,0.0,0.0,17.8561173,0.0
+Generation to storage,kWh,0.0,0.0,10.60475538,0.0
 Generation to diverter,kWh,0.0,0.0,0.0,0.0
 Generation to grid,kWh,0.0,0.0,2.791566636,0.0
-Storage to consumption,kWh,0.0,0.0,8.483804328,0.0
+Storage to consumption,kWh,0.0,0.0,8.4838043,0.0
 Grid to storage,kWh,0.0,0.0,0.0,0.0
-Grid to consumption,kWh,0.1529419621,0.0,197.0735524,2.793601305
-Total gross import,kWh,0.1529419621,0.0,197.0735524,2.793601305
+Grid to consumption,kWh,0.1529419609,0.0,197.0735525,2.793601305
+Total gross import,kWh,0.1529419609,0.0,197.0735525,2.793601305
 Total gross export,kWh,0.0,0.0,-2.791566636,0.0
-Net import,kWh,0.1529419621,0.0,194.2819858,2.793601305
+Net import,kWh,0.1529419609,0.0,194.2819858,2.793601305
 Storage round-trip efficiency,ratio,DIV/0,DIV/0,0.8,DIV/0
 
 Delivered Energy Summary
 Delivered energy by end-use (below) and fuel (right) [kWh/m2],total,_energy_from_environment,mains elec,mains gas
-total,2.661572836,0.0,2.628703071,0.03286976473
+total,2.661572837,0.0,2.628703072,0.03286976473
 mechvent1,2.172940505e-06,0,2.172940505e-06,0
 Microwave,0.005772009134,0,0.005772009134,0
 Kettle,0.01046143668,0,0.01046143668,0
