@@ -8,15 +8,15 @@ The calculations are based on Method 1 of BS EN 16798-7.
 # Standard library imports
 import math
 import warnings
+from math import fsum
 from typing import Any, NotRequired, TypedDict, cast
 
 # Third-party imports
 import numpy as np
 from scipy.optimize import minimize_scalar, root_scalar
 
-from hem_core.controls.time_control import OnOffTimeControl, SetpointTimeControl
-
 # Local imports
+from hem_core.controls.time_control import OnOffTimeControl, SetpointTimeControl
 from hem_core.ductwork import Ductwork
 from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
 from hem_core.input_output.enums import (
@@ -24,8 +24,10 @@ from hem_core.input_output.enums import (
     CombustionApplianceType,
     CombustionFuelType,
     DuctShape,
+    DuctType,
     FlueGasExhaustSituation,
     MechVentType,
+    MVHRLocation,
     SupplyAirFlowRateControlType,
     SupplyAirTemperatureControlType,
     TerrainClass,
@@ -1241,6 +1243,8 @@ class MechanicalVentilation:
         pitch_intake: float | None = None,
         h_path_intake: float | None = None,
         sfp_in_use_factor: float = 1.0,
+        mvhr_location: MVHRLocation | None = None,
+        mvhr_ductwork: list[Ductwork] | None = None,
     ):
         """Construct a Mechanical Ventilation object
 
@@ -1268,6 +1272,8 @@ class MechanicalVentilation:
             pitch_intake -- pitch of the intake (degrees) - for MVHR
             h_path_intake -- mid height of intake air flow path relative to ventilation zone (m) - for MVHR
             sfp_in_use_factor -- in-use factor to be applied to specific_fan_power. default of 1 if not supplied
+            mvhr_location -- Location of the MVHR unit, inside or outside the thermal envelope
+            mvhr_ductwork -- list of ductwork objects associated with this MVHR system
         """
 
         # Validate that required positions are provided
@@ -1310,6 +1316,8 @@ class MechanicalVentilation:
         self.__altitude = altitude
         self.design_outdoor_air_flow_rate_m3_h = design_outdoor_air_flow_rate  # in m3/h
         self.__mvhr_eff = mvhr_eff
+        self.__mvhr_location = mvhr_location
+        self.__mvhr_ductwork = mvhr_ductwork if mvhr_ductwork is not None else []
 
         # Store positions based on system type
         if vent_type == MechVentType.MVHR:
@@ -1585,6 +1593,133 @@ class MechanicalVentilation:
 
         return supply_fan_energy_use_kWh / (W_per_kW * self.__simtime.timestep())
 
+    def calc_internal_gains_ductwork(self, temp_intake: float, temp_extract: float) -> float:
+        """Calculate the internal gains/losses from MVHR ductwork.
+
+        Accounts for the cascade effect where losses in extract/intake ducts
+        affect the temperatures in supply/exhaust ducts after the heat exchanger.
+
+        Arguments:
+            temp_intake -- outdoor air temperature entering the system, in degrees C
+            temp_extract -- indoor air temperature being extracted, in degrees C
+
+        Returns:
+            Internal gains in Watts (positive = heat gained by dwelling,
+                                    negative = heat lost from dwelling)
+        """
+        gains_internal_intake_duct = 0.0
+        gains_internal_supply_duct = 0.0
+        gains_internal_extract_duct = 0.0
+        gains_internal_exhaust_duct = 0.0
+
+        vol_flow_rate_m3_per_hr = self.calculate_required_outdoor_air_flow_rate()
+        vol_flow_rate_litres_per_s = (
+            vol_flow_rate_m3_per_hr * litres_per_cubic_metre / seconds_per_hour
+        )
+
+        # Outside location
+        # Air inside the duct loses heat, external environment gains heat
+        # Loses energy to outside in extract duct - losses must be X by the efficiency of heat recovery
+        # Loses energy to outside in supply duct - lose all because after MVHR unit
+        if self.__mvhr_location == MVHRLocation.OUTSIDE:
+            # Process extract ductwork (before heat exchanger)
+            for duct in self.__mvhr_ductwork:
+                if duct.get_duct_type() == DuctType.EXTRACT:
+                    # Heat loss from extract ducts is to outside, so subtract from internal gains
+                    gains_internal_extract_duct -= (
+                        duct.duct_heat_loss(inside_temp=temp_extract, outside_temp=temp_intake)
+                        * self.__mvhr_eff
+                    )
+
+            # Account for effect of losses from extract duct on temperature in supply duct
+            temp_gain_extract_duct = gains_internal_extract_duct / (
+                vol_flow_rate_litres_per_s * AIR.volumetric_heat_capacity()
+            )
+            # The duct heat loss calculation assumes a uniform temperature in the duct equal to the
+            # temperature before any heat gains/losses. If the volume flow rate is low enough, this
+            # can cause an unrealistically large temperature difference to be calculated, so the
+            # temperature difference needs to be limited.
+            if temp_gain_extract_duct < 0.0:
+                # temp_gain_extract_duct is negative, so must be limited by taking max of value and limit
+                temp_gain_extract_duct = max(temp_gain_extract_duct, temp_intake - temp_extract)
+            else:
+                # temp_gain_extract_duct is positive, so must be limited by taking min of value and limit
+                temp_gain_extract_duct = min(temp_gain_extract_duct, temp_intake - temp_extract)
+            # Recalculate duct gains to account for limit on temperature change of air flowing through
+            gains_internal_extract_duct = (
+                temp_gain_extract_duct * vol_flow_rate_litres_per_s * AIR.volumetric_heat_capacity()
+            )
+
+            temp_heat_exch_hot_side = temp_extract + temp_gain_extract_duct
+            temp_supply_duct = temp_intake + self.__mvhr_eff * (
+                temp_heat_exch_hot_side - temp_intake
+            )
+
+            # Process supply ductwork (after heat exchanger)
+            for duct in self.__mvhr_ductwork:
+                if duct.get_duct_type() == DuctType.SUPPLY:
+                    # Heat loss from supply ducts is to outside, so subtract from internal gains
+                    gains_internal_supply_duct -= duct.duct_heat_loss(
+                        inside_temp=temp_supply_duct, outside_temp=temp_intake
+                    )
+
+        # Inside location
+        # This will be a negative heat loss i.e. air inside the duct gains heat, dwelling loses heat
+        # Gains energy from zone in intake duct - benefit of gain must be X by the efficiency of heat recovery
+        # Gains energy from zone in exhaust duct
+        elif self.__mvhr_location == MVHRLocation.INSIDE:
+            # Process intake ductwork (before heat exchanger)
+            for duct in self.__mvhr_ductwork:
+                if duct.get_duct_type() == DuctType.INTAKE:
+                    # Heat loss from intake ducts is to zone, so add to internal gains (may be negative gains)
+                    gains_internal_intake_duct += (
+                        duct.duct_heat_loss(inside_temp=temp_intake, outside_temp=temp_extract)
+                        * self.__mvhr_eff
+                    )
+
+            # Account for effect of heat gained by intake duct on temperature in exhaust duct
+            temp_gain_intake_duct = -gains_internal_intake_duct / (
+                vol_flow_rate_litres_per_s * AIR.volumetric_heat_capacity()
+            )
+            # The duct heat loss calculation assumes a uniform temperature in the duct equal to the
+            # temperature before any heat gains/losses. If the volume flow rate is low enough, this
+            # can cause an unrealistically large temperature difference to be calculated, so the
+            # temperature difference needs to be limited.
+            if temp_gain_intake_duct < 0.0:
+                # temp_gain_intake_duct is negative, so must be limited by taking max of value and limit
+                temp_gain_intake_duct = max(temp_gain_intake_duct, temp_extract - temp_intake)
+            else:
+                # temp_gain_intake_duct is positive, so must be limited by taking min of value and limit
+                temp_gain_intake_duct = min(temp_gain_intake_duct, temp_extract - temp_intake)
+            # Recalculate duct gains to account for limit on temperature change of air flowing through
+            gains_internal_intake_duct = (
+                -temp_gain_intake_duct * vol_flow_rate_litres_per_s * AIR.volumetric_heat_capacity()
+            )
+
+            temp_heat_exch_cld_side = temp_intake + temp_gain_intake_duct
+            temp_exhaust_duct = temp_extract - self.__mvhr_eff * (
+                temp_extract - temp_heat_exch_cld_side
+            )
+
+            # Process exhaust ductwork (after heat exchanger)
+            for duct in self.__mvhr_ductwork:
+                if duct.get_duct_type() == DuctType.EXHAUST:
+                    # Heat loss from exhaust ducts is to zone, so add to internal gains (may be negative gains)
+                    gains_internal_exhaust_duct += duct.duct_heat_loss(
+                        inside_temp=temp_exhaust_duct, outside_temp=temp_extract
+                    )
+
+        else:
+            # Not MVHR, so no ductwork losses
+            pass
+
+        return (
+            gains_internal_intake_duct
+            + gains_internal_supply_duct
+            + gains_internal_extract_duct
+            + gains_internal_exhaust_duct
+        )
+
 
 class InfiltrationVentilation:
     """A class to represent Infiltration and Ventilation object"""
@@ -1602,7 +1737,6 @@ class InfiltrationVentilation:
         combustion_appliances: dict[str, CombustionAppliances],
         ATDs,
         mech_vents: list[MechanicalVentilation],
-        space_heating_ductworks: list[list[Ductwork]],
         detailed_output_heating_cooling: bool,
         altitude: float,
         total_volume: float,
@@ -1622,7 +1756,6 @@ class InfiltrationVentilation:
             leaks -- required inputs for leaks
             ATDs -- list of air terminal devices
             mech_vents -- list of mech vents
-            space_heating_ductworks -- list of ductworks
             altitude -- altitude of dwelling above sea level (m)
             total_volume -- total zone volume
             ventilation_zone_base_height -- base height of the ventilation zone (m)
@@ -1642,7 +1775,6 @@ class InfiltrationVentilation:
         self.__combustion_appliances = []
         self.__ATDs = []
         self.__mech_vents = mech_vents
-        self.__space_heating_ductworks = space_heating_ductworks
         for window in windows.values():
             self.__windows.append(window)
         for vent in vents.values():
@@ -1679,10 +1811,6 @@ class InfiltrationVentilation:
     def mech_vents(self) -> list[MechanicalVentilation]:
         """Return the list of mechanical ventilations."""
         return self.__mech_vents
-
-    def space_heating_ductworks(self) -> list[list[Ductwork]]:
-        """Return the list of ductworks."""
-        return self.__space_heating_ductworks
 
     def calculate_total_volume_air_flow_rate_in(
         self, qm_in: float, external_air_density: float
@@ -2298,6 +2426,15 @@ class InfiltrationVentilation:
         except Exception as e:
             raise RuntimeError("Vent opening ratio solver failed:" + str(e)) from None
 
+    def calc_internal_gains_ductwork(
+        self, temp_outdoor_air: float, temp_indoor_air: float
+    ) -> float:
+        """Calculate the losses/gains in the MVHR ductwork, in Watts"""
+        return fsum(
+            mech_vent.calc_internal_gains_ductwork(temp_outdoor_air, temp_indoor_air)
+            for mech_vent in self.__mech_vents
+        )
+
 
 def create_infiltration_ventilation(
     infiltration_ventilation_dict: dict[str, Any],
@@ -2428,7 +2565,6 @@ def create_infiltration_ventilation(
     #             )
 
     mech_vents_dict = {}
-    space_heating_ductwork_dict = {}
     # Check if Mechanical Ventilation exists
     if infiltration_ventilation_dict.get("MechanicalVentilation") is not None:
         for mech_vents_name, mech_vents_data in infiltration_ventilation_dict[
@@ -2448,6 +2584,32 @@ def create_infiltration_ventilation(
             energy_supply_conn = energy_supply.connection(end_user_name=mech_vents_name)
 
             if mech_vents_data["vent_type"] == MechVentType.MVHR:
+                mvhr_ductwork = []
+                for ductwork_data in mech_vents_data["ductwork"]:
+                    if ductwork_data["cross_section_shape"] == DuctShape.CIRCULAR:
+                        duct_perimeter = None
+                        internal_diameter = ductwork_data["internal_diameter_mm"] / mm_per_m
+                        external_diameter = ductwork_data["external_diameter_mm"] / mm_per_m
+                    elif ductwork_data["cross_section_shape"] == DuctShape.RECTANGULAR:
+                        duct_perimeter = ductwork_data["duct_perimeter_mm"] / mm_per_m
+                        internal_diameter = None
+                        external_diameter = None
+                    else:
+                        raise ValueError("Duct shape not valid")
+
+                    ductwork = Ductwork(
+                        cross_section_shape=ductwork_data["cross_section_shape"],
+                        duct_perimeter=duct_perimeter,
+                        internal_diameter=internal_diameter,
+                        external_diameter=external_diameter,
+                        length=ductwork_data["length"],
+                        k_insulation=ductwork_data["insulation_thermal_conductivity"],
+                        thickness_insulation=ductwork_data["insulation_thickness_mm"] / mm_per_m,
+                        reflective=ductwork_data["reflective"],
+                        duct_type=ductwork_data["duct_type"],
+                    )
+                    mvhr_ductwork.append(ductwork)
+
                 mech_vents_dict[mech_vents_name] = MechanicalVentilation(
                     sup_air_flw_ctrl=SupplyAirFlowRateControlType(
                         mech_vents_data["sup_air_flw_ctrl"]
@@ -2480,6 +2642,8 @@ def create_infiltration_ventilation(
                     pitch_intake=mech_vents_data["position_intake"]["pitch"],
                     h_path_intake=mech_vents_data["position_intake"]["mid_height_air_flow_path"],
                     sfp_in_use_factor=SFP_in_use_factor,
+                    mvhr_location=mech_vents_data["mvhr_location"],
+                    mvhr_ductwork=mvhr_ductwork,
                 )
             elif mech_vents_data["vent_type"] in (
                 MechVentType.INTERMITTENT_MEV,
@@ -2512,37 +2676,6 @@ def create_infiltration_ventilation(
             else:
                 raise ValueError("Mechanical ventilation type not recognised")
 
-            # TODO not all dwellings have mech vents - update to make mech vents optional
-            if mech_vents_data["vent_type"] == MechVentType.MVHR:
-                if mech_vents_name not in space_heating_ductwork_dict:
-                    space_heating_ductwork_dict[mech_vents_name] = []
-                for ductwork_data in mech_vents_data["ductwork"]:
-                    if ductwork_data["cross_section_shape"] == DuctShape.CIRCULAR:
-                        duct_perimeter = None
-                        internal_diameter = ductwork_data["internal_diameter_mm"] / mm_per_m
-                        external_diameter = ductwork_data["external_diameter_mm"] / mm_per_m
-                    elif ductwork_data["cross_section_shape"] == DuctShape.RECTANGULAR:
-                        duct_perimeter = ductwork_data["duct_perimeter_mm"] / mm_per_m
-                        internal_diameter = None
-                        external_diameter = None
-                    else:
-                        raise ValueError("Duct shape not valid")
-
-                    ductwork = Ductwork(
-                        cross_section_shape=ductwork_data["cross_section_shape"],
-                        duct_perimeter=duct_perimeter,
-                        internal_diameter=internal_diameter,
-                        external_diameter=external_diameter,
-                        length=ductwork_data["length"],
-                        k_insulation=ductwork_data["insulation_thermal_conductivity"],
-                        thickness_insulation=ductwork_data["insulation_thickness_mm"] / mm_per_m,
-                        reflective=ductwork_data["reflective"],
-                        duct_type=ductwork_data["duct_type"],
-                        MVHR_location=mech_vents_data["mvhr_location"],
-                        mvhr_eff=mech_vents_data["mvhr_eff"],
-                    )
-                    space_heating_ductwork_dict[mech_vents_name].append(ductwork)
-
     return InfiltrationVentilation(
         simulation_time=simulation_time,
         f_cross=infiltration_ventilation_dict["cross_vent_possible"],
@@ -2555,7 +2688,6 @@ def create_infiltration_ventilation(
         combustion_appliances=combustion_appliances_dict,
         ATDs=atds_dict,
         mech_vents=list(mech_vents_dict.values()),
-        space_heating_ductworks=list(space_heating_ductwork_dict.values()),
         detailed_output_heating_cooling=detailed_output_heating_cooling,
         altitude=infiltration_ventilation_dict["altitude"],
         total_volume=total_volume,

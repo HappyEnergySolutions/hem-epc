@@ -320,7 +320,6 @@ class TestZone(unittest.TestCase):
             combustion_appliances={},
             ATDs={},
             mech_vents=[],
-            space_heating_ductworks=[],
             detailed_output_heating_cooling=False,
             altitude=30.0,
             total_volume=250.0,

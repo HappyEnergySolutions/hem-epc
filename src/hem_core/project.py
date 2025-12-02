@@ -31,7 +31,6 @@ from hem_core.controls.time_control import (
     SmartApplianceControl,
 )
 from hem_core.cooling_systems.air_conditioning import AirConditioning, SpaceCoolSystemBase
-from hem_core.ductwork import DuctType
 from hem_core.energy_supply.elec_battery import ElectricBattery
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.energy_supply.inverter import Inverter
@@ -926,7 +925,6 @@ class Project:
             self.__controls,
         )
         self.__mech_vents = self.__ventilation.mech_vents()
-        self.__space_heating_ductworks = self.__ventilation.space_heating_ductworks()
 
         if "required_vent" in proj_dict["Control"]:
             req_vent_dict = proj_dict["Control"]["required_vent"]
@@ -2110,31 +2108,11 @@ class Project:
 
         return internal_gains_buffer_tanks
 
-    def __calc_internal_gains_ductwork(self):
-        """Calculate the losses/gains in the MVHR ductwork"""
-        if self.__space_heating_ductworks is None:
-            return 0.0
-
-        internal_gains_ductwork_watts = 0.0
-        for mvhr_ductwork in self.__space_heating_ductworks:
-            # assume MVHR unit is running 100% of the time
-            for duct in mvhr_ductwork:
-                if duct.get_duct_type() in (DuctType.INTAKE, DuctType.EXHAUST):
-                    # Heat loss from intake or exhaust ducts is to zone, so add
-                    # to internal gains (may be negative gains)
-                    internal_gains_ductwork_watts += duct.total_duct_heat_loss(
-                        self.temp_internal_air_prev_timestep(),
-                        self.__external_conditions.air_temp(),
-                    )
-                elif duct.get_duct_type() in (DuctType.SUPPLY, DuctType.EXTRACT):
-                    # Heat loss from supply and extract ducts is to outside, so
-                    # subtract from internal gains
-                    internal_gains_ductwork_watts -= duct.total_duct_heat_loss(
-                        self.temp_internal_air_prev_timestep(),
-                        self.__external_conditions.air_temp(),
-                    )
-
-        return internal_gains_ductwork_watts
+    def __calc_internal_gains_ductwork(self) -> float:
+        """Calculate the losses/gains in the MVHR ductwork, in Watts"""
+        temp_outdoor_air = self.__external_conditions.air_temp()
+        temp_indoor_air = self.temp_internal_air_prev_timestep()
+        return self.__ventilation.calc_internal_gains_ductwork(temp_outdoor_air, temp_indoor_air)
 
     def __space_heat_internal_gains_for_zone(
         self,
