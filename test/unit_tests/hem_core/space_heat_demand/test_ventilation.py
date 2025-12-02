@@ -2186,7 +2186,7 @@ class TestInfiltrationVentilation(unittest.TestCase):
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
-            mvhr_eff=0.0,
+            mvhr_eff=0.75,
             orientation_intake=Orientation360(180),
             pitch_intake=90,
             h_path_intake=2,
@@ -2573,6 +2573,20 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 report_effective_flow_rate=False,
             ),
             5.682004429268872,
+        )
+        self.assertAlmostEqual(
+            self.infil_vent.incoming_air_flow(
+                p_z_ref=p_z_ref,
+                wind_speed=self.windspeed[0],
+                wind_direction=Orientation360(self.wind_direction[0]),
+                temp_interior_air=temp_int_air,
+                temp_exterior_air=self.airtemp[0],
+                R_v_arg=R_v_arg,
+                R_w_arg_min_max=R_w_arg_min_max,
+                reporting_flag="min",
+                report_effective_flow_rate=True,
+            ),
+            2.2877920084276107,
         )
 
     def test_find_R_v_arg_within_bounds(self):

@@ -469,6 +469,7 @@ def calc_HTC_HLP(proj_dict: dict):
             R_w_arg=0,
             initial_p_z_ref_guess=0,
             reporting_flag="min",
+            report_effective_flow_rate=True,
         )
 
         total_vent_heat_loss = calc_vent_heat_transfer_coeff(

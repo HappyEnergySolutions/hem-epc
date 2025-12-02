@@ -2100,6 +2100,7 @@ class InfiltrationVentilation:
         R_w_arg: float,
         initial_p_z_ref_guess: float,
         reporting_flag: str | None = None,
+        report_effective_flow_rate: bool = False,
     ) -> float | np.float64:
         internal_reference_pressure = self.calculate_internal_reference_pressure(
             initial_p_z_ref_guess=initial_p_z_ref_guess,
@@ -2120,7 +2121,7 @@ class InfiltrationVentilation:
             R_v_arg=R_v_arg,
             R_w_arg_min_max=R_w_arg,
             reporting_flag=reporting_flag,
-            report_effective_flow_rate=True,
+            report_effective_flow_rate=report_effective_flow_rate,
         )
         air_changes_per_hour = incoming_air_flow / self.total_volume
         return air_changes_per_hour
