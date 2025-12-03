@@ -8,7 +8,7 @@ from abc import ABC, abstractmethod
 from collections import deque
 from collections.abc import Mapping
 from heapq import nsmallest
-from math import ceil, floor
+from math import ceil, floor, fsum
 from typing import Any, Generic, Sequence, TypeVar
 
 # Local imports
@@ -322,7 +322,7 @@ class ChargeControl(BoolTimeControl, ControlCharge):
                 0  # Can't calculate tomorrow's demand if no past_hdh, so assume zero to store
             )
         else:
-            self.__energy_to_store = future_hdh / past_hdh * sum(self.__demand)
+            self.__energy_to_store = future_hdh / past_hdh * fsum(self.__demand)
 
         # No energy can be added when control is off
         if not self.is_on():
@@ -725,7 +725,7 @@ class SmartApplianceControl:
             # TODO - it is possible to apply a weighting factor to energy generated in the dwelling here
             # (users for whom demand is negative)
             # to make it more or less preferable to use it immediately or export/charge battery
-            self.__non_appliance_demand_24hr[name][idx_24hr] = sum(
+            self.__non_appliance_demand_24hr[name][idx_24hr] = fsum(
                 user
                 for (name, user) in supply.results_by_end_user_single_step(t_idx).items()
                 if name not in self.__appliances
@@ -888,13 +888,13 @@ class CombinationTimeControl(ControlCharge, ControlSetPoint):
             elif operation == ControlCombinationOperation.OR_:
                 return any(results)
             elif operation == ControlCombinationOperation.XOR:
-                return sum(results) == 1  # XOR is true if exactly one result is True
+                return fsum(results) == 1  # XOR is true if exactly one result is True
             elif operation == ControlCombinationOperation.MAX:
                 return max(results)
             elif operation == ControlCombinationOperation.MIN:
                 return min(results)
             elif operation == ControlCombinationOperation.MEAN:
-                return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
+                return fsum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
             else:
                 raise ValueError(f"Unsupported operation: {operation}")  # PRAGMA: nocover
 
@@ -973,7 +973,7 @@ class CombinationTimeControl(ControlCharge, ControlSetPoint):
             elif operation == ControlCombinationOperation.MIN:
                 return min(results)
             elif operation == ControlCombinationOperation.MEAN:
-                return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
+                return fsum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
             else:
                 raise ValueError(f"Unsupported operation: {operation}")
 
@@ -1012,7 +1012,7 @@ class CombinationTimeControl(ControlCharge, ControlSetPoint):
             raise ValueError(
                 "Requires atleast one ChargeControl object in combination to determine target charge"
             )
-        elif sum(item is not None for item in results) > 1:
+        elif fsum(item is not None for item in results) > 1:
             raise ValueError(
                 "CombinationControl cannot have more than one ChargeControl object to determine target charge"
             )

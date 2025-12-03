@@ -4,8 +4,6 @@
 This module provides objects to represent radiator, underfloor and fancoil emitter systems.
 """
 
-# local imports
-# Standard library inputs
 import logging
 import math
 import sys
@@ -360,7 +358,7 @@ class Emitters(SpaceHeatSystem):
         # weighted average for each emitter
         power_total_weight = self.power_output_emitter_weight()
 
-        frac_convective_weighted = sum(
+        frac_convective_weighted = math.fsum(
             [power_total_weight[i] * frac_convective[i] for i in range(len(frac_convective))]
         )
         return frac_convective_weighted
@@ -488,7 +486,7 @@ class Emitters(SpaceHeatSystem):
 
         # consider multiple emitters and solve for T_E iteratively
         def func_temp_emitter_req(T_E: float):
-            return power_emitter_req - sum(
+            return power_emitter_req - math.fsum(
                 emitter["c"] * (T_E - temp_rm) ** emitter["n"] for emitter in self.__emitters
             )
 
@@ -547,7 +545,7 @@ class Emitters(SpaceHeatSystem):
         return lambda t, temp_diff: (
             (
                 power_input
-                - sum(
+                - math.fsum(
                     emitter["c"] * max(0, temp_diff[0]) ** emitter["n"]
                     for emitter in self.__emitters
                 )

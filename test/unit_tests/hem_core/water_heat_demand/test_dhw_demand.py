@@ -4,7 +4,7 @@
 This module contains unit tests for the shower module
 """
 
-# Standard library imports
+import math
 import re
 import unittest
 from typing import cast
@@ -57,7 +57,7 @@ class HotWaterSourceMock:
         return self.cold_feed
 
     def demand_hot_water(self, usage_events: list[WaterEventResult]) -> float:
-        return sum(e.temperature_warm * e.volume_warm / 4200.0 for e in usage_events)
+        return math.fsum(e.temperature_warm * e.volume_warm / 4200.0 for e in usage_events)
 
 
 class PreHeatWaterSourceMock:

@@ -4,12 +4,10 @@
 This module contains miscellaneous free functions related to water heat demand.
 """
 
-# Standard library imports
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
-# Local imports
 import hem_core.material_properties as material_properties
 
 # Fraction of domestic hot water energy that becomes internal gains
@@ -113,7 +111,7 @@ def volume_hot_water_required(
 ) -> float | None:
     temperature_hot_water = func_temperature_hot_water(volume_warm_water * 0.5)
     list_temperature_volume = func_temperature_cold_water(volume_warm_water * 0.5)
-    temperature_cold_water = sum(t * v for t, v in list_temperature_volume) / sum(
+    temperature_cold_water = math.fsum(t * v for t, v in list_temperature_volume) / math.fsum(
         v for _, v in list_temperature_volume
     )
     temperature_warm_water = temperature_hot_water
@@ -131,7 +129,7 @@ def volume_hot_water_required(
         # Calculate the temperature of hot and warm (mixed) water given the volumes calculated
         temperature_hot_water = func_temperature_hot_water(volume_hot_water)
         list_temperature_volume = func_temperature_cold_water(volume_cold_water)
-        temperature_cold_water = sum(t * v for t, v in list_temperature_volume) / sum(
+        temperature_cold_water = math.fsum(t * v for t, v in list_temperature_volume) / math.fsum(
             v for _, v in list_temperature_volume
         )
         temperature_warm_water = (
@@ -169,7 +167,7 @@ def calculate_volume_weighted_average_temperature(
         temp_volume_products.append(temp * volume)
         volumes.append(volume)
 
-    # Use math.fsum instead of sum() for better numerical accuracy with floating point arithmetic
+    # Use fsum instead of math.fsum() for better numerical accuracy with floating point arithmetic
     weighted_temp_sum = math.fsum(temp_volume_products)
     total_volume = math.fsum(volumes)
 

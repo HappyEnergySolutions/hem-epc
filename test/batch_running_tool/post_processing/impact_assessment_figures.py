@@ -1,4 +1,5 @@
 import os
+from math import fsum
 
 import pandas as pd
 from matplotlib import pyplot as plt
@@ -317,7 +318,7 @@ def create_monthly_heat_balance_figures(
 
                 # Calculate the very bottom of the negative bars
                 bottom = 0
-                bottom += sum(filter(lambda v: v < 0, values))
+                bottom += fsum(filter(lambda v: v < 0, values))
                 for i, v in enumerate(values):  # loop through each value
                     x = X(m, s)  # get x-coordinate of the bar
                     height = abs(v)  # get height of the bar

@@ -6,8 +6,6 @@ BS EN 15316-4-2:2017 and is described in the SAP calculation method CALCM-01.
 """
 
 import logging
-
-# Standard library imports
 import math
 from copy import deepcopy
 from enum import Enum, auto
@@ -25,7 +23,6 @@ import numpy as np
 from numpy.polynomial.polynomial import polyfit
 from pydantic import Field
 
-# Local imports
 from hem_core.controls.time_control import (
     CombinationTimeControl,
     SetpointTimeControl,
@@ -699,7 +696,7 @@ class HeatPumpTestData:
             average_cap = []
             for design_flow_temp in self.__design_flow_temps:
                 average_cap.append(
-                    sum(
+                    math.fsum(
                         [
                             x["capacity"]
                             for x in self.__testdata[design_flow_temp]
@@ -1381,7 +1378,7 @@ class HeatPumpServiceWater(HeatPumpService):
         # TODO Arbitrary volume used here for reference cold water temperature
         list_temp_vol = self.__cold_feed.get_temp_cold_water(volume_needed=1.0)
         temp_cold_water = Celcius2Kelvin(
-            temp_C=sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+            temp_C=sum(t * v for t, v in list_temp_vol) / math.fsum(v for _, v in list_temp_vol)
         )
 
         return self.heat_pump._HeatPump__demand_energy(  # type: ignore[AttributeAccessIssue]
@@ -1877,7 +1874,7 @@ class HeatPump:
             same_ext_air_ratio = len(set(ext_air_ratio_list))
             if same_ext_air_ratio > 1:
                 raise ValueError("Error: More than one unique external air ratio entered.")
-            self.__ext_air_ratio = sum(ext_air_ratio_list) / len(ext_air_ratio_list)
+            self.__ext_air_ratio = math.fsum(ext_air_ratio_list) / len(ext_air_ratio_list)
 
         if self.__modulating_ctrl:
             if self.__sink_type == HeatPumpSinkType.AIR:
@@ -3215,7 +3212,7 @@ class HeatPump:
                 #      removed as it will not be necessary. At that point, the other
                 #      contents of this function could also be moved back to their
                 #      original locations
-                time_running_for_load_ratio = sum(
+                time_running_for_load_ratio = math.fsum(
                     x["time_running_full_load"]
                     for x in self.__service_results
                     if x["service_type"] == HeatingServiceType.SPACE
@@ -3225,7 +3222,7 @@ class HeatPump:
                     for x in self.__service_results
                     if x["service_type"] == HeatingServiceType.SPACE
                 )
-                energy_delivered_HP_aggregated = sum(
+                energy_delivered_HP_aggregated = math.fsum(
                     x["energy_delivered_HP"]
                     for x in self.__service_results
                     if x["service_type"] == HeatingServiceType.SPACE
@@ -3358,7 +3355,7 @@ class HeatPump:
         time_remaining_current_timestep_full_load = (
             timestep - self.__total_time_running_current_timestep_full_load
         )
-        time_remaining_current_timestep_part_load = timestep - sum(
+        time_remaining_current_timestep_part_load = timestep - math.fsum(
             x["time_running_part_load"] for x in self.__service_results
         )
 
@@ -3487,7 +3484,7 @@ class HeatPump:
         # Report auxiliary parameters (not specific to a service)
         for parameter, param_unit, incl_in_annual in aux_parameters:
             if incl_in_annual:
-                results_annual["auxiliary"][(parameter, param_unit)] = sum(
+                results_annual["auxiliary"][(parameter, param_unit)] = math.fsum(
                     results_per_timestep["auxiliary"][(parameter, param_unit)]
                 )
         # For each service, report required output parameters
@@ -3495,7 +3492,7 @@ class HeatPump:
             results_annual[service_name] = {}
             for parameter, param_unit, incl_in_annual in output_parameters:
                 if incl_in_annual:
-                    parameter_annual_total = sum(
+                    parameter_annual_total = math.fsum(
                         results_per_timestep[service_name][(parameter, param_unit)]
                     )
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
@@ -3505,7 +3502,7 @@ class HeatPump:
                 results_annual[service_name][("energy_delivered_H5", "kWh")] = None
                 results_annual["Overall"][("energy_delivered_H5", "kWh")] = None
             else:
-                results_annual[service_name][("energy_delivered_H5", "kWh")] = sum(
+                results_annual[service_name][("energy_delivered_H5", "kWh")] = math.fsum(
                     results_per_timestep[service_name][("energy_delivered_H5", "kWh")]
                 )
                 if results_annual["Overall"][("energy_delivered_H5", "kWh")] is not None:
@@ -3531,7 +3528,7 @@ class HeatPump:
         """Calculate CoP for whole simulation period for the given service (or overall)"""
         # Add auxiliary energy to overall CoP
         if results_auxiliary is not None:
-            energy_auxiliary = sum(result for result in results_auxiliary.values())
+            energy_auxiliary = math.fsum(result for result in results_auxiliary.values())
         else:
             energy_auxiliary = 0.0
 

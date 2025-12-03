@@ -12,7 +12,7 @@ import sys
 from collections import OrderedDict
 from copy import deepcopy
 from datetime import datetime, timedelta
-from math import ceil
+from math import ceil, fsum
 from pathlib import Path
 
 # Third-party imports
@@ -483,7 +483,7 @@ def calc_HTC_HLP(proj_dict: dict):
             building_elements_HTC.append(
                 calc_heatloss(building_element_name, building_element_data)
             )
-        total_fabric_heat_loss = sum(building_elements_HTC)
+        total_fabric_heat_loss = fsum(building_elements_HTC)
 
         # Read in thermal bridging data
         tb_heat_trans_coeff = calc_heat_transfer_coeff(proj_dict_zone["ThermalBridging"])
@@ -503,8 +503,8 @@ def calc_HTC_HLP(proj_dict: dict):
         HLP_dict[z_name] = HLP
         zone_area[z_name] = zone["area"]
 
-    total_HTC = sum(HTC_dict.values())
-    total_floor_area = sum(zone_area.values())
+    total_HTC = fsum(HTC_dict.values())
+    total_floor_area = fsum(zone_area.values())
     total_HLP = total_HTC / total_floor_area
 
     return total_HTC, total_HLP, HTC_dict, HLP_dict
@@ -1049,8 +1049,8 @@ class Project:
                 "_unmet_demand"
             ].connection(name)
 
-        self.__total_floor_area = sum(zone.area() for zone in self.__zones.values())
-        self.__total_volume = sum(zone.volume() for zone in self.__zones.values())
+        self.__total_floor_area = fsum(zone.area() for zone in self.__zones.values())
+        self.__total_volume = fsum(zone.volume() for zone in self.__zones.values())
         self.__update_temp_internal_air()
 
         def convert_energy_to_Wm2(data):
@@ -2039,7 +2039,7 @@ class Project:
         return self.__total_floor_area
 
     def __total_volume_heated_by_system(self, heat_system_name):
-        return sum(
+        return fsum(
             zone.volume()
             for z_name, zone in self.__zones.items()
             if heat_system_name in self.__heat_system_name_for_zone[z_name]
@@ -2225,8 +2225,10 @@ class Project:
         return temp_setpnt_heat, temp_setpnt_cool, frac_convective_heat, frac_convective_cool
 
     def __gains_heat_cool(self, delta_t_h, hc_output_convective, hc_output_radiative):
-        gains_heat_cool_convective = sum(hc_output_convective.values()) * units.W_per_kW / delta_t_h
-        gains_heat_cool_radiative = sum(hc_output_radiative.values()) * units.W_per_kW / delta_t_h
+        gains_heat_cool_convective = (
+            fsum(hc_output_convective.values()) * units.W_per_kW / delta_t_h
+        )
+        gains_heat_cool_radiative = fsum(hc_output_radiative.values()) * units.W_per_kW / delta_t_h
         return gains_heat_cool_convective, gains_heat_cool_radiative
 
     def __calc_air_changes_per_hour(
@@ -2690,8 +2692,8 @@ class Project:
                             frac_convective_cool,
                             temp_setpnt_heat,
                             temp_setpnt_cool,
-                            gains_heat_cool_convective = sum(hc_output_convective.values()) * units.W_per_kW / delta_t_h,
-                            gains_heat_cool_radiative = sum(hc_output_radiative.values()) * units.W_per_kW / delta_t_h,
+                            gains_heat_cool_convective = fsum(hc_output_convective.values()) * units.W_per_kW / delta_t_h,
+                            gains_heat_cool_radiative = fsum(hc_output_radiative.values()) * units.W_per_kW / delta_t_h,
                             throughput_factor = throughput_factor_zone_overall,
                             )
                     # Need to recalculate space heating demand on zone to account
@@ -2801,8 +2803,8 @@ class Project:
             )
 
             # Sum heating gains (+ve) and cooling gains (-ve) and convert from kWh to W
-            hc_output_convective_total = sum(hc_output_convective.values())
-            hc_output_radiative_total = sum(hc_output_radiative.values())
+            hc_output_convective_total = fsum(hc_output_convective.values())
+            hc_output_radiative_total = fsum(hc_output_radiative.values())
             gains_heat_cool = (
                 (hc_output_convective_total + hc_output_radiative_total)
                 * units.W_per_kW
@@ -2917,11 +2919,11 @@ class Project:
             self.__space_cool_systems,
         )
 
-        gains_heat = sum(
+        gains_heat = fsum(
             hc_output_convective[h_name] + hc_output_radiative[h_name]
             for h_name in h_name_list_sorted
         )
-        gains_cool = sum(
+        gains_cool = fsum(
             hc_output_convective[c_name] + hc_output_radiative[c_name]
             for c_name in c_name_list_sorted
         )
@@ -3079,7 +3081,7 @@ class Project:
                 self.__external_conditions.air_temp(),
             )
 
-            gains_internal_dhw_on_site_generation = sum(gains_internal_dhw.values())
+            gains_internal_dhw_on_site_generation = fsum(gains_internal_dhw.values())
 
             gains_internal_hb = 0.0
             # Adding heat battery losses to internal gains
@@ -3377,7 +3379,7 @@ class Project:
                     continue
                 for conn_name, energy_cons in fuel_summary.items():
                     if conn_name in energy_supply_conn_names:
-                        hc_input_overall[hc_name] += sum(energy_cons)
+                        hc_input_overall[hc_name] += fsum(energy_cons)
 
             if hc_input_overall[hc_name] > 0:
                 cop_dict[hc_name] = hc_output_overall[hc_name] / hc_input_overall[hc_name]
@@ -3411,20 +3413,20 @@ class Project:
             total_generated = 0
             total_consumed = 0
             for arr in output_core.results_end_user[key].values():
-                sum_arr = sum(arr)
+                sum_arr = fsum(arr)
                 if sum_arr < 0:
                     total_generated += abs(sum_arr)
                 else:
                     total_consumed += sum_arr
-            grid_to_consumption = sum(output_core.grid_to_consumption[key])
+            grid_to_consumption = fsum(output_core.grid_to_consumption[key])
             generation_to_grid = abs(sum(output_core.generation_to_grid[key]))
-            gen_to_storage = sum(output_core.energy_to_storage[key])
+            gen_to_storage = fsum(output_core.energy_to_storage[key])
             storage_to_consumption = abs(sum(output_core.energy_from_storage[key]))
-            gen_to_diverter = sum(output_core.energy_diverted[key])
-            total_gross_import = sum(output_core.energy_import[key])
-            total_gross_export = sum(output_core.energy_export[key])
+            gen_to_diverter = fsum(output_core.energy_diverted[key])
+            total_gross_import = fsum(output_core.energy_import[key])
+            total_gross_export = fsum(output_core.energy_export[key])
 
-            total_energy_into_battery = gen_to_storage + sum(output_core.storage_from_grid[key])
+            total_energy_into_battery = gen_to_storage + fsum(output_core.storage_from_grid[key])
             if total_energy_into_battery > 0.0:
                 storage_eff = storage_to_consumption / total_energy_into_battery
             else:
@@ -3455,14 +3457,14 @@ class Project:
                 delivered_energy_dict[fuel] = {}
                 delivered_energy_dict[fuel]["total"] = 0.0
                 for end_use, delivered_energy in end_uses.items():
-                    if sum(delivered_energy) >= 0:
-                        delivered_energy_dict[fuel][end_use] = sum(delivered_energy)
-                        delivered_energy_dict[fuel]["total"] += sum(delivered_energy)
+                    if fsum(delivered_energy) >= 0:
+                        delivered_energy_dict[fuel][end_use] = fsum(delivered_energy)
+                        delivered_energy_dict[fuel]["total"] += fsum(delivered_energy)
                         if end_use not in delivered_energy_dict["total"].keys():
-                            delivered_energy_dict["total"][end_use] = sum(delivered_energy)
+                            delivered_energy_dict["total"][end_use] = fsum(delivered_energy)
                         else:
-                            delivered_energy_dict["total"][end_use] += sum(delivered_energy)
-                        delivered_energy_dict["total"]["total"] += sum(delivered_energy)
+                            delivered_energy_dict["total"][end_use] += fsum(delivered_energy)
+                        delivered_energy_dict["total"]["total"] += fsum(delivered_energy)
 
         hot_water_demand_daily_75th_percentile_dict = {}
         for hws_name in self.__hot_water_sources.keys():
@@ -3474,11 +3476,11 @@ class Project:
                 daily_hw_demand, 75
             )
 
-        space_heat_demand_total = sum(
-            sum(data) for data in output_core.zone_data.space_heat_demand.values()
+        space_heat_demand_total = fsum(
+            fsum(data) for data in output_core.zone_data.space_heat_demand.values()
         )
-        space_cool_demand_total = sum(
-            sum(data) for data in output_core.zone_data.space_cool_demand.values()
+        space_cool_demand_total = fsum(
+            fsum(data) for data in output_core.zone_data.space_cool_demand.values()
         )
 
         return OutputSummary(
@@ -3522,7 +3524,7 @@ class Project:
         # Calculate net import per timestep by adding gross import and export figures.
         # Add because export figures already negative.
         net_import_per_timestep = [
-            sum(
+            fsum(
                 output_core.energy_import[key][i] + output_core.energy_export[key][i]
                 for key in electricity_keys
             )

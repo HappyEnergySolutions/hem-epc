@@ -4,13 +4,11 @@
 This module contains the hot water demand calculations.
 """
 
-# Standard library imports
 import math
 from enum import StrEnum
 from functools import partial
 from typing import Any, Protocol
 
-# Local imports
 import hem_core.units as units
 import hem_core.water_heat_demand.misc as misc
 from hem_core.energy_supply.energy_supply import EnergySupply
@@ -210,7 +208,7 @@ class DHWDemand:
         )
 
         # Return average hot water temperature for the required volume
-        return sum(t * v for t, v in list_temperature_for_required_volume) / sum(
+        return math.fsum(t * v for t, v in list_temperature_for_required_volume) / math.fsum(
             v for _, v in list_temperature_for_required_volume
         )
 
@@ -322,16 +320,16 @@ class DHWDemand:
                     list_temperature_volume = cold_water_temperature.get_temp_cold_water(
                         volume_needed=hw_demand_target_i - hw_demand_i
                     )
-                    cold_water_temperature = sum(t * v for t, v in list_temperature_volume) / sum(
-                        v for _, v in list_temperature_volume
-                    )
+                    cold_water_temperature = math.fsum(
+                        t * v for t, v in list_temperature_volume
+                    ) / math.fsum(v for _, v in list_temperature_volume)
                 else:
                     list_temperature_volume = cold_water_temperature.get_temp_cold_water(
                         volume_needed=hw_demand_target_i
                     )
-                    cold_water_temperature = sum(t * v for t, v in list_temperature_volume) / sum(
-                        v for _, v in list_temperature_volume
-                    )
+                    cold_water_temperature = math.fsum(
+                        t * v for t, v in list_temperature_volume
+                    ) / math.fsum(v for _, v in list_temperature_volume)
 
                 hw_energy_demand_i = misc.water_demand_to_kWh(
                     litres_demand=hw_demand_target_i,
@@ -501,9 +499,9 @@ class DHWDemand:
                 list_temperature_volume = cold_water_source.get_temp_cold_water(
                     volume_needed=event.volume_hot
                 )
-                cold_water_temperature = sum(t * v for t, v in list_temperature_volume) / sum(
-                    v for _, v in list_temperature_volume
-                )
+                cold_water_temperature = math.fsum(
+                    t * v for t, v in list_temperature_volume
+                ) / math.fsum(v for _, v in list_temperature_volume)
                 hw_energy_demand_at_hot_water_source[hws_name] += misc.water_demand_to_kWh(
                     litres_demand=event.volume_warm,
                     demand_temperature=event.temperature_warm,

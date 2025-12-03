@@ -5,6 +5,7 @@ This module contains objects that represent energy supplies such as mains gas,
 mains electricity or other fuels (e.g. LPG, wood pellets).
 """
 
+import math
 from pathlib import Path
 
 # Standard library inputs
@@ -379,11 +380,11 @@ class EnergySupply:
 
         # PV elec consumed within dwelling in absence of battery storage or diverter (kWh)
         # if there were multiple sources they would each have their own beta factors
-        supply_consumed = sum(supplies) * self.__beta_factor[t_idx]
+        supply_consumed = math.fsum(supplies) * self.__beta_factor[t_idx]
         # Surplus PV elec generation (kWh) - ie amount to be exported to the grid or batteries
-        supply_surplus = sum(supplies) * (1 - self.__beta_factor[t_idx])
+        supply_surplus = math.fsum(supplies) * (1 - self.__beta_factor[t_idx])
         # Elec demand not met by PV (kWh) - ie amount to be imported from the grid or batteries
-        demand_not_met = sum(demands) + supply_consumed
+        demand_not_met = math.fsum(demands) + supply_consumed
 
         # See if there is a net supply/demand for the timestep
         if self.__priority is None and self.__elec_battery is not None:

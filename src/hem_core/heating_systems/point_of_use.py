@@ -6,7 +6,6 @@ This module provides object(s) to model the behaviour of point of use heaters
 
 import math
 
-# Local imports
 import hem_core.water_heat_demand.misc as misc
 from hem_core.energy_supply.energy_supply import EnergySupplyConnection
 from hem_core.simulation_time import SimulationTime
@@ -54,7 +53,7 @@ class PointOfUse:
             if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
                 continue
             list_temp_volume = self.__cold_feed.draw_off_water(volume_needed=event.volume_hot)
-            temp_cold_water = sum(t * v for t, v in list_temp_volume) / sum(
+            temp_cold_water = math.fsum(t * v for t, v in list_temp_volume) / math.fsum(
                 v for _, v in list_temp_volume
             )
 

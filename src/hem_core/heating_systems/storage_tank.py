@@ -399,7 +399,9 @@ class StorageTank(WaterSupplyBase):
             # vol_removed is the volume of warm water that has been satisfied from hot water in this layer
             # Use ultimate cold water source temperature for consistent energy accounting
             list_temp_vol = cold_water_source.get_temp_cold_water(volume_needed=hot_volume)
-            temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+            temp_cold = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
+                v for _, v in list_temp_vol
+            )
             energy_withdrawn += (
                 # Calculation with event water parameters
                 # self._rho * self._Cp * vol_removed * (warm_temp - self._cold_feed.temperature())
@@ -432,7 +434,7 @@ class StorageTank(WaterSupplyBase):
                 energy_withdrawn += self._rho * self._Cp * vol_feed * (temp_feed - temp_cold)
 
         # Calculate the remaining total volume
-        remaining_total_volume = sum(remaining_vols)
+        remaining_total_volume = math.fsum(remaining_vols)
 
         # Calculate the total volume used
         volume_used = self._V_total - remaining_total_volume
@@ -494,7 +496,7 @@ class StorageTank(WaterSupplyBase):
                 # a given temperature, eventually resourting to its own cold feed. So cold feed
                 # temperature for the tank depends on the volume required.
                 list_temp_vol = self._cold_feed.draw_off_water(volume_needed=needed_volume)
-                temp_cold_feed = sum(t * v for t, v in list_temp_vol) / sum(
+                temp_cold_feed = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
                     v for _, v in list_temp_vol
                 )
                 volume_weighted_temperature += needed_volume * temp_cold_feed
@@ -530,11 +532,11 @@ class StorageTank(WaterSupplyBase):
                     # mix temeratures of all applicable layers
                     # note error in formula 12 in standard as adding temperature to volume
                     # this is what I think they intended from the description
-                    temp_mix = sum(
+                    temp_mix = math.fsum(
                         self._Vol_n[k] * temp_s7_n[k] * mix_layer_n[k]
                         for k in range(len(self._Vol_n))
                     ) / (
-                        sum(
+                        math.fsum(
                             self._Vol_n[layer] * mix_layer_n[layer]
                             for layer in range(len(self._Vol_n))
                         )
@@ -707,7 +709,7 @@ class StorageTank(WaterSupplyBase):
         Q_s6 = (
             self._rho
             * self._Cp
-            * sum(self._Vol_n[i] * temp_s6_n[i] for i in range(len(self._Vol_n)))
+            * math.fsum(self._Vol_n[i] * temp_s6_n[i] for i in range(len(self._Vol_n)))
         )
 
         return Q_s6, temp_s6_n
@@ -722,7 +724,7 @@ class StorageTank(WaterSupplyBase):
         temp_setpntmax: float | None,
     ) -> tuple[float, float, list[float], list[float]]:
         """Thermal losses are calculated with respect to the impact of the temperature set point"""
-        Q_x_in_adj = sum(Q_x_in_n)
+        Q_x_in_adj = math.fsum(Q_x_in_n)
 
         # standby losses coefficient - W/K
         H_sto_ls = self.stand_by_losses_coefficient()
@@ -754,7 +756,7 @@ class StorageTank(WaterSupplyBase):
             Q_ls_n[i] = max(0.0, Q_ls_n[i] - Q_ls_n_prev_heat_source[i])
 
         # total thermal losses kWh
-        Q_ls = sum(Q_ls_n)
+        Q_ls = math.fsum(Q_ls_n)
         self.__storage_losses_kWh = Q_ls
 
         # the final value of the temperature is reduced due to the effect of the thermal losses.
@@ -1063,7 +1065,7 @@ class StorageTank(WaterSupplyBase):
                 temp_cold_water = None
             else:
                 list_temp_vol = self._cold_feed.get_temp_cold_water(volume_needed=volume_extracted)
-                temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
+                temp_cold_water = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
                     v for _, v in list_temp_vol
                 )
             self._detailed_results.append(
@@ -1115,7 +1117,7 @@ class StorageTank(WaterSupplyBase):
         self._temp_average_drawoff_volweighted = 0.0
         self._total_volume_drawoff = 0.0
         list_temp_vol = self._cold_feed.get_temp_cold_water(volume_needed=volume)
-        self._temp_average_drawoff = sum(t * v for t, v in list_temp_vol) / sum(
+        self._temp_average_drawoff = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
             v for _, v in list_temp_vol
         )
 
@@ -1146,7 +1148,7 @@ class StorageTank(WaterSupplyBase):
             self._total_volume_drawoff += required_vol
 
             list_temp_vol = self._cold_feed.get_temp_cold_water(volume_needed=required_vol)
-            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
+            temp_cold_water = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
                 v for _, v in list_temp_vol
             )  # TODO Avoid getting temperature of same layer of water repeatedly
             # Record the met volume demand for the current temperature target
@@ -1163,7 +1165,7 @@ class StorageTank(WaterSupplyBase):
 
         if remaining_demanded_volume > 0:
             list_temp_vol = self._cold_feed.draw_off_water(volume_needed=remaining_demanded_volume)
-            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
+            temp_cold_water = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
                 v for _, v in list_temp_vol
             )
             self._temp_average_drawoff_volweighted += remaining_demanded_volume * temp_cold_water
@@ -1467,7 +1469,7 @@ class SmartHotWaterTank(StorageTank):
 
         # Cold inlet temperature
         list_temp_vol = self._cold_feed.get_temp_cold_water(volume_needed=self._V_total)
-        T_c = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+        T_c = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(v for _, v in list_temp_vol)
         # TODO Maybe use underlying cold feed?
 
         # Max set point temperature
@@ -1546,7 +1548,7 @@ class SmartHotWaterTank(StorageTank):
         Q_ls_n_already_considered = Q_ls_n_prev_heat_source
 
         for _ in range(len(self._Vol_n)):
-            if sum(energy_available) <= 0:
+            if math.fsum(energy_available) <= 0:
                 break
 
             # Calculate energy required for usable and max temperatures
@@ -1587,7 +1589,7 @@ class SmartHotWaterTank(StorageTank):
                 Q_in_H_W[heater_layer] += energy_required_for_soc
                 break
             Q_ls_n_already_considered = [
-                sum(x) for x in zip(Q_ls_n_max, Q_ls_n_already_considered, strict=False)
+                math.fsum(x) for x in zip(Q_ls_n_max, Q_ls_n_already_considered, strict=False)
             ]
             Q_in_H_W[heater_layer] += energy_req_max
             energy_available[heater_layer] -= energy_req_max
@@ -1596,9 +1598,9 @@ class SmartHotWaterTank(StorageTank):
             energy_req_bottom_layer_to_setpnt = (
                 self._rho * self._Cp * self._Vol_n[0] * tank_layer_temperatures[0]
             )
-            if sum(energy_available) <= energy_req_bottom_layer_to_setpnt:
+            if math.fsum(energy_available) <= energy_req_bottom_layer_to_setpnt:
                 # Pump partial layer to the top
-                fraction_to_pump = sum(energy_available) / energy_req_bottom_layer_to_setpnt
+                fraction_to_pump = math.fsum(energy_available) / energy_req_bottom_layer_to_setpnt
                 volume_to_pump = fraction_to_pump * self._Vol_n[0]
                 remaining_vols = deepcopy(self._Vol_n)
                 tank_layer_temperatures = self.temps_after_pumping(
@@ -1614,7 +1616,7 @@ class SmartHotWaterTank(StorageTank):
                 Q_ls_n_already_considered.append(Q_ls_layer)
 
         # Calculate total energy required to meet max state of charge
-        energy_req_for_soc = sum(Q_in_H_W)
+        energy_req_for_soc = math.fsum(Q_in_H_W)
 
         return energy_req_for_soc, Q_in_H_W
 
@@ -1836,9 +1838,9 @@ class SmartHotWaterTank(StorageTank):
             # exclude the current layer, but as the initial value of the temperature
             # factor is zero, this makes no difference in practice
 
-            numerator = sum(
+            numerator = math.fsum(
                 t * f for t, f in zip(temp_s7_n, temp_factors, strict=False)
-            ) - temp_target * sum(f for f in temp_factors)
+            ) - temp_target * math.fsum(f for f in temp_factors)
             denominator = temp_target - temp_s7_n[current_layer]
             if denominator <= 0:
                 # If the currrent layer is at or above target temperature, pump all of it
@@ -1856,12 +1858,12 @@ class SmartHotWaterTank(StorageTank):
                 temp_factors[current_layer] = 1.0
 
         # Calculate volume to be pumped (only from layers below heater_layer)
-        volume_pumped = sum(
-            (v * f for v, f in zip(bottom_volumes, temp_factors[:heater_layer], strict=False)), 0.0
+        volume_pumped = math.fsum(
+            [v * f for v, f in zip(bottom_volumes, temp_factors[:heater_layer], strict=False)]
         )
 
         # Check that the volume pumped doesn't exceed the volume of water up to the heater layer
-        assert volume_pumped <= sum(bottom_volumes)
+        assert volume_pumped <= math.fsum(bottom_volumes)
 
         # Cap volume pumped based on pump max flow rate in timestep
         max_volume_pumped = (
@@ -1959,7 +1961,7 @@ class SmartHotWaterTank(StorageTank):
                 temp_cold_water = None
             else:
                 list_temp_vol = self._cold_feed.get_temp_cold_water(volume_needed=volume_extracted)
-                temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
+                temp_cold_water = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
                     v for _, v in list_temp_vol
                 )
             self._detailed_results.append(

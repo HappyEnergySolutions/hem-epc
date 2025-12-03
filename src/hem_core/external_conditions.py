@@ -11,7 +11,7 @@ based on BS EN ISO 52010-1:2017.
 import time
 from copy import deepcopy
 from itertools import product
-from math import acos, asin, atan, atan2, cos, degrees, floor, pi, radians, sin, sqrt, tan
+from math import acos, asin, atan, atan2, cos, degrees, floor, fsum, pi, radians, sin, sqrt, tan
 from typing import Any
 
 import numpy as np
@@ -381,7 +381,7 @@ class ExternalConditions:
     def air_temp_annual(self) -> float:
         """Return the average air temperature for the year"""
         assert len(self.__air_temps) == 8760  # Only works if data for whole year has been provided
-        return sum(self.__air_temps) / len(self.__air_temps)
+        return fsum(self.__air_temps) / len(self.__air_temps)
 
     def air_temp_monthly(self) -> float:
         """Return the average air temperature for the current month"""
@@ -390,7 +390,7 @@ class ExternalConditions:
         # Get air temperatures for the current month
         air_temps_month = self.__air_temps[idx_start:idx_end]
 
-        return sum(air_temps_month) / len(air_temps_month)
+        return fsum(air_temps_month) / len(air_temps_month)
 
     def air_temp_annual_daily_average_min(self) -> float:
         """Return the minimum daily average air temperature for the whole year"""
@@ -421,7 +421,7 @@ class ExternalConditions:
             len(self.__wind_speeds)
             == units.hours_per_day * units.days_per_year / self.__time_series_step
         )
-        return sum(self.__wind_speeds) / len(self.__wind_speeds)
+        return fsum(self.__wind_speeds) / len(self.__wind_speeds)
 
     def wind_direction(self) -> Orientation360:
         """Return the wind direction for the current timestep"""
