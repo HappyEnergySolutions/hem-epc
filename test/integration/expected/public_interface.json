@@ -3854,9 +3854,9 @@
         "draw_off_water": {
           "parameters": [
             "self",
-            "volume_needed"
+            "volume_needed: float"
           ],
-          "return": "None"
+          "return": "list[tuple[float, float]]"
         },
         "get_efficiency_from_flowrate": {
           "parameters": [
@@ -3875,7 +3875,15 @@
         "get_temp_cold_water": {
           "parameters": [
             "self",
-            "volume_needed"
+            "volume_needed: float"
+          ],
+          "return": "list[tuple[float, float]]"
+        },
+        "register_preheated_volume": {
+          "parameters": [
+            "self",
+            "temperature: float",
+            "volume: float"
           ],
           "return": "None"
         },
@@ -3886,10 +3894,9 @@
           ],
           "return": "None"
         },
-        "set_temperature_for_return": {
+        "timestep_end": {
           "parameters": [
-            "self",
-            "water_temperature"
+            "self"
           ],
           "return": "None"
         }

@@ -97,12 +97,48 @@ class MixerShower:
             wwhrs_cyl_feed_temperature = wwhrs_result["T_cyl_feed"]
             volume_hot_water = wwhrs_result["flowrate_hot"] * total_shower_duration
 
-            # Set the actual return temperature given the temperature and flowrate of the waste water.
+            # Register pre-heated water availability for the hot water system.
+            #
+            # How WWHRS pre-heating works:
+            # - Waste water (volume_warm_water) flows down the drain through the WWHRS
+            # - Cold mains water flows through the other side of the heat exchanger
+            # - The volume of water that can be pre-heated is limited by the waste water flow
+            #
+            # For System A: Pre-heated water feeds BOTH the shower's cold inlet AND the
+            #   cylinder. The WWHRS calculation above already accounts for the shower
+            #   receiving pre-heated water (reflected in the reduced volume_hot_water).
+            #   We register the TOTAL volume of waste water as available for pre-heating,
+            #   because all of it passes through the heat exchanger. The shower's cold
+            #   water draw will consume part of this, leaving the remainder for the
+            #   cylinder's draw.
+            #
+            # For System B: Pre-heated water feeds ONLY the shower's cold inlet, not the
+            #   cylinder. No registration needed as cylinder gets mains temperature.
+            #
+            # For System C: Pre-heated water feeds ONLY the cylinder, not the shower.
+            #   The shower draws mains-temperature cold water, so we register the full
+            #   waste water volume as available for the cylinder.
             if self.__wwhrs_configuration == "B":
+                # System B: only shower benefits, cylinder gets mains water
+                # No registration needed - cylinder will draw from cold water source directly
                 pass
-            elif self.__wwhrs_configuration == "C" or self.__wwhrs_configuration == "A":
-                self.__wwhrs.set_temperature_for_return(
-                    water_temperature=wwhrs_cyl_feed_temperature
+            elif self.__wwhrs_configuration == "A":
+                # System A: both shower and cylinder benefit from pre-heated water
+                # Register the full volume of warm water going down the drain, as this
+                # is the maximum volume that can be pre-heated while waste water flows.
+                # The shower's cold water draw (below) will consume part of this volume,
+                # leaving the remainder available for the cylinder.
+                self.__wwhrs.register_preheated_volume(
+                    temperature=wwhrs_cyl_feed_temperature,
+                    volume=volume_warm_water,
+                )
+            elif self.__wwhrs_configuration == "C":
+                # System C: only cylinder benefits, shower gets mains water
+                # Register the full volume - shower won't draw from WWHRS (draws from
+                # cold_water_source instead), so all pre-heated water is for cylinder.
+                self.__wwhrs.register_preheated_volume(
+                    temperature=wwhrs_cyl_feed_temperature,
+                    volume=volume_warm_water,
                 )
             else:
                 raise ValueError(
@@ -111,9 +147,17 @@ class MixerShower:
 
         volume_cold_water = volume_warm_water - volume_hot_water
 
-        if self.__wwhrs is not None and self.__wwhrs_configuration != "B":
+        # Draw cold water for the shower.
+        # For System A: draw from WWHRS (consumes pre-heated volume, remainder for cylinder)
+        # For System B: draw from WWHRS (shower gets pre-heated water, but we didn't
+        #               register any volume since cylinder doesn't benefit)
+        # For System C: draw from cold_water_source (shower gets mains, cylinder gets
+        #               pre-heated via the registered volume)
+        if self.__wwhrs is not None and self.__wwhrs_configuration != "C":
+            # Systems A and B: shower's cold feed comes through WWHRS
             self.__wwhrs.draw_off_water(volume_needed=volume_cold_water)
         else:
+            # System C or no WWHRS: shower's cold feed comes from mains
             self.__cold_water_source.draw_off_water(volume_needed=volume_cold_water)
 
         return volume_hot_water, volume_warm_water, total_shower_duration
