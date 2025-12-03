@@ -280,9 +280,9 @@ class WWHRS_Instantaneous:
         else:
             raise ValueError(f"Invalid system type: {system_type}")
 
-        if flowrate <= self.__flow_rates[0]:
+        if flowrate < self.__flow_rates[0] or math.isclose(flowrate, self.__flow_rates[0]):
             return efficiencies[0]
-        elif flowrate >= self.__flow_rates[-1]:
+        elif flowrate > self.__flow_rates[-1] or math.isclose(flowrate, self.__flow_rates[-1]):
             return efficiencies[-1]
 
         y_interp = scipy.interpolate.interp1d(self.__flow_rates, efficiencies)

@@ -369,15 +369,17 @@ class StorageTank(WaterSupplyBase):
             layer_temp = self._temp_n[layer_index]
             layer_vol = remaining_vols[layer_index]
 
-            if remaining_demanded_volume <= 0:
+            if remaining_demanded_volume < 0 or math.isclose(remaining_demanded_volume, 0):
                 break
 
             # Skip this layer if its remaining volume is already zero
-            if remaining_vols[layer_index] <= 0.0:
+            if remaining_vols[layer_index] < 0.0 or math.isclose(remaining_vols[layer_index], 0):
                 continue
 
             # Volume of hot water required at this layer
-            if layer_vol <= remaining_demanded_volume:
+            if layer_vol < remaining_demanded_volume or math.isclose(
+                layer_vol, remaining_demanded_volume
+            ):
                 # This is the case where layer cannot meet all remaining demand for this event
                 required_vol = layer_vol
                 vol_removed = layer_vol
@@ -456,7 +458,7 @@ class StorageTank(WaterSupplyBase):
             # Determine how much volume needs to be added to this layer
             needed_volume = self._Vol_n[i] - remaining_vols[i]
             # If this layer is already full, continue to the next
-            if needed_volume <= 0:
+            if needed_volume < 0 or math.isclose(needed_volume, 0):
                 break
 
             # Initialize the variables for mixing temperatures
@@ -483,7 +485,7 @@ class StorageTank(WaterSupplyBase):
 
                     # Decrease the amount of volume needed for the current layer
                     needed_volume -= move_volume
-                    if needed_volume <= 0:
+                    if needed_volume < 0 or math.isclose(needed_volume, 0):
                         break
 
             # If not enough water is available from the lower layers, use the cold supply
@@ -887,7 +889,11 @@ class StorageTank(WaterSupplyBase):
         thermostat_layer: int,
     ) -> None:
         _, setpntmax = self._retrieve_setpnt(heat_source=heat_source)
-        if setpntmax is None or temp_s8_n[thermostat_layer] >= setpntmax:
+        if (
+            setpntmax is None
+            or temp_s8_n[thermostat_layer] > setpntmax
+            or math.isclose(temp_s8_n[thermostat_layer], setpntmax)
+        ):
             self._heating_active[heat_source] = False
 
     def _temp_flow(self, heat_source: HeatSourceBase) -> float | None:
@@ -923,7 +929,7 @@ class StorageTank(WaterSupplyBase):
             volume_from_current_layer = min(volume_req_cumulative, layer_vol)
             list_temp_vol.append((layer_temp, volume_from_current_layer))
             volume_req_cumulative -= volume_from_current_layer
-            if volume_req_cumulative <= 0.0:
+            if volume_req_cumulative < 0.0 or math.isclose(volume_req_cumulative, 0.0):
                 break
 
         # If requested volume exceeds tank capacity, get remaining from cold feed
@@ -941,7 +947,7 @@ class StorageTank(WaterSupplyBase):
             volume_from_current_layer = min(volume_still_to_satisfy, layer_vol)
             list_temp_vol_req.append((layer_temp, volume_from_current_layer))
             volume_still_to_satisfy -= volume_from_current_layer
-            if volume_still_to_satisfy <= 0.0:
+            if volume_still_to_satisfy < 0.0 or math.isclose(volume_still_to_satisfy, 0.0):
                 break
 
         return list(reversed(list_temp_vol_req))
@@ -1135,7 +1141,9 @@ class StorageTank(WaterSupplyBase):
             #    continue
 
             # Volume of water required at this layer
-            if layer_vol <= remaining_demanded_volume:
+            if layer_vol < remaining_demanded_volume or math.isclose(
+                layer_vol, remaining_demanded_volume
+            ):
                 # This is the case where layer cannot meet all remaining demanded volume
                 required_vol = layer_vol
                 remaining_vols[layer_index] -= layer_vol
@@ -1163,7 +1171,7 @@ class StorageTank(WaterSupplyBase):
                 self._rho * self._Cp * required_vol * (layer_temp - temp_cold_water)
             )
 
-            if remaining_demanded_volume <= 0:
+            if remaining_demanded_volume < 0 or math.isclose(remaining_demanded_volume, 0):
                 break
 
         if remaining_demanded_volume > 0:
@@ -1431,7 +1439,9 @@ class SmartHotWaterTank(StorageTank):
         state_of_charge = self.calc_state_of_charge(T_h=temp_s3_n)
 
         # Turn heater on if state of charge is less than minimum state of charge
-        if setpntmin is not None and state_of_charge <= setpntmin:
+        if setpntmin is not None and (
+            state_of_charge < setpntmin or math.isclose(state_of_charge, setpntmin)
+        ):
             self._heating_active[heat_source] = True
 
     def _determine_heat_source_switch_off(
@@ -1447,7 +1457,11 @@ class SmartHotWaterTank(StorageTank):
         state_of_charge = self.calc_state_of_charge(T_h=temp_s8_n)
 
         # Turn heater off if max temp is None or state of charge has reached maximum state of charge
-        if setpntmax is None or state_of_charge >= setpntmax:
+        if (
+            setpntmax is None
+            or state_of_charge > setpntmax
+            or math.isclose(state_of_charge, setpntmax)
+        ):
             self._heating_active[heat_source] = False
 
     def _temp_flow(self, heat_source) -> float | None:
@@ -1481,7 +1495,7 @@ class SmartHotWaterTank(StorageTank):
         # Calculate state of charge
         soc_numerator_total = 0.0
         for T_h_i in T_h:
-            if T_h_i >= T_u:
+            if T_h_i > T_u or math.isclose(T_h_i, T_u):
                 soc_numerator_total += (1 + (T_h_i - T_u) / (T_u - T_c)) * height_of_layer
         soc_denominator = 1 + (T_sp - T_u) / (T_u - T_c)
 
@@ -1551,7 +1565,8 @@ class SmartHotWaterTank(StorageTank):
         Q_ls_n_already_considered = Q_ls_n_prev_heat_source
 
         for _ in range(len(self._Vol_n)):
-            if math.fsum(energy_available) <= 0:
+            sum_energy_available = math.fsum(energy_available)
+            if sum_energy_available < 0 or math.isclose(sum_energy_available, 0):
                 break
 
             # Calculate energy required for usable and max temperatures
@@ -1578,7 +1593,9 @@ class SmartHotWaterTank(StorageTank):
             soc_temp_usable = self.calc_state_of_charge(T_h=temp_simulation_usable)
             soc_temp_max = self.calc_state_of_charge(T_h=temp_simulation_max)
 
-            if soc_max is not None and soc_temp_usable >= soc_max:
+            if soc_max is not None and (
+                soc_temp_usable > soc_max or math.isclose(soc_temp_usable, soc_max)
+            ):
                 Q_in_H_W[heater_layer] += energy_req_usable
                 break
             elif soc_max is not None and soc_temp_max > soc_max:
@@ -1601,9 +1618,12 @@ class SmartHotWaterTank(StorageTank):
             energy_req_bottom_layer_to_setpnt = (
                 self._rho * self._Cp * self._Vol_n[0] * tank_layer_temperatures[0]
             )
-            if math.fsum(energy_available) <= energy_req_bottom_layer_to_setpnt:
+            sum_energy_available = math.fsum(energy_available)
+            if sum_energy_available < energy_req_bottom_layer_to_setpnt or math.isclose(
+                sum_energy_available, energy_req_bottom_layer_to_setpnt
+            ):
                 # Pump partial layer to the top
-                fraction_to_pump = math.fsum(energy_available) / energy_req_bottom_layer_to_setpnt
+                fraction_to_pump = sum_energy_available / energy_req_bottom_layer_to_setpnt
                 volume_to_pump = fraction_to_pump * self._Vol_n[0]
                 remaining_vols = deepcopy(self._Vol_n)
                 tank_layer_temperatures = self.temps_after_pumping(
@@ -1736,7 +1756,7 @@ class SmartHotWaterTank(StorageTank):
             # is no more water to be removed.
             volume_pumped_remaining = volume_pumped
             for i in range(len(remaining_vols)):
-                if volume_pumped_remaining <= 0:
+                if volume_pumped_remaining < 0 or math.isclose(volume_pumped_remaining, 0):
                     break
                 volume_removed = min(volume_pumped_remaining, remaining_vols[i])
                 remaining_vols[i] -= volume_removed
@@ -1751,7 +1771,7 @@ class SmartHotWaterTank(StorageTank):
                 needed_volume = self._Vol_n[i] - remaining_vols[i]
 
                 # If this layer is already full, continue to the next
-                if needed_volume <= 0:
+                if needed_volume < 0 or math.isclose(needed_volume, 0):
                     continue
 
                 # Initialise the variables for mixing temperatures
@@ -1780,7 +1800,7 @@ class SmartHotWaterTank(StorageTank):
 
                         # Decrease the amount of volume needed for the current layer
                         needed_volume -= move_volume
-                        if needed_volume <= 0:
+                        if needed_volume < 0 or math.isclose(needed_volume, 0):
                             break
                 # TODO: Replace assert with raise ValueError or logging (depending on intent)
                 assert remaining_vols[i] == self._Vol_n[i], "Volume mismatch in layer " + str(i)
@@ -1823,7 +1843,12 @@ class SmartHotWaterTank(StorageTank):
         # Target temperature is increased to account for thermal losses.
         temp_target = setpnt + temp_diff_losses
 
-        if top_layer_temp <= temp_target or Qin <= 0:
+        if (
+            top_layer_temp < temp_target
+            or math.isclose(top_layer_temp, temp_target)
+            or Qin < 0
+            or math.isclose(Qin, 0)
+        ):
             # No pumping needed if top layer is below setpoint or no energy available
             return 0.0
 
@@ -1845,7 +1870,7 @@ class SmartHotWaterTank(StorageTank):
                 t * f for t, f in zip(temp_s7_n, temp_factors, strict=False)
             ) - temp_target * math.fsum(f for f in temp_factors)
             denominator = temp_target - temp_s7_n[current_layer]
-            if denominator <= 0:
+            if denominator < 0 or math.isclose(denominator, 0):
                 # If the currrent layer is at or above target temperature, pump all of it
                 temp_factors[current_layer] = 1.0
             else:
@@ -1866,6 +1891,7 @@ class SmartHotWaterTank(StorageTank):
         )
 
         # Check that the volume pumped doesn't exceed the volume of water up to the heater layer
+        # TODO don't use assert outside of tests...
         assert volume_pumped <= math.fsum(bottom_volumes)
 
         # Cap volume pumped based on pump max flow rate in timestep

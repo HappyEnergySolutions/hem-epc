@@ -450,7 +450,7 @@ class Emitters(SpaceHeatSystem):
 
         # Needed for initialisation (initial guess) of flow and return temperatures
         return_temp = convert_flow_to_return_temp(flow_temp)
-        if flow_temp >= 70.0:
+        if flow_temp > 70.0 or math.isclose(flow_temp, 70.0):
             return_temp = 60.0
 
         return flow_temp, return_temp

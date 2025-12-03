@@ -5,7 +5,7 @@ This module provides objects to represent the internal gains.
 """
 
 # Standard library imports
-from math import ceil, floor
+from math import ceil, floor, isclose
 from typing import Any
 
 # Local imports
@@ -250,7 +250,9 @@ class EventApplianceGains:
                     t_idx * self.__simulation_time.timestep() / self.__timeseries_step
                 )
 
-                if self.__total_power_supply[t_idx] >= eventdict["demand_W"]:
+                if self.__total_power_supply[t_idx] > eventdict["demand_W"] or isclose(
+                    self.__total_power_supply[t_idx], eventdict["demand_W"]
+                ):
                     # the appliance is already turned on for the entire timestep
                     # cannot put an event here
                     # put arbitrarily high demand at this position so it is not picked

@@ -8,6 +8,7 @@ initialises the relevant objects in the core model.
 # Standard library imports
 import importlib.metadata
 import logging
+import math
 import sys
 from collections import OrderedDict
 from copy import deepcopy
@@ -3457,7 +3458,8 @@ class Project:
                 delivered_energy_dict[fuel] = {}
                 delivered_energy_dict[fuel]["total"] = 0.0
                 for end_use, delivered_energy in end_uses.items():
-                    if fsum(delivered_energy) >= 0:
+                    sum_delivered_energy = fsum(delivered_energy)
+                    if sum_delivered_energy > 0 or math.isclose(sum_delivered_energy, 0):
                         delivered_energy_dict[fuel][end_use] = fsum(delivered_energy)
                         delivered_energy_dict[fuel]["total"] += fsum(delivered_energy)
                         if end_use not in delivered_energy_dict["total"].keys():

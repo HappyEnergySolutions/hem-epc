@@ -2434,7 +2434,10 @@ class HeatPump:
                 return energy_output_required
             else:
                 # If flow and return temps are not equal
-                if (temp_limit_upper - temp_used_for_scaling) >= self.__temp_diff_flow_return_min:
+                flow_temp = temp_limit_upper - temp_used_for_scaling
+                if flow_temp > self.__temp_diff_flow_return_min or math.isclose(
+                    flow_temp, self.__temp_diff_flow_return_min
+                ):
                     # If max. achievable temp diff is at least the min required
                     # for the HP to operate.
                     return (
@@ -2457,7 +2460,9 @@ class HeatPump:
     def __outside_operating_limits(self, temp_return_feed: float) -> bool:
         """Check if heat pump is outside operating limits"""
         temp_source = self.__get_temp_source()
-        below_min_ext_temp = temp_source <= self.__temp_lower_op_limit
+        below_min_ext_temp = temp_source < self.__temp_lower_op_limit or math.isclose(
+            temp_source, self.__temp_lower_op_limit
+        )
 
         if (
             self.__sink_type == HeatPumpSinkType.WATER
@@ -2534,7 +2539,11 @@ class HeatPump:
             assert cost_hp is not None
             assert cost_boiler is not None
 
-        if cost_hp / cop_op_cond <= cost_boiler / boiler_eff:
+        cost_hp_cop_op_cond = cost_hp / cop_op_cond
+        cost_boiler_eff = cost_boiler / boiler_eff
+        if cost_hp_cop_op_cond < cost_boiler_eff or math.isclose(
+            cost_hp_cop_op_cond, cost_boiler_eff
+        ):
             hp_cost_effective = True
         else:
             hp_cost_effective = False
@@ -2848,7 +2857,9 @@ class HeatPump:
         energy_delivered_total = energy_delivered_HP + energy_delivered_backup
 
         if self.__buffer_tank is not None:
-            if energy_delivered_total >= heat_loss_buffer_kWh:
+            if energy_delivered_total > heat_loss_buffer_kWh or math.isclose(
+                energy_delivered_total, heat_loss_buffer_kWh
+            ):
                 energy_delivered_total -= heat_loss_buffer_kWh
                 self.__buffer_tank.update_buffer_loss(buffer_loss=0.0)
             else:
@@ -3678,9 +3689,13 @@ class HeatPump_HWOnly(HeatSourceBase):
                 # If efficiencies for tapping profiles M and L have been provided, interpolate
                 vol_daily_limit_lower = 100.2
                 vol_daily_limit_upper = 199.8
-                if self.__vol_daily_average <= vol_daily_limit_lower:
+                if self.__vol_daily_average < vol_daily_limit_lower or math.isclose(
+                    self.__vol_daily_average, vol_daily_limit_lower
+                ):
                     eff = efficiencies["M"]
-                elif self.__vol_daily_average >= vol_daily_limit_upper:
+                elif self.__vol_daily_average > vol_daily_limit_upper or math.isclose(
+                    self.__vol_daily_average, vol_daily_limit_upper
+                ):
                     eff = efficiencies["L"]
                 else:
                     eff_M = efficiencies["M"]

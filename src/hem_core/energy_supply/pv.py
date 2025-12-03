@@ -4,12 +4,11 @@
 This module contains objects that represent photovoltaic systems.
 """
 
-# Standard library imports
 from __future__ import annotations
 
+import math
 from typing import Any
 
-# Local imports
 import hem_core.units as units
 from hem_core.energy_supply.inverter import Inverter
 from hem_core.energy_supply.on_site_generation_base import OnSiteGenerationBase
@@ -286,7 +285,7 @@ class PhotovoltaicSystem(OnSiteGenerationBase):
                 panel.shading_factors_direct(self.__external_conditions) * energy_produced
             )
 
-        if total_unshaded_energy_produced <= 0:
+        if total_unshaded_energy_produced < 0 or math.isclose(total_unshaded_energy_produced, 0):
             weighted_f_sh_dir = 1
         else:
             weighted_f_sh_dir /= total_unshaded_energy_produced

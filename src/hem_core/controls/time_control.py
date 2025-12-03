@@ -4,6 +4,7 @@
 This module provides objects to model time controls.
 """
 
+import math
 from abc import ABC, abstractmethod
 from collections import deque
 from collections.abc import Mapping
@@ -253,7 +254,11 @@ class ChargeControl(BoolTimeControl, ControlCharge):
             """ automatic, celect and hhrsh control include temperature charge cut logic """
             temp_charge_cut = self.temp_charge_cut_corr()
 
-            if temp_charge_cut is not None and temp_air is not None and temp_air >= temp_charge_cut:
+            if (
+                temp_charge_cut is not None
+                and temp_air is not None
+                and (temp_air > temp_charge_cut or math.isclose(temp_air, temp_charge_cut))
+            ):
                 # Control logic cut when temp_air is over temp_charge cut
                 target_charge_nominal = 0.0
 
@@ -375,9 +380,13 @@ class ChargeControl(BoolTimeControl, ControlCharge):
         correlation = self.__external_sensor["correlation"]
 
         # Edge cases: If temperature is below the first point or above the last point
-        if external_temp <= correlation[0]["temperature"]:
+        if external_temp < correlation[0]["temperature"] or math.isclose(
+            external_temp, correlation[0]["temperature"]
+        ):
             return correlation[0]["max_charge"]
-        elif external_temp >= correlation[-1]["temperature"]:
+        elif external_temp > correlation[-1]["temperature"] or math.isclose(
+            external_temp, correlation[-1]["temperature"]
+        ):
             return correlation[-1]["max_charge"]
 
         # Linear interpolation
@@ -387,7 +396,11 @@ class ChargeControl(BoolTimeControl, ControlCharge):
             temp_2 = correlation[i]["temperature"]
             max_charge_2 = correlation[i]["max_charge"]
 
-            if temp_1 <= external_temp <= temp_2 and temp_1 != temp_2:
+            if (
+                not math.isclose(temp_1, temp_2)
+                and (temp_1 < external_temp or math.isclose(temp_1, external_temp))
+                and (external_temp < temp_2 or math.isclose(temp_2, external_temp))
+            ):
                 # Perform linear interpolation
                 slope = (max_charge_2 - max_charge_1) / (temp_2 - temp_1)
                 limit = max_charge_1 + slope * (external_temp - temp_1)
