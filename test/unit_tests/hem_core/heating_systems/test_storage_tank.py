@@ -1604,6 +1604,91 @@ class Test_StorageTank(unittest.TestCase):
             msg="Energy withdrawn should account for both tank and pre-heat water",
         )
 
+    def test_primary_pipework_losses_between_events(self):
+        """Test primary pipework losses between heating events when room temperature changes"""
+        setpnt_max = 55.0
+        nb_vol = 4
+        primary_pipework_lst: list[PipeworkData] = [
+            {
+                "location": "internal",
+                "internal_diameter_mm": 24,
+                "external_diameter_mm": 27,
+                "length": 2.0,
+                "insulation_thermal_conductivity": 0.035,
+                "insulation_thickness_mm": 40,
+                "surface_reflectivity": False,
+                "pipe_contents": PipeworkContents.WATER,
+                "internal_diameter": 0.024,
+                "external_diameter": 0.027,
+                "insulation_thickness": 0.04,
+            },
+        ]
+
+        storage_tank = StorageTank(
+            volume=150.0,
+            losses=1.68,
+            init_temp=55.0,
+            cold_feed=self.coldfeed,
+            simulation_time=self.simtime,
+            heat_source_dict=self.heat_source_dict,
+            project=DummyProject(temp_internal_air=20.0),
+            external_conditions=self.extcond,
+            detailed_output=False,
+            nb_vol=nb_vol,
+            primary_pipework_lst=primary_pipework_lst,
+        )
+
+        # First heating event - should NOT calculate between_events_loss
+        storage_tank._input_energy_adj_prev_timestep = 0.0
+        input_energy_adj_first = 3.0
+
+        # Save original method to restore after test
+        original_cool_down_loss = Pipework.calculate_cool_down_loss
+        cool_down_call_count = 0
+
+        try:
+
+            def mock_cool_down_loss_first(self, inside_temp, outside_temp):
+                nonlocal cool_down_call_count
+                cool_down_call_count += 1
+                return 0.05  # kWh
+
+            Pipework.calculate_cool_down_loss = mock_cool_down_loss_first
+
+            losses_first, _ = storage_tank._calculate_primary_pipework_losses(
+                input_energy_adj=input_energy_adj_first, temp_flow=setpnt_max
+            )
+
+            # Should only call cool_down_loss once (for the start of heating event)
+            self.assertEqual(cool_down_call_count, 1)
+
+            # Now simulate end of first heating event
+            storage_tank._input_energy_adj_prev_timestep = input_energy_adj_first
+            losses_end_first, _ = storage_tank._calculate_primary_pipework_losses(
+                input_energy_adj=0.0, temp_flow=setpnt_max
+            )
+
+            # Reset for second heating event
+            cool_down_call_count = 0
+            storage_tank._input_energy_adj_prev_timestep = 0.0
+            input_energy_adj_second = 2.5
+
+            losses_second, _ = storage_tank._calculate_primary_pipework_losses(
+                input_energy_adj=input_energy_adj_second, temp_flow=setpnt_max
+            )
+
+            # Should call cool_down_loss twice now:
+            # once for start of heating event, once for between events loss
+            self.assertEqual(cool_down_call_count, 2)
+
+            # Second event should have more losses than first due to between_events_loss
+            self.assertAlmostEqual(losses_first, 0.060657894331823)
+            self.assertAlmostEqual(losses_second, 0.11065789433182299)
+
+        finally:
+            # Restore original method to avoid affecting other tests
+            Pipework.calculate_cool_down_loss = original_cool_down_loss
+
 
 class Test_ImmersionHeater(unittest.TestCase):
     """Unit tests for ImmersionHeater class"""

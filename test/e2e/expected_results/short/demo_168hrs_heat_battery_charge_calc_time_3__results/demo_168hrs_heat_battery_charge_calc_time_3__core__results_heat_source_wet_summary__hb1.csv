@@ -1,20 +1,20 @@
 Overall
 energy_output_required,kWh,61.25743223
-time_running,secs,23814.39676
+time_running,secs,23814.38971
 energy_delivered_HB,kWh,61.27604926
 energy_delivered_backup,kWh,0.0
 energy_delivered_total,kWh,61.27604926
 energy_charged_during_service,kWh,0.0
 
 auxiliary
-energy_aux,kWh,4.334697924
+energy_aux,kWh,4.334697854
 battery_losses,kWh,36.96
 total_charge,kWh,98.23604926
 end_of_timestep_charge,kWh,98.23604926
 
 hb1_space_heating: space_heat_system_livingroom
 energy_output_required,kWh,14.29487914
-time_running,secs,6685.516253
+time_running,secs,6685.515555
 energy_delivered_HB,kWh,14.31256592
 energy_delivered_backup,kWh,0.0
 energy_delivered_total,kWh,14.31256592
@@ -22,7 +22,7 @@ energy_charged_during_service,kWh,0.0
 
 hb1_space_heating: space_heat_system_restofdwelling
 energy_output_required,kWh,46.96255308
-time_running,secs,17128.88051
+time_running,secs,17128.87416
 energy_delivered_HB,kWh,46.96348334
 energy_delivered_backup,kWh,0.0
 energy_delivered_total,kWh,46.96348334

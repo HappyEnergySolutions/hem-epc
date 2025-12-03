@@ -138,6 +138,8 @@ class StorageTank(WaterSupplyBase):
         # __primary_pipework_losses_kWh added for reporting
         self.__primary_pipework_losses_kWh = 0.0
         self.__storage_losses_kWh = 0.0
+        self.__temp_surrounding_prev_heating_event: list[float] = []
+        self.__flag_first_water_heating_event = True
 
         # Set initial values
         self._input_energy_adj_prev_timestep = 0.0
@@ -158,6 +160,12 @@ class StorageTank(WaterSupplyBase):
                     contents=pipework_data["pipe_contents"],
                 )
                 self._primary_pipework.append(new_pipework)
+
+                # Initialize surrounding temperature for this pipe based on its location
+                surrounding_temp = self.get_temperature_surrounding_primary_pipework(
+                    pipework_data=new_pipework
+                )
+                self.__temp_surrounding_prev_heating_event.append(surrounding_temp)
 
         # With pre-heatd storage tanks, there could be the situation of tanks without heat sources
         # They could just get warmed up with WWHRS water.
@@ -1237,7 +1245,7 @@ class StorageTank(WaterSupplyBase):
 
         # Start of heating event
         if input_energy_adj > 0.0 and self._input_energy_adj_prev_timestep == 0.0:
-            for pipework_data in self._primary_pipework:
+            for pipe_idx, pipework_data in enumerate(self._primary_pipework):
                 outside_temperature = self.get_temperature_surrounding_primary_pipework(
                     pipework_data=pipework_data
                 )
@@ -1245,6 +1253,20 @@ class StorageTank(WaterSupplyBase):
                     inside_temp=temp_flow, outside_temp=outside_temperature
                 )
                 primary_pipework_losses_kWh += cool_down_loss
+
+                # Add losses between events as temperature surrounding pipework changes.
+                if not self.__flag_first_water_heating_event:
+                    between_events_loss = pipework_data.calculate_cool_down_loss(
+                        inside_temp=self.__temp_surrounding_prev_heating_event[pipe_idx],
+                        outside_temp=outside_temperature,
+                    )
+                    primary_pipework_losses_kWh += between_events_loss
+                    # Check if pipework location is internal
+                    location = pipework_data.location
+                    if location == WaterPipeworkLocation.INTERNAL:
+                        primary_gains_W += (
+                            between_events_loss * units.W_per_kW / self._simulation_time.timestep()
+                        )
 
         # During heating event
         if input_energy_adj > 0.0:
@@ -1266,12 +1288,13 @@ class StorageTank(WaterSupplyBase):
 
         # End of heating event
         if input_energy_adj == 0.0 and self._input_energy_adj_prev_timestep > 0.0:
-            for pipework_data in self._primary_pipework:
+            for pipe_idx, pipework_data in enumerate(self._primary_pipework):
                 location = pipework_data.location
+                outside_temperature = self.get_temperature_surrounding_primary_pipework(
+                    pipework_data=pipework_data
+                )
+                self.__temp_surrounding_prev_heating_event[pipe_idx] = outside_temperature
                 if location == WaterPipeworkLocation.INTERNAL:
-                    outside_temperature = self.get_temperature_surrounding_primary_pipework(
-                        pipework_data=pipework_data
-                    )
                     primary_gains_W += (
                         pipework_data.calculate_cool_down_loss(
                             inside_temp=temp_flow, outside_temp=outside_temperature
@@ -1279,6 +1302,9 @@ class StorageTank(WaterSupplyBase):
                         * units.W_per_kW
                         / self._simulation_time.timestep()
                     )
+
+            if self.__flag_first_water_heating_event:
+                self.__flag_first_water_heating_event = False
 
         # keeping primary_pipework_losses_kWh for reporting as part of investigation of issue #31225: FDEV A082
         self.__primary_pipework_losses_kWh = deepcopy(primary_pipework_losses_kWh)

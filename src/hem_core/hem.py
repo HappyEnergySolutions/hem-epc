@@ -311,9 +311,13 @@ def safe_path(path: Path) -> Path:
 
     if platform.system() == "Windows":
         path_str = str(path)
-        if not path_str.startswith("\\\\?\\"):
-            return Path("\\\\?\\" + path_str)
-        return path
+        if path_str.startswith("\\\\?\\"):
+            # Already added. Return unmodified.
+            return path
+        if path_str.startswith("\\\\"):
+            # Network share path. Return UNC path.
+            return Path("\\\\?\\UNC" + path_str[1:])
+        return Path("\\\\?\\" + path_str)
     return path
 
 
@@ -877,8 +881,8 @@ def write_core_output_file_summary(
 
         fields = [
             # Label, unit, OutputSummaryEnergySupply field.
-            ("Consumption", "kWh", "electricity_consumed"),
-            ("Generation", "kWh", "electricity_generated"),
+            ("Consumption", "kWh", "consumption"),
+            ("Generation", "kWh", "generation"),
             (
                 "Generation to consumption (immediate excl. diverter)",
                 "kWh",

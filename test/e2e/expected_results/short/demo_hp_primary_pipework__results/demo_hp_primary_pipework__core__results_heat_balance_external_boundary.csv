@@ -1,6 +1,6 @@
 ,zone 1: total solar gains,zone 1: total internal gains,zone 1: total heating or cooling system gains,zone 1: total thermal_bridges,zone 1: total infiltration_ventilation,zone 1: total fabric_ext_air_convective,zone 1: total fabric_ext_air_radiative,zone 1: total fabric_ext_sol,zone 1: total fabric_ext_sky,zone 1: total opaque_fabric_ext,zone 1: total transparent_fabric_ext,zone 1: total ground_fabric_ext,zone 1: total ZTC_fabric_ext,zone 1: total ZTU_fabric_ext
 ,[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh],[kWh]
-,0.0,5.615557014,12.15626394,0.0,-3.787693862,18.22072122,3.809539237,0.0,-31.258656,-5.947709516,-3.097836055,-0.1828499728,0.0,0.0
+,0.0,5.61559676,12.1562242,0.0,-3.787693862,18.22072122,3.809539237,0.0,-31.258656,-5.947709516,-3.097836055,-0.1828499728,0.0,0.0
 ""
 Timestep,zone 1: solar gains,zone 1: internal gains,zone 1: heating or cooling system gains,zone 1: thermal_bridges,zone 1: infiltration_ventilation,zone 1: fabric_ext_air_convective,zone 1: fabric_ext_air_radiative,zone 1: fabric_ext_sol,zone 1: fabric_ext_sky,zone 1: opaque_fabric_ext,zone 1: transparent_fabric_ext,zone 1: ground_fabric_ext,zone 1: ZTC_fabric_ext,zone 1: ZTU_fabric_ext
 index,[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W]
@@ -12,4 +12,4 @@ index,[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W],[W]
 4,0.0,992.8914701,1438.571944,0.0,-501.4427127,2278.057311,476.2889796,0.0,-3907.332,-739.9805432,-390.1495325,-22.85563336,0.0,0.0
 5,0.0,509.412863,1753.397642,0.0,-495.3023018,2269.949885,474.6126806,0.0,-3907.332,-753.2434777,-386.6609593,-22.86499782,0.0,0.0
 6,0.0,1005.622197,1056.188565,0.0,-458.0223621,2323.703254,485.7417979,0.0,-3907.332,-704.0140966,-370.9973716,-22.87547942,0.0,0.0
-7,0.0,1278.195918,608.1564474,0.0,-421.2893019,2362.861417,493.8498756,0.0,-3907.332,-672.2411314,-355.4928016,-22.88677477,0.0,0.0
+7,0.0,1278.235663,608.116702,0.0,-421.2893019,2362.861417,493.8498756,0.0,-3907.332,-672.2411314,-355.4928016,-22.88677477,0.0,0.0

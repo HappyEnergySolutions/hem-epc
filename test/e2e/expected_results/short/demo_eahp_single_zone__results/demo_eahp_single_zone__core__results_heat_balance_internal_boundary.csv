@@ -1,6 +1,6 @@
 ,zone 1: total fabric_int_air_convective,zone 1: total fabric_int_sol,zone 1: total fabric_int_int_gains,zone 1: total fabric_int_heat_cool
 ,[kWh],[kWh],[kWh],[kWh]
-,0.204981251,0.0,1.072456492,8.95040152
+,0.204981251,0.0,1.072500438,8.950357574
 ""
 Timestep,zone 1: fabric_int_air_convective,zone 1: fabric_int_sol,zone 1: fabric_int_int_gains,zone 1: fabric_int_heat_cool
 index,[W],[W],[W],[W]
@@ -12,4 +12,4 @@ index,[W],[W],[W],[W]
 4,118.4253191,0.0,177.3281556,1211.648236
 5,20.48048887,0.0,76.41263285,1175.134203
 6,10.61877086,0.0,259.4921346,939.9587197
-7,5.086883338,0.0,423.7828286,732.0244257
+7,5.086883338,0.0,423.8267748,731.9804795

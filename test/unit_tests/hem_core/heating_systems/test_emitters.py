@@ -5,8 +5,6 @@ This module contains unit tests for the Instant Electric Heater module
 """
 
 # Standard library imports
-import io
-import sys
 import unittest
 from unittest import mock
 from unittest.mock import MagicMock, Mock, patch
@@ -143,7 +141,18 @@ class TestEmitters(unittest.TestCase):
                     "frac_convective": 0.4,
                 },
             ],
-            [],
+            [
+                {
+                    "location": "internal",
+                    "internal_diameter_mm": 10,
+                    "external_diameter_mm": 12,
+                    "length": 1.0,
+                    "insulation_thermal_conductivity": 0.035,
+                    "insulation_thickness_mm": 0.0,
+                    "surface_reflectivity": False,
+                    "pipe_contents": "water",
+                }
+            ],
             10.0,
             True,
             None,
@@ -186,7 +195,18 @@ class TestEmitters(unittest.TestCase):
                     "fancoil_test_data": self.fancoil_test_data,
                 }
             ],
-            [],
+            [
+                {
+                    "location": "internal",
+                    "internal_diameter_mm": 25,
+                    "external_diameter_mm": 27,
+                    "length": 10.0,
+                    "insulation_thermal_conductivity": 0.035,
+                    "insulation_thickness_mm": 38,
+                    "surface_reflectivity": False,
+                    "pipe_contents": "water",
+                }
+            ],
             10.0,
             True,
             None,
@@ -971,28 +991,28 @@ class TestEmitters(unittest.TestCase):
                 self.assertAlmostEqual(
                     energy_provided,
                     [
-                        0.26481930394248643,
-                        0.8203297684307538,
-                        0.9900258469156371,
-                        0.9900258469156371,
-                        0.8941786531029309,
-                        0.8715059403189445,
-                        0.8715059403189445,
-                        0.7471884447241743,
+                        0.2653455026425582,
+                        0.8220668279394978,
+                        0.9930585230650698,
+                        0.9930585230650698,
+                        0.8968537869744039,
+                        0.8741640483161602,
+                        0.8741640483161602,
+                        0.7491924984261082,
                     ][t_idx],
                     msg="incorrect energy provided by emitters",
                 )
                 self.assertAlmostEqual(
                     self.emitters._Emitters__temp_emitter_prev,
                     [
-                        35.96557640041081,
+                        35.951417432079616,
                         45.833333333333336,
                         45.833333333333336,
                         45.833333333333336,
                         43.22916666666667,
                         43.22916666666667,
                         43.22916666666667,
-                        37.89210634720828,
+                        37.88127852847367,
                     ][t_idx],
                     msg="incorrect emitter temperature calculated",
                 )
@@ -1009,14 +1029,14 @@ class TestEmitters(unittest.TestCase):
                 self.assertAlmostEqual(
                     energy_provided,
                     [
-                        0.43450355962369697,
-                        0.43450355962369697,
-                        0.43450355962369697,
-                        0.43450355962369697,
-                        0.37944261695906434,
-                        0.37944261695906434,
-                        0.37944261695906434,
-                        0.37944261695906434,
+                        0.44410447686163224,
+                        0.44410447686163224,
+                        0.44410447686163224,
+                        0.44410447686163224,
+                        0.38823264591676754,
+                        0.38823264591676754,
+                        0.38823264591676754,
+                        0.38823264591676754,
                     ][t_idx],
                     msg="incorrect energy provided by emitters",
                 )
@@ -1267,7 +1287,7 @@ class TestEmitters(unittest.TestCase):
         temp_rm = 2.0
 
         self.assertAlmostEqual(
-            self.emitters.temp_emitter_req(power_emitter_req, temp_rm), 4.32332827
+            self.emitters.temp_emitter_req(power_emitter_req, temp_rm), 4.3179652462910205
         )
 
     def test_temp_emitter_req_exception(self):
@@ -1298,7 +1318,7 @@ class TestEmitters(unittest.TestCase):
             power_input=0.2,
             temp_emitter_max=None,
         )
-        self.assertAlmostEqual(temp_emitter, 7.85714285)
+        self.assertAlmostEqual(temp_emitter, 7.85528119911919)
         self.assertEqual(time_temp_diff_max_reached, None)
 
         # Check not None conditions are invoked
@@ -1312,7 +1332,7 @@ class TestEmitters(unittest.TestCase):
         )
 
         self.assertAlmostEqual(temp_emitter, 25.0)
-        self.assertAlmostEqual(time_temp_diff_max_reached, 1.29981138)
+        self.assertAlmostEqual(time_temp_diff_max_reached, 1.2964605622321956)
 
     def test_temp_emitter_exception(self):
         """Test that temp_emitter throws on errors in solve_ivp"""
@@ -1420,14 +1440,14 @@ class TestEmitters(unittest.TestCase):
             self.assertAlmostEqual(
                 energy_req,
                 [
-                    0.7487346289045738,
-                    2.458950517761754,
-                    2.458950517761754,
-                    2.458950517761754,
-                    2.458950517761754,
-                    2.458950517761754,
-                    2.458950517761754,
-                    2.458950517761754,
+                    0.7457780407382995,
+                    2.4627899136391274,
+                    2.4627899136391274,
+                    2.4627899136391274,
+                    2.4627899136391274,
+                    2.4627899136391274,
+                    2.4627899136391274,
+                    2.4627899136391274,
                 ][t_idx],
             )
             self.assertEqual(
@@ -1465,14 +1485,14 @@ class TestEmitters(unittest.TestCase):
                 self.assertAlmostEqual(
                     energy_req,
                     [
-                        0.7487346289045738,
-                        2.458950517761754,
-                        2.458950517761754,
-                        2.458950517761754,
-                        2.458950517761754,
-                        2.458950517761754,
-                        2.458950517761754,
-                        2.458950517761754,
+                        0.7457780407382995,
+                        2.4627899136391274,
+                        2.4627899136391274,
+                        2.4627899136391274,
+                        2.4627899136391274,
+                        2.4627899136391274,
+                        2.4627899136391274,
+                        2.4627899136391274,
                     ][t_idx],
                 )
                 self.assertEqual(
@@ -1482,14 +1502,14 @@ class TestEmitters(unittest.TestCase):
                 self.assertAlmostEqual(
                     emitters_data_for_buffer_tank["power_req_from_buffer_tank"],
                     [
-                        0.7487346289045738,
-                        2.6468124167490066,
-                        4.469596003237865,
-                        6.24700511671084,
-                        7.99232752382097,
-                        9.71303880173053,
-                        11.413906992016102,
-                        13.098224367057892,
+                        0.7457780407382995,
+                        2.642140030432491,
+                        4.463313771204879,
+                        6.239178323597834,
+                        7.983003024859063,
+                        9.702252941082214,
+                        11.401689338957867,
+                        13.084599772694327,
                     ][t_idx],
                 )
 
@@ -1594,7 +1614,7 @@ class TestEmitters(unittest.TestCase):
         temp_return_target, blended_temp_flow_target, flow_rate_m3s = (
             self.emitters.return_temp_from_flow_rate(3, 50, 30)
         )
-        self.assertAlmostEqual(temp_return_target, 37.341333463552274)
+        self.assertAlmostEqual(temp_return_target, 37.316179275512695)
         self.assertAlmostEqual(blended_temp_flow_target, 50)
         self.assertAlmostEqual(flow_rate_m3s, 0.00002)
 
@@ -1605,7 +1625,7 @@ class TestEmitters(unittest.TestCase):
         temp_return_target, blended_temp_flow_target, flow_rate_m3s = (
             self.emitters.return_temp_from_flow_rate(3, 50, 30)
         )
-        self.assertAlmostEqual(temp_return_target, 37.341333463552274)
+        self.assertAlmostEqual(temp_return_target, 37.316179275512695)
         self.assertAlmostEqual(blended_temp_flow_target, 50)
         self.assertAlmostEqual(flow_rate_m3s, 0.00002)
 
@@ -1626,8 +1646,8 @@ class TestEmitters(unittest.TestCase):
         temp_return_target, blended_temp_flow_target, flow_rate_m3s = (
             self.emitters.return_temp_from_flow_rate(3, 50, 30)
         )
-        self.assertAlmostEqual(temp_return_target, 42.404800078131366)
-        self.assertAlmostEqual(blended_temp_flow_target, 47.46826669271046)
+        self.assertAlmostEqual(temp_return_target, 42.38971339502484)
+        self.assertAlmostEqual(blended_temp_flow_target, 47.46323823928833)
         self.assertAlmostEqual(flow_rate_m3s, 0.00005)
 
     def test_demand_energy_flow_return_no_progress(self):
@@ -1878,37 +1898,37 @@ class TestEmitters(unittest.TestCase):
             }
         ]
 
-        # Capture print output
-        captured_output = io.StringIO()
-        sys.stdout = captured_output
+        # Test for warning when different test points provided for different air flow rates
+        with self.assertLogs("hem_core.heating_systems.emitters", "WARNING") as cm:
+            emitter = Emitters(
+                0.14,
+                emitters,
+                pipework,
+                10.0,
+                True,
+                3,
+                3,
+                6,
+                None,
+                self.heat_source,
+                self.zone,
+                self.ext_cond,
+                self.ecodesign_controller,
+                55.0,
+                self.simtime,
+                20,
+            )
 
-        emitter = Emitters(
-            0.14,
-            emitters,
-            pipework,
-            10.0,
-            True,
-            3,
-            3,
-            6,
-            None,
-            self.heat_source,
-            self.zone,
-            self.ext_cond,
-            self.ecodesign_controller,
-            55.0,
-            self.simtime,
-            20,
-        )
+            # Check that the warning message was printed
+            self.assertEqual(
+                cm.output,
+                [
+                    "WARNING:hem_core.heating_systems.emitters:Heat loss from insulated pipework "
+                    "to heat emitters is currently ignored - only uninsulated pipework is "
+                    "currently considered."
+                ],
+            )
 
-        # Restore stdout
-        sys.stdout = sys.__stdout__
-
-        # Check that the warning message was printed
-        self.assertIn(
-            "Heat loss from insulated pipework to heat emitters is currently ignored",
-            captured_output.getvalue(),
-        )
         # Check that no radiator was added for insulated pipework
         self.assertEqual(len(emitter._Emitters__emitters), 1)  # Only the original radiator
 

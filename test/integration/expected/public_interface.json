@@ -39,7 +39,8 @@
             "TRANSPARENT": "BuildingElementTransparent",
             "GROUND": "BuildingElementGround",
             "ADJACENT_CONDITIONED": "BuildingElementAdjacentConditionedSpace",
-            "ADJACENT_UNCONDITIONED_SPACE_SIMPLE": "BuildingElementAdjacentUnconditionedSpace_Simple"
+            "ADJACENT_UNCONDITIONED_SPACE_SIMPLE": "BuildingElementAdjacentUnconditionedSpace_Simple",
+            "PARTY_WALL": "BuildingElementPartyWall"
           }
         },
         "CombustionAirSupplySituation": {
@@ -298,6 +299,24 @@
             "DECENTRALISED_CONTINUOUS_MEV": "Decentralised continuous MEV",
             "MVHR": "MVHR",
             "POSITIVE_INPUT_VENTILATION": "Positive input ventilation"
+          }
+        },
+        "PartyWallCavityType": {
+          "type": "Enum",
+          "members": {
+            "SOLID": "solid",
+            "UNFILLED_UNSEALED": "unfilled_unsealed",
+            "UNFILLED_SEALED": "unfilled_sealed",
+            "FILLED_SEALED": "filled_sealed",
+            "FILLED_UNSEALED": "filled_unsealed",
+            "DEFINED_RESISTANCE": "defined_resistance"
+          }
+        },
+        "PartyWallLiningType": {
+          "type": "Enum",
+          "members": {
+            "WET_PLASTER": "wet_plaster",
+            "DRY_LINED": "dry_lined"
           }
         },
         "PhotovoltaicVentilationStrategy": {
@@ -1224,6 +1243,44 @@
                 "self"
               ],
               "return": "None"
+            }
+          }
+        },
+        "BuildingElementPartyWall": {
+          "init": {
+            "parameters": [
+              "*",
+              "area: Annotated[float, Gt(gt=0)]",
+              "areal_heat_capacity: Annotated[float, Gt(gt=0)]",
+              "mass_distribution_class: hem_core.input_output.enums.MassDistributionClass",
+              "pitch: Annotated[float, Ge(ge=60.0), Le(le=120.0)]",
+              "u_value: Optional[Annotated[float, Gt(gt=0)]] = None",
+              "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
+              "type: Literal[<BuildingElementType.PARTY_WALL: 'BuildingElementPartyWall'>]",
+              "party_wall_cavity_type: hem_core.input_output.enums.PartyWallCavityType",
+              "thermal_resistance_cavity: Optional[Annotated[float, Gt(gt=0)]] = None",
+              "party_wall_lining_type: hem_core.input_output.enums.PartyWallLiningType | None = None"
+            ],
+            "return": "None"
+          },
+          "methods": {
+            "validate_party_wall_lining_type": {
+              "parameters": [
+                "self"
+              ],
+              "return": "typing.Self"
+            },
+            "validate_thermal_properties": {
+              "parameters": [
+                "self"
+              ],
+              "return": "None"
+            },
+            "validate_thermal_resistance_cavity": {
+              "parameters": [
+                "self"
+              ],
+              "return": "typing.Self"
             }
           }
         },
@@ -2862,7 +2919,7 @@
           "init": {
             "parameters": [
               "*",
-              "BuildingElement: dict[str, typing.Annotated[typing.Union[hem_core.input_output.input.BuildingElementOpaque, hem_core.input_output.input.BuildingElementTransparent, typing.Annotated[hem_core.input_output.input.BuildingElementGroundSlabNoEdgeInsulation | hem_core.input_output.input.BuildingElementGroundSlabEdgeInsulation | hem_core.input_output.input.BuildingElementGroundSuspendedFloor | hem_core.input_output.input.BuildingElementGroundHeatedBasement | hem_core.input_output.input.BuildingElementGroundUnheatedBasement, FieldInfo(annotation=NoneType, required=True, discriminator='floor_type')], hem_core.input_output.input.BuildingElementAdjacentConditionedSpace, hem_core.input_output.input.BuildingElementAdjacentUnconditionedSpaceSimple], FieldInfo(annotation=NoneType, required=True, discriminator='type')]]",
+              "BuildingElement: dict[str, typing.Annotated[typing.Union[hem_core.input_output.input.BuildingElementOpaque, hem_core.input_output.input.BuildingElementTransparent, typing.Annotated[hem_core.input_output.input.BuildingElementGroundSlabNoEdgeInsulation | hem_core.input_output.input.BuildingElementGroundSlabEdgeInsulation | hem_core.input_output.input.BuildingElementGroundSuspendedFloor | hem_core.input_output.input.BuildingElementGroundHeatedBasement | hem_core.input_output.input.BuildingElementGroundUnheatedBasement, FieldInfo(annotation=NoneType, required=True, discriminator='floor_type')], hem_core.input_output.input.BuildingElementAdjacentConditionedSpace, hem_core.input_output.input.BuildingElementAdjacentUnconditionedSpaceSimple, hem_core.input_output.input.BuildingElementPartyWall], FieldInfo(annotation=NoneType, required=True, discriminator='type')]]",
               "SpaceCoolSystem: Union[str, Annotated[list[str], FieldInfo(annotation=NoneType, required=True, json_schema_extra={'uniqueItems': True}), AfterValidator(func=<function _validator_unique_list>)], NoneType] = None",
               "SpaceHeatSystem: Union[str, Annotated[list[str], FieldInfo(annotation=NoneType, required=True, json_schema_extra={'uniqueItems': True}), AfterValidator(func=<function _validator_unique_list>)], NoneType] = None",
               "ThermalBridging: float | dict[str, typing.Annotated[hem_core.input_output.input.ThermalBridgingLinear | hem_core.input_output.input.ThermalBridgingPoint, FieldInfo(annotation=NoneType, required=True, discriminator='type')]]",
@@ -3036,8 +3093,8 @@
           "init": {
             "parameters": [
               "*",
-              "electricity_generated: float",
-              "electricity_consumed: float",
+              "generation: float",
+              "consumption: float",
               "generation_to_consumption: float",
               "generation_to_grid: float",
               "generation_to_diverter: float",

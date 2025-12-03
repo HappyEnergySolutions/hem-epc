@@ -610,6 +610,35 @@
                         }
                     ]
                 },
+                "wall 4": {
+                    "type": "BuildingElementPartyWall",
+                    "thermal_resistance_construction": 1.797,
+                    "party_wall_cavity_type": "unfilled_unsealed",
+                    "party_wall_lining_type": "dry_lined",
+                    "areal_heat_capacity": 145154,
+                    "mass_distribution_class": "I",
+                    "pitch": 90,
+                    "area": 16.2
+                },
+                "wall 5": {
+                    "type": "BuildingElementPartyWall",
+                    "thermal_resistance_construction": 1.83,
+                    "thermal_resistance_cavity": 3.36,
+                    "party_wall_cavity_type": "defined_resistance",
+                    "areal_heat_capacity": 12000,
+                    "mass_distribution_class": "I",
+                    "pitch": 90,
+                    "area": 12.2
+                },
+                "wall 6": {
+                    "type": "BuildingElementPartyWall",
+                    "thermal_resistance_construction": 1.62,
+                    "party_wall_cavity_type": "solid",
+                    "areal_heat_capacity": 12000,
+                    "mass_distribution_class": "I",
+                    "pitch": 90,
+                    "area": 7.3
+                },
                 "ground": {
                     "type": "BuildingElementGround",
                     "total_area": 48.0,
