@@ -4,18 +4,20 @@ from copy import deepcopy
 from typing import cast
 from unittest.mock import MagicMock, call, patch
 
+# Local imports
 from hem_core.controls.time_control import OnOffTimeControl, SetpointTimeControl
 from hem_core.ductwork import Ductwork
-
-# Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
 from hem_core.input_output.enums import (
     CombustionAirSupplySituation,
     CombustionApplianceType,
     CombustionFuelType,
+    DuctShape,
+    DuctType,
     FlueGasExhaustSituation,
     FuelType,
     MechVentType,
+    MVHRLocation,
     SupplyAirFlowRateControlType,
     SupplyAirTemperatureControlType,
     TerrainClass,
@@ -852,10 +854,6 @@ class TestFunctions(unittest.TestCase):
         self.assertEqual(len(infiltration_ventilation._InfiltrationVentilation__vents), 1)  # type: ignore[AttributeAccessIssue]
         self.assertEqual(len(infiltration_ventilation._InfiltrationVentilation__leaks), 5)  # type: ignore[AttributeAccessIssue]
         self.assertEqual(len(infiltration_ventilation._InfiltrationVentilation__mech_vents), 2)  # type: ignore[AttributeAccessIssue]
-        self.assertEqual(
-            len(infiltration_ventilation._InfiltrationVentilation__space_heating_ductworks),  # type: ignore[AttributeAccessIssue]
-            1,
-        )
 
         self.assertEqual(
             [
@@ -879,18 +877,6 @@ class TestFunctions(unittest.TestCase):
             ],
             [control1, None],
         )
-
-        ductworks = [
-            ductwork
-            for ductworks in infiltration_ventilation.space_heating_ductworks()
-            for ductwork in ductworks
-        ]
-        resistances = [ductwork._Ductwork__internal_surface_resistance for ductwork in ductworks]  # type: ignore[AttributeAccessIssue]
-        self.assertAlmostEqual(resistances[0], 0.10268060844638409)
-        self.assertAlmostEqual(resistances[1], 0.21505376344086025)
-        self.assertAlmostEqual(resistances[2], 0.10268060844638409)
-        self.assertAlmostEqual(resistances[3], 0.10268060844638409)
-        self.assertAlmostEqual(ductworks[2]._Ductwork__D_ins, 0.5)  # type: ignore[AttributeAccessIssue]
 
         # Test removing window controls
         self.assertNotEqual(
@@ -1478,6 +1464,104 @@ class TestMechanicalVentilation(unittest.TestCase):
             {"number": 8, "start": -135, "end": -180},
         ]
 
+        duct_perimeter = 0.9
+        internal_diameter = 0.25
+        external_diameter = 0.27
+        length = 0.4
+        k_insulation = 0.02
+        thickness_insulation = 0.022
+        reflective = False
+        mvhr_ductwork = [
+            Ductwork(
+                cross_section_shape=DuctShape.CIRCULAR,
+                duct_perimeter=duct_perimeter,
+                internal_diameter=internal_diameter,
+                external_diameter=external_diameter,
+                length=length,
+                k_insulation=k_insulation,
+                thickness_insulation=thickness_insulation,
+                reflective=reflective,
+                duct_type=DuctType.EXHAUST,
+            ),
+            Ductwork(
+                cross_section_shape=DuctShape.CIRCULAR,
+                duct_perimeter=duct_perimeter,
+                internal_diameter=internal_diameter,
+                external_diameter=external_diameter,
+                length=length,
+                k_insulation=k_insulation,
+                thickness_insulation=thickness_insulation,
+                reflective=reflective,
+                duct_type=DuctType.INTAKE,
+            ),
+            Ductwork(
+                cross_section_shape=DuctShape.CIRCULAR,
+                duct_perimeter=duct_perimeter,
+                internal_diameter=internal_diameter,
+                external_diameter=external_diameter,
+                length=length,
+                k_insulation=k_insulation,
+                thickness_insulation=thickness_insulation,
+                reflective=reflective,
+                duct_type=DuctType.SUPPLY,
+            ),
+            Ductwork(
+                cross_section_shape=DuctShape.CIRCULAR,
+                duct_perimeter=duct_perimeter,
+                internal_diameter=internal_diameter,
+                external_diameter=external_diameter,
+                length=length,
+                k_insulation=k_insulation,
+                thickness_insulation=thickness_insulation,
+                reflective=reflective,
+                duct_type=DuctType.EXTRACT,
+            ),
+            Ductwork(
+                cross_section_shape=DuctShape.RECTANGULAR,
+                duct_perimeter=duct_perimeter,
+                internal_diameter=internal_diameter,
+                external_diameter=external_diameter,
+                length=length,
+                k_insulation=k_insulation,
+                thickness_insulation=thickness_insulation,
+                reflective=reflective,
+                duct_type=DuctType.EXHAUST,
+            ),
+            Ductwork(
+                cross_section_shape=DuctShape.RECTANGULAR,
+                duct_perimeter=duct_perimeter,
+                internal_diameter=internal_diameter,
+                external_diameter=external_diameter,
+                length=length,
+                k_insulation=k_insulation,
+                thickness_insulation=thickness_insulation,
+                reflective=reflective,
+                duct_type=DuctType.INTAKE,
+            ),
+            Ductwork(
+                cross_section_shape=DuctShape.RECTANGULAR,
+                duct_perimeter=duct_perimeter,
+                internal_diameter=internal_diameter,
+                external_diameter=external_diameter,
+                length=length,
+                k_insulation=k_insulation,
+                thickness_insulation=thickness_insulation,
+                reflective=reflective,
+                duct_type=DuctType.SUPPLY,
+            ),
+            Ductwork(
+                cross_section_shape=DuctShape.RECTANGULAR,
+                duct_perimeter=duct_perimeter,
+                internal_diameter=internal_diameter,
+                external_diameter=external_diameter,
+                length=length,
+                k_insulation=k_insulation,
+                thickness_insulation=thickness_insulation,
+                reflective=reflective,
+                duct_type=DuctType.EXTRACT,
+            ),
+        ]
+
         # Test MVHR with separate intake/exhaust positions
         self.__mechvent = MechanicalVentilation(
             sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
@@ -1496,11 +1580,13 @@ class TestMechanicalVentilation(unittest.TestCase):
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
-            mvhr_eff=0.0,
+            mvhr_eff=0.8,
             theta_ctrl_sys=1.1,
             orientation_intake=Orientation360(180),
             pitch_intake=90,
             h_path_intake=3,
+            mvhr_location=MVHRLocation.INSIDE,
+            mvhr_ductwork=mvhr_ductwork,
         )
 
     def test_mvhr_positions(self):
@@ -2088,6 +2174,114 @@ class TestMechanicalVentilation(unittest.TestCase):
             )
         self.assertEqual(str(context.exception), "Mechanical ventilation type not recognised")
 
+    def test_calc_internal_gains_ductwork_mvhr_inside(self):
+        """Test that correct total duct heat loss is returned when queried"""
+        outside_temp = [20.0, 5.0]
+        inside_temp = [19.0, 19.5]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.__mechvent.calc_internal_gains_ductwork(
+                        outside_temp[t_idx], inside_temp[t_idx]
+                    ),
+                    [
+                        0.18504811111111114,
+                        -2.6831976111111118,
+                    ][t_idx],
+                    msg="incorrect total duct heat loss returned",
+                )
+
+    def test_calc_internal_gains_ductwork_mvhr_inside_equal_temps(self):
+        """Test that correct total duct heat loss is returned when queried"""
+        outside_temp = [20.0, -5.0]
+        inside_temp = [20.0, -5.0]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.__mechvent.calc_internal_gains_ductwork(
+                        outside_temp[t_idx], inside_temp[t_idx]
+                    ),
+                    [
+                        0.0,
+                        0.0,
+                    ][t_idx],
+                    msg="incorrect total duct heat loss returned",
+                )
+
+    def test_calc_internal_gains_ductwork_mvhr_outside(self):
+        """Test that correct total duct heat loss is returned when queried"""
+        self.__mechvent._MechanicalVentilation__mvhr_location = MVHRLocation.OUTSIDE  # type: ignore[AttributeAccessIssue]
+
+        outside_temp = [20.0, 5.0]
+        inside_temp = [19.0, 19.5]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.__mechvent.calc_internal_gains_ductwork(
+                        outside_temp[t_idx], inside_temp[t_idx]
+                    ),
+                    [
+                        0.18504811111111114,
+                        -2.6831976111111118,
+                    ][t_idx],
+                    msg="incorrect total duct heat loss returned",
+                )
+
+    def test_calc_internal_gains_ductwork_mvhr_outside_equal_temps(self):
+        """Test that correct total duct heat loss is returned when queried"""
+        self.__mechvent._MechanicalVentilation__mvhr_location = MVHRLocation.OUTSIDE  # type: ignore[AttributeAccessIssue]
+
+        outside_temp = [19.0, -4.0]
+        inside_temp = [19.0, -4.0]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.__mechvent.calc_internal_gains_ductwork(
+                        outside_temp[t_idx], inside_temp[t_idx]
+                    ),
+                    [
+                        0.0,
+                        0.0,
+                    ][t_idx],
+                    msg="incorrect total duct heat loss returned",
+                )
+
+    def test_calc_internal_gains_ductwork_not_mvhr(self):
+        """Test that correct total duct heat loss is returned when queried"""
+        mechvent_mev = MechanicalVentilation(
+            sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
+            sup_air_temp_ctrl=SupplyAirTemperatureControlType.CONST,
+            Q_H_des=1.0,
+            Q_C_des=3.4,
+            vent_type=MechVentType.CENTRALISED_CONTINUOUS_MEV,
+            specific_fan_power=1.5,
+            design_outdoor_air_flow_rate=0.5,
+            simulation_time=self.simtime,
+            energy_supply_conn=self.energy_supply_conn,
+            total_volume=250.0,
+            altitude=0,
+            orientation_exhaust=Orientation360(90),
+            pitch_exhaust=90,
+            midheight_exhaust=2.5,
+            ventilation_zone_base_height=3,
+            ctrl_intermittent_MEV=self.ctrl_intermittent_MEV,
+        )
+
+        outside_temp = [20.0, 5.0]
+        inside_temp = [19.0, 19.5]
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    mechvent_mev.calc_internal_gains_ductwork(
+                        outside_temp[t_idx], inside_temp[t_idx]
+                    ),
+                    [
+                        0.0,
+                        0.0,
+                    ][t_idx],
+                    msg="incorrect total duct heat loss returned",
+                )
+
 
 class TestInfiltrationVentilation(unittest.TestCase):
     def setUp(self):
@@ -2164,6 +2358,38 @@ class TestInfiltrationVentilation(unittest.TestCase):
             "altitude": 30.0,
         }
 
+        duct_perimeter = 0.9
+        internal_diameter = 0.25
+        external_diameter = 0.27
+        length = 0.4
+        k_insulation = 0.02
+        thickness_insulation = 0.022
+        reflective = False
+        mvhr_ductwork = [
+            Ductwork(
+                cross_section_shape=DuctShape.CIRCULAR,
+                duct_perimeter=duct_perimeter,
+                internal_diameter=internal_diameter,
+                external_diameter=external_diameter,
+                length=length,
+                k_insulation=k_insulation,
+                thickness_insulation=thickness_insulation,
+                reflective=reflective,
+                duct_type=DuctType.EXHAUST,
+            ),
+            Ductwork(
+                cross_section_shape=DuctShape.CIRCULAR,
+                duct_perimeter=duct_perimeter,
+                internal_diameter=internal_diameter,
+                external_diameter=external_diameter,
+                length=length,
+                k_insulation=k_insulation,
+                thickness_insulation=thickness_insulation,
+                reflective=reflective,
+                duct_type=DuctType.INTAKE,
+            ),
+        ]
+
         self.mechvent = MechanicalVentilation(
             sup_air_flw_ctrl=SupplyAirFlowRateControlType.ODA,
             sup_air_temp_ctrl=SupplyAirTemperatureControlType.CONST,
@@ -2186,10 +2412,12 @@ class TestInfiltrationVentilation(unittest.TestCase):
             midheight_exhaust=2,
             ventilation_zone_base_height=3,
             ctrl_intermittent_MEV=None,
-            mvhr_eff=0.0,
+            mvhr_eff=0.75,
             orientation_intake=Orientation360(180),
             pitch_intake=90,
             h_path_intake=2,
+            mvhr_location=MVHRLocation.INSIDE,
+            mvhr_ductwork=mvhr_ductwork,
         )
         self.mech_vents = [self.mechvent]
 
@@ -2200,8 +2428,6 @@ class TestInfiltrationVentilation(unittest.TestCase):
             appliance_type=CombustionApplianceType.OPEN_FIREPLACE,
         )
         self.combustion_appliances_dict = {"Fireplace": self.combustion_appliances}
-
-        self.test_space_heating_ductworks: list[list[Ductwork]] = [[MagicMock(spec=Ductwork)]]
 
         self.infil_vent = InfiltrationVentilation(
             simulation_time=self.simtime,
@@ -2215,7 +2441,6 @@ class TestInfiltrationVentilation(unittest.TestCase):
             combustion_appliances=self.combustion_appliances_dict,
             ATDs={},
             mech_vents=self.mech_vents,
-            space_heating_ductworks=self.test_space_heating_ductworks,
             detailed_output_heating_cooling=False,
             altitude=0,
             total_volume=250.0,
@@ -2230,12 +2455,6 @@ class TestInfiltrationVentilation(unittest.TestCase):
     def test_mech_vents(self):
         """Test that mech_vents returns the correct values"""
         self.assertEqual(self.infil_vent.mech_vents(), self.mech_vents)
-
-    def test_space_heating_ductworks_returns_correct_values(self):
-        """Test that space_heating_ductworks returns the correct values"""
-        self.assertEqual(
-            self.infil_vent.space_heating_ductworks(), self.test_space_heating_ductworks
-        )
 
     def test_calculate_total_volume_air_flow_rate_in(self):
         qm_in = 0.5
@@ -2323,7 +2542,6 @@ class TestInfiltrationVentilation(unittest.TestCase):
     #                                                   combustion_appliances = self.combustion_appliances_dict,
     #                                                   ATDs = {1: AirTerminalDevices(0.5, 20)},
     #                                                   mech_vents = self.mech_vents,
-    #                                                   space_heating_ductworks=self.test_space_heating_ductworks,
     #                                                   detailed_output_heating_cooling = False,
     #                                                   altitude = 0,
     #                                                   total_volume = 250.0,
@@ -2427,7 +2645,6 @@ class TestInfiltrationVentilation(unittest.TestCase):
             # ATDs = {1: AirTerminalDevices(0.5, 20)},
             ATDs={},
             mech_vents=self.mech_vents,
-            space_heating_ductworks=self.test_space_heating_ductworks,
             detailed_output_heating_cooling=True,
             altitude=0,
             total_volume=250.0,
@@ -2573,6 +2790,20 @@ class TestInfiltrationVentilation(unittest.TestCase):
                 report_effective_flow_rate=False,
             ),
             5.682004429268872,
+        )
+        self.assertAlmostEqual(
+            self.infil_vent.incoming_air_flow(
+                p_z_ref=p_z_ref,
+                wind_speed=self.windspeed[0],
+                wind_direction=Orientation360(self.wind_direction[0]),
+                temp_interior_air=temp_int_air,
+                temp_exterior_air=self.airtemp[0],
+                R_v_arg=R_v_arg,
+                R_w_arg_min_max=R_w_arg_min_max,
+                reporting_flag="min",
+                report_effective_flow_rate=True,
+            ),
+            2.2877920084276107,
         )
 
     def test_find_R_v_arg_within_bounds(self):
@@ -2752,3 +2983,20 @@ class TestInfiltrationVentilation(unittest.TestCase):
             reporting_flag=None,
         )
         self.assertEqual(result, 0.5)
+
+    def test_calc_internal_gains_ductwork(self):
+        outside_temp = [21.0, 15.0]
+        inside_temp = [19.75, 19.25]
+
+        for t_idx, _, _ in self.simtime:
+            with self.subTest(i=t_idx):
+                self.assertAlmostEqual(
+                    self.infil_vent.calc_internal_gains_ductwork(
+                        outside_temp[t_idx], inside_temp[t_idx]
+                    ),
+                    [
+                        0.23131013888888893,
+                        -0.7864544722222223,
+                    ][t_idx],
+                    msg="incorrect total duct heat loss returned",
+                )

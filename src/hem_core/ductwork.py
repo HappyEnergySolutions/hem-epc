@@ -7,7 +7,7 @@ This module provides object(s) to represent ductwork
 # Standard library imports
 from math import log, pi
 
-from hem_core.input_output.enums import DuctShape, DuctType, MVHRLocation
+from hem_core.input_output.enums import DuctShape, DuctType
 
 # Set default value for the heat transfer coefficient inside the duct, in W / m^2 K
 INTERNAL_HTC = 15.5  # CIBSE Guide C, Table 3.25, air flow rate approx 3 m/s
@@ -35,8 +35,6 @@ class Ductwork:
         thickness_insulation: float,
         reflective: bool,
         duct_type: DuctType,
-        MVHR_location: MVHRLocation,
-        mvhr_eff: float,
     ):
         """Construct a ductwork object
         Arguments:
@@ -49,12 +47,8 @@ class Ductwork:
         thickness_insulation -- thickness of the duct insulation, in m
         reflective           -- whether the outer surface of the duct is reflective
         duct_type            -- intake, supply, extract or exhaust
-        MVHR_location        -- location of the MVHR unit (inside or outside the thermal envelope)
-        mvhr_eff             -- heat recovery efficiency of MVHR unit (0 to 1)
         """
         self.__length = length
-        self.__MVHR_location = MVHR_location
-        self.__mvhr_eff = mvhr_eff
         self.__duct_type = duct_type
 
         """ Select the correct heat transfer coefficient for the outer surface, in W / m^2 K """
@@ -124,55 +118,3 @@ class Ductwork:
         duct_heat_loss = (inside_temp - outside_temp) / total_resistance * self.__length
 
         return duct_heat_loss
-
-    def total_duct_heat_loss(self, temp_indoor_air: float, temp_outdoor_air: float) -> float:
-        """Return the heat loss for air inside the duct for the current timestep
-        Arguments:
-        temp_indoor_air    -- temperature inside the duct, in degrees C
-        temp_outdoor_air   -- temperature outside the duct, in degrees C
-        """
-        temp_diff = temp_indoor_air - temp_outdoor_air
-        # Outside location
-        # Air inside the duct loses heat, external environment gains heat
-        # Loses energy to outside in extract duct - losses must be X by the efficiency of heat recovery
-        # Loses energy to outside in supply duct - lose all because after MVHR unit
-        if self.__MVHR_location == MVHRLocation.OUTSIDE:
-            if self.__duct_type in (DuctType.INTAKE, DuctType.EXHAUST):
-                return 0.0
-            elif self.__duct_type == DuctType.SUPPLY:
-                supply_duct_temp = temp_outdoor_air + (self.__mvhr_eff * temp_diff)
-                return self.duct_heat_loss(
-                    inside_temp=supply_duct_temp, outside_temp=temp_outdoor_air
-                )
-            elif self.__duct_type == DuctType.EXTRACT:
-                return (
-                    self.duct_heat_loss(inside_temp=temp_indoor_air, outside_temp=temp_outdoor_air)
-                    * self.__mvhr_eff
-                )
-            else:
-                raise ValueError(
-                    f"Invalid DuctType for an MVHR located {self.__MVHR_location}: {self.__duct_type}."
-                )
-        # Inside location
-        # This will be a negative heat loss i.e. air inside the duct gains heat, dwelling loses heat
-        # Gains energy from zone in intake duct - benefit of gain must be X by the efficiency of heat recovery
-        # Gains energy from zone in exhaust duct
-        elif self.__MVHR_location == MVHRLocation.INSIDE:
-            if self.__duct_type in (DuctType.SUPPLY, DuctType.EXTRACT):
-                return 0.0
-            elif self.__duct_type == DuctType.INTAKE:
-                return (
-                    self.duct_heat_loss(inside_temp=temp_outdoor_air, outside_temp=temp_indoor_air)
-                    * self.__mvhr_eff
-                )
-            elif self.__duct_type == DuctType.EXHAUST:
-                exhaust_duct_temp = temp_outdoor_air + ((1.0 - self.__mvhr_eff) * temp_diff)
-                return self.duct_heat_loss(
-                    inside_temp=exhaust_duct_temp, outside_temp=temp_indoor_air
-                )
-            else:
-                raise ValueError(
-                    f"Invalid DuctType for an MVHR located {self.__MVHR_location}: {self.__duct_type}."
-                )
-        else:
-            raise ValueError(f"Invalid MVHR location: {self.__MVHR_location}.")
