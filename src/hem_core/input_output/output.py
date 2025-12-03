@@ -389,11 +389,11 @@ class OutputSummaryPeakElectricityConsumption(StrictBaseModel):
 
 
 class OutputSummaryEnergySupply(StrictBaseModel):
-    electricity_generated: Annotated[
+    generation: Annotated[
         float,
         Field(description="All energy generated on site (unit: kWh)"),
     ]
-    electricity_consumed: Annotated[
+    consumption: Annotated[
         float,
         Field(
             description="All energy consumed for space and water heating, appliances and cooking (unit: kWh)"

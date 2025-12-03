@@ -6,7 +6,7 @@ Energy calculation (storage modelled with multiple volumes) - Method A from BS E
 
 import math
 from copy import deepcopy
-from typing import Mapping, Protocol, TypedDict, TypeVar, cast
+from typing import Any, Mapping, Protocol, TypedDict, TypeVar, cast
 
 import numpy as np
 
@@ -354,6 +354,16 @@ class StorageTank(WaterSupplyBase):
 
         energy_withdrawn = 0.0
 
+        # Find the ultimate cold water source temperature (ignoring pre-heat tanks)
+        # This ensures consistent energy accounting throughout the method
+        # Note: Using Any type to allow duck-typing check for get_cold_water_source,
+        # which is more robust and future-proof than checking for specific types
+        cold_water_source: Any = self._cold_feed
+        while hasattr(cold_water_source, "get_cold_water_source") and callable(
+            cold_water_source.get_cold_water_source
+        ):
+            cold_water_source = cold_water_source.get_cold_water_source()
+
         # Loop through storage layers (starting from the top)
         for layer_index in reversed(range(len(self._temp_n))):
             layer_temp = self._temp_n[layer_index]
@@ -387,7 +397,8 @@ class StorageTank(WaterSupplyBase):
 
             # Record the met volume demand for the current temperature target
             # vol_removed is the volume of warm water that has been satisfied from hot water in this layer
-            list_temp_vol = self._cold_feed.get_temp_cold_water(volume_needed=hot_volume)
+            # Use ultimate cold water source temperature for consistent energy accounting
+            list_temp_vol = cold_water_source.get_temp_cold_water(volume_needed=hot_volume)
             temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
             energy_withdrawn += (
                 # Calculation with event water parameters
@@ -395,6 +406,30 @@ class StorageTank(WaterSupplyBase):
                 # Calculation with layer water parameters
                 self._rho * self._Cp * required_vol * (layer_temp - temp_cold)
             )
+
+        # Handle case where demand exceeds tank capacity
+        # Draw remaining volume from cold feed (which may be a pre-heat tank)
+        if remaining_demanded_volume > 0:
+            # Get water from cold feed for the remaining demand
+            # This triggers draw-off from pre-heat tank if cold_feed is a StorageTank
+            list_temp_vol_drawn = self._cold_feed.draw_off_water(
+                volume_needed=remaining_demanded_volume
+            )
+
+            # Get ultimate cold water temperature for energy calculation
+            list_temp_vol = cold_water_source.get_temp_cold_water(
+                volume_needed=remaining_demanded_volume
+            )
+            temp_cold = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+
+            # Calculate volume-weighted temperature contribution from cold feed
+            for temp_feed, vol_feed in list_temp_vol_drawn:
+                self._temp_average_drawoff_volweighted += vol_feed * temp_feed
+                self._total_volume_drawoff += vol_feed
+
+                # Energy content is the difference between the drawn water temperature
+                # and the ultimate cold water temperature reference
+                energy_withdrawn += self._rho * self._Cp * vol_feed * (temp_feed - temp_cold)
 
         # Calculate the remaining total volume
         remaining_total_volume = sum(remaining_vols)
@@ -871,13 +906,12 @@ class StorageTank(WaterSupplyBase):
         return self._cold_feed
 
     def get_temp_hot_water(
-        self, volume_req: float, volume_req_already=0.0
+        self, volume_req: float, volume_req_already: float = 0.0
     ) -> list[tuple[float, float]]:
         volume_req_cumulative = volume_req + volume_req_already
 
         list_temp_vol = []
         # Loop through storage layers (starting from the top)
-        # TODO Handle case where we reach bottom of tank
         for layer_index in reversed(range(len(self._temp_n))):
             layer_temp = self._temp_n[layer_index]
             layer_vol = self._Vol_n[layer_index]
@@ -887,14 +921,22 @@ class StorageTank(WaterSupplyBase):
             if volume_req_cumulative <= 0.0:
                 break
 
+        # If requested volume exceeds tank capacity, get remaining from cold feed
+        if volume_req_cumulative > 0.0:
+            cold_feed_temp_vol = self._cold_feed.get_temp_cold_water(
+                volume_needed=volume_req_cumulative
+            )
+            list_temp_vol.extend(cold_feed_temp_vol)
+
         # Base temperature on the part of the draw-off for volume_req, and
         # ignore any volume previously considered
         list_temp_vol_req = []
+        volume_still_to_satisfy = volume_req
         for layer_temp, layer_vol in reversed(list_temp_vol):
-            volume_from_current_layer = min(volume_req, layer_vol)
+            volume_from_current_layer = min(volume_still_to_satisfy, layer_vol)
             list_temp_vol_req.append((layer_temp, volume_from_current_layer))
-            volume_req -= volume_from_current_layer
-            if volume_req <= 0.0:
+            volume_still_to_satisfy -= volume_from_current_layer
+            if volume_still_to_satisfy <= 0.0:
                 break
 
         return list(reversed(list_temp_vol_req))
@@ -1120,9 +1162,7 @@ class StorageTank(WaterSupplyBase):
                 break
 
         if remaining_demanded_volume > 0:
-            list_temp_vol = self._cold_feed.get_temp_cold_water(
-                volume_needed=remaining_demanded_volume
-            )
+            list_temp_vol = self._cold_feed.draw_off_water(volume_needed=remaining_demanded_volume)
             temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
                 v for _, v in list_temp_vol
             )

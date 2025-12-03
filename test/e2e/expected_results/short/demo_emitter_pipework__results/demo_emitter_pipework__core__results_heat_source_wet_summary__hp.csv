@@ -1,5 +1,5 @@
 Overall
-energy_output_required,kWh,13.74272028
+energy_output_required,kWh,13.93212762
 time_running_full_load,hours,1.428872575
 time_running_part_load,hours,1.490317864
 energy_delivered_HP,kWh,13.74272028
@@ -67,7 +67,7 @@ CoP (H4),,3.676622142
 CoP (H5),"Note: For water heating services, only valid when HP is only heat source",3.676622142
 
 hp_space_heating: space_heat_system_restofdwelling
-energy_output_required,kWh,8.64910018
+energy_output_required,kWh,8.838507513
 time_running_full_load,hours,0.8880177265
 time_running_part_load,hours,0.8880177265
 energy_delivered_HP,kWh,8.64910018
