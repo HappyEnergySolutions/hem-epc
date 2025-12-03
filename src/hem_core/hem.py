@@ -881,8 +881,8 @@ def write_core_output_file_summary(
 
         fields = [
             # Label, unit, OutputSummaryEnergySupply field.
-            ("Consumption", "kWh", "electricity_consumed"),
-            ("Generation", "kWh", "electricity_generated"),
+            ("Consumption", "kWh", "consumption"),
+            ("Generation", "kWh", "generation"),
             (
                 "Generation to consumption (immediate excl. diverter)",
                 "kWh",

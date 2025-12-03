@@ -871,14 +871,14 @@
     "OutputSummaryEnergySupply": {
       "additionalProperties": false,
       "properties": {
-        "electricity_generated": {
+        "generation": {
           "description": "All energy generated on site (unit: kWh)",
-          "title": "Electricity Generated",
+          "title": "Generation",
           "type": "number"
         },
-        "electricity_consumed": {
+        "consumption": {
           "description": "All energy consumed for space and water heating, appliances and cooking (unit: kWh)",
-          "title": "Electricity Consumed",
+          "title": "Consumption",
           "type": "number"
         },
         "generation_to_consumption": {
@@ -945,8 +945,8 @@
         }
       },
       "required": [
-        "electricity_generated",
-        "electricity_consumed",
+        "generation",
+        "consumption",
         "generation_to_consumption",
         "generation_to_grid",
         "generation_to_diverter",

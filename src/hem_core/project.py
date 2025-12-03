@@ -3413,14 +3413,14 @@ class Project:
     def __calculate_output_summary(self, output_core: OutputCore) -> OutputSummary:
         energy_supply_stats: dict[str, OutputSummaryEnergySupply] = {}
         for key in output_core.results_end_user.keys():
-            elec_generated = 0
-            elec_consumed = 0
+            total_generated = 0
+            total_consumed = 0
             for arr in output_core.results_end_user[key].values():
                 sum_arr = sum(arr)
                 if sum_arr < 0:
-                    elec_generated += abs(sum_arr)
+                    total_generated += abs(sum_arr)
                 else:
-                    elec_consumed += sum_arr
+                    total_consumed += sum_arr
             grid_to_consumption = sum(output_core.grid_to_consumption[key])
             generation_to_grid = abs(sum(output_core.generation_to_grid[key]))
             gen_to_storage = sum(output_core.energy_to_storage[key])
@@ -3436,8 +3436,8 @@ class Project:
                 storage_eff = None  # TODO map to 'DIV/0'
 
             energy_supply_stats[key] = OutputSummaryEnergySupply(
-                electricity_generated=elec_generated,
-                electricity_consumed=elec_consumed,
+                generation=total_generated,
+                consumption=total_consumed,
                 generation_to_consumption=sum(output_core.energy_generated_consumed[key]),
                 generation_to_grid=generation_to_grid,
                 grid_to_consumption=grid_to_consumption,

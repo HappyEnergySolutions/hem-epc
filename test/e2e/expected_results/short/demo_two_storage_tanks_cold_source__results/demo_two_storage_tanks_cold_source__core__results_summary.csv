@@ -34,7 +34,7 @@ immersion,0.02959930832,0,0.02959930832
 IES,0.03605769231,0,0.03605769231
 
 Hot water system,Overall CoP,Daily HW demand ([kWh] 75th percentile),HW cylinder volume (litres)
-hw cylinder,3.767360394,7.072504113,80.0
+hw cylinder,8.941628877,7.072504113,80.0
 
 Space heating system,Overall CoP
 space_heat_system_livingroom,2.490823985
