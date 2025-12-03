@@ -5,8 +5,6 @@ This module contains unit tests for the Instant Electric Heater module
 """
 
 # Standard library imports
-import io
-import sys
 import unittest
 from unittest import mock
 from unittest.mock import MagicMock, Mock, patch
@@ -1900,37 +1898,37 @@ class TestEmitters(unittest.TestCase):
             }
         ]
 
-        # Capture print output
-        captured_output = io.StringIO()
-        sys.stdout = captured_output
+        # Test for warning when different test points provided for different air flow rates
+        with self.assertLogs("hem_core.heating_systems.emitters", "WARNING") as cm:
+            emitter = Emitters(
+                0.14,
+                emitters,
+                pipework,
+                10.0,
+                True,
+                3,
+                3,
+                6,
+                None,
+                self.heat_source,
+                self.zone,
+                self.ext_cond,
+                self.ecodesign_controller,
+                55.0,
+                self.simtime,
+                20,
+            )
 
-        emitter = Emitters(
-            0.14,
-            emitters,
-            pipework,
-            10.0,
-            True,
-            3,
-            3,
-            6,
-            None,
-            self.heat_source,
-            self.zone,
-            self.ext_cond,
-            self.ecodesign_controller,
-            55.0,
-            self.simtime,
-            20,
-        )
+            # Check that the warning message was printed
+            self.assertEqual(
+                cm.output,
+                [
+                    "WARNING:hem_core.heating_systems.emitters:Heat loss from insulated pipework "
+                    "to heat emitters is currently ignored - only uninsulated pipework is "
+                    "currently considered."
+                ],
+            )
 
-        # Restore stdout
-        sys.stdout = sys.__stdout__
-
-        # Check that the warning message was printed
-        self.assertIn(
-            "Heat loss from insulated pipework to heat emitters is currently ignored",
-            captured_output.getvalue(),
-        )
         # Check that no radiator was added for insulated pipework
         self.assertEqual(len(emitter._Emitters__emitters), 1)  # Only the original radiator
 

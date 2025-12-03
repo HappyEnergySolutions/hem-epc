@@ -6,6 +6,7 @@ This module provides objects to represent radiator, underfloor and fancoil emitt
 
 # local imports
 # Standard library inputs
+import logging
 import math
 import sys
 import warnings
@@ -30,6 +31,8 @@ from hem_core.input_output.enums import (
 from hem_core.input_output.output import OutputEmitters
 from hem_core.material_properties import WATER
 from hem_core.pipework import Pipework
+
+logger = logging.getLogger(__name__)
 
 
 def convert_flow_to_return_temp(flow_temp_celsius: float) -> float:
@@ -284,7 +287,7 @@ class Emitters(SpaceHeatSystem):
                 else:
                     # Currently only uninsulated pipework are considered for distribution losses when combined with radiators
                     if pipework["insulation_thickness_mm"] > 0:
-                        print(
+                        logger.warning(
                             "Heat loss from insulated pipework to heat emitters is currently ignored - only uninsulated pipework is currently considered."
                         )
                     else:
