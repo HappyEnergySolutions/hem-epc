@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 # Local imports
-import hem_core.heating_systems.wwhrs as wwhrs
+import hem_core.heating_systems.wwhrs as wwhrs_module
 import hem_core.input_output.enums as enums
 import hem_core.units as units
 from hem_core.controls.time_control import (
@@ -657,7 +657,7 @@ class Project:
                 system_b_efficiency_factor = data.get("system_b_efficiency_factor", 0.81)
                 system_c_efficiency_factor = data.get("system_c_efficiency_factor", 0.88)
 
-                the_wwhrs = wwhrs.WWHRS_Instantaneous(
+                the_wwhrs = wwhrs_module.WWHRS_Instantaneous(
                     flow_rates=data["flow_rates"],
                     system_a_efficiencies=system_a_efficiencies,
                     cold_water_source=cold_water_source,
@@ -1152,6 +1152,11 @@ class Project:
         # calculated. Give these systems a timestep_end function and add these
         # systems to the following list, which will be iterated over later.
         self.__timestep_end_calcs = []
+
+        # Register WWHRS objects for timestep_end calls
+        if self.__wwhrs is not None:
+            for wwhrs in self.__wwhrs.values():
+                self.__timestep_end_calcs.append(wwhrs)
 
         def dict_to_heat_source_wet(
             name: str, data: dict
