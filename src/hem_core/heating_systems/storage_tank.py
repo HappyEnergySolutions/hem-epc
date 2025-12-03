@@ -873,7 +873,10 @@ class StorageTank(WaterSupplyBase):
         thermostat_layer: int,
     ) -> None:
         setpntmin, setpntmax = self._retrieve_setpnt(heat_source=heat_source)
-        if setpntmin is not None and temp_s3_n[thermostat_layer] <= setpntmin:
+        if setpntmin is not None and (
+            temp_s3_n[thermostat_layer] < setpntmin
+            or math.isclose(temp_s3_n[thermostat_layer], setpntmin)
+        ):
             self._heating_active[heat_source] = True
 
     def _determine_heat_source_switch_off(
