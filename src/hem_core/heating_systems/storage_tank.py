@@ -522,7 +522,7 @@ class StorageTank(WaterSupplyBase):
             # loop through layers from bottom to top, without including top layer.
             # this is because the top layer has no upper layer to compare too
             for i in range(len(self._Vol_n[:-1])):
-                if temp_s7_n[i] >= temp_s7_n[i + 1]:
+                if temp_s7_n[i] > temp_s7_n[i + 1] or math.isclose(temp_s7_n[i], temp_s7_n[i + 1]):
                     # '>=' With the potential of a few layers being replaced at the bottom with pre-heated water,
                     # there are more than one layer that would need to be mixed up.
                     # Previous implementation worked with '>' as aonly one layer would receive the heat source input.
