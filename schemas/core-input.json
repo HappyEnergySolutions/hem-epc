@@ -4987,7 +4987,7 @@
         },
         "design_outdoor_air_flow_rate": {
           "description": "(unit: m\u00b3/hour)",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "Design Outdoor Air Flow Rate",
           "type": "number"
         },

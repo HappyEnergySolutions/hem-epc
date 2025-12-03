@@ -2092,7 +2092,7 @@
               "EnergySupply: str",
               "SFP: Annotated[float, Ge(ge=0)]",
               "SFP_in_use_factor: Annotated[float | None, Ge(ge=1)] = 1",
-              "design_outdoor_air_flow_rate: Annotated[float, Ge(ge=0)]",
+              "design_outdoor_air_flow_rate: Annotated[float, Gt(gt=0)]",
               "ductwork: list[hem_core.input_output.input.MechanicalVentilationDuctwork] | None = None",
               "mvhr_eff: Annotated[float | None, Ge(ge=0)] = None",
               "mvhr_location: hem_core.input_output.enums.MVHRLocation | None = None",
