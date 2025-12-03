@@ -3037,13 +3037,13 @@ class BoilerCostScheduleHybrid(StrictBaseModel):
     cost_schedule_boiler: Annotated[
         ScheduleForDouble,
         Field(
-            description="Cost data for the fuel used by the hybrid's heat pump (can be any units, typically p/kWh)"
+            description="Cost data for the fuel used by the hybrid system's boiler (can be any units, typically p/kWh, as long as they are consistent across input fields)"
         ),
     ]
     cost_schedule_hp: Annotated[
         ScheduleForDouble,
         Field(
-            description="Cost data for the fuel used by the hybrid's boiler (can be any units, typically p/kWh)"
+            description="Cost data for the fuel used by the hybrid system's heat pump (can be any units, typically p/kWh, as long as they are consistent across input fields)"
         ),
     ]
     cost_schedule_start_day: Annotated[
