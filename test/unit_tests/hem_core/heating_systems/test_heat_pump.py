@@ -6039,11 +6039,14 @@ class TestHeatPump(unittest.TestCase):
             "service1"
         ].demand_energy.assert_called_once_with(amount_demanded=100 - 30)
 
-        # Test that exception is raised when energy_delivered_HP < energy_input_HP
+        # Test that value is set to zero when energy_delivered_HP < energy_input_HP
         self.heat_pump._HeatPump__service_results = [  # type: ignore[AttributeAccessIssue]
             {"service_name": "service1", "energy_delivered_HP": 30, "energy_input_HP": 100},
         ]
-        self.assertRaises(ValueError, self.heat_pump._HeatPump__extract_energy_from_source)  # type: ignore[AttributeAccessIssue]
+        self.heat_pump._HeatPump__extract_energy_from_source()  # type: ignore[AttributeAccessIssue]
+        self.heat_pump.energy_supply_heat_source_connections[
+            "service1"
+        ].demand_energy.assert_called_with(amount_demanded=0.0)
 
     def test_timestep_end(self):
         # Call demand_energy function to record the state of variables
