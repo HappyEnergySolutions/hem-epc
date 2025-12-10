@@ -3370,7 +3370,7 @@ class HeatPump:
             x["time_running_part_load"] for x in self.__service_results
         )
 
-        if time_remaining_current_timestep_full_load == 0.0:
+        if math.isclose(time_remaining_current_timestep_full_load, 0.0, abs_tol=1e-10):
             self.__time_running_continuous += self.__total_time_running_current_timestep_full_load
         else:
             self.__time_running_continuous = 0.0
