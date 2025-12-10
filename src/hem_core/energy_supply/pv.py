@@ -285,7 +285,9 @@ class PhotovoltaicSystem(OnSiteGenerationBase):
                 panel.shading_factors_direct(self.__external_conditions) * energy_produced
             )
 
-        if total_unshaded_energy_produced < 0 or math.isclose(total_unshaded_energy_produced, 0.0, abs_tol=1e-10):
+        if total_unshaded_energy_produced < 0 or math.isclose(
+            total_unshaded_energy_produced, 0.0, abs_tol=1e-10
+        ):
             weighted_f_sh_dir = 1
         else:
             weighted_f_sh_dir /= total_unshaded_energy_produced

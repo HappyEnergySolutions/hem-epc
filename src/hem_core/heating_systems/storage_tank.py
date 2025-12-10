@@ -369,11 +369,15 @@ class StorageTank(WaterSupplyBase):
             layer_temp = self._temp_n[layer_index]
             layer_vol = remaining_vols[layer_index]
 
-            if remaining_demanded_volume < 0 or math.isclose(remaining_demanded_volume, 0.0, abs_tol=1e-10):
+            if remaining_demanded_volume < 0 or math.isclose(
+                remaining_demanded_volume, 0.0, abs_tol=1e-10
+            ):
                 break
 
             # Skip this layer if its remaining volume is already zero
-            if remaining_vols[layer_index] < 0.0 or math.isclose(remaining_vols[layer_index], 0.0, abs_tol=1e-10):
+            if remaining_vols[layer_index] < 0.0 or math.isclose(
+                remaining_vols[layer_index], 0.0, abs_tol=1e-10
+            ):
                 continue
 
             # Volume of hot water required at this layer
@@ -929,7 +933,9 @@ class StorageTank(WaterSupplyBase):
             volume_from_current_layer = min(volume_req_cumulative, layer_vol)
             list_temp_vol.append((layer_temp, volume_from_current_layer))
             volume_req_cumulative -= volume_from_current_layer
-            if volume_req_cumulative < 0.0 or math.isclose(volume_req_cumulative, 0.0, abs_tol=1e-10):
+            if volume_req_cumulative < 0.0 or math.isclose(
+                volume_req_cumulative, 0.0, abs_tol=1e-10
+            ):
                 break
 
         # If requested volume exceeds tank capacity, get remaining from cold feed
@@ -947,7 +953,9 @@ class StorageTank(WaterSupplyBase):
             volume_from_current_layer = min(volume_still_to_satisfy, layer_vol)
             list_temp_vol_req.append((layer_temp, volume_from_current_layer))
             volume_still_to_satisfy -= volume_from_current_layer
-            if volume_still_to_satisfy < 0.0 or math.isclose(volume_still_to_satisfy, 0.0, abs_tol=1e-10):
+            if volume_still_to_satisfy < 0.0 or math.isclose(
+                volume_still_to_satisfy, 0.0, abs_tol=1e-10
+            ):
                 break
 
         return list(reversed(list_temp_vol_req))
@@ -1171,7 +1179,9 @@ class StorageTank(WaterSupplyBase):
                 self._rho * self._Cp * required_vol * (layer_temp - temp_cold_water)
             )
 
-            if remaining_demanded_volume < 0 or math.isclose(remaining_demanded_volume, 0.0, abs_tol=1e-10):
+            if remaining_demanded_volume < 0 or math.isclose(
+                remaining_demanded_volume, 0.0, abs_tol=1e-10
+            ):
                 break
 
         if remaining_demanded_volume > 0:
@@ -1756,7 +1766,9 @@ class SmartHotWaterTank(StorageTank):
             # is no more water to be removed.
             volume_pumped_remaining = volume_pumped
             for i in range(len(remaining_vols)):
-                if volume_pumped_remaining < 0 or math.isclose(volume_pumped_remaining, 0.0, abs_tol=1e-10):
+                if volume_pumped_remaining < 0 or math.isclose(
+                    volume_pumped_remaining, 0.0, abs_tol=1e-10
+                ):
                     break
                 volume_removed = min(volume_pumped_remaining, remaining_vols[i])
                 remaining_vols[i] -= volume_removed
