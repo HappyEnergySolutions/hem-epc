@@ -6759,7 +6759,7 @@
             }
           ],
           "default": null,
-          "description": "Thermal mass of the emitters. (Unit: kWh/K)",
+          "description": "Thermal mass of the emitters, excluding any thermal mass entered under individual radiator/UFH entries and always excluding thermal mass of pipework. (Unit: kWh/K)",
           "title": "Thermal Mass"
         },
         "variable_flow": {
@@ -7535,6 +7535,34 @@
           "default": null,
           "description": "Constant from characteristic equation of emitters (e.g. derived from BS EN 442 tests) per the length of the emitter",
           "title": "c per m"
+        },
+        "thermal_mass": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal mass of the radiator (unit: kWh/K)",
+          "title": "Thermal Mass"
+        },
+        "thermal_mass_per_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Thermal mass per meter length of the radiator (unit: kWh/K/m)",
+          "title": "Thermal Mass Per M"
         },
         "length": {
           "anyOf": [

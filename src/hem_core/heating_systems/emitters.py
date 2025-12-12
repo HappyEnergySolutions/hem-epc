@@ -202,15 +202,29 @@ class Emitters(SpaceHeatSystem):
                 if "c_per_m" in emitter:
                     emitter["c"] = emitter["c_per_m"] * emitter["length"]
 
-                if self.__thermal_mass is None:
-                    raise ValueError("Thermal Mass is required for Radiator type emitters.")
-                    # Thermal_mass is a required input for radiators -
-                    # not underfloor. This is because the thermal mass of UFH is
-                    # included in the UFH-only 'equivalent_specific_thermal_mass' input.
-                    # The latter can only be calculated for UFH systems, by definition,
-                    # so could not mistakenly be entered for a radiator system.
-                    # But for a system containing mix of radiators and UFH, the thermal_mass
-                    # input is required - including only the thermal mass of the radiators.
+                # Calculate thermal_mass from thermal_mass_per_m if it is set
+                if "thermal_mass_per_m" in emitter:
+                    emitter["thermal_mass"] = emitter["thermal_mass_per_m"] * emitter["length"]
+
+                # Accumulate individual radiator thermal mass into system total
+                if "thermal_mass" in emitter:
+                    if self.__thermal_mass is None:
+                        self.__thermal_mass = 0.0
+                    self.__thermal_mass += emitter["thermal_mass"]
+
+        # Validation check after radiator processing - only if radiators exist
+        has_radiators = any(
+            emitter["wet_emitter_type"] == WetEmitterType.RADIATOR for emitter in self.__emitters
+        )
+        if has_radiators and self.__thermal_mass is None:
+            raise ValueError("Thermal Mass is required for Radiator type emitters.")
+            # Thermal_mass is a required input for radiators -
+            # not underfloor. This is because the thermal mass of UFH is
+            # included in the UFH-only 'equivalent_specific_thermal_mass' input.
+            # The latter can only be calculated for UFH systems, by definition,
+            # so could not mistakenly be entered for a radiator system.
+            # But for a system containing mix of radiators and UFH, the thermal_mass
+            # input is required - including only the thermal mass of the radiators.
 
         # 2. Process UFH Emitters Next
         for emitter in self.__emitters:
