@@ -485,13 +485,13 @@
       "properties": {
         "demand_W": {
           "description": "Electrical power consumption during the appliance event (unit: W)",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "Demand",
           "type": "number"
         },
         "duration": {
           "description": "Duration of the appliance event (unit: hours)",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "Duration",
           "type": "number"
         },
@@ -4987,7 +4987,7 @@
         },
         "design_outdoor_air_flow_rate": {
           "description": "(unit: m\u00b3/hour)",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "title": "Design Outdoor Air Flow Rate",
           "type": "number"
         },

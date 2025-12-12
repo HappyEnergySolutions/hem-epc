@@ -396,12 +396,17 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
-        # Initial temperature should be from cold water source
+        # Initial temperature should be from cold water source (no pre-heated water)
         self.assertEqual(wwhrs.get_temp_cold_water(10.0), [(17.0, 10.0)])
 
-        # Test setting temperature
-        wwhrs.set_temperature_for_return(20.0)
+        # Test registering pre-heated volume
+        wwhrs.register_preheated_volume(temperature=20.0, volume=12.0)
         self.assertEqual(wwhrs.get_temp_cold_water(12.0), [(20.0, 12.0)])
+
+        # Test that requesting more than registered returns mix of pre-heated and mains
+        wwhrs.register_preheated_volume(temperature=20.0, volume=5.0)
+        result = wwhrs.get_temp_cold_water(12.0)
+        self.assertEqual(result[0], (20.0, 12.0))
 
     def test_last_used_time_tracking(self):
         """Test last used time tracking functionality"""
@@ -617,7 +622,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
         self.assertIsNone(result["flowrate_hot"])
 
     def test_draw_off_water_method(self):
-        """Test draw_off_water method (lines 265-266)"""
+        """Test draw_off_water method consumes pre-heated volume"""
         wwhrs = WWHRS_Instantaneous(
             flow_rates=self.flow_rates,
             system_a_efficiencies=self.system_a_efficiencies,
@@ -625,16 +630,154 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_a_utilisation_factor=self.system_a_utilisation_factor,
         )
 
-        # Test draw_off_water returns same as get_temp_cold_water
-        volume = 15.0
-        result = wwhrs.draw_off_water(volume)
-        expected = wwhrs.get_temp_cold_water(volume)
-        self.assertEqual(result, expected)
+        # With no pre-heated water, should return mains temperature
+        result = wwhrs.draw_off_water(15.0)
+        self.assertEqual(result, [(17.0, 15.0)])
 
-        # Test with different stored temperature
-        wwhrs.set_temperature_for_return(25.0)
+        # Register pre-heated volume and draw less than available
+        wwhrs.register_preheated_volume(temperature=25.0, volume=30.0)
         result = wwhrs.draw_off_water(20.0)
         self.assertEqual(result, [(25.0, 20.0)])
+
+        # Draw again - should get remaining 10L pre-heated, then mains
+        result = wwhrs.draw_off_water(15.0)
+        self.assertEqual(result[0], (25.0, 10.0))  # Remaining pre-heated
+        self.assertEqual(result[1], (17.0, 5.0))  # Rest from mains
+
+        # Draw again - all pre-heated exhausted, should get mains only
+        result = wwhrs.draw_off_water(10.0)
+        self.assertEqual(result, [(17.0, 10.0)])
+
+    def test_register_preheated_volume_accumulation(self):
+        """Test that multiple registrations accumulate with weighted average temperature"""
+        wwhrs = WWHRS_Instantaneous(
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
+        )
+
+        # Register first volume
+        wwhrs.register_preheated_volume(temperature=20.0, volume=10.0)
+
+        # Register second volume with different size - should accumulate with weighted average
+        wwhrs.register_preheated_volume(temperature=35.0, volume=20.0)
+
+        # Weighted average: (20*10 + 35*20) / 30 = (200 + 700) / 30 = 30.0
+        # Total volume: 30.0
+        result = wwhrs.get_temp_cold_water(30.0)
+        self.assertEqual(result, [(30.0, 30.0)])
+
+    def test_register_zero_volume(self):
+        """Test that registering zero volume has no effect"""
+        wwhrs = WWHRS_Instantaneous(
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
+        )
+
+        # Register zero volume
+        wwhrs.register_preheated_volume(temperature=25.0, volume=0.0)
+
+        # Should return mains temperature (no pre-heated water registered)
+        result = wwhrs.get_temp_cold_water(10.0)
+        self.assertEqual(result, [(17.0, 10.0)])
+
+    def test_preheated_volume_not_consumed_by_get_temp(self):
+        """Test that get_temp_cold_water does not consume pre-heated volume"""
+        wwhrs = WWHRS_Instantaneous(
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
+        )
+
+        wwhrs.register_preheated_volume(temperature=22.0, volume=15.0)
+
+        # Call get_temp_cold_water multiple times
+        result1 = wwhrs.get_temp_cold_water(10.0)
+        result2 = wwhrs.get_temp_cold_water(10.0)
+
+        # Both should return pre-heated temperature (volume not consumed)
+        self.assertEqual(result1, [(22.0, 10.0)])
+        self.assertEqual(result2, [(22.0, 10.0)])
+
+    def test_draw_off_consumes_preheated_volume(self):
+        """Test that draw_off_water consumes pre-heated volume"""
+        wwhrs = WWHRS_Instantaneous(
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
+        )
+
+        wwhrs.register_preheated_volume(temperature=22.0, volume=15.0)
+
+        # First draw consumes some pre-heated volume
+        result1 = wwhrs.draw_off_water(10.0)
+        self.assertEqual(result1, [(22.0, 10.0)])
+
+        # Second draw - only 5L pre-heated remaining
+        result2 = wwhrs.draw_off_water(10.0)
+        self.assertEqual(result2[0], (22.0, 5.0))  # Remaining pre-heated
+        self.assertEqual(result2[1], (17.0, 5.0))  # Rest from mains
+
+    def test_register_negative_volume_raises_error(self):
+        """Test that registering negative volume raises ValueError"""
+        wwhrs = WWHRS_Instantaneous(
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
+        )
+
+        with self.assertRaises(ValueError) as context:
+            wwhrs.register_preheated_volume(temperature=25.0, volume=-5.0)
+        self.assertIn("cannot be negative", str(context.exception))
+
+    def test_timestep_end_resets_preheated_volume(self):
+        """Test that timestep_end resets pre-heated water availability"""
+        wwhrs = WWHRS_Instantaneous(
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
+        )
+
+        # Register pre-heated volume
+        wwhrs.register_preheated_volume(temperature=25.0, volume=20.0)
+
+        # Verify pre-heated water is available
+        result = wwhrs.get_temp_cold_water(10.0)
+        self.assertEqual(result, [(25.0, 10.0)])
+
+        # Call timestep_end to reset
+        wwhrs.timestep_end()
+
+        # After reset, should return mains temperature
+        result = wwhrs.get_temp_cold_water(10.0)
+        self.assertEqual(result, [(17.0, 10.0)])
+
+    def test_get_temp_cold_water_partial_preheated(self):
+        """Test get_temp_cold_water when requesting more than pre-heated volume available"""
+        wwhrs = WWHRS_Instantaneous(
+            flow_rates=self.flow_rates,
+            system_a_efficiencies=self.system_a_efficiencies,
+            cold_water_source=self.cold_water_source,
+            system_a_utilisation_factor=self.system_a_utilisation_factor,
+        )
+
+        # Register limited pre-heated volume
+        wwhrs.register_preheated_volume(temperature=22.0, volume=8.0)
+
+        # Request more than available - should get mix of pre-heated and mains
+        result = wwhrs.get_temp_cold_water(15.0)
+
+        # First 8L at pre-heated temp, remaining 7L at mains temp (17.0)
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result[0], (22.0, 8.0))
+        self.assertEqual(result[1], (17.0, 7.0))
 
 
 class TestWWHRS_IntegrationScenarios(unittest.TestCase):

@@ -66,14 +66,71 @@ class WWHRS_Instantaneous:
         self.__system_c_utilisation_factor = system_c_utilisation_factor
         self.__system_c_efficiency_factor = system_c_efficiency_factor
 
-        # Storage for temperature (used by some systems)
-        list_temp_vol = self.__cold_water_source.get_temp_cold_water(1.0)
-        self.__stored_temperature = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
-            v for _, v in list_temp_vol
-        )
+        # Pre-heated water tracking: temperature and available volume
+        # Only water that passes through the heat exchanger while waste water
+        # is flowing can be pre-heated. This tracks how much is available.
+        self.__preheated_temperature = None
+        self.__preheated_volume_remaining = 0.0
 
         # Future expansion - track last use time
         self.__last_used_time = None
+
+    def register_preheated_volume(self, temperature: float, volume: float) -> None:
+        """
+        Register pre-heated water available from a shower event.
+
+        Called after a shower event processes through the WWHRS. The pre-heated
+        water is only available up to the volume of cold water that was drawn
+        through the heat exchanger during that shower.
+
+        If called multiple times within a timestep (e.g., multiple showers
+        connected to same WWHRS), volumes are accumulated with weighted average
+        temperature.
+
+        Args:
+            temperature: The pre-heated water temperature (T_cyl_feed)
+            volume: Volume of pre-heated water available (litres)
+
+        Raises:
+            ValueError: If volume is negative
+        """
+        if math.isclose(volume, 0.0, abs_tol=1e-10):
+            return
+
+        if volume < 0:
+            raise ValueError(f"volume cannot be negative, got {volume}")
+
+        if self.__preheated_volume_remaining > 0 and self.__preheated_temperature is not None:
+            # Multiple showers in same timestep - weighted average temperature
+            total_volume = self.__preheated_volume_remaining + volume
+            self.__preheated_temperature = (
+                (self.__preheated_temperature * self.__preheated_volume_remaining)
+                + (temperature * volume)
+            ) / total_volume
+            self.__preheated_volume_remaining = total_volume
+        else:
+            self.__preheated_temperature = temperature
+            self.__preheated_volume_remaining = volume
+
+    def timestep_end(self) -> None:
+        """
+        Reset state at the end of the timestep.
+
+        Pre-heated water is only available while waste water is actively flowing
+        through the WWHRS heat exchanger. Any pre-heated volume not consumed
+        during the timestep cannot carry over, as there will be no waste water
+        flow to maintain the pre-heating.
+
+        This must be called at the end of each timestep to prevent incorrect
+        energy recovery calculations in subsequent timesteps.
+
+        Note: While draw_off_water() consumes pre-heated volume, it may not
+        fully deplete it if the total cold water demand is less than the
+        registered pre-heated volume. This explicit reset ensures correctness
+        regardless of draw patterns.
+        """
+        self.__preheated_temperature = None
+        self.__preheated_volume_remaining = 0.0
 
     def calculate_performance(
         self, system_type, temp_target, flowrate_waste_water, volume_cold_water, temp_hot
@@ -288,16 +345,70 @@ class WWHRS_Instantaneous:
         y_interp = scipy.interpolate.interp1d(self.__flow_rates, efficiencies)
         return float(y_interp(flowrate))
 
-    def set_temperature_for_return(self, water_temperature):
-        """Set the stored temperature (used by systems C and A)."""
-        self.__stored_temperature = water_temperature
+    def get_temp_cold_water(self, volume_needed: float) -> list[tuple[float, float]]:
+        """
+        Get the temperature of cold water, accounting for pre-heated availability.
 
-    def get_temp_cold_water(self, volume_needed):
-        """Get the stored temperature."""
-        return [(self.__stored_temperature, volume_needed)]
+        Returns pre-heated temperature up to the available volume, then mains
+        temperature for any remainder.
 
-    def draw_off_water(self, volume_needed):
-        return self.get_temp_cold_water(volume_needed)
+        Args:
+            volume_needed: Volume of cold water required (litres)
+
+        Returns:
+            List of (temperature, volume) tuples.
+        """
+        result = []
+
+        if self.__preheated_volume_remaining > 0 and self.__preheated_temperature is not None:
+            # Provide pre-heated water up to available volume
+            preheated_to_provide = min(volume_needed, self.__preheated_volume_remaining)
+
+            if preheated_to_provide > 0:
+                result.append((self.__preheated_temperature, preheated_to_provide))
+
+            # Remainder from mains
+            remaining = volume_needed - preheated_to_provide
+            if remaining > 0:
+                result.extend(self.__cold_water_source.get_temp_cold_water(remaining))
+        else:
+            # No pre-heated water available
+            result = self.__cold_water_source.get_temp_cold_water(volume_needed)
+
+        return result
+
+    def draw_off_water(self, volume_needed: float) -> list[tuple[float, float]]:
+        """
+        Draw water, consuming pre-heated volume if available.
+
+        Unlike get_temp_cold_water(), this method consumes the pre-heated
+        volume so subsequent draws receive less (or no) pre-heated water.
+
+        Args:
+            volume_needed: Volume of water to draw (litres)
+
+        Returns:
+            List of (temperature, volume) tuples for the water drawn.
+        """
+        result = []
+
+        if self.__preheated_volume_remaining > 0 and self.__preheated_temperature is not None:
+            # Consume pre-heated water up to available volume
+            preheated_to_use = min(volume_needed, self.__preheated_volume_remaining)
+
+            if preheated_to_use > 0:
+                result.append((self.__preheated_temperature, preheated_to_use))
+                self.__preheated_volume_remaining -= preheated_to_use
+
+            # Remainder from mains
+            remaining = volume_needed - preheated_to_use
+            if remaining > 0:
+                result.extend(self.__cold_water_source.draw_off_water(remaining))
+        else:
+            # No pre-heated water available
+            result = self.__cold_water_source.draw_off_water(volume_needed)
+
+        return result
 
     def set_last_used_time(self, time):
         """Set the time when this WWHRS was last used (for future expansion)."""

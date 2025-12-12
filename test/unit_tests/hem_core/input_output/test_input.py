@@ -851,11 +851,11 @@ class TestApplianceGainsEvent:
         [
             (
                 {"demand_W": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"duration": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"start": -1},
@@ -2826,7 +2826,7 @@ class TestMechanicalVentilation:
             ),
             (
                 {"design_outdoor_air_flow_rate": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"mvhr_eff": -1},

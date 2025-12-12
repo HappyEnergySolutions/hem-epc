@@ -3337,22 +3337,18 @@ class HeatPump:
         return energy_standby, energy_crankcase_heater_mode, energy_off_mode
 
     def __extract_energy_from_source(self) -> None:
-        """If HP uses heat network as source, calculate energy extracted from heat network"""
+        """Calculate energy extracted from heat source (heat network or environment such as ground)"""
         for service_data in self.__service_results:
             service_name = service_data["service_name"]
             energy_delivered_HP = service_data["energy_delivered_HP"]
             energy_input_HP = service_data["energy_input_HP"]
-            energy_extracted_HP = energy_delivered_HP - energy_input_HP
 
-            if energy_extracted_HP < 0.0 and not math.isclose(
-                energy_extracted_HP, 0.0, abs_tol=1e-10
-            ):
-                raise ValueError(
-                    "Energy extracted from source ("
-                    + str(energy_extracted_HP)
-                    + ") by heat pump should not be negative for service "
-                    + service_name
-                )
+            # When heat pump is operating at very low load ratio, the energy consumption due to
+            # inertia effects may cause the energy input to exceed the energy output. The extra
+            # energy would most likely be lost through the casing, but such losses are not part of
+            # the energy extracted from the heat source so the energy extracted must not be allowed
+            # to become negative.
+            energy_extracted_HP = max(0.0, energy_delivered_HP - energy_input_HP)
 
             self.__energy_supply_heat_source_connections[service_name].demand_energy(
                 amount_demanded=energy_extracted_HP

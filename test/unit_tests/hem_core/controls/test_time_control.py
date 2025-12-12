@@ -1946,7 +1946,7 @@ class TestCombinationTimeControl(unittest.TestCase):
                     self.combination_control_req._CombinationTimeControl__evaluate_combination_in_req_period(  # type: ignore[private-attr]
                         combination_name="main"
                     ),
-                    [True, False, True, True, True, False, True, True][t_idx],
+                    [True, True, True, True, True, True, True, True][t_idx],
                 )
 
         self.combination_control_req._CombinationTimeControl__combination = {  # type: ignore[private-attr]
@@ -1960,7 +1960,7 @@ class TestCombinationTimeControl(unittest.TestCase):
                     self.combination_control_req._CombinationTimeControl__evaluate_combination_in_req_period(  # type: ignore[private-attr]
                         combination_name="main"
                     ),
-                    [True, False, True, True, True, False, True, True][t_idx],
+                    [True, True, True, True, True, True, True, True][t_idx],
                 )
 
         self.combination_control_req._CombinationTimeControl__combination = {  # type: ignore[private-attr]

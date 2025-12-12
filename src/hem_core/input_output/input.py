@@ -295,11 +295,11 @@ class ApplianceGainsEvent(StrictBaseModel):
             alias="demand_W",
             title="Demand",
             description="Electrical power consumption during the appliance event (unit: W)",
-            ge=0,
+            gt=0,
         ),
     ]
     duration: Annotated[
-        float, Field(description="Duration of the appliance event (unit: hours)", ge=0)
+        float, Field(description="Duration of the appliance event (unit: hours)", gt=0)
     ]
     start: Annotated[
         float,
@@ -2335,7 +2335,7 @@ class MechanicalVentilation(StrictBaseModel):
             ge=1,
         ),
     ] = 1
-    design_outdoor_air_flow_rate: Annotated[float, Field(description="(unit: m³/hour)", ge=0)]
+    design_outdoor_air_flow_rate: Annotated[float, Field(description="(unit: m³/hour)", gt=0)]
     ductwork: Annotated[
         list[MechanicalVentilationDuctwork] | None,
         Field(description="List of ductworks installed in this ventilation system"),

@@ -96,6 +96,7 @@ class TestEventApplianceGains(unittest.TestCase):
             "Events": [
                 {"start": 0.1, "duration": 1.75, "demand_W": 900.0},
                 {"start": 5.3, "duration": 1.50, "demand_W": 900.0},
+                {"start": 25.3, "duration": 1.50, "demand_W": 900.0},
             ],
             "Standby": 0.5,
             "loadshifting": {
@@ -288,16 +289,25 @@ class TestEventApplianceGains(unittest.TestCase):
     def test__process_event(self) -> None:
         eventdict = {"start": 3, "duration": 1.75, "demand_W": 900.0}
 
+        self.appliance_data["Events"] = []
+        self.event_app_gains = EventApplianceGains(
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.__smartcontrol,
+        )
+
         self.assertEqual(
             self.event_app_gains._EventApplianceGains__process_event(eventdict),
-            (20, [449.75, 449.75, 449.75, 224.875]),
+            (21, [899.5, 899.5, 899.5, 449.75, 0.0]),
         )
 
     def test_event_to_schedule(self) -> None:
         eventdict = {"start": 3, "duration": 1.75, "demand_W": 900.0}
         self.assertEqual(
             self.event_app_gains._EventApplianceGains__event_to_schedule(eventdict),
-            (6, [449.75, 449.75, 449.75, 224.875]),
+            (6, [899.5, 899.5, 899.5, 449.75, 0.0]),
         )
 
     def test_total_internal_gain(self) -> None:
@@ -312,9 +322,9 @@ class TestEventApplianceGains(unittest.TestCase):
                 0.35,
                 0.35,
                 504.07,
-                252.20999999999998,
-                252.20999999999998,
-                94.79749999999994,
+                630.0,
+                630.0,
+                441.10499999999996,
                 0.35,
                 0.35,
                 0.35,
@@ -325,10 +335,10 @@ class TestEventApplianceGains(unittest.TestCase):
                 0.35,
                 0.35,
                 0.35,
-                378.1400000000003,
                 252.21000000000018,
-                315.17499999999944,
-                0.35,
+                630.0,
+                630.0,
+                378.1399999999999,
                 0.35,
                 0.35,
                 0.35,
@@ -359,6 +369,15 @@ class TestEventApplianceGains(unittest.TestCase):
     def test___shift_iterative(self) -> None:
         eventdict = {"start": 2.33, "duration": 1.0, "demand_W": 900}
         s, a = 5, [600, 300]
+
+        self.appliance_data["Events"] = []
+        self.event_app_gains = EventApplianceGains(
+            energy_supply_conn=self.energy_supply_conn,
+            simulation_time=self.simtime,
+            appliance_data=self.appliance_data,
+            TFA=self.TFA,
+            smartcontrol=self.__smartcontrol,
+        )
 
         self.assertEqual(
             self.event_app_gains._EventApplianceGains__shift_iterative(
@@ -479,9 +498,10 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
             self.event_app_gains.total_internal_gain(zone_area)
 
         calls = self.smartcontrol.add_appliance_demand.call_args_list
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 3)
         self.assertEqual(calls[0].kwargs, {"t_idx": 5, "demand": 0.9, "energysupply": "mains elec"})
         self.assertEqual(calls[1].kwargs, {"t_idx": 6, "demand": 0.9, "energysupply": "mains elec"})
+        self.assertEqual(calls[2].kwargs, {"t_idx": 7, "demand": 0.0, "energysupply": "mains elec"})
 
     def test_weighted_loadshifting(self) -> None:
         """Test that the lowest weighted power is used for load shifting"""
@@ -573,7 +593,7 @@ class TestEventApplianceGains_total_internal_gain(unittest.TestCase):
             with self.subTest(i=t_idx):
                 self.assertEqual(
                     self.event_app_gains.total_internal_gain(zone_area),
-                    [0, 0, 0, 0, 90, 90, 0, 0, 0, 0, 0, 0][t_idx],
+                    [0, 0, 0, 0, 45.0, 90.0, 45.0, 0, 0, 0, 0, 0][t_idx],
                 )
 
     def test_two_appliances_loadshifted(self) -> None:

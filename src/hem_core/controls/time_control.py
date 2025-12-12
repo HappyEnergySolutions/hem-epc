@@ -902,12 +902,15 @@ class CombinationTimeControl(ControlCharge, ControlSetPoint):
                 return any(results)
             elif operation == ControlCombinationOperation.XOR:
                 return fsum(results) == 1  # XOR is true if exactly one result is True
-            elif operation == ControlCombinationOperation.MAX:
-                return max(results)
-            elif operation == ControlCombinationOperation.MIN:
-                return min(results)
-            elif operation == ControlCombinationOperation.MEAN:
-                return fsum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
+            elif operation in {
+                ControlCombinationOperation.MAX,
+                ControlCombinationOperation.MIN,
+                ControlCombinationOperation.MEAN,
+            }:
+                # MAX/MIN/MEAN are numeric operations for setpoints.
+                # In boolean context (in_required_period), use OR logic:
+                # "is any of the combined controls in its required period?"
+                return any(results)
             else:
                 raise ValueError(f"Unsupported operation: {operation}")  # PRAGMA: nocover
 

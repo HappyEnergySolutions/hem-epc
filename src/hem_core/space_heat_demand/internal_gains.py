@@ -173,7 +173,7 @@ class EventApplianceGains:
 
         self.__total_floor_area = TFA
         self.__standby_power = appliance_data["Standby"]
-        self.__usage_events = appliance_data["Events"]
+        self.__usage_events = sorted(appliance_data["Events"], key=lambda x: x["start"])
 
         if "loadshifting" in appliance_data:
             self.__max_shift = (
@@ -191,18 +191,16 @@ class EventApplianceGains:
         self.__total_power_supply = [
             self.__standby_power for x in range(self.__simulation_time.total_steps())
         ]
+        self.__process_events()
 
     def __process_events(self) -> None:
-        # adds demand from events up to and including the current timestep
-        # to the total annual demand. If there is loadshifting the demand of the event
-        # may occur in the future rather than at the time specified
-        for _ in range(len(self.__usage_events)):
-            if floor(self.__usage_events[0]["start"]) <= self.__simulation_time.current_hour():
-                eventdict = self.__usage_events.pop(0)
-            else:
-                # no events to process yet
-                break
+        # adds demand from events  to the total annual demand. If there is loadshifting the demand
+        # of the event may occur in the future rather than at the time specified
+        for eventdict in self.__usage_events:
             start_idx, power_timesteps = self.__process_event(eventdict=eventdict)
+            # Prevent this from including events that start after the end of the simulation.
+            if start_idx > self.__simulation_time.total_steps():
+                continue
             for i, power in enumerate(power_timesteps):
                 # any demand that is expected to run off past the end of the simulation is put at the last step
                 t_idx = min((start_idx + i), self.__simulation_time.total_steps() - 1)
@@ -282,28 +280,39 @@ class EventApplianceGains:
         demand_W_event = eventdict["demand_W"]
         start = eventdict["start"]
         duration = eventdict["duration"]
+        timestep = self.__simulation_time.timestep()
 
-        startoffset = start % self.__simulation_time.timestep()
-        start_idx = floor(start / self.__simulation_time.timestep())
+        startoffset = start % timestep
+        start_idx = floor(start / timestep)
 
         # if the event overruns the end of the timestep it starts in,
         # power needs to be allocated to two (or more) timesteps
         # according to the length of time within each timestep the appliance is being used for
-        integralx = 0.0
-        power_timesteps = [0.0 for x in range(ceil(duration / self.__simulation_time.timestep()))]
-        while integralx < duration:
-            segment = min(self.__simulation_time.timestep() - startoffset, duration - integralx)
-            idx = floor((integralx) / self.__simulation_time.timestep())
+        time_allocated_total = 0.0
+        power_timesteps = []
+        while time_allocated_total < duration:
+            time_unallocated = duration - time_allocated_total
+            time_allocated_this_timestep = min(timestep, time_unallocated)
             # subtract standby power from the added event power
             # as it is already accounted for when the list is initialised
-            power_timesteps[idx] += (demand_W_event - self.__standby_power) * segment
-            integralx += segment
+            power_timesteps.append(
+                (demand_W_event - self.__standby_power) * (time_allocated_this_timestep / timestep)
+            )
+            time_allocated_total += time_allocated_this_timestep
+
+        # If event starts part-way through a timestep, shift some of the demand from the starting
+        # timestep to the end timestep (spilling over into the next one if necessary)
+        power_offset = (startoffset / timestep) * power_timesteps[0]
+        power_timesteps[0] -= power_offset
+        power_timesteps[-1] += power_offset
+        power_overflow = max(0.0, power_timesteps[-1] - (demand_W_event - self.__standby_power))
+        power_timesteps[-1] -= power_overflow
+        power_timesteps.append(power_overflow)
+
         return start_idx, power_timesteps
 
     def total_internal_gain(self, zone_area: float) -> float:
         """Return the total internal gain for the current timestep, in W"""
-        # first process any usage events expected to occur within this timestep
-        self.__process_events()
         # Forward electricity demand (in kWh) to relevant EnergySupply object
         total_power_supplied = self.__total_power_supply[self.__simulation_time.index()]
         total_power_supplied_zone = total_power_supplied * zone_area / self.__total_floor_area
