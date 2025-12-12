@@ -252,6 +252,7 @@ class HeatStorageDryCore(ABC):
         :param target_energy: Target energy to deliver (kWh). If specified, solver stops when this is reached.
         :return: Tuple containing (energy_delivered in kWh, time_used in hours, energy_charged in kWh, final_soc).
         """
+
         if mode == OutputMode.MIN:
             soc_array = self.__soc_min_array
             power_func = self.__power_min_func
@@ -700,6 +701,8 @@ class HeatStorageDryCore(ABC):
         return self.__state_of_charge
 
     def _set_state_of_charge(self, soc: float):
+        if math.isclose(soc, 0.0, abs_tol=1e-10):
+            soc = 0.0
         self.__state_of_charge = np.clip(soc, 0.0, 1.0)
 
     def _get_storage_capacity(self) -> float:
