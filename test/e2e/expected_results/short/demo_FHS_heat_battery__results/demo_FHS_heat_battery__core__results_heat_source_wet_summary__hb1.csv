@@ -1,5 +1,5 @@
 Overall
-energy_output_required,kWh,16.2816657
+energy_output_required,kWh,16.28063454
 time_running,secs,7618.953661
 energy_delivered_HB,kWh,10.07530415
 energy_delivered_backup,kWh,0.0
@@ -21,7 +21,7 @@ energy_delivered_total,kWh,0.7696463823
 energy_charged_during_service,kWh,0.0
 
 hb1_space_heating: zone 1 radiators
-energy_output_required,kWh,15.51201932
+energy_output_required,kWh,15.51098816
 time_running,secs,7200.0
 energy_delivered_HB,kWh,9.305657764
 energy_delivered_backup,kWh,0.0
