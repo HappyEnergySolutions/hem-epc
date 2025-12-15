@@ -3018,7 +3018,7 @@
           "type": "number"
         },
         "pump_power_at_flow_rate": {
-          "description": "Pump power of the buffer tank - emitters loop (unit: W)",
+          "description": "Pump power of the buffer tank - emitters loop (unit: kW)",
           "minimum": 0,
           "title": "Pump Power At Flow Rate",
           "type": "number"
@@ -6251,13 +6251,13 @@
           "type": "number"
         },
         "power_pump": {
-          "description": "Power of collector pump (unit: W)",
+          "description": "Power of collector pump (unit: kW)",
           "minimum": 0,
           "title": "Power Pump",
           "type": "number"
         },
         "power_pump_control": {
-          "description": "Power of collector pump controller (unit: W)",
+          "description": "Power of collector pump controller (unit: kW)",
           "minimum": 0,
           "title": "Power Pump Control",
           "type": "number"
