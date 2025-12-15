@@ -861,7 +861,7 @@ class CombinationTimeControl(ControlCharge, ControlSetPoint):
         operation = ControlCombinationOperation(combination["operation"])
         controls = combination["controls"]
 
-        results = []
+        results: list[bool] = []
         has_onoff = False
         has_setpoint = False
 
@@ -904,7 +904,7 @@ class CombinationTimeControl(ControlCharge, ControlSetPoint):
             elif operation == ControlCombinationOperation.OR_:
                 return any(results)
             elif operation == ControlCombinationOperation.XOR:
-                return fsum(results) == 1  # XOR is true if exactly one result is True
+                return sum(results) == 1  # XOR is true if exactly one result is True
             elif operation in {
                 ControlCombinationOperation.MAX,
                 ControlCombinationOperation.MIN,
