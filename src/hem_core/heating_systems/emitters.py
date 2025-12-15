@@ -485,13 +485,11 @@ class Emitters(SpaceHeatSystem):
         """
 
         # consider multiple emitters and solve for T_E iteratively
-        def func_temp_emitter_req(T_E: np.typing.NDArray[float]):
+        def func_temp_emitter_req(T_E: np.typing.NDArray[float] | float):
             T_E_scalar = T_E.item() if hasattr(T_E, "item") else T_E
-            with warnings.catch_warnings():
-                return power_emitter_req - math.fsum(
-                    emitter["c"] * (T_E_scalar - temp_rm) ** emitter["n"]
-                    for emitter in self.__emitters
-                )
+            return power_emitter_req - math.fsum(
+                emitter["c"] * (T_E_scalar - temp_rm) ** emitter["n"] for emitter in self.__emitters
+            )
 
         # solve for T_E using fsolve, temp_rm + 10 is inital guess for T_E
         try:
