@@ -498,7 +498,7 @@ class HeatPumpBufferTank(StrictBaseModel):
     ]
     pump_power_at_flow_rate: Annotated[
         float,
-        Field(description="Pump power of the buffer tank - emitters loop (unit: W)", ge=0),
+        Field(description="Pump power of the buffer tank - emitters loop (unit: kW)", ge=0),
     ]
     volume: Annotated[
         float,
@@ -2085,9 +2085,9 @@ class SolarThermalSystem(StrictBaseModel):
     modules: Annotated[int, Field(ge=1, description="Number of collector modules installed")]
     orientation360: Orientation360
     peak_collector_efficiency: FloatBetween0and1
-    power_pump: Annotated[float, Field(description="Power of collector pump (unit: W)", ge=0)]
+    power_pump: Annotated[float, Field(description="Power of collector pump (unit: kW)", ge=0)]
     power_pump_control: Annotated[
-        float, Field(description="Power of collector pump controller (unit: W)", ge=0)
+        float, Field(description="Power of collector pump controller (unit: kW)", ge=0)
     ]
     second_order_hlc: Annotated[
         float,
