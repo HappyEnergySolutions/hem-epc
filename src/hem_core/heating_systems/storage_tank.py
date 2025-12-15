@@ -1150,7 +1150,7 @@ class StorageTank(WaterSupplyBase):
 
             # Volume of water required at this layer
             if layer_vol < remaining_demanded_volume or math.isclose(
-                layer_vol, remaining_demanded_volume
+                layer_vol, remaining_demanded_volume, abs_tol=1e-10
             ):
                 # This is the case where layer cannot meet all remaining demanded volume
                 required_vol = layer_vol

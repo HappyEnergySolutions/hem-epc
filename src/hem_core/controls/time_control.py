@@ -257,7 +257,10 @@ class ChargeControl(BoolTimeControl, ControlCharge):
             if (
                 temp_charge_cut is not None
                 and temp_air is not None
-                and (temp_air > temp_charge_cut or math.isclose(temp_air, temp_charge_cut))
+                and (
+                    temp_air > temp_charge_cut
+                    or math.isclose(temp_air, temp_charge_cut, abs_tol=1e-10)
+                )
             ):
                 # Control logic cut when temp_air is over temp_charge cut
                 target_charge_nominal = 0.0
@@ -381,11 +384,11 @@ class ChargeControl(BoolTimeControl, ControlCharge):
 
         # Edge cases: If temperature is below the first point or above the last point
         if external_temp < correlation[0]["temperature"] or math.isclose(
-            external_temp, correlation[0]["temperature"]
+            external_temp, correlation[0]["temperature"], abs_tol=1e-10
         ):
             return correlation[0]["max_charge"]
         elif external_temp > correlation[-1]["temperature"] or math.isclose(
-            external_temp, correlation[-1]["temperature"]
+            external_temp, correlation[-1]["temperature"], abs_tol=1e-10
         ):
             return correlation[-1]["max_charge"]
 
@@ -398,8 +401,8 @@ class ChargeControl(BoolTimeControl, ControlCharge):
 
             if (
                 not math.isclose(temp_1, temp_2)
-                and (temp_1 < external_temp or math.isclose(temp_1, external_temp))
-                and (external_temp < temp_2 or math.isclose(temp_2, external_temp))
+                and (temp_1 < external_temp or math.isclose(temp_1, external_temp, abs_tol=1e-10))
+                and (external_temp < temp_2 or math.isclose(temp_2, external_temp, abs_tol=1e-10))
             ):
                 # Perform linear interpolation
                 slope = (max_charge_2 - max_charge_1) / (temp_2 - temp_1)

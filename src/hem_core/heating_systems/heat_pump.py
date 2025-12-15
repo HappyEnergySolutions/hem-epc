@@ -2461,7 +2461,7 @@ class HeatPump:
         """Check if heat pump is outside operating limits"""
         temp_source = self.__get_temp_source()
         below_min_ext_temp = temp_source < self.__temp_lower_op_limit or math.isclose(
-            temp_source, self.__temp_lower_op_limit
+            temp_source, self.__temp_lower_op_limit, abs_tol=1e-10
         )
 
         if (
@@ -2542,7 +2542,7 @@ class HeatPump:
         cost_hp_cop_op_cond = cost_hp / cop_op_cond
         cost_boiler_eff = cost_boiler / boiler_eff
         if cost_hp_cop_op_cond < cost_boiler_eff or math.isclose(
-            cost_hp_cop_op_cond, cost_boiler_eff
+            cost_hp_cop_op_cond, cost_boiler_eff, abs_tol=1e-10
         ):
             hp_cost_effective = True
         else:
@@ -2858,7 +2858,7 @@ class HeatPump:
 
         if self.__buffer_tank is not None:
             if energy_delivered_total > heat_loss_buffer_kWh or math.isclose(
-                energy_delivered_total, heat_loss_buffer_kWh
+                energy_delivered_total, heat_loss_buffer_kWh, abs_tol=1e-10
             ):
                 energy_delivered_total -= heat_loss_buffer_kWh
                 self.__buffer_tank.update_buffer_loss(buffer_loss=0.0)
