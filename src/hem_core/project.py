@@ -8,12 +8,11 @@ initialises the relevant objects in the core model.
 # Standard library imports
 import importlib.metadata
 import logging
-import math
 import sys
 from collections import OrderedDict
 from copy import deepcopy
 from datetime import datetime, timedelta
-from math import ceil, fsum
+from math import ceil, fsum, isclose
 from pathlib import Path
 
 # Third-party imports
@@ -3354,7 +3353,7 @@ class Project:
             if hc_name is None:
                 continue
             # Take absolute value because cooling system output is reported as a negative value
-            hc_output_overall[hc_name] = abs(sum(hc_output))
+            hc_output_overall[hc_name] = abs(fsum(hc_output))
             hc_input_overall[hc_name] = 0.0
             energy_supply_conn_names = energy_supply_conn_name_for_space_hc_system[hc_name]
             if not isinstance(energy_supply_conn_names, list):
@@ -3404,9 +3403,9 @@ class Project:
                 else:
                     total_consumed += sum_arr
             grid_to_consumption = fsum(output_core.grid_to_consumption[key])
-            generation_to_grid = abs(sum(output_core.generation_to_grid[key]))
+            generation_to_grid = abs(fsum(output_core.generation_to_grid[key]))
             gen_to_storage = fsum(output_core.energy_to_storage[key])
-            storage_to_consumption = abs(sum(output_core.energy_from_storage[key]))
+            storage_to_consumption = abs(fsum(output_core.energy_from_storage[key]))
             gen_to_diverter = fsum(output_core.energy_diverted[key])
             total_gross_import = fsum(output_core.energy_import[key])
             total_gross_export = fsum(output_core.energy_export[key])
@@ -3426,7 +3425,7 @@ class Project:
                 net_import=total_gross_import + total_gross_export,
                 generation_to_storage=gen_to_storage,
                 storage_to_consumption=storage_to_consumption,
-                grid_to_storage=abs(sum(output_core.storage_from_grid[key])),
+                grid_to_storage=abs(fsum(output_core.storage_from_grid[key])),
                 generation_to_diverter=gen_to_diverter,
                 storage_efficiency=storage_eff,
                 total_gross_import=total_gross_import,
@@ -3443,7 +3442,7 @@ class Project:
                 delivered_energy_dict[fuel]["total"] = 0.0
                 for end_use, delivered_energy in end_uses.items():
                     sum_delivered_energy = fsum(delivered_energy)
-                    if sum_delivered_energy > 0 or math.isclose(
+                    if sum_delivered_energy > 0 or isclose(
                         sum_delivered_energy, 0.0, abs_tol=1e-10
                     ):
                         delivered_energy_dict[fuel][end_use] = fsum(delivered_energy)
