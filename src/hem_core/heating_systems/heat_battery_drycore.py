@@ -293,6 +293,12 @@ class HeatStorageDryCore(ABC):
             # Ensure SOC stays within bounds
             soc = np.clip(soc, 0, soc_max)
 
+            if math.isclose(soc, 0.0, abs_tol=1e-10):
+                soc = 0.0
+
+            if math.isclose(soc, soc_max, abs_tol=1e-10):
+                soc = soc_max
+
             # Discharging: calculate power used based on SOC
             discharge_rate = -power_interp(soc)
             # Track the total energy delivered (discharged energy)
@@ -304,7 +310,10 @@ class HeatStorageDryCore(ABC):
             if soc < soc_max:
                 dcharged_dt = charge_rate
             else:
-                dcharged_dt = min(ddelivered_dt, charge_rate) if target_charge > 0 else 0.0
+                if target_charge > 0 and not math.isclose(target_charge, 0.0, abs_tol=1e-10):
+                    dcharged_dt = min(ddelivered_dt, charge_rate)
+                else:
+                    dcharged_dt = 0.0
 
             # Net SOC rate of change (discharge + charge), divided by storage capacity
             dsoc_dt = (-ddelivered_dt + dcharged_dt) / self.__storage_capacity
@@ -333,7 +342,11 @@ class HeatStorageDryCore(ABC):
 
         # Combine events
         events = [soc_zero_event]
-        if target_energy is not None and target_energy > 0:
+        if (
+            target_energy is not None
+            and target_energy > 0.0
+            and not math.isclose(target_energy, 0.0, abs_tol=1e-10)
+        ):
             events.append(target_energy_event)
 
         # Set initial conditions
@@ -427,7 +440,7 @@ class HeatStorageDryCore(ABC):
 
         # Charging setup
         target_charge = self.__target_electric_charge(time=self.__simulation_time.current_hour())
-        if target_charge > 0:
+        if target_charge > 0.0 and not math.isclose(target_charge, 0.0, abs_tol=1e-10):
             charge_rate = self.__pwr_in
             soc_max = target_charge
         else:
