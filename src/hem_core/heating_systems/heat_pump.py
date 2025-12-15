@@ -1378,7 +1378,8 @@ class HeatPumpServiceWater(HeatPumpService):
         # TODO Arbitrary volume used here for reference cold water temperature
         list_temp_vol = self.__cold_feed.get_temp_cold_water(volume_needed=1.0)
         temp_cold_water = Celcius2Kelvin(
-            temp_C=sum(t * v for t, v in list_temp_vol) / math.fsum(v for _, v in list_temp_vol)
+            temp_C=math.fsum(t * v for t, v in list_temp_vol)
+            / math.fsum(v for _, v in list_temp_vol)
         )
 
         return self.heat_pump._HeatPump__demand_energy(  # type: ignore[AttributeAccessIssue]
