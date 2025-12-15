@@ -1450,7 +1450,7 @@ class SmartHotWaterTank(StorageTank):
 
         # Turn heater on if state of charge is less than minimum state of charge
         if setpntmin is not None and (
-            state_of_charge < setpntmin or math.isclose(state_of_charge, setpntmin)
+            state_of_charge < setpntmin or math.isclose(state_of_charge, setpntmin, abs_tol=1e-10)
         ):
             self._heating_active[heat_source] = True
 
