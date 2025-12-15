@@ -914,7 +914,6 @@ class StorageTank(WaterSupplyBase):
         elif location == WaterPipeworkLocation.INTERNAL:
             return self.__project.temp_internal_air_prev_timestep()
         else:
-            # if the location is neither external nor internal, raise an AssertionError
             raise ValueError(f"Unexpected location: {location}")
 
     def get_cold_water_source(self) -> WaterSupplyBase:
@@ -1814,8 +1813,8 @@ class SmartHotWaterTank(StorageTank):
                         needed_volume -= move_volume
                         if needed_volume < 0 or math.isclose(needed_volume, 0.0, abs_tol=1e-10):
                             break
-                # TODO: Replace assert with raise ValueError or logging (depending on intent)
-                assert remaining_vols[i] == self._Vol_n[i], "Volume mismatch in layer " + str(i)
+                if remaining_vols[i] != self._Vol_n[i]:
+                    raise ValueError(f"Volume mismatch in layer {i}")  # pragma: no cover
 
                 # Temperatures after moving
                 # ----------------
@@ -1903,8 +1902,10 @@ class SmartHotWaterTank(StorageTank):
         )
 
         # Check that the volume pumped doesn't exceed the volume of water up to the heater layer
-        # TODO don't use assert outside of tests...
-        assert volume_pumped <= math.fsum(bottom_volumes)
+        if volume_pumped > math.fsum(bottom_volumes):
+            raise ValueError(
+                "Volume pumped is higher than total bottom volumes"
+            )  # pragma: no cover
 
         # Cap volume pumped based on pump max flow rate in timestep
         max_volume_pumped = (
