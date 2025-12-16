@@ -3959,7 +3959,7 @@
             }
           ],
           "default": null,
-          "description": "Maximum backup power (unit: kW)",
+          "description": "Backup resistive heater maximum power (unit: kW)",
           "title": "Power Max Backup"
         },
         "power_off": {

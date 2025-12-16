@@ -5,6 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
+import pydantic
 import pytest
 from pydantic import BaseModel, ValidationError
 
@@ -16,8 +17,10 @@ from hem_core.input_output.enums import (
     EcoDesignControllerClass,
     FloorType,
     FuelType,
+    HeatPumpBackupControlType,
     HeatPumpSinkType,
     HeatPumpSourceType,
+    HeatSourceLocation,
     InverterType,
     MassDistributionClass,
     MechVentType,
@@ -66,6 +69,7 @@ from hem_core.input_output.input import (
     ExternalSensorCorrelation,
     FancoilTestData,
     FanSpeedData,
+    HeatPumpBoiler,
     HeatPumpBufferTank,
     HeatPumpHotWaterOnly,
     HeatPumpHotWaterOnlyTestDatum,
@@ -5080,7 +5084,7 @@ class TestExternalConditionsInput:
 
 class TestHeatSourceWetHeatPump:
     @pytest.fixture
-    def valid_example(self) -> HeatSourceWetHeatPump:
+    def valid_heat_pump(self) -> HeatSourceWetHeatPump:
         return HeatSourceWetHeatPump(
             type="HeatPump",
             EnergySupply="mains elec",
@@ -5103,7 +5107,24 @@ class TestHeatSourceWetHeatPump:
             eahp_mixed_min_temp=10,
             test_data_EN14825=[],
             time_constant_onoff_operation=140,
+            time_delay_backup=0.5,
             var_flow_temp_ctrl_during_test=True,
+        )
+
+    @pytest.fixture(scope="class")
+    def valid_boiler(self) -> HeatPumpBoiler:
+        return HeatPumpBoiler(
+            EnergySupply="mains_gas",
+            EnergySupply_aux="mains elec",
+            boiler_location=HeatSourceLocation.INTERNAL,
+            efficiency_full_load=0.9,
+            efficiency_part_load=0.7,
+            electricity_circ_pump=0.0,
+            electricity_full_load=0.0,
+            electricity_part_load=0.0,
+            electricity_standby=0.0,
+            modulation_load=0.0,
+            rated_power=6.0,
         )
 
     @pytest.mark.parametrize(
@@ -5195,12 +5216,120 @@ class TestHeatSourceWetHeatPump:
         self,
         inputs: dict[str, Any],
         expected_message: str,
-        valid_example: HeatSourceWetHeatPump,
+        valid_heat_pump: HeatSourceWetHeatPump,
     ):
         with pytest.raises(ValidationError, match=expected_message):
             HeatSourceWetHeatPump(
-                **(valid_example.model_dump(by_alias=True) | inputs),
+                **(valid_heat_pump.model_dump(by_alias=True) | inputs),
             )
+
+    @pytest.mark.parametrize(
+        "inputs, valid, exception_match",
+        # Valid
+        [
+            (
+                {
+                    "boiler": None,
+                    "backup_ctrl_type": control_type,
+                    "power_max_backup": 3.0,
+                    "time_delay_backup": 0.5,
+                },
+                True,
+                None,
+            )
+            for control_type in [
+                HeatPumpBackupControlType.TOP_UP,
+                HeatPumpBackupControlType.SUBSTITUTE,
+            ]
+        ]
+        + [
+            (
+                {
+                    "boiler": True,
+                    "backup_ctrl_type": control_type,
+                    "power_max_backup": None,
+                    "time_delay_backup": 0.5,
+                },
+                True,
+                None,
+            )
+            for control_type in [
+                HeatPumpBackupControlType.TOP_UP,
+                HeatPumpBackupControlType.SUBSTITUTE,
+            ]
+        ]
+        # Invalid
+        + [
+            (
+                {
+                    "boiler": None,
+                    "backup_ctrl_type": HeatPumpBackupControlType.NONE,
+                    "power_max_backup": 3.0,
+                    "time_delay_backup": 0.5,
+                },
+                False,
+                "power_max_backup can not be set if backup_ctrl_type is 'None'.",
+            ),
+            (
+                {
+                    "boiler": True,
+                    "backup_ctrl_type": HeatPumpBackupControlType.NONE,
+                    "power_max_backup": None,
+                    "time_delay_backup": 0.5,
+                },
+                False,
+                "boiler can not be set if backup_ctrl_type is 'None'.",
+            ),
+            (
+                {
+                    "boiler": None,
+                    "backup_ctrl_type": HeatPumpBackupControlType.TOP_UP,
+                    "power_max_backup": 3.0,
+                    "time_delay_backup": None,
+                },
+                False,
+                "time_delay_backup is required if backup_ctrl_type is set.",
+            ),
+            (
+                {
+                    "boiler": True,
+                    "backup_ctrl_type": HeatPumpBackupControlType.NONE,
+                    "power_max_backup": 3.0,
+                    "time_delay_backup": 0.5,
+                },
+                False,
+                "power_max_backup and boiler can not both be set.",
+            ),
+            (
+                {
+                    "boiler": None,
+                    "backup_ctrl_type": HeatPumpBackupControlType.TOP_UP,
+                    "power_max_backup": None,
+                    "time_delay_backup": 0.5,
+                },
+                False,
+                "Either power_max_backup or boiler is required if backup_ctrl_type is set.",
+            ),
+        ],
+    )
+    def test_validate_backup_configuration(
+        self,
+        inputs: dict[str, Any],
+        valid: bool,
+        exception_match: str | None,
+        valid_heat_pump: HeatSourceWetHeatPump,
+        valid_boiler: HeatPumpBoiler,
+    ):
+        if inputs.get("boiler", None) is True:
+            inputs["boiler"] = valid_boiler
+        if valid:
+            heat_pump = HeatSourceWetHeatPump(
+                **(valid_heat_pump.model_dump(by_alias=True) | inputs)
+            )
+            assert isinstance(heat_pump, HeatSourceWetHeatPump)
+        else:
+            with pytest.raises(pydantic.ValidationError, match=exception_match):
+                HeatSourceWetHeatPump(**(valid_heat_pump.model_dump(by_alias=True) | inputs))
 
 
 class TestHeatPumpBufferTank:
