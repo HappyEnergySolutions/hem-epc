@@ -3344,7 +3344,7 @@ class HeatSourceWetHeatPump(StrictBaseModel):
         float | None, Field(description="Power consumption of warm air fan (unit: kW)", ge=0)
     ] = None
     power_max_backup: Annotated[
-        float | None, Field(description="Maximum backup power (unit: kW)", ge=0)
+        float | None, Field(description="Backup resistive heater maximum power (unit: kW)", ge=0)
     ] = None
     power_off: Annotated[
         float, Field(description="Power consumption when heat pump is off (unit: kW)", ge=0)
@@ -3383,6 +3383,24 @@ class HeatSourceWetHeatPump(StrictBaseModel):
     var_flow_temp_ctrl_during_test: Annotated[
         bool, Field(description="Whether variable flow temperature control was used during testing")
     ]
+
+    @model_validator(mode="after")
+    def validate_backup_configuration(self):
+        if self.boiler is not None and self.power_max_backup is not None:
+            raise ValueError("power_max_backup and boiler can not both be set.")
+        if self.backup_ctrl_type is HeatPumpBackupControlType.NONE:
+            if self.boiler is not None:
+                raise ValueError("boiler can not be set if backup_ctrl_type is 'None'.")
+            if self.power_max_backup is not None:
+                raise ValueError("power_max_backup can not be set if backup_ctrl_type is 'None'.")
+        else:
+            if self.time_delay_backup is None:
+                raise ValueError("time_delay_backup is required if backup_ctrl_type is set.")
+            if self.boiler is None and self.power_max_backup is None:
+                raise ValueError(
+                    "Either power_max_backup or boiler is required if backup_ctrl_type is set."
+                )
+        return self  # Valid
 
 
 HeatSourceWet = Annotated[

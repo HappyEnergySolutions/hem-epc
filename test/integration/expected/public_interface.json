@@ -1847,7 +1847,14 @@
             ],
             "return": "None"
           },
-          "methods": {}
+          "methods": {
+            "validate_backup_configuration": {
+              "parameters": [
+                "self"
+              ],
+              "return": "None"
+            }
+          }
         },
         "HeatSourceWetServiceWaterRegular": {
           "init": {
