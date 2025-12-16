@@ -969,16 +969,16 @@ class TestElectricBattery:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"capacity": -1},
-                "Input should be greater than or equal to 0",
+                {"capacity": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"maximum_charge_rate_one_way_trip": -1},
-                "Input should be greater than or equal to 0",
+                {"maximum_charge_rate_one_way_trip": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"maximum_discharge_rate_one_way_trip": -1},
-                "Input should be greater than or equal to 0",
+                {"maximum_discharge_rate_one_way_trip": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"minimum_charge_rate_one_way_trip": -1},
@@ -1059,8 +1059,8 @@ class TestFanSpeedData:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"temperature_diff": -1},
-                "Input should be greater than or equal to 0",
+                {"temperature_diff": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -1097,8 +1097,8 @@ class TestBoilerBase:
         "inputs, expected_message",
         [
             (
-                {"efficiency_full_load": -1},
-                "Input should be greater than or equal to 0",
+                {"efficiency_full_load": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"efficiency_full_load": 2},
@@ -1125,16 +1125,16 @@ class TestBoilerBase:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"electricity_full_load": -1},
-                "Input should be greater than or equal to 0",
+                {"electricity_full_load": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"electricity_part_load": -1},
-                "Input should be greater than or equal to 0",
+                {"electricity_part_load": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"electricity_standby": -1},
-                "Input should be greater than or equal to 0",
+                {"electricity_standby": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"rated_power": 0},
@@ -1218,16 +1218,16 @@ class TestHeatSourceWetHeatBattery:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"electricity_standby": -1},
-                "Input should be greater than or equal to 0",
+                {"electricity_standby": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"max_rated_losses": -1},
-                "Input should be greater than or equal to 0",
+                {"max_rated_losses": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"number_of_units": -1},
-                "Input should be greater than or equal to 0",
+                {"number_of_units": 0},
+                "Input should be greater than or equal to 1",
             ),
             (
                 {"max_temperature": -9999},
@@ -1274,8 +1274,8 @@ class TestHeatSourceWetHIU:
                 "Input should be greater than 0",
             ),
             (
-                {"HIU_daily_loss": -1},
-                "Input should be greater than or equal to 0",
+                {"HIU_daily_loss": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"building_level_distribution_losses": -1},
@@ -1286,8 +1286,8 @@ class TestHeatSourceWetHIU:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"power_aux": -1},
-                "Input should be greater than or equal to 0",
+                {"power_aux": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -1321,24 +1321,28 @@ class TestHotWaterSourceCombiBoiler:
         "inputs, expected_message",
         [
             (
-                {"daily_HW_usage": -1},
-                "Input should be greater than or equal to 0",
+                {"daily_HW_usage": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"rejected_energy_1": -1},
-                "Input should be greater than or equal to 0",
+                {"rejected_energy_1": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"storage_loss_factor_1": -1},
-                "Input should be greater than or equal to 0",
+                {"storage_loss_factor_1": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"storage_loss_factor_2": -1},
-                "Input should be greater than or equal to 0",
+                {"storage_loss_factor_2": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"setpoint_temp": -9999},
-                "Input should be greater than or equal to -273.15",
+                "Input should be greater than or equal to 0",
+            ),
+            (
+                {"setpoint_temp": 101},
+                "Input should be less than or equal to 100",
             ),
             (
                 {"storage_loss_factor_2": 2.3},
@@ -1357,9 +1361,9 @@ class TestHotWaterSourceCombiBoiler:
                     "separate_DHW_tests": "M&L",
                     "rejected_factor_3": 0.0002,
                     "storage_loss_factor_1": None,
-                    "storage_loss_factor_2": -1,
+                    "storage_loss_factor_2": 0,
                 },
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {
@@ -1405,7 +1409,11 @@ class TestHotWaterSourceHUI:
         [
             (
                 {"setpoint_temp": -9999},
-                "Input should be greater than or equal to -273.15",
+                "Input should be greater than or equal to 0",
+            ),
+            (
+                {"setpoint_temp": 101},
+                "Input should be less than or equal to 100",
             ),
         ],
     )
@@ -1436,8 +1444,8 @@ class TestHotWaterSourcePointOfUse:
         "inputs, expected_message",
         [
             (
-                {"efficiency": -1},
-                "Input should be greater than or equal to 0",
+                {"efficiency": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"efficiency": 2},
@@ -1445,7 +1453,11 @@ class TestHotWaterSourcePointOfUse:
             ),
             (
                 {"setpoint_temp": -9999},
-                "Input should be greater than or equal to -273.15",
+                "Input should be greater than or equal to 0",
+            ),
+            (
+                {"setpoint_temp": 101},
+                "Input should be less than or equal to 100",
             ),
         ],
     )
@@ -1526,8 +1538,8 @@ class TestOtherWaterUse:
         "inputs, expected_message",
         [
             (
-                {"flowrate": -1},
-                "Input should be greater than or equal to 0",
+                {"flowrate": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -1556,7 +1568,7 @@ class TestScheduleRepeaterForBoolean:
         [
             (
                 {"repeat": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than or equal to 1",
             ),
         ],
     )
@@ -1585,7 +1597,7 @@ class TestScheduleRepeaterForDouble:
         [
             (
                 {"repeat": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than or equal to 1",
             ),
         ],
     )
@@ -1614,8 +1626,8 @@ class TestShowerMixer:
         "inputs, expected_message",
         [
             (
-                {"flowrate": -1},
-                "Input should be greater than or equal to 0",
+                {"flowrate": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -1665,8 +1677,8 @@ class TestShowerInstantElectric:
         "inputs, expected_message",
         [
             (
-                {"rated_power": -1},
-                "Input should be greater than or equal to 0",
+                {"rated_power": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -1839,8 +1851,8 @@ class TestSpaceHeatSystemHeatSource:
         "inputs, expected_message",
         [
             (
-                {"temp_flow_limit_upper": -1},
-                "Input should be greater than or equal to 0",
+                {"temp_flow_limit_upper": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -1925,8 +1937,8 @@ class TestVent:
                 "Input should be less than or equal to 180",
             ),
             (
-                {"pressure_difference_ref": -1},
-                "Input should be greater than or equal to 0",
+                {"pressure_difference_ref": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -1956,20 +1968,20 @@ class TestVentilationLeaks:
         "inputs, expected_message",
         [
             (
-                {"env_area": -1},
-                "Input should be greater than or equal to 0",
+                {"env_area": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"test_pressure": -1},
-                "Input should be greater than or equal to 0",
+                {"test_pressure": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"test_result": -1},
-                "Input should be greater than or equal to 0",
+                {"test_result": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"ventilation_zone_height": -1},
-                "Input should be greater than or equal to 0",
+                {"ventilation_zone_height": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -1997,20 +2009,24 @@ class TestWaterHeatingEvent:
         "inputs, expected_message",
         [
             (
-                {"duration": -1},
-                "Input should be greater than or equal to 0",
+                {"duration": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"start": -1},
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"volume": -1},
+                {"volume": 0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"temperature": -1},
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"temperature": -274},
-                "Input should be greater than or equal to -273.15",
+                {"temperature": 101},
+                "Input should be less than or equal to 100",
             ),
         ],
     )
@@ -2060,8 +2076,8 @@ class TestWaterPipework:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"length": -1},
-                "Input should be greater than or equal to 0",
+                {"length": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -2213,8 +2229,8 @@ class TestWetEmitterUFH:
                 "Input should be greater than 0",
             ),
             (
-                {"emitter_floor_area": -1},
-                "Input should be greater than or equal to 0",
+                {"emitter_floor_area": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"frac_convective": -1},
@@ -2298,8 +2314,8 @@ class TestWindowShadingObstacle:
         "inputs, expected_message",
         [
             (
-                {"height": -1},
-                "Input should be greater than or equal to 0",
+                {"height": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"distance": -1},
@@ -2340,8 +2356,8 @@ class TestWindowShadingObject:
         "inputs, expected_message",
         [
             (
-                {"depth": -1},
-                "Input should be greater than or equal to 0",
+                {"depth": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"distance": -1},
@@ -2374,8 +2390,8 @@ class TestBath:
         "inputs, expected_message",
         [
             (
-                {"flowrate": -1},
-                "Input should be greater than or equal to 0",
+                {"flowrate": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"size": 0},
@@ -2460,8 +2476,8 @@ class TestImmersionHeater:
         "inputs, expected_message",
         [
             (
-                {"power": -1},
-                "Input should be greater than or equal to 0",
+                {"power": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"heater_position": -1},
@@ -2520,28 +2536,28 @@ class TestSolarThermalSystem:
         "inputs, expected_message",
         [
             (
-                {"area_module": -1},
-                "Input should be greater than or equal to 0",
+                {"area_module": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"collector_mass_flow_rate": -1},
-                "Input should be greater than or equal to 0",
+                {"collector_mass_flow_rate": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"first_order_hlc": -1},
-                "Input should be greater than or equal to 0",
+                {"first_order_hlc": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"incidence_angle_modifier": -1},
-                "Input should be greater than or equal to 0",
+                {"incidence_angle_modifier": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"incidence_angle_modifier": 2},
                 "Input should be less than or equal to 1",
             ),
             (
-                {"peak_collector_efficiency": -1},
-                "Input should be greater than or equal to 0",
+                {"peak_collector_efficiency": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"peak_collector_efficiency": 2},
@@ -2560,8 +2576,8 @@ class TestSolarThermalSystem:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"solar_loop_piping_hlc": -1},
-                "Input should be greater than or equal to 0",
+                {"solar_loop_piping_hlc": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"modules": 0},
@@ -2645,8 +2661,8 @@ class TestHeatSourceWetServiceWaterRegular:
                 "Input should be less than or equal to 1",
             ),
             (
-                {"temp_flow_limit_upper": -274},
-                "Input should be greater than or equal to -273.15",
+                {"temp_flow_limit_upper": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -2708,20 +2724,20 @@ class TestHeatPumpHotWaterOnly:
                 "Input should be less than or equal to 1",
             ),
             (
-                {"daily_losses_declared": -1},
-                "Input should be greater than or equal to 0",
+                {"daily_losses_declared": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"heat_exchanger_surface_area_declared": -1},
-                "Input should be greater than or equal to 0",
+                {"heat_exchanger_surface_area_declared": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"in_use_factor_mismatch": -1},
-                "Input should be greater than or equal to 0",
+                {"in_use_factor_mismatch": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"power_max": -1},
-                "Input should be greater than or equal to 0",
+                {"power_max": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"vol_hw_daily_average": 0},
@@ -2766,28 +2782,28 @@ class TestHotWaterSourceSmartHotWaterTank:
         "inputs, expected_message",
         [
             (
-                {"daily_losses": -1},
+                {"daily_losses": 0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"max_flow_rate_pump_l_per_min": 0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"power_pump_kW": 0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"volume": 0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"init_temp": -2},
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"max_flow_rate_pump_l_per_min": -1},
+                {"temp_usable": -2},
                 "Input should be greater than or equal to 0",
-            ),
-            (
-                {"power_pump_kW": -1},
-                "Input should be greater than or equal to 0",
-            ),
-            (
-                {"volume": -1},
-                "Input should be greater than or equal to 0",
-            ),
-            (
-                {"init_temp": -274},
-                "Input should be greater than or equal to -273.15",
-            ),
-            (
-                {"temp_usable": -274},
-                "Input should be greater than or equal to -273.15",
             ),
         ],
     )
@@ -2830,7 +2846,7 @@ class TestMechanicalVentilation:
         [
             (
                 {"SFP": -1},
-                "Input should be greater than or equal to 0",
+                "Input should be greater than 0",
             ),
             (
                 {"design_outdoor_air_flow_rate": -1},
@@ -3020,20 +3036,20 @@ class TestPhotovoltaicSystem:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"height": -1},
-                "Input should be greater than or equal to 0",
+                {"height": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"inverter_peak_power_ac": -1},
-                "Input should be greater than or equal to 0",
+                {"inverter_peak_power_ac": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"inverter_peak_power_dc": -1},
-                "Input should be greater than or equal to 0",
+                {"inverter_peak_power_dc": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"peak_power": -1},
-                "Input should be greater than or equal to 0",
+                {"peak_power": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"width": 0},
@@ -3097,12 +3113,12 @@ class TestPhotovoltaicSystemWithPanels:
         "inputs, expected_message",
         [
             (
-                {"inverter_peak_power_ac": -1},
-                "Input should be greater than or equal to 0",
+                {"inverter_peak_power_ac": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"inverter_peak_power_dc": -1},
-                "Input should be greater than or equal to 0",
+                {"inverter_peak_power_dc": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"panels": []},
@@ -3140,8 +3156,8 @@ class TestPhotovoltaicPanel:
         "inputs, expected_message",
         [
             (
-                {"peak_power": -1},
-                "Input should be greater than or equal to 0",
+                {"peak_power": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"base_height": -1},
@@ -3281,12 +3297,12 @@ class TestSpaceCoolSystemAirConditioning:
                 "Input should be less than or equal to 1",
             ),
             (
-                {"efficiency": -1},
-                "Input should be greater than or equal to 0",
+                {"efficiency": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"cooling_capacity": -1},
-                "Input should be greater than or equal to 0",
+                {"cooling_capacity": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -3325,8 +3341,8 @@ class TestSpaceHeatSystemInstantElectricHeater:
                 "Input should be less than or equal to 1",
             ),
             (
-                {"rated_power": -1},
-                "Input should be greater than or equal to 0",
+                {"rated_power": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -3416,32 +3432,32 @@ class TestSpaceHeatSystemWetDistribution:
         "inputs, expected_message",
         [
             (
-                {"bypass_fraction_recirculated": 2},
-                "Input should be less than or equal to 1",
+                {"bypass_fraction_recirculated": 1},
+                "Input should be less than 1",
             ),
             (
                 {"bypass_fraction_recirculated": -1},
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"design_flow_rate": -1},
-                "Input should be greater than or equal to 0",
+                {"design_flow_rate": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"max_flow_rate": -1},
-                "Input should be greater than or equal to 0",
+                {"max_flow_rate": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"min_flow_rate": -1},
-                "Input should be greater than or equal to 0",
+                {"min_flow_rate": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"temp_diff_emit_dsgn": -1},
-                "Input should be greater than or equal to 0",
+                {"temp_diff_emit_dsgn": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"thermal_mass": -1},
-                "Input should be greater than or equal to 0",
+                {"thermal_mass": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"design_flow_temp": 0},
@@ -3671,16 +3687,20 @@ class TestWasteWaterHeatRecoverySystem:
         "inputs, expected_message",
         [
             (
-                {"system_a_efficiencies": [-1]},
-                "Input should be greater than or equal to 0",
+                {"system_a_efficiencies": [0]},
+                "Input should be greater than 0",
             ),
             (
-                {"flow_rates": [-1]},
-                "Input should be greater than or equal to 0",
+                {"system_a_efficiencies": [101]},
+                "Input should be less than or equal to 100",
             ),
             (
-                {"system_a_utilisation_factor": -1},
-                "Input should be greater than or equal to 0",
+                {"flow_rates": [0]},
+                "Input should be greater than 0",
+            ),
+            (
+                {"system_a_utilisation_factor": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"system_a_utilisation_factor": 2},
@@ -4115,7 +4135,7 @@ class TestBuildingElementTransparent:
             window_part_list=[],
             mid_height=40,
             shading=[],
-            g_value=10,
+            g_value=1,
             free_area_height=1.6,
             frame_area_fraction=0.25,
             base_height=10,
@@ -4548,8 +4568,8 @@ class TestBuildingElementGroundHeatedBasement:
                 "Input should be greater than 0",
             ),
             (
-                {"depth_basement_floor": -1},
-                "Input should be greater than or equal to 0",
+                {"depth_basement_floor": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -4614,8 +4634,8 @@ class TestBuildingElementGroundUnheatedBasement:
                 "Input should be greater than 0",
             ),
             (
-                {"depth_basement_floor": -1},
-                "Input should be greater than or equal to 0",
+                {"depth_basement_floor": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"height_basement_walls": 0},
@@ -4730,8 +4750,8 @@ class TestSpaceHeatSystemElectricStorageHeater:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"pwr_in": -1},
-                "Input should be greater than or equal to 0",
+                {"pwr_in": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"rated_power_instant": -1},
@@ -4836,8 +4856,8 @@ class TestFancoilTestData:
         "inputs, expected_message",
         [
             (
-                {"fan_power_W": [-1]},
-                "Input should be greater than or equal to 0",
+                {"fan_power_W": [0]},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -5124,9 +5144,9 @@ class TestHeatSourceWetHeatPump:
             efficiency_full_load=0.9,
             efficiency_part_load=0.7,
             electricity_circ_pump=0.0,
-            electricity_full_load=0.0,
-            electricity_part_load=0.0,
-            electricity_standby=0.0,
+            electricity_full_load=0.2,
+            electricity_part_load=0.1,
+            electricity_standby=0.01,
             modulation_load=0.0,
             rated_power=6.0,
         )
@@ -5143,16 +5163,16 @@ class TestHeatSourceWetHeatPump:
                 "Input should be greater than or equal to -273.15",
             ),
             (
-                {"temp_distribution_heat_network": -274},
-                "Input should be greater than or equal to -273.15",
+                {"temp_distribution_heat_network": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"temp_lower_operating_limit": -274},
                 "Input should be greater than or equal to -273.15",
             ),
             (
-                {"temp_return_feed_max": -274},
-                "Input should be greater than or equal to -273.15",
+                {"temp_return_feed_max": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"min_modulation_rate_20": -1},
@@ -5191,8 +5211,8 @@ class TestHeatSourceWetHeatPump:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"power_max_backup": -1},
-                "Input should be greater than or equal to 0",
+                {"power_max_backup": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"power_off": -1},
@@ -5203,12 +5223,12 @@ class TestHeatSourceWetHeatPump:
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"power_standby": -1},
-                "Input should be greater than or equal to 0",
+                {"power_standby": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"time_constant_onoff_operation": -1},
-                "Input should be greater than or equal to 0",
+                {"time_constant_onoff_operation": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"time_delay_backup": -1},
@@ -5350,20 +5370,20 @@ class TestHeatPumpBufferTank:
         "inputs, expected_message",
         [
             (
-                {"daily_losses": -1},
-                "Input should be greater than or equal to 0",
+                {"daily_losses": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"pump_fixed_flow_rate": -1},
-                "Input should be greater than or equal to 0",
+                {"pump_fixed_flow_rate": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"pump_power_at_flow_rate": -1},
-                "Input should be greater than or equal to 0",
+                {"pump_power_at_flow_rate": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"volume": -1},
-                "Input should be greater than or equal to 0",
+                {"volume": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -5394,24 +5414,24 @@ class TestHeatPumpHotWaterOnlyTestDatum:
         "inputs, expected_message",
         [
             (
-                {"cop_dhw": -1},
-                "Input should be greater than or equal to 0",
+                {"cop_dhw": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"energy_input_measured": -1},
-                "Input should be greater than or equal to 0",
+                {"energy_input_measured": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"hw_tapping_prof_daily_total": -1},
-                "Input should be greater than or equal to 0",
+                {"hw_tapping_prof_daily_total": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"hw_vessel_loss_daily": -1},
-                "Input should be greater than or equal to 0",
+                {"hw_vessel_loss_daily": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"power_standby": -1},
-                "Input should be greater than or equal to 0",
+                {"power_standby": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -5450,10 +5470,6 @@ class TestInfiltrationVentilation:
         [
             (
                 {"ach_max_static_calcs": -1},
-                "Input should be greater than or equal to 0",
-            ),
-            (
-                {"ventilation_zone_base_height": -1},
                 "Input should be greater than or equal to 0",
             ),
             (
@@ -5509,20 +5525,24 @@ class TestStorageTank:
         "inputs, expected_message",
         [
             (
-                {"init_temp": -274},
-                "Input should be greater than or equal to -273.15",
-            ),
-            (
-                {"daily_losses": -1},
+                {"init_temp": -2},
                 "Input should be greater than or equal to 0",
             ),
             (
-                {"heat_exchanger_surface_area": -1},
-                "Input should be greater than or equal to 0",
+                {"init_temp": 101},
+                "Input should be less than or equal to 100",
             ),
             (
-                {"volume": -1},
-                "Input should be greater than or equal to 0",
+                {"daily_losses": 0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"heat_exchanger_surface_area": 0},
+                "Input should be greater than 0",
+            ),
+            (
+                {"volume": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -5653,8 +5673,8 @@ class TestAirTerminalDevice:
                 "Input should be greater than 0",
             ),
             (
-                {"pressure_difference_ref": -1},
-                "Input should be greater than or equal to 0",
+                {"pressure_difference_ref": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -5687,8 +5707,8 @@ class TestEdgeInsulationHorizontal:
                 "Input should be greater than 0",
             ),
             (
-                {"width": -1},
-                "Input should be greater than or equal to 0",
+                {"width": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -5721,8 +5741,8 @@ class TestEdgeInsulationVertical:
                 "Input should be greater than 0",
             ),
             (
-                {"depth": -1},
-                "Input should be greater than or equal to 0",
+                {"depth": 0},
+                "Input should be greater than 0",
             ),
         ],
     )
@@ -5783,16 +5803,16 @@ class TestHeatPumpTestDatum:
         "inputs, expected_message",
         [
             (
-                {"air_flow_rate": -1},
-                "Input should be greater than or equal to 0",
+                {"air_flow_rate": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"capacity": -1},
-                "Input should be greater than or equal to 0",
+                {"capacity": 0},
+                "Input should be greater than 0",
             ),
             (
-                {"cop": -1},
-                "Input should be greater than or equal to 0",
+                {"cop": 0},
+                "Input should be greater than 0",
             ),
             (
                 {"eahp_mixed_ext_air_ratio": -1},
@@ -5828,8 +5848,8 @@ class TestScheduleRepeaterForDegreesCelsius:
         "inputs, expected_message",
         [
             (
-                {"repeat": -1},
-                "Input should be greater than or equal to 0",
+                {"repeat": 0},
+                "Input should be greater than or equal to 1",
             ),
         ],
     )
