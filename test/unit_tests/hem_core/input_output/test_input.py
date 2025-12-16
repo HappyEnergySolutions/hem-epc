@@ -2168,6 +2168,10 @@ class TestWetEmitterRadiator:
                 {"c": None, "length": None},
                 "Must specify either 'c', or 'c_per_m' and 'length'",
             ),
+            (
+                {"thermal_mass_per_m": 5, "length": None},
+                "Must specify 'length' when 'thermal_mass_per_m' is provided",
+            ),
         ],
     )
     def test_validate_required_fields(
