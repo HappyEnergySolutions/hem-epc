@@ -836,7 +836,7 @@
             "parameters": [
               "*",
               "area_cm2: Annotated[float, Gt(gt=0)]",
-              "pressure_difference_ref: Annotated[float, Ge(ge=0)]"
+              "pressure_difference_ref: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -892,7 +892,7 @@
               "*",
               "ColdWaterSource: str",
               "HotWaterSource: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='HotWaterSource', alias_priority=2, description='References a key (e.g., \"hw cylinder\") in $.HotWaterSource', json_schema_extra={'reference_to': '$.hot_water_source'})]] = None",
-              "flowrate: Annotated[float, Ge(ge=0)]",
+              "flowrate: Annotated[float, Gt(gt=0)]",
               "size: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
@@ -906,12 +906,12 @@
               "EnergySupply: str",
               "EnergySupply_aux: str",
               "boiler_location: hem_core.input_output.enums.HeatSourceLocation",
-              "efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
+              "efficiency_full_load: Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)]",
               "efficiency_part_load: Annotated[float, Gt(gt=0), Le(le=1.12)]",
               "electricity_circ_pump: Annotated[float, Ge(ge=0)]",
-              "electricity_full_load: Annotated[float, Ge(ge=0)]",
-              "electricity_part_load: Annotated[float, Ge(ge=0)]",
-              "electricity_standby: Annotated[float, Ge(ge=0)]",
+              "electricity_full_load: Annotated[float, Gt(gt=0)]",
+              "electricity_part_load: Annotated[float, Gt(gt=0)]",
+              "electricity_standby: Annotated[float, Gt(gt=0)]",
               "modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
               "rated_power: Annotated[float, Gt(gt=0)]"
             ],
@@ -1065,7 +1065,7 @@
               "psi_wall_floor_junc: float",
               "thickness_walls: Annotated[float, Gt(gt=0)]",
               "floor_type: Literal[<FloorType.HEATED_BASEMENT: 'Heated_basement'>]",
-              "depth_basement_floor: Annotated[float, Ge(ge=0)]",
+              "depth_basement_floor: Annotated[float, Gt(gt=0)]",
               "thermal_resist_walls_base: Annotated[float, Gt(gt=0)]",
               "edge_insulation: list[typing.Annotated[hem_core.input_output.input.EdgeInsulationHorizontal | hem_core.input_output.input.EdgeInsulationVertical, FieldInfo(annotation=NoneType, required=True, discriminator='type')]] | None = None"
             ],
@@ -1187,7 +1187,7 @@
               "psi_wall_floor_junc: float",
               "thickness_walls: Annotated[float, Gt(gt=0)]",
               "floor_type: Literal[<FloorType.UNHEATED_BASEMENT: 'Unheated_basement'>]",
-              "depth_basement_floor: Annotated[float, Ge(ge=0)]",
+              "depth_basement_floor: Annotated[float, Gt(gt=0)]",
               "height_basement_walls: Annotated[float, Gt(gt=0)]",
               "thermal_resist_walls_base: Annotated[float, Gt(gt=0)]",
               "thermal_transm_envi_base: Annotated[float, Gt(gt=0)]",
@@ -1297,9 +1297,9 @@
               "thermal_resistance_construction: Optional[Annotated[float, Gt(gt=0)]] = None",
               "type: Literal[<BuildingElementType.TRANSPARENT: 'BuildingElementTransparent'>]",
               "Control_WindowOpenable: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None",
-              "frame_area_fraction: float",
+              "frame_area_fraction: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
               "free_area_height: Annotated[float, Ge(ge=0)]",
-              "g_value: Annotated[float, Ge(ge=0)]",
+              "g_value: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
               "max_window_open_area: Annotated[float, Ge(ge=0)]",
               "mid_height: Annotated[float, Gt(gt=0)]",
               "shading: list[hem_core.input_output.input.WindowShadingObject | hem_core.input_output.input.WindowShadingObstacle]",
@@ -1481,7 +1481,7 @@
               "*",
               "type: Literal[<EdgeInsulationDirection.HORIZONTAL: 'horizontal'>]",
               "edge_thermal_resistance: Annotated[float, Gt(gt=0)]",
-              "width: Annotated[float, Ge(ge=0)]"
+              "width: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -1493,7 +1493,7 @@
               "*",
               "type: Literal[<EdgeInsulationDirection.VERTICAL: 'vertical'>]",
               "edge_thermal_resistance: Annotated[float, Gt(gt=0)]",
-              "depth: Annotated[float, Ge(ge=0)]"
+              "depth: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -1505,11 +1505,11 @@
               "*",
               "battery_age: Annotated[float, Ge(ge=0)]",
               "battery_location: hem_core.input_output.enums.BatteryLocation",
-              "capacity: Annotated[float, Ge(ge=0)]",
+              "capacity: Annotated[float, Gt(gt=0)]",
               "charge_discharge_efficiency_round_trip: Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)]",
               "grid_charging_possible: bool",
-              "maximum_charge_rate_one_way_trip: Annotated[float, Ge(ge=0)]",
-              "maximum_discharge_rate_one_way_trip: Annotated[float, Ge(ge=0)]",
+              "maximum_charge_rate_one_way_trip: Annotated[float, Gt(gt=0)]",
+              "maximum_discharge_rate_one_way_trip: Annotated[float, Gt(gt=0)]",
               "minimum_charge_rate_one_way_trip: Annotated[float, Ge(ge=0)]"
             ],
             "return": "None"
@@ -1596,7 +1596,7 @@
             "parameters": [
               "*",
               "power_output: list[typing.Annotated[float, Ge(ge=0)]]",
-              "temperature_diff: Annotated[float, Ge(ge=0)]"
+              "temperature_diff: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -1606,7 +1606,7 @@
           "init": {
             "parameters": [
               "*",
-              "fan_power_W: list[typing.Annotated[float, Ge(ge=0)]]",
+              "fan_power_W: list[typing.Annotated[float, FieldInfo(annotation=NoneType, required=True, metadata=[Gt(gt=0)])]]",
               "fan_speed_data: list[hem_core.input_output.input.FanSpeedData]"
             ],
             "return": "None"
@@ -1627,12 +1627,12 @@
               "EnergySupply: str",
               "EnergySupply_aux: str",
               "boiler_location: hem_core.input_output.enums.HeatSourceLocation",
-              "efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
+              "efficiency_full_load: Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)]",
               "efficiency_part_load: Annotated[float, Gt(gt=0), Le(le=1.12)]",
               "electricity_circ_pump: Annotated[float, Ge(ge=0)]",
-              "electricity_full_load: Annotated[float, Ge(ge=0)]",
-              "electricity_part_load: Annotated[float, Ge(ge=0)]",
-              "electricity_standby: Annotated[float, Ge(ge=0)]",
+              "electricity_full_load: Annotated[float, Gt(gt=0)]",
+              "electricity_part_load: Annotated[float, Gt(gt=0)]",
+              "electricity_standby: Annotated[float, Gt(gt=0)]",
               "modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
               "rated_power: Annotated[float, Gt(gt=0)]",
               "cost_schedule_hybrid: hem_core.input_output.input.BoilerCostScheduleHybrid | None = None"
@@ -1645,10 +1645,10 @@
           "init": {
             "parameters": [
               "*",
-              "daily_losses: Annotated[float, Ge(ge=0)]",
-              "pump_fixed_flow_rate: Annotated[float, Ge(ge=0)]",
-              "pump_power_at_flow_rate: Annotated[float, Ge(ge=0)]",
-              "volume: Annotated[float, Ge(ge=0)]"
+              "daily_losses: Annotated[float, Gt(gt=0)]",
+              "pump_fixed_flow_rate: Annotated[float, Gt(gt=0)]",
+              "pump_power_at_flow_rate: Annotated[float, Gt(gt=0)]",
+              "volume: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -1662,11 +1662,11 @@
               "Controlmax: str",
               "Controlmin: str",
               "EnergySupply: str",
-              "daily_losses_declared: Annotated[float, Ge(ge=0)]",
-              "heat_exchanger_surface_area_declared: Annotated[float, Ge(ge=0)]",
+              "daily_losses_declared: Annotated[float, Gt(gt=0)]",
+              "heat_exchanger_surface_area_declared: Annotated[float, Gt(gt=0)]",
               "heater_position: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
-              "in_use_factor_mismatch: Annotated[float, Ge(ge=0)]",
-              "power_max: Annotated[float, Ge(ge=0)]",
+              "in_use_factor_mismatch: Annotated[float, Gt(gt=0)]",
+              "power_max: Annotated[float, Gt(gt=0)]",
               "tank_volume_declared: Annotated[float, Gt(gt=0)]",
               "test_data: hem_core.input_output.input.HeatPumpHotWaterTestData",
               "thermostat_position: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None",
@@ -1680,11 +1680,11 @@
           "init": {
             "parameters": [
               "*",
-              "cop_dhw: Annotated[float, Ge(ge=0)]",
-              "energy_input_measured: Annotated[float, Ge(ge=0)]",
-              "hw_tapping_prof_daily_total: Annotated[float, Ge(ge=0)]",
-              "hw_vessel_loss_daily: Annotated[float, Ge(ge=0)]",
-              "power_standby: Annotated[float, Ge(ge=0)]"
+              "cop_dhw: Annotated[float, Gt(gt=0)]",
+              "energy_input_measured: Annotated[float, Gt(gt=0)]",
+              "hw_tapping_prof_daily_total: Annotated[float, Gt(gt=0)]",
+              "hw_vessel_loss_daily: Annotated[float, Gt(gt=0)]",
+              "power_standby: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -1705,14 +1705,14 @@
           "init": {
             "parameters": [
               "*",
-              "air_flow_rate: Annotated[float | None, Ge(ge=0)] = None",
-              "capacity: Annotated[float, Ge(ge=0)]",
-              "cop: Annotated[float, Ge(ge=0)]",
-              "design_flow_temp: float",
+              "air_flow_rate: Annotated[float | None, Gt(gt=0)] = None",
+              "capacity: Annotated[float, Gt(gt=0)]",
+              "cop: Annotated[float, Gt(gt=0)]",
+              "design_flow_temp: Annotated[float, Gt(gt=0)]",
               "eahp_mixed_ext_air_ratio: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None",
-              "temp_outlet: float",
-              "temp_source: float",
-              "temp_test: float",
+              "temp_outlet: Annotated[float, Gt(gt=0)]",
+              "temp_source: Annotated[float, Ge(ge=-273.15)]",
+              "temp_test: Annotated[float, Ge(ge=-273.15)]",
               "test_letter: hem_core.input_output.enums.TestLetter"
             ],
             "return": "None"
@@ -1726,12 +1726,12 @@
               "EnergySupply: str",
               "EnergySupply_aux: str",
               "boiler_location: hem_core.input_output.enums.HeatSourceLocation",
-              "efficiency_full_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
+              "efficiency_full_load: Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)]",
               "efficiency_part_load: Annotated[float, Gt(gt=0), Le(le=1.12)]",
               "electricity_circ_pump: Annotated[float, Ge(ge=0)]",
-              "electricity_full_load: Annotated[float, Ge(ge=0)]",
-              "electricity_part_load: Annotated[float, Ge(ge=0)]",
-              "electricity_standby: Annotated[float, Ge(ge=0)]",
+              "electricity_full_load: Annotated[float, Gt(gt=0)]",
+              "electricity_part_load: Annotated[float, Gt(gt=0)]",
+              "electricity_standby: Annotated[float, Gt(gt=0)]",
               "modulation_load: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
               "rated_power: Annotated[float, Gt(gt=0)]",
               "type: Literal[<HeatSourceWetType.BOILER: 'Boiler'>]"
@@ -1746,11 +1746,11 @@
               "*",
               "type: Literal[<HeatSourceWetType.HIU: 'HIU'>]",
               "EnergySupply: str",
-              "HIU_daily_loss: Annotated[float, Ge(ge=0)]",
+              "HIU_daily_loss: Annotated[float, Gt(gt=0)]",
               "building_level_distribution_losses: Annotated[float, Ge(ge=0)]",
               "power_max: Annotated[float, Gt(gt=0)]",
               "power_circ_pump: Annotated[float | None, Ge(ge=0)] = None",
-              "power_aux: Annotated[float | None, Ge(ge=0)] = None"
+              "power_aux: Annotated[float | None, Gt(gt=0)] = None"
             ],
             "return": "None"
           },
@@ -1791,14 +1791,14 @@
               "EnergySupply: str",
               "inlet_diameter_mm: Annotated[float, Gt(gt=0)]",
               "electricity_circ_pump: Annotated[float, Ge(ge=0)]",
-              "electricity_standby: Annotated[float, Ge(ge=0)]",
+              "electricity_standby: Annotated[float, Gt(gt=0)]",
               "flow_rate_l_per_min: Annotated[float, Gt(gt=0)]",
               "heat_storage_kJ_per_K_above_Phase_transition: Annotated[float, Gt(gt=0)]",
               "heat_storage_kJ_per_K_below_Phase_transition: Annotated[float, Gt(gt=0)]",
               "heat_storage_kJ_per_K_during_Phase_transition: Annotated[float, Gt(gt=0)]",
-              "max_rated_losses: Annotated[float, Ge(ge=0)]",
+              "max_rated_losses: Annotated[float, Gt(gt=0)]",
               "max_temperature: Annotated[float, Ge(ge=-273.15)]",
-              "number_of_units: Annotated[int, Ge(ge=0)]",
+              "number_of_units: Annotated[int, Ge(ge=1)]",
               "phase_transition_temperature_upper: Annotated[float, Ge(ge=-273.15)]",
               "phase_transition_temperature_lower: Annotated[float, Ge(ge=-273.15)]",
               "rated_charge_power: Annotated[float, Gt(gt=0)]",
@@ -1831,17 +1831,17 @@
               "power_crankcase_heater: Annotated[float, Ge(ge=0)]",
               "power_heating_circ_pump: Annotated[float, Ge(ge=0)] = 0.0",
               "power_heating_warm_air_fan: Annotated[float | None, Ge(ge=0)] = None",
-              "power_max_backup: Annotated[float | None, Ge(ge=0)] = None",
+              "power_max_backup: Annotated[float | None, Gt(gt=0)] = None",
               "power_off: Annotated[float, Ge(ge=0)]",
               "power_source_circ_pump: Annotated[float, Ge(ge=0)]",
-              "power_standby: Annotated[float, Ge(ge=0)]",
+              "power_standby: Annotated[float, Gt(gt=0)]",
               "sink_type: hem_core.input_output.enums.HeatPumpSinkType",
               "source_type: hem_core.input_output.enums.HeatPumpSourceType",
-              "temp_distribution_heat_network: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None",
+              "temp_distribution_heat_network: Annotated[float | None, Gt(gt=0)] = None",
               "temp_lower_operating_limit: Annotated[float, Ge(ge=-273.15)]",
-              "temp_return_feed_max: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None",
+              "temp_return_feed_max: Annotated[float | None, Gt(gt=0)] = None",
               "test_data_EN14825: list[hem_core.input_output.input.HeatPumpTestDatum]",
-              "time_constant_onoff_operation: Annotated[float, Ge(ge=0)]",
+              "time_constant_onoff_operation: Annotated[float, Gt(gt=0)]",
               "time_delay_backup: Annotated[float | None, Ge(ge=0)] = None",
               "var_flow_temp_ctrl_during_test: bool"
             ],
@@ -1866,7 +1866,7 @@
               "EnergySupply: str",
               "heater_position: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
               "name: str",
-              "temp_flow_limit_upper: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None",
+              "temp_flow_limit_upper: Annotated[float | None, Gt(gt=0)] = None",
               "thermostat_position: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None"
             ],
             "return": "None"
@@ -1893,13 +1893,13 @@
               "type: Literal[<HotWaterSourceType.COMBI_BOILER: 'CombiBoiler'>]",
               "ColdWaterSource: str",
               "HeatSourceWet: str",
-              "daily_HW_usage: Annotated[float, Ge(ge=0)]",
-              "rejected_energy_1: Annotated[float | None, Ge(ge=0)] = None",
+              "daily_HW_usage: Annotated[float, Gt(gt=0)]",
+              "rejected_energy_1: Annotated[float | None, Gt(gt=0)] = None",
               "rejected_factor_3: float | None = None",
               "separate_DHW_tests: hem_core.input_output.enums.BoilerHotWaterTest",
-              "setpoint_temp: Annotated[float, Ge(ge=-273.15)]",
-              "storage_loss_factor_2: Annotated[float | None, Ge(ge=0)] = None",
-              "storage_loss_factor_1: Annotated[float | None, Ge(ge=0)] = None"
+              "setpoint_temp: Annotated[float, Ge(ge=0), Le(le=100)]",
+              "storage_loss_factor_2: Annotated[float | None, Gt(gt=0)] = None",
+              "storage_loss_factor_1: Annotated[float | None, Gt(gt=0)] = None"
             ],
             "return": "None"
           },
@@ -1919,7 +1919,7 @@
               "type: Literal[<HotWaterSourceType.HIU: 'HIU'>]",
               "ColdWaterSource: str",
               "HeatSourceWet: str",
-              "setpoint_temp: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Temperature measurement in degrees Celsius (unit: ˚C)', metadata=[Ge(ge=-273.15)])]] = None"
+              "setpoint_temp: Optional[Annotated[float, FieldInfo(annotation=NoneType, required=True, description='Running water temperature 0-100 (unit: ˚C)', metadata=[Ge(ge=0), Le(le=100)])]] = None"
             ],
             "return": "None"
           },
@@ -1932,7 +1932,7 @@
               "type: Literal[<HotWaterSourceType.HEAT_BATTERY: 'HeatBattery'>]",
               "ColdWaterSource: str",
               "HeatSourceWet: str",
-              "setpoint_temp: Annotated[float, Ge(ge=-273.15)]"
+              "setpoint_temp: Annotated[float, Ge(ge=0), Le(le=100)]"
             ],
             "return": "None"
           },
@@ -1945,8 +1945,8 @@
               "type: Literal[<HotWaterSourceType.POINT_OF_USE: 'PointOfUse'>]",
               "ColdWaterSource: str",
               "EnergySupply: str",
-              "efficiency: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]]",
-              "setpoint_temp: Annotated[float, Ge(ge=-273.15)]"
+              "efficiency: Optional[Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)]]",
+              "setpoint_temp: Annotated[float, Ge(ge=0), Le(le=100)]"
             ],
             "return": "None"
           },
@@ -1960,14 +1960,14 @@
               "ColdWaterSource: str",
               "EnergySupply_pump: str",
               "HeatSource: dict[str, typing.Annotated[hem_core.input_output.input.ImmersionHeater | hem_core.input_output.input.SolarThermalSystem | hem_core.input_output.input.HeatSourceWetServiceWaterRegular | hem_core.input_output.input.HeatPumpHotWaterOnly, FieldInfo(annotation=NoneType, required=True, discriminator='type')]]",
-              "daily_losses: Annotated[float, Ge(ge=0)]",
-              "init_temp: Annotated[float, Ge(ge=-273.15)]",
-              "max_flow_rate_pump_l_per_min: Annotated[float, Ge(ge=0)]",
-              "power_pump_kW: Annotated[float, Ge(ge=0)]",
+              "daily_losses: Annotated[float, Gt(gt=0)]",
+              "init_temp: Annotated[float, Ge(ge=0), Le(le=100)]",
+              "max_flow_rate_pump_l_per_min: Annotated[float, Gt(gt=0)]",
+              "power_pump_kW: Annotated[float, Gt(gt=0)]",
               "primary_pipework: list[hem_core.input_output.input.WaterPipework] | None = None",
               "temp_setpnt_max: str",
-              "temp_usable: Annotated[float, Ge(ge=-273.15)]",
-              "volume: Annotated[float, Ge(ge=0)]"
+              "temp_usable: Annotated[float, Ge(ge=0), Le(le=100)]",
+              "volume: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -1982,7 +1982,7 @@
               "Controlmin: str",
               "EnergySupply: str",
               "heater_position: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
-              "power: Annotated[float, Ge(ge=0)]",
+              "power: Annotated[float, Gt(gt=0)]",
               "thermostat_position: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None"
             ],
             "return": "None"
@@ -2006,7 +2006,7 @@
               "cross_vent_possible: bool",
               "shield_class: hem_core.input_output.enums.VentilationShieldClass",
               "terrain_class: hem_core.input_output.enums.TerrainClass",
-              "ventilation_zone_base_height: Annotated[float, Ge(ge=0)]",
+              "ventilation_zone_base_height: float",
               "vent_opening_ratio_init: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None"
             ],
             "return": "None"
@@ -2097,8 +2097,8 @@
               "*",
               "Control: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='Control', alias_priority=2, description='References a key in $.Control', json_schema_extra={'reference_to': ['$.control', '$.smart_appliance_controls']})]] = None",
               "EnergySupply: str",
-              "SFP: Annotated[float, Ge(ge=0)]",
-              "SFP_in_use_factor: Annotated[float | None, Ge(ge=1)] = 1",
+              "SFP: Annotated[float, Gt(gt=0)]",
+              "SFP_in_use_factor: Annotated[float, Ge(ge=1)] = 1",
               "design_outdoor_air_flow_rate: Annotated[float, Gt(gt=0)]",
               "ductwork: list[hem_core.input_output.input.MechanicalVentilationDuctwork] | None = None",
               "mvhr_eff: Annotated[float | None, Ge(ge=0)] = None",
@@ -2176,7 +2176,7 @@
               "*",
               "ColdWaterSource: str",
               "HotWaterSource: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='HotWaterSource', alias_priority=2, description='References a key (e.g., \"hw cylinder\") in $.HotWaterSource', json_schema_extra={'reference_to': '$.hot_water_source'})]] = None",
-              "flowrate: Annotated[float, Ge(ge=0)]"
+              "flowrate: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -2186,7 +2186,7 @@
           "init": {
             "parameters": [
               "*",
-              "peak_power: Annotated[float, Ge(ge=0)]",
+              "peak_power: Annotated[float, Gt(gt=0)]",
               "ventilation_strategy: hem_core.input_output.enums.PhotovoltaicVentilationStrategy",
               "pitch: Annotated[float, Ge(ge=0), Le(le=90)]",
               "orientation360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)]",
@@ -2204,14 +2204,14 @@
             "parameters": [
               "*",
               "type: Literal['PhotovoltaicSystem']",
-              "peak_power: Annotated[float, Ge(ge=0)]",
+              "peak_power: Annotated[float, Gt(gt=0)]",
               "EnergySupply: str",
-              "height: Annotated[float, Ge(ge=0)]",
+              "height: Annotated[float, Gt(gt=0)]",
               "width: Annotated[float, Gt(gt=0)]",
               "shading: list[hem_core.input_output.input.WindowShadingObject | hem_core.input_output.input.WindowShadingObstacle]",
               "inverter_is_inside: bool",
-              "inverter_peak_power_ac: Annotated[float, Ge(ge=0)]",
-              "inverter_peak_power_dc: Annotated[float, Ge(ge=0)]",
+              "inverter_peak_power_ac: Annotated[float, Gt(gt=0)]",
+              "inverter_peak_power_dc: Annotated[float, Gt(gt=0)]",
               "inverter_type: hem_core.input_output.enums.InverterType",
               "ventilation_strategy: hem_core.input_output.enums.PhotovoltaicVentilationStrategy",
               "pitch: Annotated[float, Ge(ge=0), Le(le=90)]",
@@ -2229,8 +2229,8 @@
               "type: Literal['PhotovoltaicSystem']",
               "EnergySupply: str",
               "inverter_is_inside: bool",
-              "inverter_peak_power_ac: Annotated[float, Ge(ge=0)]",
-              "inverter_peak_power_dc: Annotated[float, Ge(ge=0)]",
+              "inverter_peak_power_ac: Annotated[float, Gt(gt=0)]",
+              "inverter_peak_power_dc: Annotated[float, Gt(gt=0)]",
               "inverter_type: hem_core.input_output.enums.InverterType",
               "panels: Annotated[list[hem_core.input_output.input.PhotovoltaicPanel], MinLen(min_length=1)]"
             ],
@@ -2353,7 +2353,7 @@
           "init": {
             "parameters": [
               "*",
-              "repeat: Annotated[int, Ge(ge=0)]",
+              "repeat: Annotated[int, Ge(ge=1)]",
               "value: hem_core.input_output.input.ScheduleRepeaterValueForBoolean"
             ],
             "return": "None"
@@ -2364,7 +2364,7 @@
           "init": {
             "parameters": [
               "*",
-              "repeat: Annotated[int, Ge(ge=0)]",
+              "repeat: Annotated[int, Ge(ge=1)]",
               "value: hem_core.input_output.input.ScheduleRepeaterValueForDegreesCelsius"
             ],
             "return": "None"
@@ -2375,7 +2375,7 @@
           "init": {
             "parameters": [
               "*",
-              "repeat: Annotated[int, Ge(ge=0)]",
+              "repeat: Annotated[int, Ge(ge=1)]",
               "value: hem_core.input_output.input.ScheduleRepeaterValueForDouble"
             ],
             "return": "None"
@@ -2443,7 +2443,7 @@
               "type: Literal[<ShowerType.INSTANT_ELECTRIC_SHOWER: 'InstantElecShower'>]",
               "ColdWaterSource: str",
               "EnergySupply: str",
-              "rated_power: Annotated[float, Ge(ge=0)]"
+              "rated_power: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -2458,7 +2458,7 @@
               "HotWaterSource: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='HotWaterSource', alias_priority=2, description='References a key (e.g., \"hw cylinder\") in $.HotWaterSource', json_schema_extra={'reference_to': '$.hot_water_source'})]] = None",
               "WWHRS: str | None = None",
               "WWHRS_configuration: hem_core.input_output.enums.WWHRSConfiguration | None = None",
-              "flowrate: Annotated[float, Ge(ge=0)]"
+              "flowrate: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -2517,19 +2517,19 @@
               "type: Literal[<HotWaterHeatSourceType.SOLAR_THERMAL_SYSTEM: 'SolarThermalSystem'>]",
               "Controlmax: str",
               "EnergySupply: str",
-              "area_module: Annotated[float, Ge(ge=0)]",
-              "collector_mass_flow_rate: Annotated[float, Ge(ge=0)]",
-              "first_order_hlc: Annotated[float, Ge(ge=0)]",
+              "area_module: Annotated[float, Gt(gt=0)]",
+              "collector_mass_flow_rate: Annotated[float, Gt(gt=0)]",
+              "first_order_hlc: Annotated[float, Gt(gt=0)]",
               "heater_position: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
-              "incidence_angle_modifier: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1), Ge(ge=0)]",
+              "incidence_angle_modifier: Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)]",
               "modules: Annotated[int, Ge(ge=1)]",
               "orientation360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)]",
-              "peak_collector_efficiency: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
+              "peak_collector_efficiency: Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)]",
               "power_pump: Annotated[float, Ge(ge=0)]",
               "power_pump_control: Annotated[float, Ge(ge=0)]",
               "second_order_hlc: Annotated[float, Ge(ge=0)]",
               "sol_loc: hem_core.input_output.enums.SolarCollectorLoopLocation",
-              "solar_loop_piping_hlc: Annotated[float, Ge(ge=0)]",
+              "solar_loop_piping_hlc: Annotated[float, Gt(gt=0)]",
               "thermostat_position: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None",
               "tilt: Annotated[float, Ge(ge=0), Le(le=90)]"
             ],
@@ -2544,8 +2544,8 @@
               "type: Literal['AirConditioning']",
               "Control: str",
               "EnergySupply: str",
-              "cooling_capacity: Annotated[float, Ge(ge=0)]",
-              "efficiency: Annotated[float, Ge(ge=0)]",
+              "cooling_capacity: Annotated[float, Gt(gt=0)]",
+              "efficiency: Annotated[float, Gt(gt=0)]",
               "frac_convective: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]"
             ],
             "return": "None"
@@ -2566,8 +2566,8 @@
               "fan_pwr: Annotated[float, Ge(ge=0)]",
               "frac_convective: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
               "n_units: Annotated[int, Gt(gt=0)]",
-              "pwr_in: Annotated[float, Ge(ge=0)]",
-              "state_of_charge_init: Annotated[float, Ge(ge=0.0), Le(le=1.0)]",
+              "pwr_in: Annotated[float, Gt(gt=0)]",
+              "state_of_charge_init: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
               "rated_power_instant: Annotated[float, Ge(ge=0)]",
               "storage_capacity: Annotated[float, Gt(gt=0)]",
               "Zone: str"
@@ -2581,7 +2581,7 @@
             "parameters": [
               "*",
               "name: str",
-              "temp_flow_limit_upper: Annotated[float | None, Ge(ge=0)] = None"
+              "temp_flow_limit_upper: Annotated[float | None, Gt(gt=0)] = None"
             ],
             "return": "None"
           },
@@ -2595,7 +2595,7 @@
               "EnergySupply: str",
               "Control: str",
               "frac_convective: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
-              "rated_power: Annotated[float, Ge(ge=0)]"
+              "rated_power: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -2620,16 +2620,16 @@
               "*",
               "type: Literal['WetDistribution']",
               "HeatSource: hem_core.input_output.input.SpaceHeatSystemHeatSource",
-              "bypass_fraction_recirculated: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None",
-              "design_flow_rate: Annotated[float | None, Ge(ge=0)] = None",
-              "design_flow_temp: Annotated[int, Gt(gt=0)]",
+              "bypass_fraction_recirculated: Annotated[float | None, Ge(ge=0), Lt(lt=1)] = None",
+              "design_flow_rate: Annotated[float | None, Gt(gt=0)] = None",
+              "design_flow_temp: Annotated[float, Gt(gt=0)]",
               "emitters: Annotated[list[Annotated[hem_core.input_output.input.WetEmitterRadiator | hem_core.input_output.input.WetEmitterUFH | hem_core.input_output.input.WetEmitterFanCoil, FieldInfo(annotation=NoneType, required=True, discriminator='type')]], MinLen(min_length=1)]",
               "pipework: list[hem_core.input_output.input.WaterPipework] | None = None",
               "ecodesign_controller: hem_core.input_output.input.EcoDesignController",
-              "max_flow_rate: Annotated[float | None, Ge(ge=0)] = None",
-              "min_flow_rate: Annotated[float | None, Ge(ge=0)] = None",
-              "temp_diff_emit_dsgn: Annotated[float, Ge(ge=0)]",
-              "thermal_mass: Annotated[float | None, Ge(ge=0)] = None",
+              "max_flow_rate: Annotated[float | None, Gt(gt=0)] = None",
+              "min_flow_rate: Annotated[float | None, Gt(gt=0)] = None",
+              "temp_diff_emit_dsgn: Annotated[float, Gt(gt=0)]",
+              "thermal_mass: Annotated[float | None, Gt(gt=0)] = None",
               "variable_flow: bool",
               "Control: str",
               "EnergySupply: Optional[Annotated[str, FieldInfo(annotation=NoneType, required=True, alias='EnergySupply', alias_priority=2, description=\"References a key (e.g., 'mains elec', 'mains gas') in $.EnergySupply\", json_schema_extra={'reference_to': '$.energy_supply'})]] = None",
@@ -2659,11 +2659,11 @@
               "type: Literal[<HotWaterSourceType.STORAGE_TANK: 'StorageTank'>]",
               "ColdWaterSource: str",
               "HeatSource: dict[str, typing.Annotated[hem_core.input_output.input.ImmersionHeater | hem_core.input_output.input.SolarThermalSystem | hem_core.input_output.input.HeatSourceWetServiceWaterRegular | hem_core.input_output.input.HeatPumpHotWaterOnly, FieldInfo(annotation=NoneType, required=True, discriminator='type')]]",
-              "daily_losses: Annotated[float, Ge(ge=0)]",
-              "heat_exchanger_surface_area: Annotated[float | None, Ge(ge=0)] = None",
-              "init_temp: Annotated[float, Ge(ge=-273.15)]",
+              "daily_losses: Annotated[float, Gt(gt=0)]",
+              "heat_exchanger_surface_area: Annotated[float | None, Gt(gt=0)] = None",
+              "init_temp: Annotated[float, Ge(ge=0), Le(le=100)]",
               "primary_pipework: list[hem_core.input_output.input.WaterPipework] | None = None",
-              "volume: Annotated[float, Ge(ge=0)]"
+              "volume: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -2720,7 +2720,7 @@
               "mid_height_air_flow_path: Annotated[float, Gt(gt=0)]",
               "orientation360: Annotated[float, Interval(gt=None, ge=0, lt=None, le=360)]",
               "pitch: Annotated[float, Ge(ge=0), Le(le=180)]",
-              "pressure_difference_ref: Annotated[float, Ge(ge=0)]"
+              "pressure_difference_ref: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -2730,10 +2730,10 @@
           "init": {
             "parameters": [
               "*",
-              "env_area: Annotated[float, Ge(ge=0)]",
-              "test_pressure: Annotated[float, Ge(ge=0)]",
-              "test_result: Annotated[float, Ge(ge=0)]",
-              "ventilation_zone_height: Annotated[float, Ge(ge=0)]"
+              "env_area: Annotated[float, Gt(gt=0)]",
+              "test_pressure: Annotated[float, Gt(gt=0)]",
+              "test_result: Annotated[float, Gt(gt=0)]",
+              "ventilation_zone_height: Annotated[float, Gt(gt=0)]"
             ],
             "return": "None"
           },
@@ -2745,15 +2745,15 @@
               "*",
               "type: Literal['WWHRS_Instantaneous']",
               "ColdWaterSource: str",
-              "flow_rates: list[typing.Annotated[float, Ge(ge=0)]]",
-              "system_a_efficiencies: list[typing.Annotated[float, Ge(ge=0)]]",
-              "system_a_utilisation_factor: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None",
-              "system_b_efficiencies: list[typing.Annotated[float, Ge(ge=0)]] | None = None",
-              "system_b_utilisation_factor: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None",
-              "system_c_efficiencies: list[typing.Annotated[float, Ge(ge=0)]] | None = None",
-              "system_c_utilisation_factor: Optional[Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]] = None",
-              "system_b_efficiency_factor: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)] = 0.81",
-              "system_c_efficiency_factor: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)] = 0.88"
+              "flow_rates: list[typing.Annotated[float, FieldInfo(annotation=NoneType, required=True, metadata=[Gt(gt=0)])]]",
+              "system_a_efficiencies: list[typing.Annotated[float, FieldInfo(annotation=NoneType, required=True, metadata=[Gt(gt=0), Le(le=100)])]]",
+              "system_a_utilisation_factor: Optional[Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)]] = None",
+              "system_b_efficiencies: list[typing.Annotated[float, FieldInfo(annotation=NoneType, required=True, metadata=[Gt(gt=0), Le(le=100)])]] | None = None",
+              "system_b_utilisation_factor: Optional[Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)]] = None",
+              "system_c_efficiencies: list[typing.Annotated[float, FieldInfo(annotation=NoneType, required=True, metadata=[Gt(gt=0), Le(le=100)])]] | None = None",
+              "system_c_utilisation_factor: Optional[Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)]] = None",
+              "system_b_efficiency_factor: Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)] = 0.81",
+              "system_c_efficiency_factor: Annotated[float, Interval(gt=0, ge=None, lt=None, le=1)] = 0.88"
             ],
             "return": "None"
           },
@@ -2770,10 +2770,10 @@
           "init": {
             "parameters": [
               "*",
-              "duration: Annotated[float | None, Ge(ge=0)] = None",
+              "duration: Annotated[float | None, Gt(gt=0)] = None",
               "start: Annotated[float, Ge(ge=0)]",
-              "temperature: Annotated[float, Ge(ge=-273.15)]",
-              "volume: Annotated[float | None, Ge(ge=0)] = None"
+              "temperature: Annotated[float, Ge(ge=0), Le(le=100)]",
+              "volume: Annotated[float | None, Gt(gt=0)] = None"
             ],
             "return": "None"
           },
@@ -2799,7 +2799,7 @@
               "insulation_thermal_conductivity: Annotated[float, Gt(gt=0)]",
               "insulation_thickness_mm: Annotated[float, Ge(ge=0)]",
               "internal_diameter_mm: Annotated[float, Gt(gt=0)]",
-              "length: Annotated[float, Ge(ge=0)]",
+              "length: Annotated[float, Gt(gt=0)]",
               "location: hem_core.input_output.enums.WaterPipeworkLocation",
               "pipe_contents: hem_core.input_output.enums.PipeworkContents",
               "surface_reflectivity: bool"
@@ -2862,7 +2862,7 @@
             "parameters": [
               "*",
               "wet_emitter_type: Literal[<WetEmitterType.UFH: 'ufh'>]",
-              "emitter_floor_area: Annotated[float, Ge(ge=0)]",
+              "emitter_floor_area: Annotated[float, Gt(gt=0)]",
               "equivalent_specific_thermal_mass: Annotated[float, Gt(gt=0)]",
               "frac_convective: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]",
               "system_performance_factor: Annotated[float, Gt(gt=0)]"
@@ -2886,7 +2886,7 @@
             "parameters": [
               "*",
               "type: hem_core.input_output.enums.WindowShadingType",
-              "depth: Annotated[float, Ge(ge=0)]",
+              "depth: Annotated[float, Gt(gt=0)]",
               "distance: Annotated[float, Ge(ge=0)]"
             ],
             "return": "None"
@@ -2898,7 +2898,7 @@
             "parameters": [
               "*",
               "type: Literal[<ShadingObjectType.OBSTACLE: 'obstacle'>]",
-              "height: Annotated[float, Ge(ge=0)]",
+              "height: Annotated[float, Gt(gt=0)]",
               "distance: Annotated[float, Ge(ge=0)]",
               "transparency: Annotated[float, Interval(gt=None, ge=0, lt=None, le=1)]"
             ],

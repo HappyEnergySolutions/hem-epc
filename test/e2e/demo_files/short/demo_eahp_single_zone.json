@@ -664,13 +664,7 @@
                             "mid_height_air_flow_path": 1.2
                         }
                     ],
-                    "shading": [
-                        {
-                            "type": "overhang",
-                            "depth": 0,
-                            "distance": 400
-                        }
-                    ]
+                    "shading": []
                 },
                 "window 1": {
                     "type": "BuildingElementTransparent",
@@ -690,13 +684,7 @@
                             "mid_height_air_flow_path": 1.2
                         }
                     ],
-                    "shading": [
-                        {
-                            "type": "overhang",
-                            "depth": 0,
-                            "distance": 400
-                        }
-                    ]
+                    "shading": []
                 },
                 "ground": {
                     "type": "BuildingElementGround",

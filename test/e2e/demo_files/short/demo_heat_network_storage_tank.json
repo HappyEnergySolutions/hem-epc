@@ -188,16 +188,6 @@
                     "insulation_thickness_mm": 40,
                     "surface_reflectivity": false,
                     "pipe_contents": "water"
-                },
-                {
-                    "location": "external",
-                    "internal_diameter_mm": 25,
-                    "external_diameter_mm": 27,
-                    "length": 0.0,
-                    "insulation_thermal_conductivity": 0.035,
-                    "insulation_thickness_mm": 38,
-                    "surface_reflectivity": false,
-                    "pipe_contents": "water"
                 }
             ]
         }
@@ -442,13 +432,7 @@
                             "mid_height_air_flow_path": 1.2
                         }
                     ],
-                    "shading": [
-                        {
-                            "type": "overhang",
-                            "depth": 0,
-                            "distance": 400
-                        }
-                    ]
+                    "shading": []
                 },
                 "window 1": {
                     "type": "BuildingElementTransparent",
@@ -468,13 +452,7 @@
                             "mid_height_air_flow_path": 1.2
                         }
                     ],
-                    "shading": [
-                        {
-                            "type": "overhang",
-                            "depth": 0,
-                            "distance": 400
-                        }
-                    ]
+                    "shading": []
                 },
                 "ground": {
                     "type": "BuildingElementGround",

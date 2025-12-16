@@ -477,18 +477,7 @@
                     "frac_convective": 0.43
                 }
             ],
-            "pipework": [
-                {
-                    "location": "internal",
-                    "internal_diameter_mm": 24,
-                    "external_diameter_mm": 26,
-                    "length": 0.0,
-                    "insulation_thermal_conductivity": 1.0,
-                    "insulation_thickness_mm": 0,
-                    "surface_reflectivity": false,
-                    "pipe_contents": "water"
-                }
-            ],
+            "pipework": [],
             "temp_diff_emit_dsgn": 10.0,
             "variable_flow": true,
             "design_flow_rate": 12,
