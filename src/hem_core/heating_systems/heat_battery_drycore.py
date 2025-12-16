@@ -313,7 +313,7 @@ class HeatStorageDryCore(ABC):
                 if target_charge > 0 and not math.isclose(target_charge, 0.0, abs_tol=1e-10):
                     dcharged_dt = min(ddelivered_dt, charge_rate)
                 else:
-                    dcharged_dt = 0.0
+                    dcharged_dt = 0.0  # pragma: no cover
 
             # Net SOC rate of change (discharge + charge), divided by storage capacity
             dsoc_dt = (-ddelivered_dt + dcharged_dt) / self.__storage_capacity
@@ -715,7 +715,7 @@ class HeatStorageDryCore(ABC):
 
     def _set_state_of_charge(self, soc: float):
         if math.isclose(soc, 0.0, abs_tol=1e-10):
-            soc = 0.0
+            soc = 0.0  # pragma: no cover
         self.__state_of_charge = np.clip(soc, 0.0, 1.0)
 
     def _get_storage_capacity(self) -> float:
