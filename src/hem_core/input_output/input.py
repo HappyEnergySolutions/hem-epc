@@ -1298,6 +1298,20 @@ class WetEmitterRadiator(StrictBaseModel):
             gt=0,
         ),
     ] = None
+    thermal_mass: Annotated[
+        float | None,
+        Field(
+            description="Thermal mass of the radiator (unit: kWh/K)",
+            gt=0,
+        ),
+    ] = None
+    thermal_mass_per_m: Annotated[
+        float | None,
+        Field(
+            description="Thermal mass per meter length of the radiator (unit: kWh/K/m)",
+            gt=0,
+        ),
+    ] = None
     length: Annotated[
         float | None,
         Field(
@@ -1323,6 +1337,11 @@ class WetEmitterRadiator(StrictBaseModel):
         # Either c or c_per_m and length should be specified
         if self.constant is None and (self.constant_per_m is None or self.length is None):
             raise ValueError("Must specify either 'c', or 'c_per_m' and 'length'")
+
+        # If thermal_mass_per_m is specified, length must be too
+        if self.thermal_mass_per_m is not None and self.length is None:
+            raise ValueError("Must specify 'length' when 'thermal_mass_per_m' is provided")
+
         return self
 
 
@@ -2873,7 +2892,11 @@ class SpaceHeatSystemWetDistribution(StrictBaseModel):
         ),
     ]
     thermal_mass: Annotated[
-        float | None, Field(description="Thermal mass of the emitters. (Unit: kWh/K)", ge=0)
+        float | None,
+        Field(
+            description="Thermal mass of the emitters, excluding any thermal mass entered under individual radiator/UFH entries and always excluding thermal mass of pipework. (Unit: kWh/K)",
+            ge=0,
+        ),
     ] = None
     variable_flow: Annotated[
         bool, Field(description="Whether the heat source can modulate flow rate.")

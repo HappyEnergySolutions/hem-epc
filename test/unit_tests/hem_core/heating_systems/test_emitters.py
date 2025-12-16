@@ -125,7 +125,7 @@ class TestEmitters(unittest.TestCase):
         }
 
         self.emitters = Emitters(
-            0.14,
+            0.07,
             [
                 {
                     "wet_emitter_type": WetEmitterType.RADIATOR,
@@ -136,6 +136,7 @@ class TestEmitters(unittest.TestCase):
                 {
                     "wet_emitter_type": WetEmitterType.RADIATOR,
                     "c_per_m": 0.08,
+                    "thermal_mass_per_m": 0.14,
                     "length": 0.5,
                     "n": 1.2,
                     "frac_convective": 0.4,
@@ -743,6 +744,37 @@ class TestEmitters(unittest.TestCase):
             20,
             self.energysupplyconn,
         )
+        # Test that radiator with thermal_mass_per_m works when system thermal_mass is None
+        emitters = [
+            {
+                "wet_emitter_type": WetEmitterType.RADIATOR,
+                "c": 0.08,
+                "n": 1.2,
+                "frac_convective": 0.4,
+                "thermal_mass_per_m": 0.5,
+                "length": 2.0,
+            }
+        ]
+        emitter = Emitters(
+            None,  # No system-level thermal mass
+            emitters,
+            [],
+            10.0,
+            True,
+            3,
+            3,
+            6,
+            None,
+            self.heat_source,
+            self.zone,
+            self.ext_cond,
+            self.ecodesign_controller,
+            55.0,
+            self.simtime,
+            20,
+            self.energysupplyconn,
+        )
+        self.assertAlmostEqual(emitter._Emitters__thermal_mass, 1.0)
 
     def test_temp_setpnt(self):
         """Test that temp_setpnt returns 20 given in the heatsource"""
