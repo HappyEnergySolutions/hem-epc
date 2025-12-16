@@ -220,7 +220,7 @@ class BoilerServiceWaterCombi(BoilerService):
             if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
                 continue
             list_temp_vol = self.__cold_feed.draw_off_water(volume_needed=event.volume_hot)
-            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
+            temp_cold_water = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
                 v for _, v in list_temp_vol
             )
 
@@ -918,7 +918,7 @@ class Boiler:
             return energy_output_provided
 
     def __sum_space_heating_service_results(self, varname: str) -> float:
-        return sum(
+        return math.fsum(
             x[varname]
             for x in self.__service_results
             if x["service_type"] == HeatingServiceType.SPACE

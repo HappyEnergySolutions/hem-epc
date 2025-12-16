@@ -5,13 +5,10 @@ This module provides objects to model heat networks
 
 from __future__ import annotations
 
-# Standard library imports
 import math
 
 import hem_core.water_heat_demand.misc as misc
 from hem_core.controls.time_control import ControlSetPoint, ControlSimple
-
-# Local imports
 from hem_core.energy_supply.energy_supply import EnergySupply
 from hem_core.heating_systems.enums import HeatingServiceType
 from hem_core.simulation_time import SimulationTime
@@ -104,7 +101,7 @@ class HeatNetworkServiceWaterDirect(HeatNetworkService):
             if math.isclose(event.volume_hot, 0.0, abs_tol=1e-10):
                 continue
             list_temp_vol = self.__cold_feed.draw_off_water(volume_needed=event.volume_hot)
-            temp_cold_water = sum(t * v for t, v in list_temp_vol) / sum(
+            temp_cold_water = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
                 v for _, v in list_temp_vol
             )
 

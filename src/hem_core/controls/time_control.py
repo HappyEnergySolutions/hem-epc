@@ -4,11 +4,12 @@
 This module provides objects to model time controls.
 """
 
+import math
 from abc import ABC, abstractmethod
 from collections import deque
 from collections.abc import Mapping
 from heapq import nsmallest
-from math import ceil, floor
+from math import ceil, floor, fsum
 from typing import Any, Generic, Sequence, TypeVar
 
 # Local imports
@@ -253,7 +254,14 @@ class ChargeControl(BoolTimeControl, ControlCharge):
             """ automatic, celect and hhrsh control include temperature charge cut logic """
             temp_charge_cut = self.temp_charge_cut_corr()
 
-            if temp_charge_cut is not None and temp_air is not None and temp_air >= temp_charge_cut:
+            if (
+                temp_charge_cut is not None
+                and temp_air is not None
+                and (
+                    temp_air > temp_charge_cut
+                    or math.isclose(temp_air, temp_charge_cut, abs_tol=1e-10)
+                )
+            ):
                 # Control logic cut when temp_air is over temp_charge cut
                 target_charge_nominal = 0.0
 
@@ -322,7 +330,7 @@ class ChargeControl(BoolTimeControl, ControlCharge):
                 0  # Can't calculate tomorrow's demand if no past_hdh, so assume zero to store
             )
         else:
-            self.__energy_to_store = future_hdh / past_hdh * sum(self.__demand)
+            self.__energy_to_store = future_hdh / past_hdh * fsum(self.__demand)
 
         # No energy can be added when control is off
         if not self.is_on():
@@ -375,9 +383,13 @@ class ChargeControl(BoolTimeControl, ControlCharge):
         correlation = self.__external_sensor["correlation"]
 
         # Edge cases: If temperature is below the first point or above the last point
-        if external_temp <= correlation[0]["temperature"]:
+        if external_temp < correlation[0]["temperature"] or math.isclose(
+            external_temp, correlation[0]["temperature"], abs_tol=1e-10
+        ):
             return correlation[0]["max_charge"]
-        elif external_temp >= correlation[-1]["temperature"]:
+        elif external_temp > correlation[-1]["temperature"] or math.isclose(
+            external_temp, correlation[-1]["temperature"], abs_tol=1e-10
+        ):
             return correlation[-1]["max_charge"]
 
         # Linear interpolation
@@ -387,7 +399,11 @@ class ChargeControl(BoolTimeControl, ControlCharge):
             temp_2 = correlation[i]["temperature"]
             max_charge_2 = correlation[i]["max_charge"]
 
-            if temp_1 <= external_temp <= temp_2 and temp_1 != temp_2:
+            if (
+                not math.isclose(temp_1, temp_2)
+                and (temp_1 < external_temp or math.isclose(temp_1, external_temp, abs_tol=1e-10))
+                and (external_temp < temp_2 or math.isclose(temp_2, external_temp, abs_tol=1e-10))
+            ):
                 # Perform linear interpolation
                 slope = (max_charge_2 - max_charge_1) / (temp_2 - temp_1)
                 limit = max_charge_1 + slope * (external_temp - temp_1)
@@ -725,7 +741,7 @@ class SmartApplianceControl:
             # TODO - it is possible to apply a weighting factor to energy generated in the dwelling here
             # (users for whom demand is negative)
             # to make it more or less preferable to use it immediately or export/charge battery
-            self.__non_appliance_demand_24hr[name][idx_24hr] = sum(
+            self.__non_appliance_demand_24hr[name][idx_24hr] = fsum(
                 user
                 for (name, user) in supply.results_by_end_user_single_step(t_idx).items()
                 if name not in self.__appliances
@@ -845,7 +861,7 @@ class CombinationTimeControl(ControlCharge, ControlSetPoint):
         operation = ControlCombinationOperation(combination["operation"])
         controls = combination["controls"]
 
-        results = []
+        results: list[bool] = []
         has_onoff = False
         has_setpoint = False
 
@@ -976,7 +992,7 @@ class CombinationTimeControl(ControlCharge, ControlSetPoint):
             elif operation == ControlCombinationOperation.MIN:
                 return min(results)
             elif operation == ControlCombinationOperation.MEAN:
-                return sum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
+                return fsum(results) / len(results) > 0.5  # Mean evaluates to True if average > 0.5
             else:
                 raise ValueError(f"Unsupported operation: {operation}")
 

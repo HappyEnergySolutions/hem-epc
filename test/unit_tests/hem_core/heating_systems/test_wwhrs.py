@@ -558,11 +558,9 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             system_b_efficiency_factor=0.81,
         )
 
-        # Patch math.isclose to return True for the second call (line 182)
-        # First call is on line 175, second call is on line 182
+        # Patch math.isclose to return True for the fourth call (line 186)
         with patch("hem_core.heating_systems.wwhrs.math.isclose") as mock_isclose:
-            # First call returns False (line 175), second call returns True (line 182)
-            mock_isclose.side_effect = [False, True]
+            mock_isclose.side_effect = [False, False, False, True]
 
             result = wwhrs.calculate_performance(
                 system_type="B",
@@ -573,7 +571,7 @@ class TestWWHRS_Instantaneous(unittest.TestCase):
             )
 
             self.assertIsNone(result["flowrate_hot"])
-            self.assertEqual(mock_isclose.call_count, 2)
+            self.assertEqual(mock_isclose.call_count, 4)
 
     def test_system_c_missing_temp_hot(self):
         """Test System C with None temp_hot (line 196)"""

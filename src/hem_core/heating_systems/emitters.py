@@ -4,8 +4,6 @@
 This module provides objects to represent radiator, underfloor and fancoil emitter systems.
 """
 
-# local imports
-# Standard library inputs
 import logging
 import math
 import sys
@@ -360,7 +358,7 @@ class Emitters(SpaceHeatSystem):
         # weighted average for each emitter
         power_total_weight = self.power_output_emitter_weight()
 
-        frac_convective_weighted = sum(
+        frac_convective_weighted = math.fsum(
             [power_total_weight[i] * frac_convective[i] for i in range(len(frac_convective))]
         )
         return frac_convective_weighted
@@ -452,7 +450,7 @@ class Emitters(SpaceHeatSystem):
 
         # Needed for initialisation (initial guess) of flow and return temperatures
         return_temp = convert_flow_to_return_temp(flow_temp)
-        if flow_temp >= 70.0:
+        if flow_temp > 70.0 or math.isclose(flow_temp, 70.0):
             return_temp = 60.0
 
         return flow_temp, return_temp
@@ -487,9 +485,10 @@ class Emitters(SpaceHeatSystem):
         """
 
         # consider multiple emitters and solve for T_E iteratively
-        def func_temp_emitter_req(T_E: float):
-            return power_emitter_req - sum(
-                emitter["c"] * (T_E - temp_rm) ** emitter["n"] for emitter in self.__emitters
+        def func_temp_emitter_req(T_E: np.typing.NDArray[float] | float):
+            T_E_scalar = T_E.item() if hasattr(T_E, "item") else T_E
+            return power_emitter_req - math.fsum(
+                emitter["c"] * (T_E_scalar - temp_rm) ** emitter["n"] for emitter in self.__emitters
             )
 
         # solve for T_E using fsolve, temp_rm + 10 is inital guess for T_E
@@ -547,7 +546,7 @@ class Emitters(SpaceHeatSystem):
         return lambda t, temp_diff: (
             (
                 power_input
-                - sum(
+                - math.fsum(
                     emitter["c"] * max(0, temp_diff[0]) ** emitter["n"]
                     for emitter in self.__emitters
                 )
@@ -772,6 +771,7 @@ class Emitters(SpaceHeatSystem):
         temp_emitter_req,
         temp_emitter_max,
         temp_return,
+        temp_flow_target: float,
     ):
         # When there is some demand, calculate max. emitter temperature
         # achievable and emitter temperature required, and base calculation
@@ -820,7 +820,7 @@ class Emitters(SpaceHeatSystem):
                     "temp_emitter_req": temp_emitter_req,
                     "power_req_from_buffer_tank": power_req_from_buffer_tank,
                     "design_flow_temp": self.__design_flow_temp,
-                    "target_flow_temp": self.__target_flow_temp,
+                    "target_flow_temp": temp_flow_target,
                     "temp_rm_prev": temp_rm_prev,
                     "variable_flow": self.__variable_flow,
                     "min_flow_rate": self.__min_flow_rate,
@@ -830,7 +830,7 @@ class Emitters(SpaceHeatSystem):
 
                 energy_provided_by_heat_source_max_min, emitters_data_for_buffer_tank = (
                     self.__heat_source.energy_output_max(
-                        temp_emitter_max,
+                        temp_flow_target,
                         temp_return,
                         time_start=time_heating_start,
                         emitters_data_for_buffer_tank=emitters_data_for_buffer_tank,
@@ -838,7 +838,7 @@ class Emitters(SpaceHeatSystem):
                 )
             else:
                 energy_provided_by_heat_source_max_min = self.__heat_source.energy_output_max(
-                    temp_emitter_max,
+                    temp_flow_target,
                     temp_return,
                     time_start=time_heating_start,
                 )
@@ -1013,8 +1013,6 @@ class Emitters(SpaceHeatSystem):
         else:
             temp_emitter_req = self.temp_emitter_req(power_emitter_req, temp_rm_prev)
 
-        self.__target_flow_temp = temp_flow_target
-
         emitters_data_for_buffer_tank = None
 
         if energy_demand < 0 or math.isclose(energy_demand, 0.0, abs_tol=1e-10):
@@ -1093,6 +1091,7 @@ class Emitters(SpaceHeatSystem):
                 temp_emitter_req,
                 temp_emitter_max,
                 temp_return_target,
+                temp_flow_target,
             )
 
         # Get energy output of heat source (i.e. energy input to emitters)

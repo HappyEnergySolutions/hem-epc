@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 import math
 
 import scipy.interpolate
@@ -172,7 +173,9 @@ class WWHRS_Instantaneous:
             raise ValueError("system_a_utilisation_factor is required for System A calculation")
 
         list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
-        temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+        temp_main = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
+            v for _, v in list_temp_vol
+        )
 
         # Get efficiency for System A
         efficiency = self.get_efficiency_from_flowrate(flowrate_waste_water, "A") / 100.0
@@ -202,7 +205,9 @@ class WWHRS_Instantaneous:
             raise ValueError("temp_hot must be provided for System B calculation")
 
         list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
-        temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+        temp_main = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
+            v for _, v in list_temp_vol
+        )
 
         # Determine which approach to use based on available data
         if self.__system_b_efficiencies is not None:
@@ -259,7 +264,9 @@ class WWHRS_Instantaneous:
             raise ValueError("temp_hot must be provided for System C calculation")
 
         list_temp_vol = self.__cold_water_source.get_temp_cold_water(volume_cold_water)
-        temp_main = sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+        temp_main = math.fsum(t * v for t, v in list_temp_vol) / math.fsum(
+            v for _, v in list_temp_vol
+        )
 
         # Determine which approach to use based on available data
         if self.__system_c_efficiencies is not None:
@@ -330,9 +337,9 @@ class WWHRS_Instantaneous:
         else:
             raise ValueError(f"Invalid system type: {system_type}")
 
-        if flowrate <= self.__flow_rates[0]:
+        if flowrate < self.__flow_rates[0] or math.isclose(flowrate, self.__flow_rates[0]):
             return efficiencies[0]
-        elif flowrate >= self.__flow_rates[-1]:
+        elif flowrate > self.__flow_rates[-1] or math.isclose(flowrate, self.__flow_rates[-1]):
             return efficiencies[-1]
 
         y_interp = scipy.interpolate.interp1d(self.__flow_rates, efficiencies)

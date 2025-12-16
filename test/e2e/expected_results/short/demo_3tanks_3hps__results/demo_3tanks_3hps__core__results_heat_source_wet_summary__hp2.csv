@@ -35,7 +35,7 @@ energy_input_HP,kWh,1.394975918
 energy_input_backup,kWh,0.0
 energy_heating_circ_pump,kWh,0.00766986041
 energy_source_circ_pump,kWh,0.005113240273
-energy_heating_warm_air_fan,kWh,0
+energy_heating_warm_air_fan,kWh,0.0
 energy_input_total,kWh,1.407759018
 energy_output_delivered_boiler,kWh,0.0
 energy_delivered_H5,kWh,

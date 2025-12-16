@@ -1419,6 +1419,7 @@ class TestEmitters(unittest.TestCase):
         energy_demand = 0.0
         timestep = 1.0
         temp_rm_prev = 10.0
+        temp_flow_target = 30
         for t_idx, _, _ in self.simtime:
             with self.subTest(i=t_idx):
                 energy_demand += energy_demand_list[t_idx]
@@ -1434,6 +1435,7 @@ class TestEmitters(unittest.TestCase):
                         time_heating_start=0,
                         temp_emitter_heating_start=self.emitters._Emitters__temp_emitter_prev,
                         temp_emitter_req=temp_emitter_req,
+                        temp_flow_target=temp_flow_target,
                     )
                 )
 
@@ -1458,7 +1460,7 @@ class TestEmitters(unittest.TestCase):
     def test_energy_required_from_heat_source_with_buffer_tank(self):
         """Test that the correct values are returned from energy_required_from_heat_source with buffer tank"""
         self.emitters._Emitters__with_buffer_tank = True
-        self.emitters._Emitters__target_flow_temp = 30
+        temp_flow_target = 30
 
         energy_demand_list = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
         energy_demand = 0.0
@@ -1479,6 +1481,7 @@ class TestEmitters(unittest.TestCase):
                         time_heating_start=0,
                         temp_emitter_heating_start=self.emitters._Emitters__temp_emitter_prev,
                         temp_emitter_req=temp_emitter_req,
+                        temp_flow_target=temp_flow_target,
                     )
                 )
 
@@ -1516,7 +1519,7 @@ class TestEmitters(unittest.TestCase):
     def test_energy_required_from_heat_source_with_buffer_tank_no_time_remaining(self):
         """Test that the correct values are returned from energy_required_from_heat_source with buffer tank and no time remaining in the timestep"""
         self.emitters._Emitters__with_buffer_tank = True
-        self.emitters._Emitters__target_flow_temp = 30
+        temp_flow_target = 30
 
         energy_demand_list = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
         energy_demand = 0.0
@@ -1537,6 +1540,7 @@ class TestEmitters(unittest.TestCase):
                         time_heating_start=1,
                         temp_emitter_heating_start=self.emitters._Emitters__temp_emitter_prev,
                         temp_emitter_req=temp_emitter_req,
+                        temp_flow_target=temp_flow_target,
                     )
                 )
 

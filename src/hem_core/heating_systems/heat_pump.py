@@ -6,8 +6,6 @@ BS EN 15316-4-2:2017 and is described in the SAP calculation method CALCM-01.
 """
 
 import logging
-
-# Standard library imports
 import math
 from copy import deepcopy
 from enum import Enum, auto
@@ -25,7 +23,6 @@ import numpy as np
 from numpy.polynomial.polynomial import polyfit
 from pydantic import Field
 
-# Local imports
 from hem_core.controls.time_control import (
     CombinationTimeControl,
     SetpointTimeControl,
@@ -699,7 +696,7 @@ class HeatPumpTestData:
             average_cap = []
             for design_flow_temp in self.__design_flow_temps:
                 average_cap.append(
-                    sum(
+                    math.fsum(
                         [
                             x["capacity"]
                             for x in self.__testdata[design_flow_temp]
@@ -1381,7 +1378,8 @@ class HeatPumpServiceWater(HeatPumpService):
         # TODO Arbitrary volume used here for reference cold water temperature
         list_temp_vol = self.__cold_feed.get_temp_cold_water(volume_needed=1.0)
         temp_cold_water = Celcius2Kelvin(
-            temp_C=sum(t * v for t, v in list_temp_vol) / sum(v for _, v in list_temp_vol)
+            temp_C=math.fsum(t * v for t, v in list_temp_vol)
+            / math.fsum(v for _, v in list_temp_vol)
         )
 
         return self.heat_pump._HeatPump__demand_energy(  # type: ignore[AttributeAccessIssue]
@@ -1877,7 +1875,7 @@ class HeatPump:
             same_ext_air_ratio = len(set(ext_air_ratio_list))
             if same_ext_air_ratio > 1:
                 raise ValueError("Error: More than one unique external air ratio entered.")
-            self.__ext_air_ratio = sum(ext_air_ratio_list) / len(ext_air_ratio_list)
+            self.__ext_air_ratio = math.fsum(ext_air_ratio_list) / len(ext_air_ratio_list)
 
         if self.__modulating_ctrl:
             if self.__sink_type == HeatPumpSinkType.AIR:
@@ -2437,7 +2435,10 @@ class HeatPump:
                 return energy_output_required
             else:
                 # If flow and return temps are not equal
-                if (temp_limit_upper - temp_used_for_scaling) >= self.__temp_diff_flow_return_min:
+                flow_temp = temp_limit_upper - temp_used_for_scaling
+                if flow_temp > self.__temp_diff_flow_return_min or math.isclose(
+                    flow_temp, self.__temp_diff_flow_return_min
+                ):
                     # If max. achievable temp diff is at least the min required
                     # for the HP to operate.
                     return (
@@ -2460,7 +2461,9 @@ class HeatPump:
     def __outside_operating_limits(self, temp_return_feed: float) -> bool:
         """Check if heat pump is outside operating limits"""
         temp_source = self.__get_temp_source()
-        below_min_ext_temp = temp_source <= self.__temp_lower_op_limit
+        below_min_ext_temp = temp_source < self.__temp_lower_op_limit or math.isclose(
+            temp_source, self.__temp_lower_op_limit, abs_tol=1e-10
+        )
 
         if (
             self.__sink_type == HeatPumpSinkType.WATER
@@ -2537,7 +2540,11 @@ class HeatPump:
             assert cost_hp is not None
             assert cost_boiler is not None
 
-        if cost_hp / cop_op_cond <= cost_boiler / boiler_eff:
+        cost_hp_cop_op_cond = cost_hp / cop_op_cond
+        cost_boiler_eff = cost_boiler / boiler_eff
+        if cost_hp_cop_op_cond < cost_boiler_eff or math.isclose(
+            cost_hp_cop_op_cond, cost_boiler_eff, abs_tol=1e-10
+        ):
             hp_cost_effective = True
         else:
             hp_cost_effective = False
@@ -2851,7 +2858,9 @@ class HeatPump:
         energy_delivered_total = energy_delivered_HP + energy_delivered_backup
 
         if self.__buffer_tank is not None:
-            if energy_delivered_total >= heat_loss_buffer_kWh:
+            if energy_delivered_total > heat_loss_buffer_kWh or math.isclose(
+                energy_delivered_total, heat_loss_buffer_kWh, abs_tol=1e-10
+            ):
                 energy_delivered_total -= heat_loss_buffer_kWh
                 self.__buffer_tank.update_buffer_loss(buffer_loss=0.0)
             else:
@@ -3215,7 +3224,7 @@ class HeatPump:
                 #      removed as it will not be necessary. At that point, the other
                 #      contents of this function could also be moved back to their
                 #      original locations
-                time_running_for_load_ratio = sum(
+                time_running_for_load_ratio = math.fsum(
                     x["time_running_full_load"]
                     for x in self.__service_results
                     if x["service_type"] == HeatingServiceType.SPACE
@@ -3225,7 +3234,7 @@ class HeatPump:
                     for x in self.__service_results
                     if x["service_type"] == HeatingServiceType.SPACE
                 )
-                energy_delivered_HP_aggregated = sum(
+                energy_delivered_HP_aggregated = math.fsum(
                     x["energy_delivered_HP"]
                     for x in self.__service_results
                     if x["service_type"] == HeatingServiceType.SPACE
@@ -3354,11 +3363,11 @@ class HeatPump:
         time_remaining_current_timestep_full_load = (
             timestep - self.__total_time_running_current_timestep_full_load
         )
-        time_remaining_current_timestep_part_load = timestep - sum(
+        time_remaining_current_timestep_part_load = timestep - math.fsum(
             x["time_running_part_load"] for x in self.__service_results
         )
 
-        if time_remaining_current_timestep_full_load == 0.0:
+        if math.isclose(time_remaining_current_timestep_full_load, 0.0, abs_tol=1e-10):
             self.__time_running_continuous += self.__total_time_running_current_timestep_full_load
         else:
             self.__time_running_continuous = 0.0
@@ -3483,7 +3492,7 @@ class HeatPump:
         # Report auxiliary parameters (not specific to a service)
         for parameter, param_unit, incl_in_annual in aux_parameters:
             if incl_in_annual:
-                results_annual["auxiliary"][(parameter, param_unit)] = sum(
+                results_annual["auxiliary"][(parameter, param_unit)] = math.fsum(
                     results_per_timestep["auxiliary"][(parameter, param_unit)]
                 )
         # For each service, report required output parameters
@@ -3491,7 +3500,7 @@ class HeatPump:
             results_annual[service_name] = {}
             for parameter, param_unit, incl_in_annual in output_parameters:
                 if incl_in_annual:
-                    parameter_annual_total = sum(
+                    parameter_annual_total = math.fsum(
                         results_per_timestep[service_name][(parameter, param_unit)]
                     )
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total
@@ -3501,7 +3510,7 @@ class HeatPump:
                 results_annual[service_name][("energy_delivered_H5", "kWh")] = None
                 results_annual["Overall"][("energy_delivered_H5", "kWh")] = None
             else:
-                results_annual[service_name][("energy_delivered_H5", "kWh")] = sum(
+                results_annual[service_name][("energy_delivered_H5", "kWh")] = math.fsum(
                     results_per_timestep[service_name][("energy_delivered_H5", "kWh")]
                 )
                 if results_annual["Overall"][("energy_delivered_H5", "kWh")] is not None:
@@ -3527,7 +3536,7 @@ class HeatPump:
         """Calculate CoP for whole simulation period for the given service (or overall)"""
         # Add auxiliary energy to overall CoP
         if results_auxiliary is not None:
-            energy_auxiliary = sum(result for result in results_auxiliary.values())
+            energy_auxiliary = math.fsum(result for result in results_auxiliary.values())
         else:
             energy_auxiliary = 0.0
 
@@ -3677,9 +3686,13 @@ class HeatPump_HWOnly(HeatSourceBase):
                 # If efficiencies for tapping profiles M and L have been provided, interpolate
                 vol_daily_limit_lower = 100.2
                 vol_daily_limit_upper = 199.8
-                if self.__vol_daily_average <= vol_daily_limit_lower:
+                if self.__vol_daily_average < vol_daily_limit_lower or math.isclose(
+                    self.__vol_daily_average, vol_daily_limit_lower
+                ):
                     eff = efficiencies["M"]
-                elif self.__vol_daily_average >= vol_daily_limit_upper:
+                elif self.__vol_daily_average > vol_daily_limit_upper or math.isclose(
+                    self.__vol_daily_average, vol_daily_limit_upper
+                ):
                     eff = efficiencies["L"]
                 else:
                     eff_M = efficiencies["M"]

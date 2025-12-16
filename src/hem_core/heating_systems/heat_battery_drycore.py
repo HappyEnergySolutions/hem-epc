@@ -6,7 +6,6 @@ This includes the common functionality for electrical storage and discharge
 that is shared between Electric Storage Heaters and Dry Core Heat Batteries.
 """
 
-# Third-party imports
 import math
 from abc import ABC, abstractmethod
 from enum import Enum
@@ -15,7 +14,6 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.interpolate import interp1d
 
-# Local imports
 import hem_core.units as units
 import hem_core.water_heat_demand.misc as misc
 from hem_core.controls.time_control import ChargeControl, SetpointTimeControl
@@ -1641,7 +1639,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
         # Report auxiliary parameters (not specific to a service)
         for parameter, param_unit, incl_in_annual in aux_parameters:
             if incl_in_annual:
-                results_annual["auxiliary"][(parameter, param_unit)] = sum(
+                results_annual["auxiliary"][(parameter, param_unit)] = math.fsum(
                     results_per_timestep["auxiliary"][(parameter, param_unit)]
                 )
 
@@ -1650,7 +1648,7 @@ class HeatBatteryDryCore(HeatStorageDryCore):
             results_annual[service_name] = {}
             for parameter, param_unit, incl_in_annual in output_parameters:
                 if incl_in_annual:
-                    parameter_annual_total = sum(
+                    parameter_annual_total = math.fsum(
                         results_per_timestep[service_name][(parameter, param_unit)]
                     )
                     results_annual[service_name][(parameter, param_unit)] = parameter_annual_total

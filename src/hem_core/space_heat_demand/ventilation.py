@@ -5,17 +5,14 @@ This module provides objects to represent Infiltration and Ventilation.
 The calculations are based on Method 1 of BS EN 16798-7.
 """
 
-# Standard library imports
 import math
 import warnings
 from math import fsum
 from typing import Any, NotRequired, TypedDict, cast
 
-# Third-party imports
 import numpy as np
 from scipy.optimize import minimize_scalar, root_scalar
 
-# Local imports
 from hem_core.controls.time_control import OnOffTimeControl, SetpointTimeControl
 from hem_core.ductwork import Ductwork
 from hem_core.energy_supply.energy_supply import EnergySupply, EnergySupplyConnection
@@ -1901,7 +1898,7 @@ class InfiltrationVentilation:
     #
     #         #TODO Standard isn't clear if delta_p_ATD can be totalled or not.
     #         delta_p_ATD_list = [atd.calculate_pressure_difference_atd(qv_pdu) for atd in self.__ATDs]
-    #         delta_p_ATD = sum(delta_p_ATD_list)
+    #         delta_p_ATD = math.fsum(delta_p_ATD_list)
     #
     #         # Stack effect in passive and hybrid duct. As there is no air transfer
     #         # between levels of the ventilation zone Equation B.1 is used.
@@ -2480,11 +2477,11 @@ def create_infiltration_ventilation(
                     pitches.append(building_element["pitch"])
                     areas.append(building_element["area"])
     # Work out the average pitch, weighted by area.
-    area_tot = sum(areas)
+    area_tot = math.fsum(areas)
     if len(pitches) > 0:
         weighting = [x / area_tot for x in areas]
         weighted_pitches = list(map(lambda x, y: x * y, weighting, pitches))
-        average_pitch = sum(weighted_pitches)
+        average_pitch = math.fsum(weighted_pitches)
     else:
         # This case doesn't matter as if the area of roof = 0, the leakage coefficient = 0 anyway.
         average_pitch = 0
@@ -2511,8 +2508,8 @@ def create_infiltration_ventilation(
                     area = building_element["height"] * building_element["width"]
                     surface_area_roof_list.append(area)
 
-    surface_area_facades = sum(surface_area_facades_list)
-    surface_area_roof = sum(surface_area_roof_list)
+    surface_area_facades = math.fsum(surface_area_facades_list)
+    surface_area_roof = math.fsum(surface_area_roof_list)
 
     # Loop trough zones to sum up volume to avoid infiltration redundant input.
     total_volume = 0

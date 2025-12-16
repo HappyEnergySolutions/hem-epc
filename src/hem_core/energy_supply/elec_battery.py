@@ -4,6 +4,8 @@
 This module contains objects that represent electric battery systems.
 """
 
+import math
+
 from hem_core.external_conditions import ExternalConditions
 from hem_core.input_output.enums import BatteryLocation
 from hem_core.simulation_time import SimulationTime
@@ -144,7 +146,10 @@ class ElectricBattery:
         """
         timestep = self.__simulation_time.timestep()
 
-        if timestep <= self.__total_time_charging_current_timestep and energy_flow < 0:
+        if (
+            timestep < self.__total_time_charging_current_timestep
+            or math.isclose(timestep, self.__total_time_charging_current_timestep)
+        ) and energy_flow < 0:
             # No more scope for charging
             return 0.0
 

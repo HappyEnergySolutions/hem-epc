@@ -4,6 +4,8 @@
 This module contains common unit conversions for use by other modules.
 """
 
+import math
+
 J_per_kWh = 3600000
 kJ_per_kWh = 3600
 J_per_kJ = 1000
@@ -23,7 +25,7 @@ mm_per_m = 1000
 def average_monthly_to_annual(list_monthly_averages: list[float]) -> float:
     if len(list_monthly_averages) != 12:
         raise ValueError("list_monthly_averages should have a length of 12")
-    return sum(
+    return math.fsum(
         [
             month_ave * days_in_month[month_idx]
             for month_idx, month_ave in enumerate(list_monthly_averages)
@@ -52,7 +54,8 @@ def convert_profile_to_daily(original_profile: list[float], timestep: float):
     total_steps = len(original_profile)
     steps_per_day = int(hours_per_day / timestep)
     daily_profile = [
-        sum(original_profile[i : i + steps_per_day]) for i in range(0, total_steps, steps_per_day)
+        math.fsum(original_profile[i : i + steps_per_day])
+        for i in range(0, total_steps, steps_per_day)
     ]
     return daily_profile
 
