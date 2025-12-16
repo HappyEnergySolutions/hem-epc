@@ -1031,7 +1031,7 @@ class CombinationTimeControl(ControlCharge, ControlSetPoint):
             raise ValueError(
                 "Requires atleast one ChargeControl object in combination to determine target charge"
             )
-        elif fsum(item is not None for item in results) > 1:
+        elif sum(item is not None for item in results) > 1:
             raise ValueError(
                 "CombinationControl cannot have more than one ChargeControl object to determine target charge"
             )
